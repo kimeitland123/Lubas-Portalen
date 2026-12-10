@@ -34,7 +34,7 @@ HTTPS betyr at forbindelsen mellom nettleseren og serveren er kryptert. Du ser d
 
 ## Trinn 2: Sjekk PHP-versjonen
 
-Portalen bruker PHP 8.4 (8.2 virker også). I kontrollpanelet: **Mine domener** → **eitlandgruppen.no** → fanen **Webhotell** → **Vis/endre** på linjen PHP. Velg 8.4 og klikk **Oppdater**. Det kan ta 20 minutter før byttet virker.
+Portalen bruker PHP 8.3 (Domeneshop tilbyr ikke 8.4 ennå). Den er testet på 8.3 og 8.4. I kontrollpanelet: **Mine domener** → **eitlandgruppen.no** → fanen **Webhotell** → **Vis/endre** på linjen PHP. Velg 8.3 og klikk **Oppdater**. Det kan ta 20 minutter før byttet virker.
 
 ## Trinn 3: Installer WinSCP
 

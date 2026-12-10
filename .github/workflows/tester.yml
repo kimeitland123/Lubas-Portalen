@@ -8,11 +8,17 @@ permissions:
 jobs:
   tester:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # 8.3 er versjonen på webhotellet nå. 8.4 er neste.
+        php: ['8.3', '8.4']
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
+          php-version: ${{ matrix.php }}
+          ini-values: error_reporting=-1
           extensions: pdo_mysql, curl, mbstring
       - uses: actions/setup-node@v4
         with:

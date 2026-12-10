@@ -18,7 +18,7 @@ function er_obj($v): bool { return $v instanceof stdClass; }
 function er_liste($v): bool { return is_array($v); }
 function felt($o, string $k, $std = null) { return ($o instanceof stdClass && property_exists($o, $k)) ? $o->$k : $std; }
 
-function naa(): string { return gmdate('Y-m-d\TH:i:s') . '.' . sprintf('%03d', (int)((microtime(true) * 1000) % 1000)) . 'Z'; }
+function naa(): string { return gmdate('Y-m-d\TH:i:s') . '.' . sprintf('%03d', ((int)(microtime(true) * 1000)) % 1000) . 'Z'; }
 function ms(): int { return (int)floor(microtime(true) * 1000); }
 function idag(int $dager = 0): string { $d = new DateTime('now', new DateTimeZone('Europe/Oslo')); if ($dager) $d->modify(($dager > 0 ? '+' : '') . $dager . ' days'); return $d->format('Y-m-d'); }
 function ny_id(string $p): string { return $p . '-' . base_convert((string)ms(), 10, 36) . substr(bin2hex(random_bytes(4)), 0, 5); }
