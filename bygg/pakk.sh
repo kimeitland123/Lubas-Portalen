@@ -7,7 +7,7 @@ set -e
 R="$(cd "$(dirname "$0")/.." && pwd)"; UT="${1:-$R/ut/opplasting}"
 python3 "$R/bygg/bygg.py"
 rm -rf "$UT"; mkdir -p "$UT/lpp-app" "$UT/intern"
-cp -r "$R/server/app/lib" "$R/server/app/cli" "$R/server/app/innhold" "$UT/lpp-app/"
+cp -r "$R/server/app/lib" "$R/server/app/cli" "$R/server/app/innhold" "$R/server/app/migrasjoner" "$UT/lpp-app/"
 cp "$R/server/app/bootstrap.php" "$R/server/app/schema.sql" "$R/server/app/utlosere.sql" "$R/server/app/config.example.php" "$R/server/app/portal.html" "$R/server/app/portal.csp" "$R/server/app/klient.json" "$R/server/app/.htaccess" "$UT/lpp-app/"
 cp "$R/server/public/index.php" "$R/server/public/api.php" "$R/server/public/oppsett.php" "$R/server/public/robots.txt" "$R/server/public/.htaccess" "$UT/intern/"
 cp "$R/dokumentasjon/OPPLASTING.md" "$UT/LES-MEG-FØRST-OPPLASTING.md" 2>/dev/null || true

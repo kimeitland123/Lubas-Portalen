@@ -1,0 +1,43 @@
+#!/bin/bash
+# Lager en versjonert oppdateringspakke for en portal som er i bruk.
+#   ny/       filene i den nye versjonen (lastes opp i rekkefølgen i OPPDATERING.md)
+#   tilbake/  de samme filene fra forrige versjon (veien tilbake)
+# config.php, oppsett.php, .htaccess og mappen data er aldri med. Data røres ikke.
+# Bruk: bygg/oppdateringspakke.sh VERSJON FORRIGE   (for eksempel 1.1.0 v1.0.0, eller en commit)
+# Laget med KI (Claude).
+set -e
+R="$(cd "$(dirname "$0")/.." && pwd)"
+VER="${1:?Oppgi versjon, for eksempel 1.1.0}"; FORRIGE="${2:?Oppgi forrige versjon (tagg eller commit)}"
+NAVN="LuBaS-$VER-oppdatering"; UT="$R/ut/$NAVN"
+[ -z "$(git -C "$R" status --porcelain -- kilde server bygg)" ] || { echo "Uinnsjekkede endringer. Sjekk inn først."; exit 1; }
+grep -q "const VER = 'LuBaS $VER " "$R/kilde/portal.js" || { echo "VER i kilde/portal.js er ikke $VER."; exit 1; }
+
+kopier() { # $1 = kildemappe (repo), $2 = mål
+  local S="$1/server"; mkdir -p "$2/lpp-app" "$2/intern"
+  cp -r "$S/app/lib" "$S/app/cli" "$2/lpp-app/"
+  [ -d "$S/app/migrasjoner" ] && cp -r "$S/app/migrasjoner" "$2/lpp-app/"
+  cp "$S/app/bootstrap.php" "$S/app/schema.sql" "$S/app/portal.html" "$S/app/portal.csp" "$S/app/klient.json" "$2/lpp-app/"
+  cp "$S/public/api.php" "$S/public/index.php" "$2/intern/"
+}
+
+python3 "$R/bygg/bygg.py" >/dev/null
+rm -rf "$UT"; mkdir -p "$UT"
+kopier "$R" "$UT/ny"
+
+TMP="$(mktemp -d)"; trap 'git -C "$R" worktree remove --force "$TMP/forrige" >/dev/null 2>&1 || true; rm -rf "$TMP"' EXIT
+git -C "$R" worktree add --detach "$TMP/forrige" "$FORRIGE" >/dev/null 2>&1
+python3 "$TMP/forrige/bygg/bygg.py" >/dev/null
+kopier "$TMP/forrige" "$UT/tilbake"
+rm -rf "$UT/tilbake/lpp-app/migrasjoner" # migrasjonene blir liggende; databasen er bare utvidet
+
+DB=$(ls "$R/server/app/migrasjoner"/[0-9][0-9][0-9]-*.sql 2>/dev/null | sed 's#.*/##; s/-.*//' | sort | tail -1 | sed 's/^0*//')
+cat > "$UT/VERSJON.txt" <<EOF
+LuBaS $VER
+Bygget fra commit $(git -C "$R" rev-parse --short HEAD) ($(git -C "$R" log -1 --format=%cs))
+Forrige versjon (tilbake/): $FORRIGE ($(git -C "$R" rev-parse --short "$FORRIGE"))
+Databaseversjon etter oppdateringen: ${DB:-1}
+EOF
+cp "$R/dokumentasjon/oppdatering/$VER/"*.md "$UT/"
+( cd "$UT" && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt )
+( cd "$UT/.." && rm -f "$NAVN.zip" && zip -qr "$NAVN.zip" "$NAVN" )
+echo "Pakken er klar: $UT.zip"

@@ -148,13 +148,20 @@ Hver ny bruker får et midlertidig passord som vises én gang. Gi det til bruker
 
 ## Når det kommer en ny versjon
 
-1. Ta en sikkerhetskopi med knappen.
-2. Pakk ut den nye `opplasting.zip`.
-3. Last opp innholdet i `lpp-app` til `lpp-app` og innholdet i `intern` til `www/intern`. Svar **Yes to All** når WinSCP spør om å erstatte filer.
-4. **Ikke** last opp `oppsett.php` på nytt. Slett den hvis den kom med.
-5. `config.php` og mappen `data` røres ikke. De finnes ikke i pakken.
+Hver ny versjon kommer som en egen oppdateringspakke, for eksempel `LuBaS-1.1.0-oppdatering.zip`. Den har tre deler:
 
-Portalen kan være i bruk mens du oppdaterer. Ingen data går tapt. Følger det en egen LES-MEG med pakken, følg rekkefølgen der.
+- `ny`: filene som lastes opp.
+- `tilbake`: de samme filene fra forrige versjon. Det er veien tilbake.
+- `OPPDATERING.md` med trinnene i riktig rekkefølge, og `ENDRINGER.md` med hva som er nytt.
+
+Slik virker det:
+
+1. **Oppdater:** Følg `OPPDATERING.md`. Rekkefølgen sørger for at portalen virker hele tiden. Portalen kan være i bruk.
+2. **Databasen:** Første gang noen bruker portalen etter opplastingen, tar serveren en full sikkerhetskopi og legger deretter til det som er nytt i databasen. Feiler kopien, endres ingenting. Imens står det «Portalen oppdateres», og det brukeren holdt på med, sendes straks portalen er tilbake.
+3. **Sjekk etterpå:** Versjonsnummeret nederst i menyen, og en ny fil som slutter på `for-oppdatering.json` i `lpp-app/data/sikkerhetskopi`.
+4. **Veien tilbake:** Last opp filene i `tilbake` i samme rekkefølge. Databasen blir bare utvidet, aldri slettet i, så forrige versjon virker med den.
+
+`config.php`, `oppsett.php`, `.htaccess` og mappen `data` er aldri med i en oppdateringspakke, og skal ikke røres. Ingen oppdatering sletter data.
 
 ## Hvis noe ikke virker
 
