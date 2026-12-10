@@ -485,7 +485,7 @@ MOD_CLS.samsvar = 'm-sms'; ROUTE_MOD.samsvar = 'sms';
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
 const WEB_CHANGELOG = [{ v: 'LuBaS 1.1.1 (testfase)', date: '10.12.2026', items: [
-  'All merking som laget med KI er fjernet, også teksten om kvalitetssikring på utskrifter og eksport. Påminnelsen om gradering står fortsatt.',
+  'KI-merkingen er fjernet overalt, også teksten om kvalitetssikring på utskrifter og eksport. Påminnelsen om gradering står fortsatt.',
   'Menyen for Master Admin: underpunktet under SMS heter Innstillinger.'] },
   { v: 'LuBaS 1.1.0 (testfase)', date: '10.12.2026', items: [
   'Nytt navn og nye logoer: LuBaS-portalen.',
