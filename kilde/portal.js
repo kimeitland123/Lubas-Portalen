@@ -2,7 +2,7 @@
 /* =====================================================================
    LuBaS-portalen – sikkerhetsstyring (SMS) for landingsplasser, med dokumentasjonen som en del av SMS.
    Nettversjonen: data lagres på serveren (kilde/web.js og server/app). Ingen KI-tjeneste.
-   Utviklet ved bruk av kunstig intelligens (Claude) og kvalitetssikret av systemeier.
+   Utviklet ved bruk av kunstig intelligens (Claude) og kvalitetssikret av Eitland Gruppen.
    Deler: 1 Util · 2 Faste lister · 4 Lagring (server, brukere, innlogging) · SMS-rammen · Visninger · Hendelser · Oppstart
    ===================================================================== */
 
@@ -404,7 +404,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
 const VER = 'LuBaS 1.1.0 (testfase)';
 /* Merking etter KI-policyen. Står på innloggingen, oppstarten, Om-siden, i bunnen av menyen, på utskrifter og i veiledningene. */
-const KI_MARK = 'Utviklet ved bruk av kunstig intelligens (Claude) og kvalitetssikret av systemeier.';
+const KI_MARK = 'Utviklet ved bruk av kunstig intelligens (Claude) og kvalitetssikret av Eitland Gruppen.';
 const GRAD_NOTE = window.LPP_WEB ? 'Portalen er for ugradert informasjon. Den som tar ut informasjon, vurderer selv om den sammen med annet blir skjermingsverdig.' : 'Den som tar ut informasjon fra portalen, vurderer selv graderingen før den brukes til noe annet.';
 window.LPP_GRAD_NOTE = GRAD_NOTE;
 /* merking på alt som hentes ut av portalen (rapporter, statistikk, utskrifter, CSV, eksport og maler). Innholdet er registrert av brukerne;
