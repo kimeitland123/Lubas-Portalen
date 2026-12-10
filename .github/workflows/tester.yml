@@ -17,12 +17,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Start testdatabase
+      - name: Installer MariaDB som testdatabase
         run: |
-          sudo systemctl start mysql
-          # Testene kaller «mariadb -uroot». På maskinen i GitHub er det MySQL med root/root, bare for test.
+          # Maskinen i GitHub har MySQL. Testene og webhotellet bruker MariaDB, så MySQL byttes ut.
+          sudo systemctl stop mysql || true
+          sudo apt-get purge -y 'mysql-server*' 'mysql-client*' mysql-common >/dev/null
+          sudo rm -rf /var/lib/mysql /etc/mysql
+          sudo apt-get update -q >/dev/null
+          sudo apt-get install -y -q mariadb-server >/dev/null
+          sudo systemctl start mariadb
+          # Testene kaller «mariadb -uroot». Root logger inn via sudo (unix_socket), uten passord.
           mkdir -p "$HOME/bin"
-          printf '#!/bin/sh\nexec sudo mysql -uroot -proot "$@"\n' > "$HOME/bin/mariadb"
+          printf '#!/bin/sh\nexec sudo /usr/bin/mariadb "$@"\n' > "$HOME/bin/mariadb"
           chmod +x "$HOME/bin/mariadb"
           echo "$HOME/bin" >> "$GITHUB_PATH"
       - name: Kjør testene
