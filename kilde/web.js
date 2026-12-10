@@ -486,7 +486,8 @@ MOD_CLS.samsvar = 'm-sms'; ROUTE_MOD.samsvar = 'sms';
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
 const WEB_CHANGELOG = [{ v: 'LuBaS 1.1.3 (testfase)', date: '10.12.2026', items: [
   'Endringsflyten i SMS sier «myndigheten» i stedet for «MLFM»: «Sendt til myndigheten» og lukkedato fra myndigheten. Eldre statuser leses som før.',
-  'Feltet Gradering er fjernet fra dokumentene.'] },
+  'Feltet Gradering er fjernet fra dokumentene.',
+  'Menyen på smal skjerm: sidemenyen vises ned til 768 px. Under det ligger en kort rad øverst, og sidene i modulen vises som knapper under.'] },
   { v: 'LuBaS 1.1.2 (testfase)', date: '10.12.2026', items: [
   'Påminnelsene om gradering er fjernet: på innloggingen, utskrifter, rapporter, CSV, eksport, opplasting, Om-siden og i veiledningene.',
   'Myndighetene bruker ikke portalen. Endringsmelding og årsrapport til MLFM lastes ned og sendes utenfor portalen. Rapporter til Luftfartstilsynet registreres som før.'] },

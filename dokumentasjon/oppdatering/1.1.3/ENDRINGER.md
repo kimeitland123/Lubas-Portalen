@@ -6,6 +6,7 @@ Dato: 10.12.2026. Forrige versjon på serveren: 1.0.0 (nettversjonen med PHP 8.3
 
 - Endringsflyten i SMS sier «myndigheten» i stedet for «MLFM»: «Sendt til myndigheten» og lukkedato fra myndigheten. Landingsplassen registrerer statusene selv. Eldre statuser med «Sendt til MLFM» leses som før.
 - Feltet Gradering er fjernet fra dokumentene. Lagrede data røres ikke.
+- Menyen på smal skjerm: sidemenyen vises ned til 768 px. Under det ligger en kort rad øverst, og sidene i modulen vises som knapper under. Før gikk menyen både bortover og nedover mellom 640 og 900 px.
 
 ## Fra 1.1.2
 
@@ -39,4 +40,4 @@ Dato: 10.12.2026. Forrige versjon på serveren: 1.0.0 (nettversjonen med PHP 8.3
 
 ## Testet
 
-- Alle 226 tester grønne på PHP 8.3 og PHP 8.4 med MariaDB: fletting, tilgang mot PHP-laget, nettleseren, første oppsett og oppdatering uten tap av data.
+- Alle 230 tester grønne på PHP 8.3 og PHP 8.4 med MariaDB: fletting, tilgang mot PHP-laget, nettleseren, første oppsett og oppdatering uten tap av data.
