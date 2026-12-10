@@ -7,7 +7,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>window.LPP_WEB = true;</script>
 <title>LuBaS-portalen</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 
 <script>
   if (window.tailwind) tailwind.config = {
@@ -312,7 +311,6 @@ details.tbl-details>summary{cursor:pointer;font-size:12px;font-weight:600;color:
 @media (max-width:900px){.sms-wrap{height:calc(100vh - 56px)}}
 /* Utskrift */
 @media print{
-  .grad-print{display:block!important;margin-top:18px;padding-top:6px;border-top:1px solid #999;font-size:9pt;color:#444}
   .rail,.toasts,.no-print,#modal-root{display:none!important}
   .shell{display:block}
   body{background:#fff}
@@ -403,7 +401,6 @@ table.mini tbody th{font-weight:600}
 .nav-pages .nav-item{justify-content:flex-start}
 .nav-pages .nav-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .ico{flex:none;vertical-align:-3px}
-.grad-print{display:none}
 .info-wrap{position:relative;display:inline-flex;vertical-align:middle}
 .info-btn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:999px;border:1.5px solid rgb(var(--ink));color:rgb(var(--ink));background:transparent;font:700 12px/1 Georgia,serif;font-style:italic;cursor:pointer}
 .info-btn:focus-visible{outline:3px solid rgb(var(--ink));outline-offset:2px}
@@ -663,7 +660,6 @@ img,video{max-width:100%;height:auto}
 </ul>
 <p>Menyen din er kort: <strong>Min oversikt</strong> og <strong>Kalender</strong> (fristene dine i måneden) under SMS, og <strong>Meld feil eller forslag</strong> under Verktøy. Alt du gjør, lagres på serveren med en gang; det finnes ingen lagre-knapp. Nederst i menyen står navnet ditt, <strong>Bytt passord</strong>, lagringen og versjonen.</p>
 <p><strong>Status for landingsplassen</strong> står øverst på alle sidene: <strong>Åpen</strong>, <strong>Begrenset</strong> eller <strong>Stengt</strong>, med årsaken, for eksempel et arbeid på en taksebane. Sjekk den før du kjører ut på flyoperative flater.</p>
-<p><strong>Ugradert.</strong> Portalen på nett er for ugradert informasjon. Skriv ikke inn gradert informasjon. Er du i tvil, spør Safety Manager før du skriver det inn.</p>
 <h2>Første innlogging og passord</h2>
 <ol>
 <li>Åpne adressen til portalen i nettleseren. Lederen din eller Safety Manager gir deg adressen.</li>
@@ -703,7 +699,7 @@ img,video{max-width:100%;height:auto}
 <p>Saken går til avdelingslederen (Tiltak), så til Safety Manager (Evaluering) og lukkes av LPOS. Du får varsel når den lukkes, med vurderingen og hvem som lukket, og saken flyttes til <strong>Arkiv</strong> nederst på Min oversikt. Blir saken slettet (duplikat eller feilregistrert), får du varsel om det også. Så lenge ingen har begynt å behandle saken, kan du rette din egen rapport.</p>
 <p>Kan du ikke bruke portalen der og da, meld fra muntlig til lederen din og rapporter når du er ved en PC.</p>
 <p><strong>Rapportere fra kartet.</strong> Under Saker → <strong>Kart</strong> ser du kartet over landingsplassen med prikker for sakene. Trykk der det skjedde, så åpnes en ny rapport med stedet allerede satt. Trykk på en prikk for å se en sak du har tilgang til.</p>
-<p><strong>Kolleger uten tilgang til portalen</strong> kan bruke <strong>rapporteringsmalen</strong> (en Word-fil fra Safety Manager) og sende den på e-post til Safety Manager. Malen skal bare inneholde <strong>ugradert informasjon</strong>, slik som portalen, og skal ikke sendes til privat e-post. Den som mottar malen, registrerer saken i portalen.</p>
+<p><strong>Kolleger uten tilgang til portalen</strong> kan bruke <strong>rapporteringsmalen</strong> (en Word-fil fra Safety Manager) og sende den på e-post til Safety Manager. Malen skal ikke sendes til privat e-post. Den som mottar malen, registrerer saken i portalen.</p>
 <h2>Sende et forbedringsforslag</h2>
 <p>Har du en idé som gjør landingsplassen sikrere eller enklere å drive, trykk <strong>+ Forbedringsforslag</strong>. Skriv en tittel, hva du foreslår og hvorfor. Forslaget går rett til Safety Manager, som vurderer det; LPOS avgjør. Du får svaret som varsel, med begrunnelse hvis forslaget ikke tas videre.</p>
 <h2>Melde arbeid på landingsplassen</h2>
@@ -766,7 +762,6 @@ img,video{max-width:100%;height:auto}
 <p>I SMS ser du <strong>Min oversikt</strong>. Alt som krever noe av deg, kommer dit, så du trenger ikke lete i andre sider. Under Verktøy har du <strong>Brukere og organisasjon</strong> for din avdeling, og <strong>Meld feil eller forslag</strong>. Trenger du hele SMS-menyen for en periode, kan Safety Manager gi deg <strong>Full SMS-meny</strong>.</p>
 <p>Stedfortrederen din ser og kan det samme som deg mens stedfortrederperioden varer.</p>
 <p><strong>Status for landingsplassen</strong> står øverst på alle sidene: Åpen, Begrenset eller Stengt, med årsaken. Sjekk den før avdelingen din kjører ut på flyoperative flater. Statusen endres av ledelsen (Safety Manager, LPOS og landingsplassjef).</p>
-<p><strong>Ugradert.</strong> Portalen på nett er for ugradert informasjon. Skriv ikke inn gradert informasjon. Er du i tvil, spør Safety Manager før du skriver det inn.</p>
 <h2>Første innlogging</h2>
 <ol>
 <li>Åpne adressen til portalen i nettleseren. Lederen din eller Safety Manager gir deg adressen.</li>
@@ -829,7 +824,7 @@ img,video{max-width:100%;height:auto}
 <h2>Rapporter fra personell utenfor systemet</h2>
 <p>Folk som ikke har tilgang til portalen, kan sende en <strong>rapporteringsmal</strong> på e-post. Malen er en Word-fil med landingsplassens ATM-områder og alvorlighetsgrader. Safety Manager laster den ned under Saker.</p>
 <ul>
-<li><strong>Malene skal bare inneholde ugradert informasjon</strong>, slik som portalen. Send dem til Safety Manager på den måten dere har avtalt, ikke til privat e-post.</li>
+<li>Send malene til Safety Manager på den måten dere har avtalt, ikke til privat e-post.</li>
 <li>Når et utfylt skjema kommer, trykk <strong>Meld hendelse</strong>, fyll inn det som står i skjemaet, og kryss av for <strong>Mottatt på e-post fra noen utenfor systemet</strong>. Skriv innsenderens navn og enhet og datoen du mottok skjemaet.</li>
 <li>Saken får innsenderen som rapportør, og historikken viser at den kom inn på e-post og at du registrerte den. Saken går videre som vanlig.</li>
 </ul>
@@ -933,7 +928,6 @@ img,video{max-width:100%;height:auto}
 </ol>
 <p><strong>Oppstartslisten.</strong> Til organisasjonen er på plass, viser <strong>Brukere og organisasjon</strong> øverst en liste over det som mangler: Landingsplassjef, LPOS, avdelinger med ledere, og hvilken avdeling som mottar hvert ATM-område. Gå gjennom listen i rekkefølge.</p>
 <p><strong>Alt virker fra start.</strong> SMS med dokumentasjonen virker så snart landingsplassen er opprettet. Det eneste du bør gjøre først, er å legge inn <strong>kartet over landingsplassen</strong> under Brukere og organisasjon → Innstillinger (se Saker på kartet).</p>
-<p><strong>Ugradert.</strong> Portalen på nett er for ugradert informasjon. Skriv ikke inn gradert informasjon. Er du i tvil, spør Safety Manager før du skriver det inn.</p>
 <p>Alt du gjør, lagres på serveren med en gang. Jobber flere samtidig, oppdaterer skjermen seg av seg selv i løpet av noen sekunder.</p>
 <h2>Min oversikt</h2>
 <p><strong>Helsesjekk</strong> (Safety Manager og LPOS) står på Min oversikt: oppgaver og kontroller uten gyldig ansvarlig, avdelinger uten leder, roller hos personer som ikke lenger er brukere, like saksnumre og koblinger til prosedyrer som er borte. Rett opp det som står der, så ingenting faller mellom to stoler.</p>
@@ -1183,7 +1177,7 @@ img,video{max-width:100%;height:auto}
 <li><strong>Rapporteringsmal (e-post)</strong> under Saker: hendelse, nestenulykke, farlig forhold eller forbedringsforslag, med landingsplassens egne ATM-områder og alvorlighetsgrader.</li>
 <li><strong>Kontrollmal (e-post)</strong> under Kontroller: kontroll, inspeksjon eller øvelse, med landingsplassens kontroller, resultat, funn og debrief.</li>
 </ul>
-<p>Malene lastes ned som Word-filer. Gi dem til personellet, som fyller dem ut og sender dem til Safety Manager. <strong>Malene skal bare inneholde ugradert informasjon</strong>, slik som portalen. Send dem til Safety Manager på den måten dere har avtalt, ikke til privat e-post. Det står også på selve malen.</p>
+<p>Malene lastes ned som Word-filer. Gi dem til personellet, som fyller dem ut og sender dem til Safety Manager. Send dem til Safety Manager på den måten dere har avtalt, ikke til privat e-post. Det står også på selve malen.</p>
 <p><strong>Manuell registrering.</strong> Når et skjema kommer inn, registrerer du det som vanlig (<strong>Meld hendelse</strong> eller <strong>Registrer</strong> på kontrollen) og krysser av for <strong>Mottatt på e-post fra noen utenfor systemet</strong>. Skriv navnet og enheten til innsenderen og datoen du mottok skjemaet. Saken eller kontrollen står da med innsenderens navn, og historikken viser at den kom inn på e-post og hvem som registrerte den. Ledere og ledelsen ser denne avkrysningen, men vanlige brukere gjør det ikke.</p>
 <h2>Brukere og organisasjon (Safety Manager)</h2>
 <p>Under Verktøy → <strong>Brukere og organisasjon</strong> setter Safety Manager opp organisasjonen. Siden har fire faner: Brukere, Avdelinger og roller, Innstillinger og Forslag. LPOS, LPS, avdelingsledere og brukere med Full SMS-meny ser de to første; bare Safety Manager endrer tilgang, deaktiverer og sletter.</p>
@@ -1273,7 +1267,7 @@ img,video{max-width:100%;height:auto}
 <td>Trykk <strong>Meld feil eller forslag</strong> nederst i menyen, beskriv hva du gjorde og hva som skjedde. Master Admin samler alt til neste versjon</td>
 </tr>
 </tbody></table>
-<p>Portalen på nett er for ugradert informasjon. Den kobler seg bare til sin egen server. Serveren tar sikkerhetskopi hver dag. Versjonen står nederst i menyen; oppgi den når du melder feil.</p>
+<p>Portalen kobler seg bare til sin egen server. Serveren tar sikkerhetskopi hver dag. Versjonen står nederst i menyen; oppgi den når du melder feil.</p>
 </template>
 <template id="help-admin"><p>Master Admin har ansvaret for portalen: oppretter landingsplassene med Safety Manager, bestemmer hva som finnes i SMS, og tar vare på dataene. Gjelder nettversjonen.</p>
 <h2>Hva Master Admin gjør</h2>
@@ -1311,9 +1305,8 @@ img,video{max-width:100%;height:auto}
 </tr>
 </tbody></table>
 <p>Menyen din har gruppene <strong>Generelt</strong> (Landingsplassregister, Brukere, Sammenligning, Logg, Tilbakemeldinger, Sikkerhetskopi og lagring), <strong>SMS</strong> (innstillingene for alle landingsplassene, data per landingsplass og dokumentasjon). Sammenligning ligger under Generelt. Nederst står versjonen og lenken «Om portalen».</p>
-<h2>Ugradert bruk på nett</h2>
-<p>Nettversjonen ligger på internett og er for <strong>ugradert informasjon</strong>. Alle må logge inn med e-post, passord og tofaktor. Hver bruker får bare data fra sine egne landingsplasser; det avgjøres på serveren. Ingen kan registrere seg selv.</p>
-<p><strong>Informasjon som tas ut av portalen</strong> – utskrifter, rapporter, eksporter, sikkerhetskopier og kopier av dokumenter – må den som tar den ut, selv vurdere før den brukes til noe annet. Sammen med annen informasjon kan den bli skjermingsverdig. Påminnelsen står på Om-siden, på utskrifter og ved eksport.</p>
+<h2>Bruk på nett</h2>
+<p>Nettversjonen ligger på internett. Alle må logge inn med e-post, passord og tofaktor. Hver bruker får bare data fra sine egne landingsplasser; det avgjøres på serveren. Ingen kan registrere seg selv.</p>
 <h2>Første oppstart</h2>
 <p>Portalen installeres på webhotellet etter <strong>OPPLASTING.md</strong> i opplastingspakken. Den som installerer, lager første Master Admin med oppsettsiden, som sperrer seg selv etterpå. Første innlogging gir tofaktor-oppsett og eget passord.</p>
 <p><strong>Opplæring</strong> skjer i portalen etter innlogging. Nettversjonen har ingen demo uten innlogging.</p>

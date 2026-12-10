@@ -12,7 +12,7 @@ final class Brukeradmin {
     return $e;
   }
   private static function aids($rolle, $liste): array {
-    if ($rolle === 'admin' || $rolle === 'mlfm') return [];
+    if (!in_array($rolle, ['mgmt', 'user', 'reader'], true)) return [];
     $out = []; foreach ((array)$liste as $a) { if (!is_string($a) || !Landingsplasser::finnes($a)) feil('invalid', 'Ukjent landingsplass.'); $out[] = $a; }
     return array_values(array_unique($out));
   }
@@ -26,7 +26,7 @@ final class Brukeradmin {
   public static function liste(array $me): array {
     if (!Tilgang::kanOpprette($me) && $me['rolle'] !== 'admin') nekt('Du har ikke tilgang til brukeradministrasjon.');
     $seAlle = $me['rolle'] === 'admin' || Tilgang::isSmUser($me) || Tilgang::orgAll($me) || Tilgang::isLeader($me);
-    $vis = array_values(array_filter(Brukere::alle(), fn($x) => $x['id'] === $me['id'] || Tilgang::administrerbar($me, $x) || ($seAlle && $x['rolle'] !== 'admin' && $x['rolle'] !== 'mlfm' && array_intersect($x['airportIds'], $me['airportIds']))));
+    $vis = array_values(array_filter(Brukere::alle(), fn($x) => $x['id'] === $me['id'] || Tilgang::administrerbar($me, $x) || ($seAlle && in_array($x['rolle'], ['mgmt', 'user', 'reader'], true) && array_intersect($x['airportIds'], $me['airportIds']))));
     usort($vis, fn($a, $b) => strcoll($a['navn'], $b['navn']));
     $ids = array_column($vis, 'id');
     return ['users' => array_map([Brukere::class, 'pub'], $vis), 'authMode' => 'local', 'minLength' => Innlogging::MIN,
@@ -107,7 +107,7 @@ final class Brukeradmin {
     $staff = []; $contacts = []; $admins = 0;
     foreach (Brukere::alle() as $u) {
       if ($u['rolle'] === 'admin' && !$u['disabled']) $admins++;
-      if ($u['disabled'] || $u['rolle'] === 'admin' || $u['rolle'] === 'mlfm') continue;
+      if ($u['disabled'] || !in_array($u['rolle'], ['mgmt', 'user', 'reader'], true)) continue;
       foreach ($u['airportIds'] as $a) {
         if ($me['rolle'] !== 'admin' && !Tilgang::har($me, $a)) continue;
         $funcs = Brukere::rensFuncs($u['rolle'], $u['funcs']);

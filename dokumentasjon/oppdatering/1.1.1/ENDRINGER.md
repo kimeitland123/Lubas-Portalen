@@ -4,7 +4,7 @@ Dato: 10.12.2026. Forrige versjon på serveren: 1.0.0 (nettversjonen med PHP 8.3
 
 ## Nytt i 1.1.1
 
-- All merking som laget med KI er fjernet: innloggingen, menyen, Om-siden, veiledningene, utskrifter, rapporter, CSV og eksport. Teksten om at dokumenteier kvalitetssikrer det som tas ut, er også fjernet. Påminnelsen om gradering står fortsatt.
+- Merkingen nederst i menyen, på innloggingen, Om-siden, i veiledningene, på utskrifter, rapporter, CSV og eksport er fjernet. Teksten om at dokumenteier kvalitetssikrer det som tas ut, er også fjernet. Påminnelsen om gradering står fortsatt.
 - Menyen for Master Admin: underpunktet under SMS heter Innstillinger.
 
 ## Fra 1.1.0

@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS brukere (
   id            VARCHAR(40)  NOT NULL PRIMARY KEY,
   epost         VARCHAR(190) NOT NULL,
   navn          VARCHAR(190) NOT NULL,
-  rolle         VARCHAR(16)  NOT NULL,            -- admin, mgmt, user, reader, mlfm
+  rolle         VARCHAR(16)  NOT NULL,            -- admin, mgmt, user, reader
   funcs         TEXT         NOT NULL,            -- JSON-liste: smgr, lpsjef, opsjef, am, cmm
   full_meny     TEXT         NULL,                -- JSON {on, from, to}: Full SMS-meny i en periode
   pw_hash       VARCHAR(255) NOT NULL,            -- password_hash()
@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS filer (
   KEY ix_filer_lp (landingsplass_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Saker og rapporter sendt til myndighet: MLFM (svar i portalen) eller Luftfartstilsynet (registrert med referanse).
+-- Rapporter registrert som sendt til Luftfartstilsynet (med referanse). Navnet er historisk. Myndighetene bruker ikke portalen.
 CREATE TABLE IF NOT EXISTS mlfm_saker (
   id          VARCHAR(80)  NOT NULL PRIMARY KEY,
   landingsplass_id VARCHAR(60) NOT NULL,

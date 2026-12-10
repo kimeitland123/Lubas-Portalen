@@ -65,7 +65,7 @@ function ServerBackend() {
     const before = AUTHUSER ? JSON.stringify([AUTHUSER.role, AUTHUSER.airportIds, AUTHUSER.funcs]) : '';
     AUTHUSER = { ...(AUTHUSER || {}), ...r.user, local: true };
     if (r.admins != null) ADMIN_N = r.admins;
-    if (before && before !== JSON.stringify([AUTHUSER.role, AUTHUSER.airportIds, AUTHUSER.funcs])) { S.role.canAdmin = AUTHUSER.role === 'admin'; S.role.readOnly = AUTHUSER.role === 'reader' || AUTHUSER.role === 'mlfm'; }
+    if (before && before !== JSON.stringify([AUTHUSER.role, AUTHUSER.airportIds, AUTHUSER.funcs])) { S.role.canAdmin = AUTHUSER.role === 'admin'; S.role.readOnly = AUTHUSER.role === 'reader'; }
     const s = JSON.stringify([r.airports, r.meta, r.staff, r.contacts, AUTHUSER]);
     if (s === sig) return; sig = s;
     onDataCb && onDataCb({ airports: r.airports || {}, meta: r.meta || {}, contacts: r.contacts || {}, staff: r.staff || {} }, true);
@@ -106,7 +106,7 @@ function ServerBackend() {
     smsInbox: (aid, msg) => Api.call('smsInbox', { from: msg.fromAid || '', to: aid, msg }),
     clearUserData: () => Api.call('clearUserData'),
     feedbackList: () => Api.call('fbList'), feedbackAdd: x => Api.call('fbAdd', { x }), feedbackSet: (id, patch) => Api.call('fbSet', { id, patch }),
-    mlfmList: aid => Api.call('mlfmList', { aid: aid || '' }), mlfmAdd: x => Api.call('mlfmAdd', { x }), mlfmSet: (id, patch, entry) => Api.call('mlfmSet', { id, patch, entry: entry || null }),
+    ltList: aid => Api.call('ltList', { aid: aid || '' }), ltAdd: x => Api.call('ltAdd', { x }), ltSet: (id, patch, entry) => Api.call('ltSet', { id, patch, entry: entry || null }),
     backupList: () => Api.call('backupList'),
     async backupRead() { throw { code: 'unsupported', message: 'Gjenoppretting fra sikkerhetskopi gjøres på serveren. Se driftsveiledningen.' }; }
   };
@@ -127,7 +127,7 @@ refreshStaff = async function () { if (Store.b && Store.b.refresh) return Store.
 /* ---- Innlogging: e-post og passord, så tofaktor (TOTP). Første gang settes tofaktor opp med QR-kode. ---- */
 const WebGate = {
   inside: false,
-  note: () => `<div class="card p-3 text-xs text-muted" style="line-height:1.5">LuBaS-portalen på nett er for ugradert informasjon. Registrer ikke gradert informasjon her. ${esc(VER)}.</div>`,
+  note: () => `<div class="card p-3 text-xs text-muted" style="line-height:1.5">${esc(VER)}</div>`,
   login(msg) {
     Gate.shell(`${BRAND(true)}<div><h1 class="h-display text-[30px] mt-1">Logg inn</h1></div>${Gate.err(msg)}
       <form data-submit="webLogin" class="flex flex-col gap-3">
@@ -182,7 +182,7 @@ const WebGate = {
 /* Skjermene for oppstart i nettversjonen. Første Master Admin lages på serveren. */
 Gate.enter = function (fresh = true) {
   if (!Klient.ok) { Gate.shell('<p class="text-sm">Henter portalen …</p>'); Klient.hent().then(() => Gate.enter(fresh), e => WebGate.login(dbMsg(e))); return; }
-  S.role.canAdmin = AUTHUSER.role === 'admin'; S.role.readOnly = AUTHUSER.role === 'reader' || AUTHUSER.role === 'mlfm';
+  S.role.canAdmin = AUTHUSER.role === 'admin'; S.role.readOnly = AUTHUSER.role === 'reader';
   if (!routeOk(S.view)) { S.view = 'hub'; history.replaceState(null, '', '#' + S.view); }
   S.loading = true; S.landPending = fresh; Store.use(ServerBackend()); renderAll();
 };
@@ -212,7 +212,7 @@ Actions.userResetTotp = async el => {
 };
 
 /* ---- Sikkerhetskopi: tas på serveren (daglig med cron, og med knappen under) ---- */
-/* ---- MLFM og Master Admin: oversiktene regnes ut på serveren, så nettleseren ikke henter hele registrene ---- */
+/* ---- Master Admin: oversiktene regnes ut på serveren, så nettleseren ikke henter hele registrene ---- */
 
 /* ---- Regelverksprofil: sentralt innhold per landingsplass ----
    Innholdssettet (innhold.json) har militære punkter, EASA-punkter og felles punkter med to henvisninger.
@@ -329,7 +329,7 @@ const Sam = {
     try {
       const d = await Store.modGet('samsvar', aid); this.data = d && typeof d === 'object' ? d : {}; this.base = clone(this.data);
       try { this.combos = await Api.call('comboStatus', { aid }); } catch { this.combos = { rules: [], breaches: [] }; }
-      try { this.lt = (await Store.b.mlfmList(aid)).filter(x => x.authority === 'LT'); } catch { this.lt = []; }
+      try { this.lt = (await Store.b.ltList(aid)); } catch { this.lt = []; }
     } catch (e) { this.err = dbMsg(e); }
     this.loading = false; if (S.view === 'samsvar') renderMain();
   },
@@ -470,9 +470,9 @@ Object.assign(Actions, {
     const L = Sam.arr('vilkar'), i = L.findIndex(y => y.id === id), x = { id, ok: true, note, ...Sam.stamp() }; if (i >= 0) L[i] = x; else L.push(x); await Sam.save('Vilkåret er bekreftet.'); },
   samLtNew() { Sam.ui.form = { kind: 'lt', title: '', kind2: LT_KINDS[0], reportId: '', ltDate: lppDay(), ltDue: '', ltRef: '', note: '' }; S.ui.samf = Sam.ui.form; renderMain(); },
   async samLtSave() { const f = Sam.ui.form; if (!String(f.title || '').trim()) return Toast.warn('Skriv en tittel.');
-    try { await Store.b.mlfmAdd({ airportId: Sam.aid, authority: 'LT', title: f.title.trim(), kind: f.kind2, reportId: f.reportId.trim(), ltDate: f.ltDate, ltDue: f.ltDue, ltRef: f.ltRef.trim(), note: f.note.trim() }); Sam.ui.form = null; Toast.ok('Rapporten er registrert.'); await Sam.load(Sam.aid, true); }
+    try { await Store.b.ltAdd({ airportId: Sam.aid, authority: 'LT', title: f.title.trim(), kind: f.kind2, reportId: f.reportId.trim(), ltDate: f.ltDate, ltDue: f.ltDue, ltRef: f.ltRef.trim(), note: f.note.trim() }); Sam.ui.form = null; Toast.ok('Rapporten er registrert.'); await Sam.load(Sam.aid, true); }
     catch (e) { Toast.err(dbMsg(e)); } },
-  async samLtClose(el) { try { await Store.b.mlfmSet(el.dataset.id, { status: 'lukket', updatedAt: nowIso() }, { what: 'Lukket av landingsplassen' }); await Sam.load(Sam.aid, true); Toast.ok('Rapporten er lukket.'); } catch (e) { Toast.err(dbMsg(e)); } }
+  async samLtClose(el) { try { await Store.b.ltSet(el.dataset.id, { status: 'lukket', updatedAt: nowIso() }, { what: 'Lukket av landingsplassen' }); await Sam.load(Sam.aid, true); Toast.ok('Rapporten er lukket.'); } catch (e) { Toast.err(dbMsg(e)); } }
 });
 Object.assign(Changes, {
   async samSt(el) { const L = Sam.arr('vurd'), id = el.dataset.id, i = L.findIndex(y => y.id === id), x = { ...(i >= 0 ? L[i] : { id }), status: el.value, ...Sam.stamp() }; if (i >= 0) L[i] = x; else L.push(x); await Sam.save(); },
@@ -484,8 +484,11 @@ ROUTES.samsvar = { group: 'client', label: 'SMS – Samsvarsovervåking' };
 MOD_CLS.samsvar = 'm-sms'; ROUTE_MOD.samsvar = 'sms';
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.1.1 (testfase)', date: '10.12.2026', items: [
-  'KI-merkingen er fjernet overalt, også teksten om kvalitetssikring på utskrifter og eksport. Påminnelsen om gradering står fortsatt.',
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.1.2 (testfase)', date: '10.12.2026', items: [
+  'Påminnelsene om gradering er fjernet: på innloggingen, utskrifter, rapporter, CSV, eksport, opplasting, Om-siden og i veiledningene.',
+  'Myndighetene bruker ikke portalen. Endringsmelding og årsrapport til MLFM lastes ned og sendes utenfor portalen. Rapporter til Luftfartstilsynet registreres som før.'] },
+  { v: 'LuBaS 1.1.1 (testfase)', date: '10.12.2026', items: [
+  'Teksten om kvalitetssikring på utskrifter og eksport er fjernet.',
   'Menyen for Master Admin: underpunktet under SMS heter Innstillinger.'] },
   { v: 'LuBaS 1.1.0 (testfase)', date: '10.12.2026', items: [
   'Nytt navn og nye logoer: LuBaS-portalen.',

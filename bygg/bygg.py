@@ -47,7 +47,7 @@ json.dump(klient, open(os.path.join(UT, 'klient.json'), 'w', encoding='utf8'), e
 assert '__SCRIPT_HASHES__' not in klient['sms']
 for ord_ in ('id="lpp-sms-src"', 'id="lpp-innhold"', '<template id="help-', 'demoStart', 'Fjellheim', 'TRAINING_USERS'):
   assert ord_ not in html, 'Siden uten innlogging inneholder ' + ord_
-# Ingen merking som laget med KI (Liam 10.12.2026).
+# Ingen merking om hvordan portalen er laget, og ingen merking om kvalitetssikring (Liam 10.12.2026).
 alt = html + json.dumps(klient, ensure_ascii=False)
 for ord_ in ('Laget med KI', 'kunstig intelligens', 'KI_MARK', 'DOC_MARK'):
   assert ord_ not in alt, 'Bygget inneholder ' + ord_

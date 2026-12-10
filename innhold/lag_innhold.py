@@ -46,7 +46,7 @@ EAR = 'Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026'
 rader = les('LPP-web-easa-innholdssett', 2)
 roller = {r['Nøkkel']: r for r in rader if r['Type'] == 'Rolle'}
 TJENESTE = {'Ledelse': 'Landingsplassledelse', 'Vedlikehold': 'Vedlikehold', 'Alle': 'Landingsplassledelse'}
-# Hvem kompetansekravene gjelder for. Vurdert av Claude ut fra kolonnene «Kategori» og «Ansvarlig rolle»; må kvalitetssikres.
+# Hvem kompetansekravene gjelder for. Vurdert ut fra kolonnene «Kategori» og «Ansvarlig rolle»; må kvalitetssikres.
 KRAV_TIL = {'kp-am': ['c-am'], 'kp-np': ['c-ops', 'c-mnt'], 'kp-sm': ['c-sm'], 'kp-cmm': ['c-cmm'], 'kp-sms': ['c-e-alle'], 'kp-init': ['c-e-alle'], 'kp-rec': ['c-e-alle'],
             'kp-ref': ['c-e-alle'], 'kp-prof': ['c-e-alle'], 'kp-rffs-prof': ['c-brp'], 'kp-rffs-med': ['c-brp'], 'kp-drv': ['c-airside'], 'kp-lang': ['c-airside'],
             'kp-insp': ['c-ppers'], 'kp-rcr': ['c-broy'], 'kp-fod': ['c-airside'], 'kp-wild': ['c-wild']}

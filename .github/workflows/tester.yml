@@ -1,4 +1,4 @@
-# Kjører testene ved hver push og pull request. Laget med KI (Claude).
+# Kjører testene ved hver push og pull request.
 name: Tester
 on:
   push:

@@ -42,9 +42,9 @@ final class Api {
         Db::tx(function () { foreach (['sms_register', 'sms_fortrolig', 'dokumenter', 'samsvar'] as $t) Db::q("DELETE FROM $t"); });
         Logg::skriv('clear', null, null, ['kopi' => $navn], $me); return ['ok' => true, 'kopi' => $navn];
 
-      case 'mlfmList': { $aid = felt($a, 'aid'); return Tjenester::mlfmListe($me, is_string($aid) && $aid !== '' ? $aid : null); }
-      case 'mlfmAdd': return Tjenester::mlfmSend($me, felt($a, 'x'));
-      case 'mlfmSet': Tjenester::mlfmSett($me, self::s($a, 'id', 100), felt($a, 'patch'), felt($a, 'entry')); return ['ok' => true];
+      case 'ltList': { $aid = felt($a, 'aid'); return Tjenester::ltListe($me, is_string($aid) && $aid !== '' ? $aid : null); }
+      case 'ltAdd': return Tjenester::ltRegistrer($me, felt($a, 'x'));
+      case 'ltSet': Tjenester::ltSett($me, self::s($a, 'id', 100), felt($a, 'patch'), felt($a, 'entry')); return ['ok' => true];
       case 'compare': return Tjenester::sammenligning($me);
       case 'userOpenWork': return Tjenester::apneOppgaver($me, self::s($a, 'id', 40));
       case 'userMoveWork': Tjenester::flyttOppgaver($me, self::s($a, 'id', 40), self::s($a, 'aid', 60), self::s($a, 'to', 60)); return ['ok' => true];

@@ -1,5 +1,5 @@
 <?php
-/* Landingsplassregister, sentrale innstillinger, dokumentasjon og filer, myndighetssaker (MLFM og Luftfartstilsynet), tilbakemeldinger,
+/* Landingsplassregister, sentrale innstillinger, dokumentasjon og filer, rapporter registrert som sendt til Luftfartstilsynet, tilbakemeldinger,
    sammenligning, samsvar og sikkerhetskopi. */
 declare(strict_types=1);
 
@@ -95,47 +95,43 @@ final class Tjenester {
     return ['sti' => $sti, 'navn' => $r['navn'], 'type' => $r['type']];
   }
 
-  /* ---------- Myndighet: saker registrert som rapportert til Luftfartstilsynet (med referanse) ----------
-     Tabellen heter mlfm_saker av historiske grunner. Meldinger til MLFM sendes utenfor portalen. Eldre MLFM-saker beholdes og kan leses av landingsplassen. */
+  /* ---------- Rapporter registrert som sendt til Luftfartstilsynet (landingsplassens eget register) ----------
+     Myndighetene bruker ikke portalen. Meldinger og rapporter lastes ned og sendes utenfor portalen; her registrerer
+     Safety Manager hva som er sendt, med referanse. Tabellen mlfm_saker har historisk navn. Eldre rader for MLFM blir liggende, men vises ikke. */
   private static function sak(array $r): array { $d = (array)JD($r['data']); $d['html'] = $r['html'] ? true : false; return $d; }
-  public static function mlfmListe(array $me, ?string $aid): array {
-    $rader = Db::rader('SELECT * FROM mlfm_saker ORDER BY sendt_at DESC');
+  public static function ltListe(array $me, ?string $aid): array {
     $out = [];
-    foreach ($rader as $r) {
+    foreach (Db::rader("SELECT * FROM mlfm_saker WHERE myndighet='LT' ORDER BY sendt_at DESC") as $r) {
       $lp = $r['landingsplass_id'];
       if ($aid && $lp !== $aid) continue;
       if (Tilgang::kanLese($me, $lp)) $out[] = self::sak($r);
     }
     return $out;
   }
-  public static function mlfmSend(array $me, $x): array {
+  public static function ltRegistrer(array $me, $x): array {
     $aid = (string)felt($x, 'airportId', '');
-    if (!Tilgang::smAt($me, $aid)) nekt('Bare Safety Manager sender saker til myndigheten.');
-    if (felt($x, 'authority') !== 'LT') feil('invalid', 'Meldinger til MLFM sendes utenfor portalen.');
-    $myn = 'LT';
+    if (!Tilgang::smAt($me, $aid)) nekt('Bare Safety Manager registrerer rapporter til Luftfartstilsynet.');
     $a = Landingsplasser::hent($aid); $p = Landingsplasser::profil($a);
     if (!$p['easa']) feil('invalid', 'Landingsplassen er ikke EASA-sertifisert.');
     $html = (string)felt($x, 'html', ''); if (strlen($html) > 5000000) feil('invalid', 'Rapporten er for stor.');
     $d = kopi($x); unset($d->html);
-    $d->id = ny_id($myn === 'LT' ? 'lt' : 'mlfm'); $d->authority = $myn; $d->airport = (string)felt($a, 'name', $aid); $d->icao = (string)felt($a, 'icao', '');
-    $d->sentAt = naa(); $d->sentBy = $me['navn']; $d->sentById = $me['id'];
-    $d->status = $myn === 'LT' ? 'rapportert' : 'sendt';
-    $d->log = [(object)['at' => naa(), 'by' => $me['navn'], 'what' => $myn === 'LT' ? 'Registrert som rapportert til Luftfartstilsynet' : 'Sendt til MLFM', 'text' => (string)felt($x, 'note', '')]];
-    Db::q('INSERT INTO mlfm_saker (id, landingsplass_id, myndighet, data, html, sendt_at) VALUES (?,?,?,?,?,?)', [$d->id, $aid, $myn, J($d), $html ?: null, naa()]);
-    Logg::skriv($myn === 'LT' ? 'lt.send' : 'mlfm.send', 'mlfm', $d->id, ['reportId' => felt($d, 'reportId'), 'airport' => $aid], $me);
+    $d->id = ny_id('lt'); $d->authority = 'LT'; $d->airport = (string)felt($a, 'name', $aid); $d->icao = (string)felt($a, 'icao', '');
+    $d->sentAt = naa(); $d->sentBy = $me['navn']; $d->sentById = $me['id']; $d->status = 'rapportert';
+    $d->log = [(object)['at' => naa(), 'by' => $me['navn'], 'what' => 'Registrert som rapportert til Luftfartstilsynet', 'text' => (string)felt($x, 'note', '')]];
+    Db::q('INSERT INTO mlfm_saker (id, landingsplass_id, myndighet, data, html, sendt_at) VALUES (?,?,?,?,?,?)', [$d->id, $aid, 'LT', J($d), $html ?: null, naa()]);
+    Logg::skriv('lt.send', 'lt', $d->id, ['reportId' => felt($d, 'reportId'), 'airport' => $aid], $me);
     return (array)$d + ['html' => $html !== ''];
   }
-  public static function mlfmSett(array $me, string $id, $patch, $entry): void {
+  public static function ltSett(array $me, string $id, $patch, $entry): void {
     Db::tx(function () use ($me, $id, $patch, $entry) {
-      $r = Db::rad('SELECT * FROM mlfm_saker WHERE id=? FOR UPDATE', [$id]); if (!$r) feil('not_found', 'Oversendelsen finnes ikke.', 404);
-      $d = JD($r['data']); $myn = $r['myndighet'];
-      if (!Tilgang::kanSkrive($me, $r['landingsplass_id'])) nekt('Oversendelsen gjelder ikke din landingsplass.');
-      if ($myn !== 'LT') nekt('Eldre saker til MLFM kan bare leses.');
+      $r = Db::rad("SELECT * FROM mlfm_saker WHERE id=? AND myndighet='LT' FOR UPDATE", [$id]); if (!$r) feil('not_found', 'Rapporten finnes ikke.', 404);
+      $d = JD($r['data']);
+      if (!Tilgang::kanSkrive($me, $r['landingsplass_id'])) nekt('Rapporten gjelder ikke din landingsplass.');
       if (!Tilgang::smAt($me, $r['landingsplass_id'])) nekt('Bare Safety Manager oppdaterer rapporter til Luftfartstilsynet.');
       foreach (['status', 'updatedAt', 'ltRef', 'ltDate', 'ltDue', 'note'] as $k) if (er_obj($patch) && property_exists($patch, $k)) $d->$k = is_scalar($patch->$k) ? (string)$patch->$k : null;
       if (er_obj($entry)) { $e = (object)['at' => naa(), 'by' => $me['navn'], 'what' => mb_substr((string)felt($entry, 'what', ''), 0, 200), 'text' => mb_substr((string)felt($entry, 'text', ''), 0, 5000)]; $d->log = array_merge((array)felt($d, 'log', []), [$e]); }
       Db::q('UPDATE mlfm_saker SET data=? WHERE id=?', [J($d), $id]);
-      Logg::skriv($myn === 'LT' ? 'lt.set' : 'mlfm.set', 'mlfm', $id, ['status' => felt($patch, 'status')], $me);
+      Logg::skriv('lt.set', 'lt', $id, ['status' => felt($patch, 'status')], $me);
     });
   }
   /* Sammenligning for Master Admin: bare anonymiserte tall per landingsplass, ingen navn eller innhold. */
@@ -240,7 +236,7 @@ final class Tjenester {
   public static function eksport(): array {
     $t = fn($sql) => Db::rader($sql);
     return ['format' => 'lpp-web-kopi', 'versjon' => 1, 'laget' => naa(),
-      'merknad' => 'Laget av LuBaS-portalen. Den som tar ut informasjon, vurderer selv om den sammen med annet blir skjermingsverdig.',
+      'merknad' => 'Laget av LuBaS-portalen.',
       'landingsplasser' => $t('SELECT * FROM landingsplasser'), 'sentralt' => $t('SELECT * FROM sentralt'), 'sms_register' => $t('SELECT * FROM sms_register'),
       'sms_fortrolig' => $t('SELECT * FROM sms_fortrolig'), 'journal' => $t('SELECT * FROM journal'), 'dokumenter' => $t('SELECT * FROM dokumenter'), 'filer' => $t('SELECT * FROM filer'),
       'mlfm_saker' => $t('SELECT * FROM mlfm_saker'), 'delte_meldinger' => $t('SELECT * FROM delte_meldinger'), 'tilbakemeldinger' => $t('SELECT * FROM tilbakemeldinger'),

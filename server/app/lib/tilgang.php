@@ -4,7 +4,7 @@
 declare(strict_types=1);
 
 final class Brukere {
-  /* MLFM har ikke tilgang til portalen (fase 2). Eldre brukere med rollen mlfm beholdes i databasen, men slipper ikke inn til data. */
+  /* Myndighetene bruker ikke portalen. En bruker med en rolle som ikke står her (for eksempel en eldre rolle), får ingen data. */
   const ROLLER = ['admin', 'mgmt', 'user', 'reader'];
   /* Ledelsesfunksjoner. am og cmm er EASA-rollene accountable manager og compliance monitoring manager. */
   const FUNCS = ['smgr' => 'Safety Manager', 'lpsjef' => 'Landingsplassjef', 'opsjef' => 'Landingsplassoperativ sjef', 'am' => 'Accountable manager', 'cmm' => 'Compliance monitoring manager'];
@@ -42,7 +42,7 @@ final class Tilgang {
     if (!$reg) return false; $d = felt(felt($reg, 'deputies'), $func); return $d === $uid && i_periode(felt(felt($reg, 'deputiesP'), $func));
   }
   public static function smAt(?array $u, string $aid, $reg = false): bool {
-    if (!$u || $u['rolle'] === 'admin' || $u['rolle'] === 'mlfm' || $u['rolle'] === 'reader' || !self::har($u, $aid)) return false;
+    if (!$u || !in_array($u['rolle'], ['mgmt', 'user'], true) || !self::har($u, $aid)) return false;
     if (in_array('smgr', Brukere::rensFuncs($u['rolle'], $u['funcs']), true)) return true;
     if ($reg === false) $reg = Register::data('sms', $aid);
     return self::stedfortreder($u['id'], 'smgr', $reg);
@@ -63,14 +63,14 @@ final class Tilgang {
   /* Lese data fra en landingsplass (SMS, dokumentasjon, filer). Master Admin har ikke innsyn i innholdet (UI-punkt 1). */
   public static function kanLese(array $u, string $aid): bool { return (in_array($u['rolle'], ['mgmt', 'user', 'reader'], true) && self::har($u, $aid)); }
   public static function krevLese(array $u, string $aid): void { if (!self::kanLese($u, $aid)) nekt('Du har ikke tilgang til denne landingsplassen.'); if (!Landingsplasser::finnes($aid)) feil('not_found', 'Landingsplassen finnes ikke.', 404); }
-  /* Skrive i SMS og dokumentasjonen. Master Admin endrer ikke SMS-dataene (firøyneprinsippet). Lesetilgang og MLFM skriver ikke. */
+  /* Skrive i SMS og dokumentasjonen. Master Admin endrer ikke SMS-dataene (firøyneprinsippet). Lesetilgang skriver ikke. */
   public static function kanSkrive(array $u, string $aid): bool { return in_array($u['rolle'], ['mgmt', 'user'], true) && self::har($u, $aid); }
-  public static function krevSkrive(array $u, string $aid): void { if (in_array($u['rolle'], ['reader', 'mlfm'], true)) nekt('Du har bare lesetilgang.'); if (!self::kanSkrive($u, $aid)) nekt('Du har ikke tilgang til å endre data på denne landingsplassen.'); if (!Landingsplasser::finnes($aid)) feil('not_found', 'Landingsplassen finnes ikke.', 404); }
+  public static function krevSkrive(array $u, string $aid): void { if ($u['rolle'] === 'reader') nekt('Du har bare lesetilgang.'); if (!self::kanSkrive($u, $aid)) nekt('Du har ikke tilgang til å endre data på denne landingsplassen.'); if (!Landingsplasser::finnes($aid)) feil('not_found', 'Landingsplassen finnes ikke.', 404); }
   public static function krevAdmin(array $u): void { if ($u['rolle'] !== 'admin') nekt('Bare Master Admin kan gjøre dette.'); }
 
   /* Brukeradministrasjon (v.19 UserScope). */
   public static function innenfor(array $me, array $ids): bool { if (!$ids) return false; foreach ($ids as $a) if (!self::har($me, $a)) return false; return true; }
-  public static function administrerbar(array $me, array $t): bool { return $me['rolle'] === 'admin' || (self::isSmUser($me) && $t['rolle'] !== 'admin' && $t['rolle'] !== 'mlfm' && self::innenfor($me, $t['airportIds'])); }
+  public static function administrerbar(array $me, array $t): bool { return $me['rolle'] === 'admin' || (self::isSmUser($me) && in_array($t['rolle'], Brukere::ROLLER, true) && $t['rolle'] !== 'admin' && self::innenfor($me, $t['airportIds'])); }
   public static function kanOpprette(array $me): bool { return $me['rolle'] === 'admin' || self::isSmUser($me) || self::orgAll($me) || self::isLeader($me); }
   public static function roller(array $me): array { return $me['rolle'] === 'admin' ? Brukere::ROLLER : (self::isSmUser($me) || self::orgAll($me) ? ['mgmt', 'user', 'reader'] : ['user']); }
   public static function sjekkTildeling(array $me, string $rolle, array $aids): void {

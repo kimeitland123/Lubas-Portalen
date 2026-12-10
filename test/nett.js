@@ -1,4 +1,4 @@
-// Nettlesertest av nettversjonen mot lokal server: innlogging med tofaktor, Master Admin, Safety Manager, bruker, lesetilgang, MLFM, og at ingenting vises uten innlogging.
+// Nettlesertest av nettversjonen mot lokal server: innlogging med tofaktor, Master Admin, Safety Manager, bruker, lesetilgang, og at ingenting vises uten innlogging.
 // Bruk: LPP_URL=http://127.0.0.1:8099 node test/nett.js <admin-epost> <midlertidig-passord>
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const crypto = require('crypto');
@@ -38,13 +38,13 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   const a = await page('Master Admin');
   await a.goto(URL0); await a.waitForSelector('form[data-submit="webLogin"]');
   const t0 = await a.textContent('#main');
-  ok(!/kunstig intelligens|Laget med KI|kvalitetssikre/i.test(t0) && t0.includes('ugradert'), 'Innloggingen har ingen KI-merking og sier at portalen er for ugradert informasjon');
+  ok(!/kunstig intelligens|Laget med KI|kvalitetssikre|ugradert|skjermingsverdig/i.test(t0), 'Innloggingen har ingen slik merking og ingen påminnelse om gradering');
   ok(!t0.includes('fellesmappe') && !t0.includes('Fellesmappe'), 'Ingen fellesmappe på innloggingen');
   await a.fill('#gUser', ADMIN); await a.fill('#gPw', 'feil-passord-123'); await a.click('button[type=submit]'); await a.waitForTimeout(600);
   ok((await a.textContent('#main')).includes('Feil e-post eller passord') || (await a.textContent('#main')).includes('Feil'), 'Feil passord avvises');
   await first(a, ADMIN, TEMP);
   ok(await a.evaluate(() => S.role.canAdmin && S.storage === 'server'), 'Master Admin er inne, lagring på serveren');
-  ok(!/Laget med KI|kunstig intelligens/i.test(await a.textContent('.rail')) && (await a.textContent('.rail')).includes('Om portalen'), 'Ingen KI-merking i menyen, lenken heter «Om portalen»');
+  ok(!/Laget med KI|kunstig intelligens/i.test(await a.textContent('.rail')) && (await a.textContent('.rail')).includes('Om portalen'), 'Ingen slik merking i menyen, lenken heter «Om portalen»');
   // Landingsplasser
   for (const [n, i] of [['Testplass Nord', 'ZZTN'], ['Testplass Sør', 'ZZTS']]) {
     await a.evaluate(() => { location.hash = 'flyplasser'; }); await a.waitForTimeout(700);
@@ -68,14 +68,14 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await a.evaluate(() => { location.hash = 'innstillinger'; }); await a.waitForTimeout(800);
   await a.click('[data-act="backupNow"]'); await a.waitForTimeout(1500);
   ok((await a.textContent('#main')).includes('er lagret'), 'Sikkerhetskopi tatt på serveren');
-  // Tekster for ugradert bruk på nett
+  // Tekster på nett: ingen slik merking og ingen påminnelse om gradering
   const guides = await a.evaluate(() => ['bruker', 'leder', 'sm', 'admin'].map(k => helpHtml(k)));
-  ok(guides.every(g => !/kunstig intelligens|Laget med KI|fellesmapp|lukket nett|lukkede nett|LPP-data/i.test(g)), 'Ingen av de fire veiledningene har KI-merking eller omtaler fellesmappe eller lukket nett');
-  ok(guides.every(g => /ugradert/i.test(g)), 'Veiledningene sier at portalen er for ugradert informasjon');
+  ok(guides.every(g => !/kunstig intelligens|Laget med KI|fellesmapp|lukket nett|lukkede nett|LPP-data/i.test(g)), 'Ingen av de fire veiledningene har slik merking eller omtaler fellesmappe eller lukket nett');
+  ok(guides.every(g => !/ugradert|gradert informasjon|skjermingsverdig/i.test(g)), 'Veiledningene har ingen påminnelse om gradering');
   const seen = [];
-  for (const r of ['hub', 'flyplasser', 'brukere', 'logg', 'tilbakemeldinger', 'innstillinger', 'om', 'sammenligning', 'smsdata']) { await a.evaluate(x => { location.hash = x; }, r); await a.waitForTimeout(900); const t = await a.evaluate(() => document.querySelector('#main').innerText + document.querySelector('#rail').innerText); if (/fellesmapp|lukket nett|LPP-data|kunstig intelligens|Laget med KI|kvalitetssikres av dokumenteier/i.test(t)) seen.push(r); }
-  ok(seen.length === 0, 'Ingen sider for Master Admin har KI-merking eller omtaler fellesmappe eller lukket nett ' + JSON.stringify(seen));
-  ok((await a.evaluate(() => { location.hash = 'om'; return new Promise(r => setTimeout(() => r(document.querySelector('#main').textContent), 800)); })).includes('ugradert informasjon'), 'Om-siden: ugradert og sikkerhet');
+  for (const r of ['hub', 'flyplasser', 'brukere', 'logg', 'tilbakemeldinger', 'innstillinger', 'om', 'sammenligning', 'smsdata']) { await a.evaluate(x => { location.hash = x; }, r); await a.waitForTimeout(900); const t = await a.evaluate(() => document.querySelector('#main').innerText + document.querySelector('#rail').innerText); if (/fellesmapp|lukket nett|LPP-data|kunstig intelligens|Laget med KI|kvalitetssikres av dokumenteier|skjermingsverdig|ugradert informasjon/i.test(t)) seen.push(r); }
+  ok(seen.length === 0, 'Ingen sider for Master Admin har slik merking eller omtaler fellesmappe eller lukket nett ' + JSON.stringify(seen));
+  ok(!/ugradert|skjermingsverdig/i.test(await a.evaluate(() => { location.hash = 'om'; return new Promise(r => setTimeout(() => r(document.querySelector('#main').textContent), 800)); })), 'Om-siden har ingen påminnelse om gradering');
   await a.evaluate(() => { location.hash = 'smsinnst'; }); await a.waitForTimeout(3000);
   ok(a.frames().length > 1, 'Master Admin åpner sentrale SMS-innstillinger');
 
@@ -193,7 +193,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await ds.click('[data-act="samTab"][data-v="lt"]'); await ds.click('[data-act="samLtNew"]'); await ds.fill('#slT', 'Fugletreff'); await ds.fill('#slL', 'LT-2026-1'); await ds.click('[data-act="samLtSave"]'); await ds.waitForTimeout(1500);
   ok((await ds.textContent('#main')).includes('LT-2026-1'), 'Rapport til Luftfartstilsynet registreres');
   await ds.screenshot({ path: OUT + 'n-samsvar.png', fullPage: false });
-  const admLt = await a.evaluate(async () => (await Store.b.mlfmList()).length);
+  const admLt = await a.evaluate(async () => (await Store.b.ltList()).length);
   ok(admLt === 0, 'Master Admin ser ikke rapportene til Luftfartstilsynet');
   ok(!(await sm.evaluate(() => { location.hash = 'sms'; renderRail(); return !!document.querySelector('a[href="#samsvar"]'); })), 'Ingen samsvarsovervåking på militær plass');
   for (const p of [es, ds]) { ok(p.errs.length === 0, `${p.label}: ingen feil i konsollen ${JSON.stringify(p.errs)}`); }
