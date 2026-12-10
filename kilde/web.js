@@ -487,7 +487,8 @@ MOD_CLS.samsvar = 'm-sms'; ROUTE_MOD.samsvar = 'sms';
 const WEB_CHANGELOG = [{ v: 'LuBaS 1.1.3 (testfase)', date: '10.12.2026', items: [
   'Endringsflyten i SMS sier «myndigheten» i stedet for «MLFM»: «Sendt til myndigheten» og lukkedato fra myndigheten. Eldre statuser leses som før.',
   'Feltet Gradering er fjernet fra dokumentene.',
-  'Menyen på smal skjerm: sidemenyen vises ned til 768 px. Under det ligger en kort rad øverst, og sidene i modulen vises som knapper under.'] },
+  'Menyen på smal skjerm: sidemenyen vises ned til 768 px. Under det ligger en kort rad øverst, og sidene i modulen vises som knapper under.',
+  'Veiledningene sier nå riktig at Master Admin bare ser status og antall, ikke SMS.'] },
   { v: 'LuBaS 1.1.2 (testfase)', date: '10.12.2026', items: [
   'Påminnelsene om gradering er fjernet: på innloggingen, utskrifter, rapporter, CSV, eksport, opplasting, Om-siden og i veiledningene.',
   'Myndighetene bruker ikke portalen. Endringsmelding og årsrapport til MLFM lastes ned og sendes utenfor portalen. Rapporter til Luftfartstilsynet registreres som før.'] },
