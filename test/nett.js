@@ -1,0 +1,210 @@
+// Nettlesertest av nettversjonen mot lokal server: innlogging med tofaktor, Master Admin, Safety Manager, bruker, lesetilgang, MLFM, og at ingenting vises uten innlogging.
+// Bruk: LPP_URL=http://127.0.0.1:8099 node test/nett.js <admin-epost> <midlertidig-passord>
+// Laget med KI (Claude).
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+const crypto = require('crypto');
+const URL0 = (process.env.LPP_URL || 'http://127.0.0.1:8099') + '/';
+const [ADMIN, TEMP] = process.argv.slice(2);
+const OUT = require('path').join(__dirname, 'skjermbilder') + '/'; require('fs').mkdirSync(OUT, { recursive: true });
+let fails = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FEIL ') + m); if (!c) fails++; };
+const smsFrame = async p => { for (let t = 0; t < 60; t++) { for (const f of p.frames()) { if (f === p.mainFrame()) continue; try { if (await f.evaluate(() => typeof S !== 'undefined' && Array.isArray(S.checks))) return f; } catch { /* lastes */ } } await p.waitForTimeout(250); } return null; };
+const b32 = s => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = ''; for (const c of s.replace(/[\s=]/g, '').toUpperCase()) bits += A.indexOf(c).toString(2).padStart(5, '0'); const out = []; for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2)); return Buffer.from(out); };
+const totp = (secret, off = 0) => { const c = Buffer.alloc(8); c.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) + off)); const h = crypto.createHmac('sha1', b32(secret)).update(c).digest(); const o = h[h.length - 1] & 15; return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0'); };
+const NEWPW = 'Lange-ord-paa-rullebanen-2026';
+(async () => {
+  const b = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: process.env.CHROME_CHANNEL || 'chrome' }), args: ['--disable-background-networking', '--disable-component-update'] });
+  const origin = new URL(URL0).origin; const secrets = {};
+  async function page(name) {
+    const ctx = await b.newContext({ viewport: { width: 1360, height: 900 } }); const p = await ctx.newPage(); p.reqs = []; p.errs = [];
+    ctx.on('request', r => { if (!r.url().startsWith(origin) && !/^(data|blob|about):/.test(r.url())) p.reqs.push(r.url()); });
+    p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource: the server responded with a status of 40[13]/.test(m.text())) p.errs.push(m.text().slice(0, 200)); });
+    p.label = name; return p;
+  }
+  // Første innlogging: passord, tofaktor-oppsett, nytt passord.
+  async function first(p, email, temp) {
+    await p.goto(URL0); await p.waitForSelector('form[data-submit="webLogin"]');
+    await p.fill('#gUser', email); await p.fill('#gPw', temp); await p.click('button[type=submit]');
+    await p.waitForSelector('form[data-submit="webTotp"]');
+    const secret = (await p.textContent('b.select-all')).trim(); secrets[email] = secret;
+    ok(await p.isVisible('img[alt^="QR-kode"]'), `${p.label}: QR-kode for tofaktor vises`);
+    await p.fill('#gCode', '000000'); await p.click('button[type=submit]'); await p.waitForTimeout(500);
+    ok((await p.textContent('#main')).includes('Feil kode'), `${p.label}: feil kode avvises`);
+    await p.fill('#gCode', totp(secret)); await p.click('button[type=submit]');
+    await p.waitForSelector('form[data-submit="gateChange"]');
+    await p.fill('#gCur', temp); await p.fill('#gPw1', NEWPW); await p.fill('#gPw2', NEWPW); await p.click('button[type=submit]');
+    await p.waitForFunction(() => S.storage === 'server' && !S.loading, null, { timeout: 15000 }).catch(async e => { await p.screenshot({ path: OUT + 'n-feil.png' }); console.log('SIDE:', (await p.textContent('#main')).slice(0, 400), 'FEIL:', p.errs, await p.evaluate(() => [S.storage, S.loading, !!AUTHUSER])); throw e; }); await p.waitForTimeout(1500);
+  }
+
+  // 1 Master Admin
+  const a = await page('Master Admin');
+  await a.goto(URL0); await a.waitForSelector('form[data-submit="webLogin"]');
+  const t0 = await a.textContent('#main');
+  ok(t0.includes('kunstig intelligens') && t0.includes('ugradert'), 'Innloggingen er KI-merket og sier at portalen er for ugradert informasjon');
+  ok(!t0.includes('fellesmappe') && !t0.includes('Fellesmappe'), 'Ingen fellesmappe på innloggingen');
+  await a.fill('#gUser', ADMIN); await a.fill('#gPw', 'feil-passord-123'); await a.click('button[type=submit]'); await a.waitForTimeout(600);
+  ok((await a.textContent('#main')).includes('Feil e-post eller passord') || (await a.textContent('#main')).includes('Feil'), 'Feil passord avvises');
+  await first(a, ADMIN, TEMP);
+  ok(await a.evaluate(() => S.role.canAdmin && S.storage === 'server'), 'Master Admin er inne, lagring på serveren');
+  ok((await a.textContent('.rail')).includes('Laget med KI') || (await a.textContent('.rail')).includes('KI'), 'KI-merking i menyen');
+  // Landingsplasser
+  for (const [n, i] of [['Testplass Nord', 'ZZTN'], ['Testplass Sør', 'ZZTS']]) {
+    await a.evaluate(() => { location.hash = 'flyplasser'; }); await a.waitForTimeout(700);
+    await a.click('[data-act="apNew"]'); await a.waitForTimeout(400); await a.fill('#apName', n); await a.fill('#apIcao', i);
+    await a.click('[data-act="apSave"]'); await a.waitForTimeout(1500);
+  }
+  const aps = await a.evaluate(() => Object.values(S.data.airports).map(x => [x.id, x.name, x.mil]));
+  ok(aps.length === 2 && aps.every(x => x[2] === true), 'To landingsplasser lagret med militær profil ' + JSON.stringify(aps.map(x => x[1])));
+  const nord = aps.find(x => x[1] === 'Testplass Nord')[0], sor = aps.find(x => x[1] === 'Testplass Sør')[0];
+  // Brukere via portalens egen brukeradministrasjon
+  const mk = (email, name, role, aids, funcs) => a.evaluate(async ([email, name, role, aids, funcs]) => { const j = await UserSvc.create({ username: email, name, role, airportIds: aids, funcs }); return j.tempPassword; }, [email, name, role, aids, funcs]);
+  const pw = {};
+  pw.sm = await mk('sm@test.no', 'Sara Safety', 'mgmt', [nord], ['smgr']);
+  pw.user = await mk('bruker@test.no', 'Bjørn Bruker', 'user', [nord], []);
+  pw.reader = await mk('les@test.no', 'Lise Les', 'reader', [nord], []);
+  pw.mlfm = await mk('mlfm@test.no', 'Mona MLFM', 'mlfm', [], []);
+  pw.sor = await mk('sor@test.no', 'Sindre Sør', 'user', [sor], []);
+  ok(Object.values(pw).every(x => typeof x === 'string' && x.length >= 12), 'Fem brukere opprettet med midlertidig passord');
+  await a.evaluate(() => { S.ui.users.list = null; location.hash = 'brukere'; }); await a.waitForTimeout(2000);
+  ok((await a.textContent('#main')).includes('sm@test.no'), 'Brukerlisten viser e-post');
+  await a.screenshot({ path: OUT + 'n-admin-brukere.png' });
+  await a.evaluate(() => { location.hash = 'innstillinger'; }); await a.waitForTimeout(800);
+  await a.click('[data-act="backupNow"]'); await a.waitForTimeout(1500);
+  ok((await a.textContent('#main')).includes('er lagret'), 'Sikkerhetskopi tatt på serveren');
+  // Tekster for ugradert bruk på nett
+  const guides = await a.evaluate(() => ['bruker', 'leder', 'sm', 'admin'].map(k => helpHtml(k)));
+  ok(guides.every(g => g.includes('kunstig intelligens') && !/fellesmapp|lukket nett|lukkede nett|LPP-data/i.test(g)), 'Alle fire veiledningene er KI-merket og omtaler ikke fellesmappe eller lukket nett');
+  ok(guides.every(g => /ugradert/i.test(g)), 'Veiledningene sier at portalen er for ugradert informasjon');
+  const seen = [];
+  for (const r of ['hub', 'flyplasser', 'brukere', 'logg', 'tilbakemeldinger', 'innstillinger', 'om', 'mlfm', 'sammenligning', 'mlfmrapporter']) { await a.evaluate(x => { location.hash = x; }, r); await a.waitForTimeout(900); const t = await a.evaluate(() => document.querySelector('#main').innerText + document.querySelector('#rail').innerText); if (/fellesmapp|lukket nett|LPP-data/i.test(t)) seen.push(r); }
+  ok(seen.length === 0, 'Ingen sider for Master Admin omtaler fellesmappe eller lukket nett ' + JSON.stringify(seen));
+  ok((await a.evaluate(() => { location.hash = 'om'; return new Promise(r => setTimeout(() => r(document.querySelector('#main').textContent), 800)); })).includes('ugradert informasjon'), 'Om-siden: ugradert, KI og sikkerhet');
+  await a.evaluate(() => { location.hash = 'smsinnst'; }); await a.waitForTimeout(3000);
+  ok(a.frames().length > 1, 'Master Admin åpner sentrale SMS-innstillinger');
+
+  // 2 Safety Manager på Nord
+  const sm = await page('Safety Manager');
+  await first(sm, 'sm@test.no', pw.sm);
+  const smAps = await sm.evaluate(() => Object.keys(S.data.airports));
+  ok(smAps.length === 1 && smAps[0] === nord, 'Safety Manager får bare sin egen landingsplass fra serveren');
+  ok(await sm.evaluate(() => S.view === 'sms'), 'Safety Manager lander i SMS');
+  await sm.waitForTimeout(2500);
+  const fr = sm.frames().find(x => x !== sm.mainFrame());
+  ok(!!fr, 'SMS åpner i rammen');
+  await sm.screenshot({ path: OUT + 'n-sm-sms.png' });
+  // Skriver til SMS via broen og leser tilbake
+  const saved = await sm.evaluate(async aid => { const r = await Store.smsPatch(aid, { v: 1, keys: { site: { t: 'set', v: 'Testplass Nord' } } }); const d = await Store.smsGet(aid); return d && d.site; }, nord);
+  ok(saved === 'Testplass Nord', 'Safety Manager lagrer i SMS på serveren');
+  const other = await sm.evaluate(async aid => { try { await Store.smsGet(aid); return 'fikk data'; } catch (e) { return e.code; } }, sor);
+  ok(other === 'forbidden', 'Safety Manager får ikke lese SMS på en annen landingsplass (' + other + ')');
+
+  // 3 Bruker på Sør ser ikke Nord
+  const us = await page('Bruker Sør');
+  await first(us, 'sor@test.no', pw.sor);
+  ok(JSON.stringify(await us.evaluate(() => Object.keys(S.data.airports))) === JSON.stringify([sor]), 'Bruker på Sør ser bare Sør');
+  const staffKeys = await us.evaluate(() => Object.keys(S.staff || {}));
+  ok(!staffKeys.includes(nord), 'Bruker på Sør får ikke personene på Nord');
+
+  // 4 Lesetilgang kan ikke skrive
+  const rd = await page('Lesetilgang');
+  await first(rd, 'les@test.no', pw.reader);
+  const w = await rd.evaluate(async aid => { try { await Store.smsPatch(aid, { v: 1, keys: { site: { t: 'set', v: 'x' } } }); return 'lagret'; } catch (e) { return e.code; } }, nord);
+  ok(w === 'forbidden', 'Lesetilgang kan ikke lagre (' + w + ')');
+
+  // 5 MLFM
+  const ml = await page('MLFM');
+  await first(ml, 'mlfm@test.no', pw.mlfm);
+  ok(await ml.evaluate(() => S.view === 'mlfm'), 'MLFM lander på tilsynsoversikten');
+  await ml.evaluate(() => { location.hash = 'sammenligning'; }); await ml.waitForTimeout(2000);
+  ok(await ml.evaluate(() => (S.ui.compare.rows || []).length === 2), 'MLFM ser sammenligningen for begge militære landingsplasser');
+  const mlSms = await ml.evaluate(async aid => { try { await Store.smsGet(aid); return 'fikk data'; } catch (e) { return e.code; } }, nord);
+  ok(mlSms === 'forbidden', 'MLFM får ikke hele SMS-registeret (' + mlSms + ')');
+
+  // 6 Nullstill tofaktor og utlogging
+  await a.evaluate(() => { location.hash = 'brukere'; S.ui.users.list = null; renderMain(); }); await a.waitForTimeout(1500);
+  const sorId = await a.evaluate(() => (S.ui.users.list || []).find(x => x.username === 'sor@test.no').id);
+  await a.click(`[data-act="userResetTotp"][data-id="${sorId}"]`); await a.waitForTimeout(1000);
+  ok((await a.textContent('#toasts')).includes('Tofaktor er nullstilt'), 'Master Admin nullstiller tofaktor');
+  await us.reload(); await us.waitForTimeout(1500);
+  ok(await us.evaluate(() => S.storage === 'server' && !!AUTHUSER), 'Bruker er fortsatt innlogget etter ny innlasting (økten lever)');
+  await us.evaluate(() => Actions.logout()); await us.waitForTimeout(1500);
+  ok(await us.isVisible('form[data-submit="webLogin"]'), 'Logg ut gir innloggingen');
+  await us.fill('#gUser', 'sor@test.no'); await us.fill('#gPw', NEWPW); await us.click('button[type=submit]'); await us.waitForTimeout(800);
+  ok(await us.isVisible('img[alt^="QR-kode"]'), 'Etter nullstilling settes tofaktor opp på nytt');
+
+  // 6b EASA: plass med bare EASA (Delta) og plass med begge (Echo), lagt inn i skjemaet
+  async function newAp(name, icao, mil, easa, code, less) {
+    await a.evaluate(() => { location.hash = 'flyplasser'; }); await a.waitForTimeout(700);
+    await a.click('[data-act="apNew"]'); await a.waitForTimeout(400); await a.fill('#apName', name); await a.fill('#apIcao', icao);
+    if (!mil) await a.uncheck('input[data-bind="ui.airports.draft.mil"]');
+    if (easa) { await a.check('input[data-bind="ui.airports.draft.easa"]'); await a.waitForTimeout(300); await a.fill('#apCert', 'NO.ADR.' + icao); await a.selectOption('#apCode', String(code));
+      if (less) { await a.check('input[data-bind="ui.airports.draft.lessComplex"]'); await a.waitForTimeout(300); } }
+    await a.click('[data-act="apSave"]'); await a.waitForTimeout(1500);
+    return a.evaluate(n => Object.values(S.data.airports).find(x => x.name === n), name);
+  }
+  const none = await newAp('Testplass Ingen', 'ZZTX', false, false);
+  ok(!none, 'Landingsplass uten regelverk avvises');
+  await a.click('[data-act="apCancel"]').catch(() => {});
+  const lessFail = await newAp('Testplass Feil', 'ZZTF', false, true, 3, true);
+  ok(!lessFail, '«Mindre kompleks» uten dokumentert avklaring avvises');
+  await a.click('[data-act="apCancel"]').catch(() => {});
+  const delta = await newAp('Testplass Delta', 'ZZTD', false, true, 3);
+  ok(delta && delta.easa && !delta.mil && delta.codeNumber === 3 && delta.certNo === 'NO.ADR.ZZTD', 'EASA-plass lagret med kodetall og sertifikatnummer');
+  const echo = await newAp('Testplass Echo', 'ZZTE', true, true, 2);
+  ok(echo && echo.easa && echo.mil, 'Plass med begge regelverk lagret');
+  ok((await a.textContent('#main')).includes('Militær landingsplass · EASA-sertifisert'), 'Registeret viser profilen');
+  pw.dsm = await mk('dsm@test.no', 'Dina Delta', 'mgmt', [delta.id], ['smgr']);
+  pw.esm = await mk('esm@test.no', 'Erik Echo', 'mgmt', [echo.id], ['smgr']);
+  pw.dam = await mk('dam@test.no', 'Dag Ansvarlig', 'mgmt', [delta.id], ['am']);
+  ok(!!pw.dam, 'Accountable manager kan opprettes på EASA-plass');
+
+  const es = await page('Safety Manager Echo'); await first(es, 'esm@test.no', pw.esm); await es.waitForTimeout(2500);
+  const ef = await smsFrame(es);
+  const echoSms = ef ? await ef.evaluate(() => { const c = id => S.checks.find(x => x.id === id) || {}; return { pt2: c('k-pt2').intervalDays, ref: c('k-el1').ref, ins7: !!S.checks.find(x => x.id === 'k-e-ins7'), lps: !!S.roles.find(r => r.id === 'c-lps'), am: !!S.roles.find(r => r.id === 'c-am'), scale: S.matrix.scale, insx: checkStatus(c('k-e-insx')).label }; }) : {};
+  ok(echoSms.pt2 === 0.5, 'Begge regelverk: strengeste hyppighet gjelder (k-pt2 = 0,5 døgn)');
+  ok(/ · AMC1 ADR\.OPS\.C\.015/.test(echoSms.ref || ''), 'Felles punkt har to henvisninger: ' + echoSms.ref);
+  ok(echoSms.ins7 && echoSms.lps && echoSms.am && echoSms.scale === 'LF', 'Begge regelverk: militære og EASA-punkter, militær matrise');
+  ok(echoSms.insx === 'Ved behov', 'Hendelsesstyrt kontroll vises «Ved behov»');
+  ok(await es.isVisible('a[href="#samsvar"]'), 'Samsvarsovervåking i menyen på plass med EASA');
+
+  const ds = await page('Safety Manager Delta'); await first(ds, 'dsm@test.no', pw.dsm); await ds.waitForTimeout(2500);
+  const df = await smsFrame(ds);
+  const dSms = df ? await df.evaluate(() => { const c = id => S.checks.find(x => x.id === id) || {}; return { pt2: c('k-pt2').intervalDays, ref: c('k-pt2').ref, lps: !!S.roles.find(r => r.id === 'c-lps'), am: !!S.roles.find(r => r.id === 'c-am'), alle: !!S.roles.find(r => r.id === 'c-e-alle'), scale: S.matrix.scale, mil: S.checks.filter(x => (x.regelverk || []).length === 1 && x.regelverk[0] === 'mil').length, wha: checkStatus(c('k-e-wha')).label }; }) : {};
+  ok(dSms.pt2 === 0.5 && /^AMC1 ADR\.OPS\.B\.015/.test(dSms.ref || ''), 'Bare EASA: EASA-varianten med hyppighet etter kodetall 3 (0,5 døgn)');
+  ok(!dSms.lps && dSms.am && dSms.alle && dSms.mil === 0, 'Bare EASA: ingen militære roller eller kontroller, EASA-rollene er med');
+  ok(dSms.scale === 'ICAO', 'Bare EASA: ICAO-matrisen');
+  ok(dSms.wha === 'Hyppighet settes lokalt', 'Kontroll uten sentral hyppighet ber om lokal hyppighet');
+  // Lokal hyppighet: bare strengere
+  const loc = df ? await df.evaluate(async () => { const c = S.checks.find(x => x.id === 'k-e-ins7'); c.localDays = 3; c.active = true; await save('test'); return checkStatus(c).label; }) : '';
+  ok(loc === 'Ikke registrert', 'Lokal hyppighet lagres og brukes');
+  await ds.evaluate(() => { location.hash = 'samsvar'; }); await ds.waitForTimeout(2000);
+  ok((await ds.textContent('#main')).includes('Kravregister (137 punkter)'), 'Samsvarsovervåking viser kravregisteret');
+  await ds.selectOption('select[data-change="samSt"][data-id="ADR.OR.D.005"]', 'delvis'); await ds.waitForTimeout(1200);
+  const v = await ds.evaluate(async aid => (await Store.modGet('samsvar', aid)).vurd, delta.id);
+  ok(Array.isArray(v) && v.some(x => x.id === 'ADR.OR.D.005' && x.status === 'delvis'), 'Vurdering av kravpunkt lagres på serveren');
+  await ds.click('[data-act="samTab"][data-v="funn"]'); await ds.click('[data-act="samFunnNew"]'); await ds.fill('#sfT', 'Mangler revisjonsplan'); await ds.click('[data-act="samFunnSave"]'); await ds.waitForTimeout(1200);
+  ok((await ds.textContent('#main')).includes('ikke rapportert til accountable manager'), 'Funn registreres og varsler om rapport til accountable manager');
+  await ds.click('[data-act="samTab"][data-v="lt"]'); await ds.click('[data-act="samLtNew"]'); await ds.fill('#slT', 'Fugletreff'); await ds.fill('#slL', 'LT-2026-1'); await ds.click('[data-act="samLtSave"]'); await ds.waitForTimeout(1500);
+  ok((await ds.textContent('#main')).includes('LT-2026-1'), 'Rapport til Luftfartstilsynet registreres');
+  await ds.screenshot({ path: OUT + 'n-samsvar.png', fullPage: false });
+  const mlDelta = await ml.evaluate(async () => { const s = await Api.call('start'); return Object.values(s.airports).map(x => x.name); });
+  ok(!mlDelta.includes('Testplass Delta') && mlDelta.includes('Testplass Echo'), 'MLFM ser ikke plass med bare EASA');
+  const mlLt = await ml.evaluate(async () => (await Store.mlfmList()).filter(x => x.authority === 'LT').length);
+  ok(mlLt === 0, 'MLFM ser ikke rapporter til Luftfartstilsynet');
+  ok(!(await sm.evaluate(() => { location.hash = 'sms'; renderRail(); return !!document.querySelector('a[href="#samsvar"]'); })), 'Ingen samsvarsovervåking på militær plass');
+  for (const p of [es, ds]) { ok(p.errs.length === 0, `${p.label}: ingen feil i konsollen ${JSON.stringify(p.errs)}`); }
+
+  // 7 Ingen demo, og ingenting av innholdet uten innlogging
+  const dm = await page('Uinnlogget');
+  await dm.goto(URL0); await dm.waitForSelector('#gUser');
+  ok(!(await dm.$('[data-act="demoStart"]')) && !(await dm.$('#gDemo')), 'Ingen demoknapp på innloggingssiden');
+  const rå = await (await fetch(URL0)).text();
+  ok(!rå.includes('id="lpp-innhold"') && !rå.includes('id="lpp-sms-src"') && !rå.includes('<template id="help-') && !rå.includes('Fjellheim') && !rå.includes('ADR.OPS.B.030') && !rå.includes('Trekkperiode, vegetasjon'), 'Siden uten innlogging har ikke innhold, SMS eller veiledninger');
+  ok(await dm.evaluate(() => INNHOLD === null && !document.getElementById('lpp-sms-src') && typeof Demo === 'undefined'), 'Nettleseren har ikke innholdet før innlogging');
+  const kl = await dm.evaluate(async () => { try { await Api.call('klient'); return 'fikk data'; } catch (e) { return String(e.code || e.message); } });
+  ok(kl !== 'fikk data', 'Serveren gir ikke ut innholdet uten innlogging (' + kl + ')');
+  ok(await a.evaluate(() => !!INNHOLD && INNHOLD.kravregister.length > 0 && !!document.getElementById('help-admin') && SmsHost.src().length > 100000), 'Innholdet er hentet etter innlogging');
+  dm.errs = dm.errs.filter(x => !/401|Du er ikke logget inn/.test(x));
+
+  for (const p of [a, sm, us, rd, ml, dm]) { ok(p.reqs.length === 0, `${p.label}: ingen forespørsler til andre maskiner ${JSON.stringify(p.reqs)}`); ok(p.errs.length === 0, `${p.label}: ingen feil i konsollen ${JSON.stringify(p.errs)}`); }
+  await b.close(); console.log(fails ? `\n${fails} FEIL` : '\nAlle nettlesertester bestått'); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error('KRASJ', e.stack); process.exit(1); });

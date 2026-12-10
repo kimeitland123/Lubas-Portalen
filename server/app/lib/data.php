@@ -1,0 +1,62 @@
+<?php
+/* Landingsplasser, sentrale innstillinger og registrene per landingsplass (SMS, dokumentasjon, samsvar).
+   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+declare(strict_types=1);
+
+final class Landingsplasser {
+  public static function alle(): array { $out = []; foreach (Db::rader('SELECT id, doc FROM landingsplasser ORDER BY id') as $r) $out[$r['id']] = JD($r['doc']); return $out; }
+  public static function hent(string $id) { $r = Db::verdi('SELECT doc FROM landingsplasser WHERE id=?', [$id]); return $r === null ? null : JD($r); }
+  public static function finnes(string $id): bool { return Db::verdi('SELECT 1 FROM landingsplasser WHERE id=?', [$id]) !== null; }
+  /* Det brukeren får se av registeret: Master Admin og MLFM ser alle, andre bare sine egne. */
+  public static function synlige(array $u): array {
+    $alle = self::alle(); if ($u['rolle'] === 'admin') return $alle;
+    /* MLFM er militær luftfartsmyndighet og ser bare landingsplasser med militær profil. */
+    if ($u['rolle'] === 'mlfm') return array_filter($alle, fn($a) => self::profil($a)['mil']);
+    return array_filter($alle, fn($id) => Tilgang::har($u, (string)$id), ARRAY_FILTER_USE_KEY);
+  }
+  /* Regelverksprofil: «Militær landingsplass», «EASA-sertifisert» eller begge. Minst én. Erstatter feltet type i v.19. */
+  public static function profil($a): array {
+    $mil = (bool)felt($a, 'mil', false); $easa = (bool)felt($a, 'easa', false);
+    if (!$mil && !$easa && property_exists($a, 'type')) { $t = (string)felt($a, 'type', ''); $mil = $t !== 'Sivil'; $easa = $t === 'Sivil' || $t === 'Kombinert'; }
+    return ['mil' => $mil, 'easa' => $easa];
+  }
+  public static function rens($o, ?object $gammel): object {
+    if (!er_obj($o)) feil('invalid', 'Ugyldig landingsplass.');
+    $id = (string)felt($o, 'id', ''); if (!preg_match('/^[A-Za-z0-9_.:-]{1,60}$/', $id)) feil('invalid', 'Ugyldig id for landingsplassen.');
+    $navn = trim((string)felt($o, 'name', '')); if ($navn === '' || mb_strlen($navn) > 120) feil('invalid', 'Landingsplassen må ha et navn (høyst 120 tegn).');
+    $o->name = $navn; $o->icao = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', (string)felt($o, 'icao', '')), 0, 4));
+    $p = self::profil($o); $o->mil = $p['mil']; $o->easa = $p['easa']; unset($o->type);
+    if (!$o->mil && !$o->easa) feil('invalid', 'Kryss av for «Militær landingsplass», «EASA-sertifisert» eller begge.');
+    if ($o->easa) {
+      $o->certNo = mb_substr(trim((string)felt($o, 'certNo', '')), 0, 60);
+      $k = felt($o, 'codeNumber'); $o->codeNumber = in_array((int)$k, [1, 2, 3, 4], true) ? (int)$k : null;
+      $o->lessComplex = (bool)felt($o, 'lessComplex', false); $o->lessComplexRef = mb_substr(trim((string)felt($o, 'lessComplexRef', '')), 0, 300);
+      if ($o->lessComplex && $o->lessComplexRef === '') feil('invalid', 'Før opp hvor avklaringen med Luftfartstilsynet om mindre kompleks organisasjon er dokumentert.');
+      /* EASA krysset av på en eksisterende landingsplass: EASA-innholdet kommer som forslag (Safety Manager velger). */
+      if (!felt($o, 'easaFrom')) $o->easaFrom = idag();
+      if (!property_exists($o, 'easaAuto')) $o->easaAuto = !$gammel || (bool)felt($gammel, 'easa', false);
+    }
+    return $o;
+  }
+}
+
+final class Sentralt {
+  public static function alle(): array { $out = []; foreach (Db::rader('SELECT id, doc FROM sentralt') as $r) $out[$r['id']] = JD($r['doc']); return $out; }
+  public static function hent(string $id) { $r = Db::verdi('SELECT doc FROM sentralt WHERE id=?', [$id]); return $r === null ? null : JD($r); }
+}
+
+/* Registrene per landingsplass. Hver modul har sin tabell; data er hele registeret som JSON, med versjonsnummer. */
+final class Register {
+  const TABELL = ['sms' => 'sms_register', 'adm' => 'dokumenter', 'samsvar' => 'samsvar'];
+  public static function tabell(string $mod): string { $t = self::TABELL[$mod] ?? null; if (!$t) feil('invalid', 'Ukjent modul.'); return $t; }
+  public static function data(string $mod, string $aid, bool $las = false) {
+    $r = Db::rad('SELECT data FROM ' . self::tabell($mod) . ' WHERE landingsplass_id=?' . ($las ? ' FOR UPDATE' : ''), [$aid]);
+    return $r ? JD($r['data']) : null;
+  }
+  public static function versjon(string $mod, string $aid): int { return (int)(Db::verdi('SELECT versjon FROM ' . self::tabell($mod) . ' WHERE landingsplass_id=?', [$aid]) ?? 0); }
+  public static function lagre(string $mod, string $aid, $data): int {
+    $t = self::tabell($mod); $v = self::versjon($mod, $aid) + 1;
+    Db::q("INSERT INTO $t (landingsplass_id, data, versjon, updated_at) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE data=VALUES(data), versjon=VALUES(versjon), updated_at=VALUES(updated_at)", [$aid, J($data), $v, naa()]);
+    return $v;
+  }
+}

@@ -1,0 +1,5723 @@
+{
+ "merknad": "Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. Militært innhold fra Luftforsvarets bestemmelser (klarert av Luftforsvaret 10.12.2026). EASA-innhold fra Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026, godkjent av systemeier 10.12.2026.",
+ "versjon": "2026-12-10",
+ "roles": [
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [
+    "LPF"
+   ],
+   "skillCheck": false,
+   "note": "Stedfortreder kan fungere i inntil 60 dager sammenhengende uten å være godkjent av militær luftfartsmyndighet.",
+   "id": "c-lps",
+   "key": "lps",
+   "title": "Landingsplassjef (LPS)",
+   "ref": "Landingsplassbestemmelsen 3.1 a, 3.2",
+   "duties": [
+    "Har det overordnede ansvaret for sikkerheten og for tekniske og operative forhold",
+    "Sørger for at tjenester og aktiviteter er bemannet og har nødvendige ressurser",
+    "Sørger for samsvar med bestemmelser, godkjenninger og landingsplassens manualer",
+    "Sikrer at involvert personell forstår sikkerhetskrav, kvalitetsstandarder og drift",
+    "Delegerer myndighet og ansvar ved eget fravær",
+    "Utpeker leder for plasstjenesten og leder for brann- og redningsberedskapen",
+    "Stenger hele eller deler av landingsplassen ved unødig risiko for flytrafikken"
+   ],
+   "reqs": [
+    {
+     "id": "lps1",
+     "name": "Grunnkurs landingsplassdrift",
+     "ref": "Landingsplassbestemmelsen 3.2",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Landingsplassbestemmelsen",
+     "henvisning": "Landingsplassbestemmelsen 3.2",
+     "klarert": "ja"
+    },
+    {
+     "id": "lps2",
+     "name": "Lokal kunnskap: sikkerhetsstyring og styringssystemet, utforming, navigasjonsutstyr, godkjenningsgrunnlaget, kart og kunngjøring, krisehåndteringsplaner, aktiviteter og tjenester",
+     "ref": "Landingsplassbestemmelsen 3.2 a–g",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Landingsplassbestemmelsen",
+     "henvisning": "Landingsplassbestemmelsen 3.2 a–g",
+     "klarert": "ja"
+    }
+   ],
+   "source": "sentral",
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "Landingsplassbestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 3.1 a, 3.2",
+   "klarert": "ja"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [
+    "LPF",
+    "VKO",
+    "VEV"
+   ],
+   "skillCheck": false,
+   "note": "",
+   "id": "c-lpos",
+   "key": "lpos",
+   "title": "Landingsplassoperativ sjef (LPOS)",
+   "ref": "Landingsplassbestemmelsen 3.1 b, 3.3",
+   "duties": [
+    "Leder landingsplassens daglige drift",
+    "Overvåker og leder landingsplassens utforming og tjenester",
+    "Dokumenterer utbygginger, utbedringer og anskaffelser",
+    "Har tilgjengelig planer, kontrakter, avtaler og godkjenninger",
+    "Gjennomfører løpende risikovurderinger for forhold som påvirker driften",
+    "Sørger for opplæring, trening og egnethet hos personellet",
+    "Vurderer operative begrensninger eller stenging",
+    "Overtar ved fravær av landingsplassjef eller ansvarlig for styringssystemet"
+   ],
+   "reqs": [
+    {
+     "id": "lpos1",
+     "name": "Grunnkurs landingsplassdrift",
+     "ref": "Landingsplassbestemmelsen 3.3",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Landingsplassbestemmelsen",
+     "henvisning": "Landingsplassbestemmelsen 3.3",
+     "klarert": "ja"
+    },
+    {
+     "id": "lpos3",
+     "name": "Videregående kurs landingsplassdrift",
+     "ref": "Landingsplassbestemmelsen 3.3",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Landingsplassbestemmelsen",
+     "henvisning": "Landingsplassbestemmelsen 3.3",
+     "klarert": "ja"
+    },
+    {
+     "id": "lpos2",
+     "name": "Lokal kunnskap: sikkerhetsstyring og styringssystemet, utforming, navigasjonsutstyr, godkjenningsgrunnlaget, kart og kunngjøring, krisehåndteringsplaner, aktiviteter og tjenester",
+     "ref": "Landingsplassbestemmelsen 3.3 a–g",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Landingsplassbestemmelsen",
+     "henvisning": "Landingsplassbestemmelsen 3.3 a–g",
+     "klarert": "ja"
+    }
+   ],
+   "source": "sentral",
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "Landingsplassbestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 3.1 b, 3.3",
+   "klarert": "ja"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [
+    "LPF"
+   ],
+   "skillCheck": false,
+   "note": "",
+   "id": "c-sm",
+   "key": "sm",
+   "title": "Ansvarlig for styringssystemet (Safety Manager)",
+   "ref": "Landingsplassbestemmelsen 3.1 c, 3.4",
+   "duties": [
+    "Administrerer og vedlikeholder styringssystemet",
+    "Identifiserer, analyserer og gir veiledning om farer (ORM)",
+    "Utarbeider periodiske rapporter for driften",
+    "Vedlikeholder dokumentasjonsstrukturen og oppbevarer opplæringsdokumentasjon",
+    "Deltar i sikkerhetsfora, revisjoner og undersøkelser",
+    "Holder relevant personell informert om hendelser og avvik",
+    "Reviderer aktiviteter og tjenester på landingsplassen",
+    "Gjennomfører ledelsens gjennomgang",
+    "Følger opp endringer og endringsledelse",
+    "Kan være stedfortreder for LPOS"
+   ],
+   "reqs": [
+    {
+     "id": "sm1",
+     "name": "Grunnkurs landingsplassdrift",
+     "ref": "Landingsplassbestemmelsen 3.4",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Landingsplassbestemmelsen",
+     "henvisning": "Landingsplassbestemmelsen 3.4",
+     "klarert": "ja"
+    },
+    {
+     "id": "sm4",
+     "name": "Videregående kurs landingsplassdrift",
+     "ref": "Landingsplassbestemmelsen 3.4",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Landingsplassbestemmelsen",
+     "henvisning": "Landingsplassbestemmelsen 3.4",
+     "klarert": "ja"
+    },
+    {
+     "id": "sm3",
+     "name": "Lokal kunnskap: sikkerhetsstyring og styringssystemet, utforming, navigasjonsutstyr, godkjenningsgrunnlaget, kart og kunngjøring, krisehåndteringsplaner, aktiviteter og tjenester",
+     "ref": "Landingsplassbestemmelsen 3.4 d–j",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Landingsplassbestemmelsen",
+     "henvisning": "Landingsplassbestemmelsen 3.4 d–j",
+     "klarert": "ja"
+    },
+    {
+     "id": "sm2",
+     "name": "Lokal kunnskap: risikostyring, revisjonsledelse og endringsledelse",
+     "ref": "Landingsplassbestemmelsen 3.4 a–c",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Landingsplassbestemmelsen",
+     "henvisning": "Landingsplassbestemmelsen 3.4 a–c",
+     "klarert": "ja"
+    },
+    {
+     "id": "kp-sm",
+     "name": "Kompetanse Safety Manager",
+     "ref": "AMC1 ADR.OR.D.015(c)(c)",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "freq": "",
+     "regelverk": [
+      "easa"
+     ],
+     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+     "henvisning": "AMC1 ADR.OR.D.015(c)(c)",
+     "klarert": "ja",
+     "easa": {
+      "ref": "AMC1 ADR.OR.D.015(c)(c)",
+      "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+      "henvisning": "AMC1 ADR.OR.D.015(c)(c)",
+      "gjelderFra": "2024-06-20",
+      "utdrag": "adequate knowledge of safety and quality management;",
+      "merknad": "",
+      "klarert": "ja"
+     }
+    }
+   ],
+   "source": "sentral",
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Landingsplassbestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 3.1 c, 3.4",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OR.D.015(c); AMC1 ADR.OR.D.015(c)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OR.D.015(c); AMC1 ADR.OR.D.015(c)",
+    "gjelderFra": "2024-06-20",
+    "utdrag": "The safety manager should be the focal point and responsible for the development, administration, and maintenance of an effective safety management system",
+    "merknad": "Bør ikke være utpekt leder for drift eller vedlikehold, unntatt på mindre komplekse plasser (AMC1 (d)).",
+    "klarert": "ja",
+    "title": "Safety Manager",
+    "duties": [
+     "Utvikler, administrerer og vedlikeholder SMS. Fasiliterer fareidentifikasjon og risikoanalyse, overvåker SMS og sikkerhetstiltak, styrer rapporteringssystemet, lager periodiske rapporter om sikkerhetsytelse, sikrer SMS-dokumentasjon og -opplæring, gir råd og deltar i interne undersøkelser. Uavhengig av andre ledere, direkte tilgang til accountable manager."
+    ]
+   }
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": true,
+   "note": "",
+   "id": "c-el",
+   "key": "el",
+   "title": "Ansvarlig for elektriske systemer",
+   "ref": "Landingsplassbestemmelsen 3.1 d, 5.13",
+   "duties": [
+    "Ivaretar ansvaret for elektriske systemer knyttet til luftfartsoperasjoner",
+    "Sørger for daglig inspeksjon og vedlikehold av belysningsanlegget",
+    "Rapporterer feil på kritiske lyskomponenter umiddelbart til landingsplassledelsen"
+   ],
+   "reqs": [
+    {
+     "id": "el1",
+     "name": "Kvalifisert iht. forskrift om elektrotjeneste (FOR-2004-08-26-1245)",
+     "ref": "Landingsplassbestemmelsen 5.13",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Landingsplassbestemmelsen",
+     "henvisning": "Landingsplassbestemmelsen 5.13",
+     "klarert": "ja"
+    }
+   ],
+   "source": "sentral",
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "Landingsplassbestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 3.1 d, 5.13",
+   "klarert": "ja"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [
+    "LPF",
+    "VKO",
+    "VEV"
+   ],
+   "skillCheck": true,
+   "note": "",
+   "id": "c-lpt",
+   "key": "lpt",
+   "title": "Leder plasstjeneste",
+   "ref": "Plasstjenestebestemmelsen 2, 6.2",
+   "duties": [
+    "Leder plasstjenesten",
+    "Sørger for lokale planer for sommer- og vintervedlikehold",
+    "Følger opp konsept og prosedyrer for plasstjenesten"
+   ],
+   "reqs": [
+    {
+     "id": "lpt1",
+     "name": "Kompetanse i fagfeltet: vinter- og sommervedlikehold, fugl og vilt, ferdsel og flymottak",
+     "ref": "Plasstjenestebestemmelsen 6.2",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Plasstjenestebestemmelsen",
+     "henvisning": "Plasstjenestebestemmelsen 6.2",
+     "klarert": "ja"
+    }
+   ],
+   "source": "sentral",
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "Plasstjenestebestemmelsen",
+   "henvisning": "Plasstjenestebestemmelsen 2, 6.2",
+   "klarert": "ja"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": true,
+   "note": "",
+   "id": "c-broy",
+   "key": "broy",
+   "title": "Brøyteleder",
+   "ref": "Plasstjenestebestemmelsen 4.2, 6.3",
+   "duties": [
+    "Leder sommer- og vintervedlikeholdet",
+    "Er bindeleddet mellom lufttrafikktjenesten og plasstjenestepersonellet",
+    "Kontrollerer at ferdselsområdet er klargjort før banerapport",
+    "Anslår friksjon og rapporterer til lufttrafikktjenesten"
+   ],
+   "reqs": [
+    {
+     "id": "broy1",
+     "name": "Godkjent brøyteleder (brøytelederkurs)",
+     "ref": "Plasstjenestebestemmelsen 6.3",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Plasstjenestebestemmelsen",
+     "henvisning": "Plasstjenestebestemmelsen 6.3",
+     "klarert": "ja"
+    },
+    {
+     "id": "broy2",
+     "name": "Minimum tre års erfaring fra fagfeltet",
+     "ref": "Plasstjenestebestemmelsen 6.3",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Plasstjenestebestemmelsen",
+     "henvisning": "Plasstjenestebestemmelsen 6.3",
+     "klarert": "ja"
+    },
+    {
+     "id": "kp-rcr",
+     "name": "Opplæring i vurdering av baneforhold (RCR)",
+     "ref": "AMC2 ADR.OPS.B.015(e)",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "freq": "",
+     "regelverk": [
+      "easa"
+     ],
+     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+     "henvisning": "AMC2 ADR.OPS.B.015(e)",
+     "klarert": "ja",
+     "easa": {
+      "ref": "AMC2 ADR.OPS.B.015(e)",
+      "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+      "henvisning": "AMC2 ADR.OPS.B.015(e)",
+      "gjelderFra": "2021-03-05",
+      "utdrag": "procedures for completion/initiation of RCR;",
+      "merknad": "",
+      "klarert": "ja"
+     }
+    }
+   ],
+   "source": "sentral",
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Plasstjenestebestemmelsen",
+   "henvisning": "Plasstjenestebestemmelsen 4.2, 6.3",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OPS.B.035(a)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OPS.B.035(a)",
+    "gjelderFra": "2021-08-12",
+    "utdrag": "the Snow Committee members and the person in charge of the winter operation, with a chain of command giving a breakdown in duties;",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Leder for vinterdrift",
+    "duties": [
+     "Leder vinterdriften etter snøplanen, med kommandolinje og fordeling av oppgaver."
+    ]
+   }
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": false,
+   "note": "",
+   "id": "c-wild",
+   "key": "wild",
+   "title": "Wildlife manager",
+   "ref": "Plasstjenestebestemmelsen 4.8",
+   "duties": [
+    "Har overordnet ansvar for prosedyrer, skremmetiltak og forebyggende arbeid med fugl og vilt"
+   ],
+   "reqs": [
+    {
+     "id": "kp-wild",
+     "name": "Opplæring i viltkontroll",
+     "ref": "GM3 ADR.OPS.B.020",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "freq": "Før første tjeneste, deretter jevnlig",
+     "regelverk": [
+      "easa"
+     ],
+     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+     "henvisning": "GM3 ADR.OPS.B.020",
+     "klarert": "ja",
+     "easa": {
+      "ref": "GM3 ADR.OPS.B.020",
+      "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+      "henvisning": "GM3 ADR.OPS.B.020",
+      "gjelderFra": "2014-03-06",
+      "utdrag": "The aerodrome wildlife control personnel should receive formal training prior to their initial engagement as wildlife controllers.",
+      "merknad": "",
+      "klarert": "ja"
+     }
+    }
+   ],
+   "source": "sentral",
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Plasstjenestebestemmelsen",
+   "henvisning": "Plasstjenestebestemmelsen 4.8",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.020; AMC1 og GM2 ADR.OPS.B.020",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.020; AMC1 og GM2 ADR.OPS.B.020",
+    "gjelderFra": "2014-03-06",
+    "utdrag": "a person who is accountable for developing and implementing the wildlife risk programme;",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Wildlife manager",
+    "duties": [
+     "Ansvarlig for å utvikle og gjennomføre programmet for viltrisiko. Fører tilsyn med daglig viltkontroll, analyserer data og gjør risikovurderinger."
+    ]
+   }
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": true,
+   "note": "",
+   "id": "c-ppers",
+   "key": "ppers",
+   "title": "Personell i plasstjenesten",
+   "ref": "Plasstjenestebestemmelsen 6.1, 6.4",
+   "duties": [
+    "Utfører plasstjenesteoperasjoner: inspeksjon, vedlikehold og fugl- og viltkontroll"
+   ],
+   "reqs": [
+    {
+     "id": "pp1",
+     "name": "Luftforsvarets plasstjenestekurs",
+     "ref": "Plasstjenestebestemmelsen 6.1",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Plasstjenestebestemmelsen",
+     "henvisning": "Plasstjenestebestemmelsen 6.1",
+     "klarert": "ja"
+    },
+    {
+     "id": "pp2",
+     "name": "Kurs «Kommunikasjon for ferdsel i manøvreringsområdet»",
+     "ref": "Plasstjenestebestemmelsen 6.1",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Plasstjenestebestemmelsen",
+     "henvisning": "Plasstjenestebestemmelsen 6.1",
+     "klarert": "ja"
+    },
+    {
+     "id": "pp3",
+     "name": "Kurs «Airside safety»",
+     "ref": "Plasstjenestebestemmelsen 6.1",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Plasstjenestebestemmelsen",
+     "henvisning": "Plasstjenestebestemmelsen 6.1",
+     "klarert": "ja"
+    },
+    {
+     "id": "pp4",
+     "name": "Dokumentert opplæring i lokal ferdsel og kommunikasjon med lufttrafikktjenesten",
+     "ref": "Plasstjenestebestemmelsen 6.1",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Plasstjenestebestemmelsen",
+     "henvisning": "Plasstjenestebestemmelsen 6.1",
+     "klarert": "ja"
+    },
+    {
+     "id": "pp5",
+     "name": "Førerkort for kjøretøyklassene som føres i tjenesten",
+     "ref": "Plasstjenestebestemmelsen 6.4 a",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Plasstjenestebestemmelsen",
+     "henvisning": "Plasstjenestebestemmelsen 6.4 a",
+     "klarert": "ja"
+    },
+    {
+     "id": "pp6",
+     "name": "Kompetansebevis for maskinene som føres i tjenesten",
+     "ref": "Plasstjenestebestemmelsen 6.4 b",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Plasstjenestebestemmelsen",
+     "henvisning": "Plasstjenestebestemmelsen 6.4 b",
+     "klarert": "ja"
+    },
+    {
+     "id": "pp7",
+     "name": "Dokumentert opplæring på kjøretøy og materiell",
+     "ref": "Plasstjenestebestemmelsen 6.4 c",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Plasstjenestebestemmelsen",
+     "henvisning": "Plasstjenestebestemmelsen 6.4 c",
+     "klarert": "ja"
+    },
+    {
+     "id": "kp-insp",
+     "name": "Opplæring for inspeksjon av bevegelsesområdet",
+     "ref": "AMC2 ADR.OPS.B.015(d),(f)",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "freq": "",
+     "regelverk": [
+      "easa"
+     ],
+     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+     "henvisning": "AMC2 ADR.OPS.B.015(d),(f)",
+     "klarert": "ja",
+     "easa": {
+      "ref": "AMC2 ADR.OPS.B.015(d),(f)",
+      "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+      "henvisning": "AMC2 ADR.OPS.B.015(d),(f)",
+      "gjelderFra": "2021-03-05",
+      "utdrag": "aerodrome inspection procedures and techniques;",
+      "merknad": "",
+      "klarert": "ja"
+     }
+    }
+   ],
+   "source": "sentral",
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Plasstjenestebestemmelsen",
+   "henvisning": "Plasstjenestebestemmelsen 6.1, 6.4",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC2 ADR.OPS.B.015(a),(d)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC2 ADR.OPS.B.015(a),(d)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "The aerodrome operator should designate the personnel responsible for carrying out movement area inspections.",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Inspeksjonspersonell bevegelsesområdet",
+    "duties": [
+     "Utpekt personell som gjennomfører inspeksjoner av bevegelsesområdet."
+    ]
+   }
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [
+    "LPF"
+   ],
+   "skillCheck": false,
+   "note": "",
+   "id": "c-lbr",
+   "key": "lbr",
+   "title": "Leder brann og redning",
+   "ref": "BR-bestemmelsen 2, 6.1.2",
+   "duties": [
+    "Leder brann- og redningsberedskapen",
+    "Sørger for lokale prosedyrer, havariplan, treningsprogram og øvingsplan",
+    "Sikrer kompetanse og trening hos personellet"
+   ],
+   "reqs": [
+    {
+     "id": "lbr1",
+     "name": "Kompetanse til å lede avdelingen effektivt og trygt",
+     "ref": "BR-bestemmelsen 6.1.2",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "BR-bestemmelsen",
+     "henvisning": "BR-bestemmelsen 6.1.2",
+     "klarert": "ja"
+    }
+   ],
+   "source": "sentral",
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 2, 6.1.2",
+   "klarert": "ja"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": false,
+   "note": "",
+   "id": "c-url",
+   "key": "url",
+   "title": "Utrykningsleder",
+   "ref": "BR-bestemmelsen 4.2.1, 6.1.3",
+   "duties": [
+    "Skal alltid være utpekt, med stedfortreder",
+    "Er innsatsleder til politiet overtar"
+   ],
+   "reqs": [
+    {
+     "id": "url1",
+     "name": "Godkjent utrykningsleder",
+     "ref": "BR-bestemmelsen 6.1.3",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "BR-bestemmelsen",
+     "henvisning": "BR-bestemmelsen 6.1.3",
+     "klarert": "ja"
+    },
+    {
+     "id": "url2",
+     "name": "Minimum tre års erfaring fra fagfeltet",
+     "ref": "BR-bestemmelsen 6.1.3",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "BR-bestemmelsen",
+     "henvisning": "BR-bestemmelsen 6.1.3",
+     "klarert": "ja"
+    },
+    {
+     "id": "url3",
+     "name": "Godkjent røykdykker (bør)",
+     "ref": "BR-bestemmelsen 6.1.3",
+     "source": "sentral",
+     "required": false,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "BR-bestemmelsen",
+     "henvisning": "BR-bestemmelsen 6.1.3",
+     "klarert": "ja"
+    }
+   ],
+   "source": "sentral",
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 4.2.1, 6.1.3",
+   "klarert": "ja"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": false,
+   "note": "",
+   "id": "c-rdl",
+   "key": "rdl",
+   "title": "Røykdykkerleder",
+   "ref": "BR-bestemmelsen 4.2.2, 6.1.4",
+   "duties": [
+    "Leder røykdykkerinnsatsen fra brann- og redningskategori 5",
+    "Er bindeleddet mellom utrykningsleder og røykdykkere"
+   ],
+   "reqs": [
+    {
+     "id": "rdl1",
+     "name": "Godkjent røykdykker",
+     "ref": "BR-bestemmelsen 6.1.4",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "BR-bestemmelsen",
+     "henvisning": "BR-bestemmelsen 6.1.4",
+     "klarert": "ja"
+    },
+    {
+     "id": "rdl2",
+     "name": "Minimum to års erfaring",
+     "ref": "BR-bestemmelsen 6.1.4",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "BR-bestemmelsen",
+     "henvisning": "BR-bestemmelsen 6.1.4",
+     "klarert": "ja"
+    },
+    {
+     "id": "rdl3",
+     "name": "Godkjent utrykningsleder (bør)",
+     "ref": "BR-bestemmelsen 6.1.4",
+     "source": "sentral",
+     "required": false,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "BR-bestemmelsen",
+     "henvisning": "BR-bestemmelsen 6.1.4",
+     "klarert": "ja"
+    }
+   ],
+   "source": "sentral",
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 4.2.2, 6.1.4",
+   "klarert": "ja"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": false,
+   "note": "",
+   "id": "c-brp",
+   "key": "brp",
+   "title": "Beredskapspersonell brann og redning",
+   "ref": "BR-bestemmelsen 6.1.1, 6.1.5, 6.2–6.3",
+   "duties": [
+    "Inngår i beredskapen for å overholde innsatstid og brann- og redningskategori"
+   ],
+   "reqs": [
+    {
+     "id": "brp1",
+     "name": "Luftforsvarets grunnkurs i brann- og redningstjeneste",
+     "ref": "BR-bestemmelsen 6.1.1",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "BR-bestemmelsen",
+     "henvisning": "BR-bestemmelsen 6.1.1",
+     "klarert": "ja"
+    },
+    {
+     "id": "brp2",
+     "name": "Oppdateringskurs i brann- og redningstjeneste",
+     "ref": "BR-bestemmelsen 6.1.1",
+     "source": "sentral",
+     "required": true,
+     "validMonths": 48,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "BR-bestemmelsen",
+     "henvisning": "BR-bestemmelsen 6.1.1",
+     "klarert": "ja"
+    },
+    {
+     "id": "brp3",
+     "name": "Godkjent brannkonstabel",
+     "ref": "BR-bestemmelsen 6.1.5",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "BR-bestemmelsen",
+     "henvisning": "BR-bestemmelsen 6.1.5",
+     "klarert": "ja"
+    },
+    {
+     "id": "brp4",
+     "name": "Godkjent røykdykker",
+     "ref": "BR-bestemmelsen 6.1.5",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "BR-bestemmelsen",
+     "henvisning": "BR-bestemmelsen 6.1.5",
+     "klarert": "ja"
+    },
+    {
+     "id": "brp5",
+     "name": "Godkjent kjemikaliedykker",
+     "ref": "BR-bestemmelsen 6.1.5",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "BR-bestemmelsen",
+     "henvisning": "BR-bestemmelsen 6.1.5",
+     "klarert": "ja"
+    },
+    {
+     "id": "brp6",
+     "name": "Kurs «Kommunikasjon for ferdsel i manøvreringsområdet» og «Airside safety»",
+     "ref": "BR-bestemmelsen 6.1.1",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "BR-bestemmelsen",
+     "henvisning": "BR-bestemmelsen 6.1.1",
+     "klarert": "ja"
+    },
+    {
+     "id": "brp7",
+     "name": "Bestått årlig fysisk test for røykdykkertjeneste",
+     "ref": "BR-bestemmelsen 6.2",
+     "source": "sentral",
+     "required": true,
+     "validMonths": 12,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "BR-bestemmelsen",
+     "henvisning": "BR-bestemmelsen 6.2",
+     "klarert": "ja"
+    },
+    {
+     "id": "brp8",
+     "name": "Bestått utvidet helseundersøkelse for røykdykkertjeneste",
+     "ref": "BR-bestemmelsen 6.3",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil",
+      "easa"
+     ],
+     "kilde": "BR-bestemmelsen",
+     "henvisning": "BR-bestemmelsen 6.3",
+     "klarert": "ja",
+     "easa": {
+      "ref": "ADR.OPS.B.010(a)(4); AMC1 og GM1 ADR.OPS.B.010(a)(4)",
+      "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+      "henvisning": "ADR.OPS.B.010(a)(4); AMC1 og GM1 ADR.OPS.B.010(a)(4)",
+      "gjelderFra": "2020-07-16",
+      "utdrag": "The programme includes an initial assessment prior to employment and re-examinations at regular intervals.",
+      "merknad": "Hyppighet kan ta hensyn til alder og sykehistorie (GM1).",
+      "klarert": "ja",
+      "name": "Medisinsk skikkethet brann og redning",
+      "validMonths": null
+     }
+    },
+    {
+     "id": "kp-rffs-prof",
+     "name": "Ferdighetssjekk brann og redning",
+     "ref": "ADR.OPS.B.010(c)(2)",
+     "source": "sentral",
+     "required": true,
+     "validMonths": 12,
+     "freq": "Høyst hver 12. måned",
+     "regelverk": [
+      "easa"
+     ],
+     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+     "henvisning": "ADR.OPS.B.010(c)(2)",
+     "klarert": "ja",
+     "easa": {
+      "ref": "ADR.OPS.B.010(c)(2)",
+      "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+      "henvisning": "ADR.OPS.B.010(c)(2)",
+      "gjelderFra": "2021-01-07",
+      "utdrag": "proficiency checks shall be conducted at intervals not exceeding 12 months since the completion of the initial training.",
+      "merknad": "Gyldighet 12 måneder.",
+      "klarert": "ja"
+     }
+    }
+   ],
+   "source": "sentral",
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 6.1.1, 6.1.5, 6.2–6.3",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.010(a)(3)–(4); AMC6 ADR.OPS.B.010(a)(2)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.010(a)(3)–(4); AMC6 ADR.OPS.B.010(a)(2)",
+    "gjelderFra": "2021-01-07",
+    "utdrag": "rescue and firefighting personnel are properly trained, equipped and qualified to operate in the aerodrome environment; and",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Brann- og redningspersonell",
+    "duties": [
+     "Opplært, utrustet og kvalifisert for landingsplassmiljøet. Dokumenterer medisinsk skikkethet. Tilstrekkelig personell i beredskap under flyoperasjoner og minst 15 minutter etter siste avgang."
+    ]
+   }
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": false,
+   "note": "",
+   "id": "c-bvf",
+   "key": "bvf",
+   "title": "Brannvognfører",
+   "ref": "BR-bestemmelsen 6.1.5",
+   "duties": [
+    "Fører brannvogn i beredskapen"
+   ],
+   "reqs": [
+    {
+     "id": "bvf1",
+     "name": "Førerkort klasse C",
+     "ref": "BR-bestemmelsen 6.1.5 a",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "BR-bestemmelsen",
+     "henvisning": "BR-bestemmelsen 6.1.5 a",
+     "klarert": "ja"
+    },
+    {
+     "id": "bvf2",
+     "name": "Utrykningssertifikat kode 160",
+     "ref": "BR-bestemmelsen 6.1.5 b",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "BR-bestemmelsen",
+     "henvisning": "BR-bestemmelsen 6.1.5 b",
+     "klarert": "ja"
+    },
+    {
+     "id": "bvf3",
+     "name": "Operatør brannvogn (grunnkurs militær vognfører og brannvognførerkurs modul 1 og 2)",
+     "ref": "BR-bestemmelsen 6.1.5 c",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "BR-bestemmelsen",
+     "henvisning": "BR-bestemmelsen 6.1.5 c",
+     "klarert": "ja"
+    }
+   ],
+   "source": "sentral",
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 6.1.5",
+   "klarert": "ja"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": true,
+   "note": "",
+   "id": "c-marsh",
+   "key": "marsh",
+   "title": "Marshaller",
+   "ref": "Landingsplassbestemmelsen 5.4",
+   "duties": [
+    "Gir marshalling og sikrer at krav til sikkerhetsavstander etterleves"
+   ],
+   "reqs": [
+    {
+     "id": "marsh1",
+     "name": "Dokumentert utdanning og kompetanse i marshalling",
+     "ref": "Landingsplassbestemmelsen 5.4",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "regelverk": [
+      "mil"
+     ],
+     "kilde": "Landingsplassbestemmelsen",
+     "henvisning": "Landingsplassbestemmelsen 5.4",
+     "klarert": "ja"
+    }
+   ],
+   "source": "sentral",
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "Landingsplassbestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 5.4",
+   "klarert": "ja"
+  },
+  {
+   "id": "c-am",
+   "key": "am",
+   "title": "Accountable manager",
+   "ref": "ADR.OR.D.015(a); AMC1 ADR.OR.D.015(a)",
+   "duties": [
+    "Har myndighet til å sikre at all virksomhet kan finansieres og utføres etter kravene. Ansvarlig for et effektivt styringssystem. Sikrer ressurser, reduserer driften ved redusert ressursnivå, fastsetter og fremmer sikkerhetspolicyen, sikrer samsvar. Leder Safety Review Board. Mottar funn fra samsvarsovervåkingen."
+   ],
+   "reqs": [
+    {
+     "id": "kp-am",
+     "name": "Kompetanse accountable manager",
+     "ref": "AMC1 ADR.OR.D.015(a)(a)(2)",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "freq": "",
+     "regelverk": [
+      "easa"
+     ],
+     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+     "henvisning": "AMC1 ADR.OR.D.015(a)(a)(2)",
+     "klarert": "ja",
+     "easa": {
+      "ref": "AMC1 ADR.OR.D.015(a)(a)(2)",
+      "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+      "henvisning": "AMC1 ADR.OR.D.015(a)(a)(2)",
+      "gjelderFra": "2014-03-06",
+      "utdrag": "knowledge and understanding of the documents that prescribe relevant aerodrome safety standards;",
+      "merknad": "",
+      "klarert": "ja"
+     }
+    }
+   ],
+   "boards": [],
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "skillCheck": false,
+   "note": "På plass med begge avkrysninger kan LPS og accountable manager være samme person. Signerer sikkerhetspolicyen (ADR.OR.D.005(b)(2)).",
+   "source": "sentral",
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OR.D.015(a); AMC1 ADR.OR.D.015(a)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OR.D.015(a); AMC1 ADR.OR.D.015(a)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OR.D.015(a); AMC1 ADR.OR.D.015(a)",
+    "gjelderFra": "2014-03-06",
+    "utdrag": "The aerodrome operator shall appoint an accountable manager, who has the authority for ensuring that all activities can be financed and carried out in accordance with the applicable requirements.",
+    "merknad": "På plass med begge avkrysninger kan LPS og accountable manager være samme person. Signerer sikkerhetspolicyen (ADR.OR.D.005(b)(2)).",
+    "klarert": "ja",
+    "title": "Accountable manager",
+    "duties": [
+     "Har myndighet til å sikre at all virksomhet kan finansieres og utføres etter kravene. Ansvarlig for et effektivt styringssystem. Sikrer ressurser, reduserer driften ved redusert ressursnivå, fastsetter og fremmer sikkerhetspolicyen, sikrer samsvar. Leder Safety Review Board. Mottar funn fra samsvarsovervåkingen."
+    ]
+   }
+  },
+  {
+   "id": "c-ops",
+   "key": "ops",
+   "title": "Utpekt leder for operative tjenester",
+   "ref": "ADR.OR.D.015(b)(1); AMC1 ADR.OR.D.015(b)",
+   "duties": [
+    "Leder og fører tilsyn med landingsplassens operative tjenester. Funksjon, navn, ansvar og fullmakter står i flyplasshåndboken. Sørger for kontinuitet ved fravær."
+   ],
+   "reqs": [
+    {
+     "id": "kp-np",
+     "name": "Kompetanse utpekte ledere (drift og vedlikehold)",
+     "ref": "AMC1 ADR.OR.D.015(b)(b)",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "freq": "",
+     "regelverk": [
+      "easa"
+     ],
+     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+     "henvisning": "AMC1 ADR.OR.D.015(b)(b)",
+     "klarert": "ja",
+     "easa": {
+      "ref": "AMC1 ADR.OR.D.015(b)(b)",
+      "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+      "henvisning": "AMC1 ADR.OR.D.015(b)(b)",
+      "gjelderFra": "2014-03-06",
+      "utdrag": "comprehensive knowledge of the applicable requirements in the area of aerodromes;",
+      "merknad": "",
+      "klarert": "ja"
+     }
+    }
+   ],
+   "boards": [],
+   "deputy": "",
+   "reportsTo": "c-am",
+   "directAccess": false,
+   "skillCheck": false,
+   "note": "LPOS dekker mye av rollen. Kan ikke samtidig være compliance monitoring manager (AMC2 ADR.OR.D.005(b)(11)).",
+   "source": "sentral",
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OR.D.015(b)(1); AMC1 ADR.OR.D.015(b)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OR.D.015(b)(1); AMC1 ADR.OR.D.015(b)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OR.D.015(b)(1); AMC1 ADR.OR.D.015(b)",
+    "gjelderFra": "2014-03-06",
+    "utdrag": "operational services of the aerodrome; and",
+    "merknad": "LPOS dekker mye av rollen. Kan ikke samtidig være compliance monitoring manager (AMC2 ADR.OR.D.005(b)(11)).",
+    "klarert": "ja",
+    "title": "Utpekt leder for operative tjenester",
+    "duties": [
+     "Leder og fører tilsyn med landingsplassens operative tjenester. Funksjon, navn, ansvar og fullmakter står i flyplasshåndboken. Sørger for kontinuitet ved fravær."
+    ]
+   }
+  },
+  {
+   "id": "c-mnt",
+   "key": "mnt",
+   "title": "Utpekt leder for vedlikehold",
+   "ref": "ADR.OR.D.015(b)(2); AMC1 ADR.OR.D.015(b)",
+   "duties": [
+    "Leder og fører tilsyn med vedlikeholdet av landingsplassen: dekker, lys og elektriske systemer, skilt og merking, kjøretøy. Eier vedlikeholdsprogrammene i ADR.OPS.C."
+   ],
+   "reqs": [
+    {
+     "id": "kp-np",
+     "name": "Kompetanse utpekte ledere (drift og vedlikehold)",
+     "ref": "AMC1 ADR.OR.D.015(b)(b)",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "freq": "",
+     "regelverk": [
+      "easa"
+     ],
+     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+     "henvisning": "AMC1 ADR.OR.D.015(b)(b)",
+     "klarert": "ja",
+     "easa": {
+      "ref": "AMC1 ADR.OR.D.015(b)(b)",
+      "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+      "henvisning": "AMC1 ADR.OR.D.015(b)(b)",
+      "gjelderFra": "2014-03-06",
+      "utdrag": "comprehensive knowledge of the applicable requirements in the area of aerodromes;",
+      "merknad": "",
+      "klarert": "ja"
+     }
+    }
+   ],
+   "boards": [],
+   "deputy": "",
+   "reportsTo": "c-am",
+   "directAccess": false,
+   "skillCheck": false,
+   "note": "En person kan ha flere utpekte stillinger hvis det passer organisasjonen (AMC1 ADR.OR.D.015(b)(a)(5)).",
+   "source": "sentral",
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OR.D.015(b)(2); AMC1 ADR.OR.D.015(b)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OR.D.015(b)(2); AMC1 ADR.OR.D.015(b)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OR.D.015(b)(2); AMC1 ADR.OR.D.015(b)",
+    "gjelderFra": "2014-03-06",
+    "utdrag": "maintenance of the aerodrome.",
+    "merknad": "En person kan ha flere utpekte stillinger hvis det passer organisasjonen (AMC1 ADR.OR.D.015(b)(a)(5)).",
+    "klarert": "ja",
+    "title": "Utpekt leder for vedlikehold",
+    "duties": [
+     "Leder og fører tilsyn med vedlikeholdet av landingsplassen: dekker, lys og elektriske systemer, skilt og merking, kjøretøy. Eier vedlikeholdsprogrammene i ADR.OPS.C."
+    ]
+   }
+  },
+  {
+   "id": "c-cmm",
+   "key": "cmm",
+   "title": "Compliance monitoring manager",
+   "ref": "ADR.OR.D.005(b)(11); AMC1 og AMC2 ADR.OR.D.005(b)(11)",
+   "duties": [
+    "Ansvarlig for samsvarsovervåkingen: revisjonsprogram, revisjoner og inspeksjoner, oppfølging av funn og korrigerende tiltak, tilbakemelding til accountable manager. Revisjoner gjøres av personell som ikke er ansvarlig for det som revideres."
+   ],
+   "reqs": [
+    {
+     "id": "kp-cmm",
+     "name": "Kompetanse og opplæring compliance monitoring",
+     "ref": "AMC1 ADR.OR.D.005(b)(11)(d)(2); AMC2 ADR.OR.D.005(b)(11)(b)",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "freq": "",
+     "regelverk": [
+      "easa"
+     ],
+     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+     "henvisning": "AMC1 ADR.OR.D.005(b)(11)(d)(2); AMC2 ADR.OR.D.005(b)(11)(b)",
+     "klarert": "ja",
+     "easa": {
+      "ref": "AMC1 ADR.OR.D.005(b)(11)(d)(2); AMC2 ADR.OR.D.005(b)(11)(b)",
+      "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+      "henvisning": "AMC1 ADR.OR.D.005(b)(11)(d)(2); AMC2 ADR.OR.D.005(b)(11)(b)",
+      "gjelderFra": "2025-05-24",
+      "utdrag": "Those responsible for managing the compliance monitoring should receive training on this task.",
+      "merknad": "",
+      "klarert": "ja"
+     }
+    }
+   ],
+   "boards": [],
+   "deputy": "",
+   "reportsTo": "c-am",
+   "directAccess": true,
+   "skillCheck": false,
+   "note": "Kan være Safety Manager hvis ressursene holder (AMC1 (b)(1)). Ikke en av de utpekte lederne, unntatt på mindre komplekse plasser.",
+   "source": "sentral",
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OR.D.005(b)(11); AMC1 og AMC2 ADR.OR.D.005(b)(11)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OR.D.005(b)(11); AMC1 og AMC2 ADR.OR.D.005(b)(11)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OR.D.005(b)(11); AMC1 og AMC2 ADR.OR.D.005(b)(11)",
+    "gjelderFra": "2024-06-20",
+    "utdrag": "be with a person who has direct access to, and is responsible to the accountable manager;",
+    "merknad": "Kan være Safety Manager hvis ressursene holder (AMC1 (b)(1)). Ikke en av de utpekte lederne, unntatt på mindre komplekse plasser.",
+    "klarert": "ja",
+    "title": "Compliance monitoring manager",
+    "duties": [
+     "Ansvarlig for samsvarsovervåkingen: revisjonsprogram, revisjoner og inspeksjoner, oppfølging av funn og korrigerende tiltak, tilbakemelding til accountable manager. Revisjoner gjøres av personell som ikke er ansvarlig for det som revideres."
+    ]
+   }
+  },
+  {
+   "id": "c-trm",
+   "key": "trm",
+   "title": "Opplæringsleder (valgfri)",
+   "ref": "AMC1 ADR.OR.D.015(a)(b)(3)",
+   "duties": [
+    "Kan utpekes av accountable manager. Etablerer, koordinerer og gjennomfører opplæringsprogrammer og ferdighetssjekker, og fører opplæringsregister."
+   ],
+   "reqs": [],
+   "boards": [],
+   "deputy": "",
+   "reportsTo": "c-am",
+   "directAccess": false,
+   "skillCheck": false,
+   "note": "Opprettes bare ved behov.",
+   "source": "sentral",
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "AMC1 ADR.OR.D.015(a)(b)(3)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OR.D.015(a)(b)(3)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OR.D.015(a)(b)(3)",
+    "gjelderFra": "2014-03-06",
+    "utdrag": "by nominating a training manager whose responsibilities should be the establishment, coordination, implementation of training programmes",
+    "merknad": "Opprettes bare ved behov.",
+    "klarert": "ja",
+    "title": "Opplæringsleder (valgfri)",
+    "duties": [
+     "Kan utpekes av accountable manager. Etablerer, koordinerer og gjennomfører opplæringsprogrammer og ferdighetssjekker, og fører opplæringsregister."
+    ]
+   }
+  },
+  {
+   "id": "c-dar",
+   "key": "dar",
+   "title": "Koordinator for fjerning av havarert luftfartøy",
+   "ref": "ADR.OPS.B.011(a)",
+   "duties": [
+    "Utpekt til å gjennomføre planen for fjerning av luftfartøy som står havarert på eller ved bevegelsesområdet."
+   ],
+   "reqs": [],
+   "boards": [],
+   "deputy": "",
+   "reportsTo": "c-ops",
+   "directAccess": false,
+   "skillCheck": false,
+   "note": "",
+   "source": "sentral",
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OPS.B.011(a)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.011(a)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.011(a)",
+    "gjelderFra": "2025-05-24",
+    "utdrag": "designate an aerodrome coordinator to implement the plan.",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Koordinator for fjerning av havarert luftfartøy",
+    "duties": [
+     "Utpekt til å gjennomføre planen for fjerning av luftfartøy som står havarert på eller ved bevegelsesområdet."
+    ]
+   }
+  },
+  {
+   "id": "c-e-alle",
+   "key": "e-alle",
+   "title": "Alt personell (EASA)",
+   "ref": "ADR.OR.D.017; ADR.OR.D.005(b)(8)",
+   "duties": [
+    "Gis automatisk til alle med bruker på landingsplassen"
+   ],
+   "reqs": [
+    {
+     "id": "kp-sms",
+     "name": "SMS-opplæring for alt personell",
+     "ref": "ADR.OR.D.005(b)(8); AMC1 ADR.OR.D.005(b)(8)",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "freq": "Ved tilsetting, deretter i gjentaksopplæringen",
+     "regelverk": [
+      "easa"
+     ],
+     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+     "henvisning": "ADR.OR.D.005(b)(8); AMC1 ADR.OR.D.005(b)(8)",
+     "klarert": "ja",
+     "easa": {
+      "ref": "ADR.OR.D.005(b)(8); AMC1 ADR.OR.D.005(b)(8)",
+      "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+      "henvisning": "ADR.OR.D.005(b)(8); AMC1 ADR.OR.D.005(b)(8)",
+      "gjelderFra": "2014-03-06",
+      "utdrag": "The aerodrome operator should establish a safety management system training programme for all aerodrome operations, rescue and firefighting, and maintenance personnel",
+      "merknad": "Inngår i opplæringsprogrammet etter ADR.OR.D.017.",
+      "klarert": "ja"
+     }
+    },
+    {
+     "id": "kp-init",
+     "name": "Grunnopplæring med kompetansevurdering",
+     "ref": "ADR.OR.D.017(e)",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "freq": "Før selvstendig arbeid eller ferdsel uten følge",
+     "regelverk": [
+      "easa"
+     ],
+     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+     "henvisning": "ADR.OR.D.017(e)",
+     "klarert": "ja",
+     "easa": {
+      "ref": "ADR.OR.D.017(e)",
+      "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+      "henvisning": "ADR.OR.D.017(e)",
+      "gjelderFra": "2021-01-07",
+      "utdrag": "have successfully completed the necessary initial training prior to being allowed:",
+      "merknad": "",
+      "klarert": "ja"
+     }
+    },
+    {
+     "id": "kp-rec",
+     "name": "Gjentaksopplæring",
+     "ref": "ADR.OR.D.017(f)(1)",
+     "source": "sentral",
+     "required": true,
+     "validMonths": 24,
+     "freq": "Høyst hver 24. måned",
+     "regelverk": [
+      "easa"
+     ],
+     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+     "henvisning": "ADR.OR.D.017(f)(1)",
+     "klarert": "ja",
+     "easa": {
+      "ref": "ADR.OR.D.017(f)(1)",
+      "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+      "henvisning": "ADR.OR.D.017(f)(1)",
+      "gjelderFra": "2021-01-07",
+      "utdrag": "recurrent training, at intervals not exceeding 24 months since the completion of their initial training.",
+      "merknad": "Gyldighet 24 måneder (validMonths 24).",
+      "klarert": "ja"
+     }
+    },
+    {
+     "id": "kp-ref",
+     "name": "Oppfriskningsopplæring etter fravær",
+     "ref": "ADR.OR.D.017(f)(2)",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null,
+     "freq": "Ved fravær 3–12 måneder",
+     "regelverk": [
+      "easa"
+     ],
+     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+     "henvisning": "ADR.OR.D.017(f)(2)",
+     "klarert": "ja",
+     "easa": {
+      "ref": "ADR.OR.D.017(f)(2)",
+      "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+      "henvisning": "ADR.OR.D.017(f)(2)",
+      "gjelderFra": "2021-01-07",
+      "utdrag": "when they are absent from their duties for a period not less than 3 and not more than 12 consecutive months.",
+      "merknad": "",
+      "klarert": "ja"
+     }
+    },
+    {
+     "id": "kp-prof",
+     "name": "Ferdighetssjekk",
+     "ref": "ADR.OR.D.017(g)",
+     "source": "sentral",
+     "required": true,
+     "validMonths": 24,
+     "freq": "Høyst hver 24. måned",
+     "regelverk": [
+      "easa"
+     ],
+     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+     "henvisning": "ADR.OR.D.017(g)",
+     "klarert": "ja",
+     "easa": {
+      "ref": "ADR.OR.D.017(g)",
+      "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+      "henvisning": "ADR.OR.D.017(g)",
+      "gjelderFra": "2021-01-07",
+      "utdrag": "undergo proficiency checks at intervals not exceeding 24 months since the completion of their initial training.",
+      "merknad": "Gyldighet 24 måneder. Brann og redning: 12 måneder (kp-rffs-prof).",
+      "klarert": "ja"
+     }
+    }
+   ],
+   "boards": [],
+   "auto": "all",
+   "source": "sentral",
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OR.D.017; ADR.OR.D.005(b)(8)",
+   "klarert": "ja",
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "skillCheck": false,
+   "note": "Laget for nettversjonen: samler kravene som gjelder alt personell."
+  }
+ ],
+ "boards": [
+  {
+   "code": "LÅG",
+   "name": "Ledelsens årlige gjennomgang",
+   "no": "Årlig gjennomgang av styringssystemet",
+   "freqMonths": 12,
+   "chair": "Landingsplassjef",
+   "source": "sentral",
+   "ref": "Landingsplassbestemmelsen 3.4 i",
+   "mr": true,
+   "required": true,
+   "topics": [
+    [
+     "a",
+     "a. Resultater fra og oppfølging av revisjoner, tilsyn og undersøkelser"
+    ],
+    [
+     "b",
+     "b. Rapporter fra underavdelinger og andre relevante aktører"
+    ],
+    [
+     "c",
+     "c. Vurdering av sikkerhetsnivå (hendelsesstatistikker, trender og utfordringer)"
+    ],
+    [
+     "d",
+     "d. Vurdering av måloppnåelse innen sikring og trygging"
+    ],
+    [
+     "e",
+     "e. Vurdering av sikkerhetskultur"
+    ],
+    [
+     "f",
+     "f. Vurdering av det systematiske sikkerhetsarbeidet"
+    ],
+    [
+     "g",
+     "g. Status på oppdrag gitt i tidligere LÅG"
+    ],
+    [
+     "h",
+     "h. Endringer som kan innvirke på system og måloppnåelse for sikring og trygging"
+    ],
+    [
+     "i",
+     "i. Anbefalinger for forbedring"
+    ]
+   ],
+   "invitees": [],
+   "mandate": [
+    "Ledelsen går gjennom om styringssystemet virker etter hensikten",
+    "Vurderer sikkerhetsytelsen mot sikkerhetsmålene",
+    "Fastsetter sikkerhetsmål og ressurser for neste periode",
+    "Referatet er grunnlaget for rapporten «Ledelsens gjennomgang»"
+   ],
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "Landingsplassbestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 3.4 i",
+   "klarert": "ja"
+  },
+  {
+   "code": "LPF",
+   "name": "Landingsplassforum",
+   "no": "Halvårlig landingsplassmøte",
+   "freqMonths": 6,
+   "chair": "Landingsplassjef",
+   "source": "sentral",
+   "ref": "Landingsplassbestemmelsen 3.10",
+   "mr": false,
+   "required": true,
+   "topics": [
+    [
+     "t1",
+     "Kunngjøring og landingsplassdata"
+    ],
+    [
+     "t2",
+     "Sikkerhet ved fly- og bakkeoperasjoner"
+    ],
+    [
+     "t3",
+     "Ferdsel, FOD, fugl og vilt"
+    ]
+   ],
+   "invitees": [],
+   "mandate": [
+    "Behandler minst de tre faste temaene hvert halvår",
+    "Inngår i møtestrukturen som skal forebygge luftfartsulykker og hendelser (3.1 e)",
+    "Landingsplassledelsen initierer og styrer møtet og involverer berørte parter (3.9 c)"
+   ],
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "Landingsplassbestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 3.10",
+   "klarert": "ja"
+  },
+  {
+   "code": "VKO",
+   "name": "Vinterkoordinering",
+   "no": "Koordineringsmøte før vintersesongen",
+   "freqMonths": 12,
+   "chair": "Leder plasstjeneste",
+   "source": "sentral",
+   "ref": "Plasstjenestebestemmelsen 4.5.3–4.5.4",
+   "mr": false,
+   "topics": [
+    [
+     "v1",
+     "Gjennomgang og revisjon av brøytekart og brøyteprioriteringsliste"
+    ]
+   ],
+   "invitees": [
+    "Leder plasstjeneste",
+    "Landingsplassoperativ sjef",
+    "Stasjonens flytryggingsrådgiver",
+    "Stasjonens bakketryggingsrådgiver",
+    "Lufttrafikktjenesten og flynavigasjonstjenesten",
+    "Lokalt bakkevedlikeholdsverksted",
+    "Lokalt bakkeutstyr",
+    "Forsvarsbygg",
+    "Sivile aktører for sivil lufttrafikk (ved behov)",
+    "Lokale luftoperative avdelinger",
+    "Andre med påvirkning på lufttrafikken"
+   ],
+   "mandate": [
+    "Gjennomføres i forkant av vintersesongen",
+    "Alle på invitasjonslisten skal være invitert",
+    "Brøyteprioriteringslisten gjennomgås og revideres årlig"
+   ],
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Plasstjenestebestemmelsen",
+   "henvisning": "Plasstjenestebestemmelsen 4.5.3–4.5.4",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OPS.B.035(a)(a)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OPS.B.035(a)(a)",
+    "gjelderFra": "2021-08-12",
+    "utdrag": "the Snow Committee members and the person in charge of the winter operation",
+    "merknad": "Militære VKO og VEV (årlig) gjelder på plass med begge.",
+    "klarert": "ja",
+    "name": "Snøkomité",
+    "freq": "Settes lokalt",
+    "freqMonths": null,
+    "mandate": [
+     "Medlemmene står i snøplanen. Snøplanen dekker blant annet utstyr, prioritering, RCR, varsling, bemanning og kriterier for å stenge banen."
+    ],
+    "chair": "Leder for vinterdrift"
+   }
+  },
+  {
+   "code": "VEV",
+   "name": "Vinterevaluering",
+   "no": "Evalueringsmøte etter vintersesongen",
+   "freqMonths": 12,
+   "chair": "Leder plasstjeneste",
+   "source": "sentral",
+   "ref": "Plasstjenestebestemmelsen 4.5.3, 3.1",
+   "mr": false,
+   "topics": [
+    [
+     "e1",
+     "Evaluering av vintersesongen og vintervedlikeholdsplanen"
+    ]
+   ],
+   "invitees": [
+    "Leder plasstjeneste",
+    "Landingsplassoperativ sjef",
+    "Stasjonens flytryggingsrådgiver",
+    "Stasjonens bakketryggingsrådgiver",
+    "Lufttrafikktjenesten og flynavigasjonstjenesten",
+    "Lokalt bakkevedlikeholdsverksted",
+    "Lokalt bakkeutstyr",
+    "Forsvarsbygg",
+    "Sivile aktører for sivil lufttrafikk (ved behov)",
+    "Lokale luftoperative avdelinger",
+    "Andre med påvirkning på lufttrafikken"
+   ],
+   "mandate": [
+    "Gjennomføres i etterkant av vintersesongen",
+    "Alle på invitasjonslisten skal være invitert",
+    "Vintervedlikeholdsplanen evalueres og revideres ved behov"
+   ],
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "Plasstjenestebestemmelsen",
+   "henvisning": "Plasstjenestebestemmelsen 4.5.3, 3.1",
+   "klarert": "ja"
+  },
+  {
+   "code": "SRB",
+   "name": "Safety Review Board",
+   "no": "Safety Review Board",
+   "freqMonths": null,
+   "chair": "Accountable manager",
+   "source": "sentral",
+   "ref": "AMC1 ADR.OR.D.005(b)(1)(b); GM1 ADR.OR.D.005(b)(1)(a)",
+   "mr": true,
+   "required": false,
+   "topics": [],
+   "invitees": [],
+   "mandate": [
+    "Strategisk sikkerhetskomité ledet av accountable manager med lederne for fagområdene. Overvåker sikkerhetsytelse mot policy og mål, at tiltak gjøres i tide og at SMS-prosessene virker. Sikrer ressurser."
+   ],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "AMC1 ADR.OR.D.005(b)(1)(b); GM1 ADR.OR.D.005(b)(1)(a)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OR.D.005(b)(1)(b); GM1 ADR.OR.D.005(b)(1)(a)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OR.D.005(b)(1)(b); GM1 ADR.OR.D.005(b)(1)(a)",
+    "gjelderFra": "2014-03-06",
+    "utdrag": "The Safety Review Board should be chaired by the accountable manager, and be composed of heads of functional areas.",
+    "merknad": "Kan legges inn i andre ledermøter (GM1). På plass med begge kan LÅG dekke SRB.",
+    "klarert": "ja",
+    "name": "Safety Review Board",
+    "freq": "Settes lokalt",
+    "freqMonths": null,
+    "mandate": [
+     "Strategisk sikkerhetskomité ledet av accountable manager med lederne for fagområdene. Overvåker sikkerhetsytelse mot policy og mål, at tiltak gjøres i tide og at SMS-prosessene virker. Sikrer ressurser."
+    ],
+    "chair": "Accountable manager"
+   }
+  },
+  {
+   "code": "SAG",
+   "name": "Safety Action Group",
+   "no": "Safety Action Group",
+   "freqMonths": null,
+   "chair": "Safety Manager",
+   "source": "sentral",
+   "ref": "GM1 ADR.OR.D.005(b)(1)(b)",
+   "mr": false,
+   "required": false,
+   "topics": [],
+   "invitees": [],
+   "mandate": [
+    "Fast eller ad hoc-gruppe under SRB med ledere, arbeidsledere og operativt personell. Overvåker operativ sikkerhet, løser risikoer og sikrer at tiltak gjennomføres i tide."
+   ],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "GM1 ADR.OR.D.005(b)(1)(b)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "GM1 ADR.OR.D.005(b)(1)(b)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "GM1 ADR.OR.D.005(b)(1)(b)",
+    "gjelderFra": "2014-03-06",
+    "utdrag": "A Safety Action Group may be established as a standing group, or as an ad hoc group to assist or act on behalf of the Safety Review Board.",
+    "merknad": "Valgfritt (GM).",
+    "klarert": "ja",
+    "name": "Safety Action Group",
+    "freq": "Settes lokalt",
+    "freqMonths": null,
+    "mandate": [
+     "Fast eller ad hoc-gruppe under SRB med ledere, arbeidsledere og operativt personell. Overvåker operativ sikkerhet, løser risikoer og sikrer at tiltak gjennomføres i tide."
+    ],
+    "chair": "Safety Manager"
+   }
+  },
+  {
+   "code": "LRST",
+   "name": "Local runway safety team",
+   "no": "Local runway safety team",
+   "freqMonths": null,
+   "chair": "Utpekt leder for operative tjenester",
+   "source": "sentral",
+   "ref": "ADR.OR.D.027(b)–(d); AMC1 ADR.OR.D.027",
+   "mr": false,
+   "required": false,
+   "topics": [],
+   "invitees": [],
+   "mandate": [
+    "Ledet av operatøren. Deltakere fra drift, vedlikehold, lufttrafikktjenesten, operatørene, brann og redning og viltforvaltning. Arbeider med rullebaneinntrengning, utforkjøring, forveksling av bane, stengning og droner. Tiltak føres i handlingsplan og følges opp."
+   ],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OR.D.027(b)–(d); AMC1 ADR.OR.D.027",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OR.D.027(b)–(d); AMC1 ADR.OR.D.027",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OR.D.027(b)–(d); AMC1 ADR.OR.D.027",
+    "gjelderFra": "2025-05-24",
+    "utdrag": "regularly convene meetings, the frequency of which shall be determined based [at least] on:",
+    "merknad": "LPF-temaene «sikkerhet ved fly- og bakkeoperasjoner» og «ferdsel, FOD, fugl og vilt» overlapper.",
+    "klarert": "ja",
+    "name": "Local runway safety team",
+    "freq": "Jevnlig. Hyppighet settes lokalt ut fra trafikk, utforming, type operasjoner og hendelser",
+    "freqMonths": null,
+    "mandate": [
+     "Ledet av operatøren. Deltakere fra drift, vedlikehold, lufttrafikktjenesten, operatørene, brann og redning og viltforvaltning. Arbeider med rullebaneinntrengning, utforkjøring, forveksling av bane, stengning og droner. Tiltak føres i handlingsplan og følges opp."
+    ],
+    "chair": "Utpekt leder for operative tjenester"
+   }
+  },
+  {
+   "code": "ASC",
+   "name": "Sikkerhetskomité for manøvreringsområde og forplass",
+   "no": "Sikkerhetskomité for manøvreringsområde og forplass",
+   "freqMonths": null,
+   "chair": "Utpekt leder for operative tjenester",
+   "source": "sentral",
+   "ref": "ADR.OR.D.027(b)–(d); AMC2 ADR.OR.D.027",
+   "mr": false,
+   "required": false,
+   "topics": [],
+   "invitees": [],
+   "mandate": [
+    "Deltakere fra operatørene, bakketjenester, brann og redning, drift, viltforvaltning, vedlikehold og lufttrafikktjenesten. Behandler sikkerhetsrapporter og statistikk, FOD, kjøreregler, snø og is, planlagte arbeider og endringer."
+   ],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OR.D.027(b)–(d); AMC2 ADR.OR.D.027",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OR.D.027(b)–(d); AMC2 ADR.OR.D.027",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OR.D.027(b)–(d); AMC2 ADR.OR.D.027",
+    "gjelderFra": "2025-05-24",
+    "utdrag": "The aerodrome operator should establish (a) Manoeuvring area/Apron Safety Committee(s).",
+    "merknad": "",
+    "klarert": "ja",
+    "name": "Sikkerhetskomité for manøvreringsområde og forplass",
+    "freq": "Jevnlig, settes lokalt",
+    "freqMonths": null,
+    "mandate": [
+     "Deltakere fra operatørene, bakketjenester, brann og redning, drift, viltforvaltning, vedlikehold og lufttrafikktjenesten. Behandler sikkerhetsrapporter og statistikk, FOD, kjøreregler, snø og is, planlagte arbeider og endringer."
+    ],
+    "chair": "Utpekt leder for operative tjenester"
+   }
+  }
+ ],
+ "checks": [
+  {
+   "id": "k-el1",
+   "service": "Elektro",
+   "title": "Funksjonstest av alle operative lys",
+   "intervalDays": 0.5,
+   "freq": "Minst 2 ganger per døgn",
+   "ref": "Landingsplassbestemmelsen 5.13 a",
+   "source": "sentral",
+   "owner": "Ansvarlig for elektriske systemer",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Landingsplassbestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 5.13 a",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OPS.C.015(b);(f)(a)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OPS.C.015(b);(f)(a)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "During the daily checks, the lighting systems should be checked at least for light failures, breakage or gross misalignment and correct operation of the intensity control system.",
+    "merknad": "Militært krav (minst 2 ganger per døgn) er strengere og gjelder på plass med begge.",
+    "klarert": "ja",
+    "title": "Daglig kontroll av lyssystemene",
+    "freq": "Daglig",
+    "intervalDays": 1,
+    "owner": "c-el",
+    "service": "Elektro",
+    "hyppighetFra": "AMC",
+    "innhold": "Kontroll av lysfeil, brudd, grov feilinnretting og at lysstyrkereguleringen virker. VASIS/PAPI kontrolleres ved hver baneinspeksjon."
+   }
+  },
+  {
+   "id": "k-el2",
+   "service": "Elektro",
+   "title": "Test av nødstrømsystemer",
+   "intervalDays": 7,
+   "freq": "Minst én gang per uke",
+   "ref": "Landingsplassbestemmelsen 5.13 b",
+   "source": "sentral",
+   "owner": "Ansvarlig for elektriske systemer",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Landingsplassbestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 5.13 b",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.C.015(a),(f); AMC1 ADR.OPS.C.015(a);(f)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.C.015(a),(f); AMC1 ADR.OPS.C.015(a);(f)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "Schedules of routine maintenance of the individual elements of the aerodrome’s electrical systems should be based on manufacturers' instructions",
+    "merknad": "Militært krav (ukentlig test av nødstrøm) gjelder på plass med begge.",
+    "klarert": "ja",
+    "title": "Vedlikehold av elektriske systemer og nødstrøm",
+    "freq": "Etter produsentens anvisning og erfaring, settes lokalt",
+    "intervalDays": null,
+    "owner": "c-el",
+    "service": "Elektro",
+    "hyppighetFra": "Settes lokalt",
+    "innhold": "Kabler, transformatorer og regulatorer, nettstasjoner, relé- og bryterskap, styring og overvåking, sekundær strømforsyning og bakkestrøm. Sjekklister for hver kontroll."
+   }
+  },
+  {
+   "id": "k-el3",
+   "service": "Elektro",
+   "title": "Synlighetstest av belysning: lysintensitet, vinkling og NVG-kompatibilitet",
+   "intervalDays": 91,
+   "freq": "Minst hver tredje måned",
+   "ref": "Landingsplassbestemmelsen 5.13 c",
+   "source": "sentral",
+   "owner": "Ansvarlig for elektriske systemer",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Landingsplassbestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 5.13 c",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OPS.C.015(b);(f)(a),(c)(4)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OPS.C.015(b);(f)(a),(c)(4)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "should not be less than twice a year for in-pavement lights and not less than once a year for other lights.",
+    "merknad": "Intervall 182 dager gjelder innfelte lys på CAT II/III-bane. Militært krav (kvartalsvis) er strengere.",
+    "klarert": "ja",
+    "title": "Fotometrisk måling av lys",
+    "freq": "CAT II/III: innfelte lys minst 2 ganger per år, andre lys minst årlig. Ellers settes lokalt",
+    "intervalDays": 182,
+    "owner": "c-el",
+    "service": "Elektro",
+    "hyppighetFra": "AMC",
+    "innhold": "Måling av lysstyrke, spredning og retning. For CAT II/III i tillegg måling av elektriske kretser og kontroll av lysstyrkeinnstillingene."
+   }
+  },
+  {
+   "id": "k-pt1",
+   "service": "Plasstjeneste",
+   "title": "Dagens første bane- og områdeinspeksjon; banerapport til LTT minst 1 time før første flybevegelse",
+   "intervalDays": 1,
+   "freq": "Hver operasjonsdag",
+   "ref": "Plasstjenestebestemmelsen 4.4 a",
+   "source": "sentral",
+   "owner": "Brøyteleder",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "Plasstjenestebestemmelsen",
+   "henvisning": "Plasstjenestebestemmelsen 4.4 a",
+   "klarert": "ja"
+  },
+  {
+   "id": "k-pt2",
+   "service": "Plasstjeneste",
+   "title": "Inspeksjon av ferdselsområdet og tilstøtende områder",
+   "intervalDays": 0.5,
+   "freq": "Minst 2 per 12. time ved lufttrafikktjeneste",
+   "ref": "Plasstjenestebestemmelsen 4.4 b–c",
+   "source": "sentral",
+   "owner": "Brøyteleder",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Plasstjenestebestemmelsen",
+   "henvisning": "Plasstjenestebestemmelsen 4.4 b–c",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OPS.B.015(b)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OPS.B.015(b)",
+    "gjelderFra": "2014-03-06",
+    "utdrag": "should be carried out each day, at least, once where the code number is 1 or 2, and, at least, twice where the code number is 3 or 4.",
+    "merknad": "Hyppigheten settes ut fra kodetallet i landingsplassregisteret: 1 dag for kodetall 1–2, 0,5 for 3–4 (systemeier 10.12.2026). Militært krav (minst 2 per 12. time) er strengere og gjelder på plass med begge.",
+    "klarert": "ja",
+    "title": "Daglig inspeksjon av bevegelsesområdet",
+    "freq": "Hver dag: minst 1 gang (kodetall 1–2), minst 2 ganger (kodetall 3–4)",
+    "intervalDays": 1,
+    "owner": "Inspeksjonspersonell bevegelsesområdet",
+    "service": "Plasstjeneste",
+    "hyppighetFra": "AMC",
+    "innhold": "Inspeksjon for FOD, status på visuelle hjelpemidler, vilt og overflatetilstand. Logg føres for alle inspeksjoner.",
+    "kodetall": {
+     "1": 1,
+     "2": 1,
+     "3": 0.5,
+     "4": 0.5
+    }
+   }
+  },
+  {
+   "id": "k-pt3",
+   "service": "Plasstjeneste",
+   "title": "Inspeksjon av ferdselsområdet for fugl og vilt",
+   "intervalDays": 1,
+   "freq": "Minst daglig, og på forespørsel fra LTT",
+   "ref": "Plasstjenestebestemmelsen 4.8",
+   "source": "sentral",
+   "owner": "Wildlife manager",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Plasstjenestebestemmelsen",
+   "henvisning": "Plasstjenestebestemmelsen 4.8",
+   "klarert": "ja",
+   "easa": {
+    "ref": "GM4 ADR.OPS.B.020",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "GM4 ADR.OPS.B.020",
+    "gjelderFra": "2014-03-06",
+    "utdrag": "The log should be completed at regular intervals by the wildlife control staff.",
+    "merknad": "Militært krav (minst daglig) gjelder på plass med begge.",
+    "klarert": "ja",
+    "title": "Viltlogg og viltkontroll",
+    "freq": "Jevnlig, settes lokalt",
+    "intervalDays": null,
+    "owner": "Wildlife manager",
+    "service": "Plasstjeneste",
+    "hyppighetFra": "Settes lokalt",
+    "innhold": "Logg over vilt: antall, art, sted og tiltak med resultat. Loggen analyseres for arter, tider og vær som gir fare."
+   }
+  },
+  {
+   "id": "k-pt4",
+   "service": "Plasstjeneste",
+   "title": "Test og kontroll av plasstjenestekjøretøy og materiell før bruk",
+   "intervalDays": 1,
+   "freq": "Daglig før bruk",
+   "ref": "Plasstjenestebestemmelsen 5.3.1",
+   "source": "sentral",
+   "owner": "Leder plasstjeneste",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Plasstjenestebestemmelsen",
+   "henvisning": "Plasstjenestebestemmelsen 5.3.1",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OPS.C.007(a)(1)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OPS.C.007(a)(1)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "As a minimum, the following items should be checked on a daily basis, prior to the operation of a vehicle:",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Daglig kontroll av kjøretøy før bruk",
+    "freq": "Daglig før bruk",
+    "intervalDays": 1,
+    "owner": "Utpekt leder for operative tjenester",
+    "service": "Plasstjeneste",
+    "hyppighetFra": "AMC",
+    "innhold": "Varsellamper, styring, lys, bremser, samband og transponder, dekk, speil, vindusviskere, sikring av last, lekkasjer og nye skader. Feil meldes til vedlikehold."
+   }
+  },
+  {
+   "id": "k-pt5",
+   "service": "Plasstjeneste",
+   "title": "Gjennomgang og revisjon av brøyteprioriteringslisten",
+   "intervalDays": 365,
+   "freq": "Årlig",
+   "ref": "Plasstjenestebestemmelsen 4.5.4",
+   "source": "sentral",
+   "owner": "Leder plasstjeneste",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Plasstjenestebestemmelsen",
+   "henvisning": "Plasstjenestebestemmelsen 4.5.4",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC2 ADR.OPS.B.035(a)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC2 ADR.OPS.B.035(a)",
+    "gjelderFra": "2021-08-12",
+    "utdrag": "The aerodrome operator should establish the order of priority for snow, slush and ice clearance",
+    "merknad": "Militært krav (årlig revisjon) gjelder på plass med begge.",
+    "klarert": "ja",
+    "title": "Prioritering i snøplanen",
+    "freq": "Settes lokalt",
+    "intervalDays": null,
+    "owner": "Leder for vinterdrift",
+    "service": "Plasstjeneste",
+    "hyppighetFra": "Settes lokalt",
+    "innhold": "Rekkefølgen for rydding av snø, sludd og is fastsettes sammen med lufttrafikktjenesten, brann og redning og operatørene."
+   }
+  },
+  {
+   "id": "k-br0",
+   "service": "Brann og redning",
+   "title": "Test og kontroll av utrykningskjøretøy med utstyr",
+   "intervalDays": 1,
+   "freq": "Daglig",
+   "ref": "BR-bestemmelsen 5.3.1",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 5.3.1",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.C.007(a)(1); AMC1 ADR.OPS.C.007(a)(1)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.C.007(a)(1); AMC1 ADR.OPS.C.007(a)(1)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "As a minimum, the following items should be checked on a daily basis, prior to the operation of a vehicle:",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Daglig kontroll av brann- og redningskjøretøy",
+    "freq": "Daglig før bruk",
+    "intervalDays": 1,
+    "owner": "Brann- og redningspersonell",
+    "service": "Brann og redning",
+    "hyppighetFra": "AMC",
+    "innhold": "Samme minimumspunkter som for andre kjøretøy. Vedlikeholdsprogrammet skal sikre innsatstiden gjennom hele kjøretøyets levetid."
+   }
+  },
+  {
+   "id": "k-br1",
+   "service": "Brann og redning",
+   "title": "Påkledningsdrill",
+   "intervalDays": 30,
+   "freq": "Minst månedlig",
+   "ref": "BR-bestemmelsen 6.4.2 a",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": [],
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 6.4.2 a",
+   "klarert": "ja"
+  },
+  {
+   "id": "k-br2",
+   "service": "Brann og redning",
+   "title": "Utrykningsøvelse",
+   "intervalDays": 30,
+   "freq": "Minst månedlig",
+   "ref": "BR-bestemmelsen 6.4.2 a",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": [],
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 6.4.2 a",
+   "klarert": "ja"
+  },
+  {
+   "id": "k-br3",
+   "service": "Brann og redning",
+   "title": "Slukkeøvelse",
+   "intervalDays": 30,
+   "freq": "Minst månedlig",
+   "ref": "BR-bestemmelsen 6.4.2 a",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": [],
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 6.4.2 a",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC2 ADR.OPS.B.010(d)(a)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC2 ADR.OPS.B.010(d)(a)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "rescue and firefighting personnel actively participate in live fire drills",
+    "merknad": "EASA angir ikke hyppighet. Militært krav (minst månedlig, 30 dager) gjelder på plass med begge.",
+    "klarert": "ja",
+    "title": "Slukkeøvelse med levende brann",
+    "freq": "Settes lokalt",
+    "intervalDays": null,
+    "owner": "Brann- og redningspersonell",
+    "service": "Brann og redning",
+    "hyppighetFra": "Settes lokalt",
+    "innhold": "Øvelse med levende brann tilpasset flytypene og utstyret, også trykksatt drivstoffbrann."
+   }
+  },
+  {
+   "id": "k-br4",
+   "service": "Brann og redning",
+   "title": "Kjentmannsrunde indre og ytre perimeter",
+   "intervalDays": 91,
+   "freq": "Minst kvartalsvis",
+   "ref": "BR-bestemmelsen 6.4.2 b",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": [],
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 6.4.2 b",
+   "klarert": "ja"
+  },
+  {
+   "id": "k-br5",
+   "service": "Brann og redning",
+   "title": "Røykdykkerøvelse",
+   "intervalDays": 91,
+   "freq": "Minst kvartalsvis",
+   "ref": "BR-bestemmelsen 6.4.2 b",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": [],
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 6.4.2 b",
+   "klarert": "ja"
+  },
+  {
+   "id": "k-br6",
+   "service": "Brann og redning",
+   "title": "Teoretisk og praktisk gjennomgang av luftfartøytypene",
+   "intervalDays": 91,
+   "freq": "Minst kvartalsvis",
+   "ref": "BR-bestemmelsen 6.5.1",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": [],
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 6.5.1",
+   "klarert": "ja"
+  },
+  {
+   "id": "k-br7",
+   "service": "Brann og redning",
+   "title": "Sanitetsøvelse",
+   "intervalDays": 182,
+   "freq": "Minst halvårlig",
+   "ref": "BR-bestemmelsen 6.4.2 c",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": [],
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 6.4.2 c",
+   "klarert": "ja"
+  },
+  {
+   "id": "k-br8",
+   "service": "Brann og redning",
+   "title": "Flyfartøykjennskap",
+   "intervalDays": 182,
+   "freq": "Minst halvårlig",
+   "ref": "BR-bestemmelsen 6.4.2 c",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": [],
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 6.4.2 c",
+   "klarert": "ja"
+  },
+  {
+   "id": "k-br9",
+   "service": "Brann og redning",
+   "title": "Brannvognkjennskap",
+   "intervalDays": 182,
+   "freq": "Minst halvårlig",
+   "ref": "BR-bestemmelsen 6.4.2 c",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": [],
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 6.4.2 c",
+   "klarert": "ja"
+  },
+  {
+   "id": "k-br10",
+   "service": "Brann og redning",
+   "title": "Varmtdykk",
+   "intervalDays": 182,
+   "freq": "Minst halvårlig",
+   "ref": "BR-bestemmelsen 6.4.2 c",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": [],
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 6.4.2 c",
+   "klarert": "ja"
+  },
+  {
+   "id": "k-br11",
+   "service": "Brann og redning",
+   "title": "Øvelse på havariplan",
+   "intervalDays": 365,
+   "freq": "Minst årlig",
+   "ref": "BR-bestemmelsen 6.4.2 d, 3.3",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": [],
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 6.4.2 d, 3.3",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OPS.B.005(c)(b)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OPS.B.005(c)(b)",
+    "gjelderFra": "2014-03-06",
+    "utdrag": "partial emergency exercises in the intervening year",
+    "merknad": "Militært krav (årlig havariplanøvelse) gjelder på plass med begge.",
+    "klarert": "ja",
+    "title": "Delvis beredskapsøvelse",
+    "freq": "Året mellom fullskalaøvelsene",
+    "intervalDays": 730,
+    "owner": "Utpekt leder for operative tjenester",
+    "service": "Brann og redning",
+    "hyppighetFra": "AMC",
+    "innhold": "Delvise øvelser i mellomåret for å sjekke at mangler fra fullskalaøvelsen er rettet. Gjennomgang etter øvelse og etter reell nødsituasjon."
+   }
+  },
+  {
+   "id": "k-br12",
+   "service": "Brann og redning",
+   "title": "Øvelse i akutt forurensning",
+   "intervalDays": 365,
+   "freq": "Minst årlig",
+   "ref": "BR-bestemmelsen 6.4.2 d",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": [],
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 6.4.2 d",
+   "klarert": "ja"
+  },
+  {
+   "id": "k-br13",
+   "service": "Brann og redning",
+   "title": "Varmtdykk i mørke",
+   "intervalDays": 365,
+   "freq": "Minst årlig",
+   "ref": "BR-bestemmelsen 6.4.2 d",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": [],
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 6.4.2 d",
+   "klarert": "ja"
+  },
+  {
+   "id": "k-br14",
+   "service": "Brann og redning",
+   "title": "Samvirkeøvelse med lokale nødetater",
+   "intervalDays": 730,
+   "freq": "Minst annethvert år",
+   "ref": "BR-bestemmelsen 6.4.2, 3.2",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": [],
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 6.4.2, 3.2",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OPS.B.005(c)(a)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OPS.B.005(c)(a)",
+    "gjelderFra": "2014-03-06",
+    "utdrag": "a full-scale aerodrome emergency exercise at intervals not exceeding two years; and",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Fullskala beredskapsøvelse",
+    "freq": "Høyst hvert 2. år",
+    "intervalDays": 730,
+    "owner": "Utpekt leder for operative tjenester",
+    "service": "Brann og redning",
+    "hyppighetFra": "AMC",
+    "innhold": "Fullskala øvelse av beredskapsplanen med de organisasjonene planen omfatter. Resultatene gjennomgås for å rette mangler."
+   }
+  },
+  {
+   "id": "k-e-ins7",
+   "service": "Plasstjeneste",
+   "title": "Ukentlig inspeksjon av anlegg og omgivelser",
+   "intervalDays": 7,
+   "freq": "Minst ukentlig",
+   "ref": "AMC1 ADR.OPS.B.015(c)",
+   "source": "sentral",
+   "owner": "Inspeksjonspersonell bevegelsesområdet",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "AMC1 ADR.OPS.B.015(c)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OPS.B.015(c)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OPS.B.015(c)",
+    "gjelderFra": "2014-03-06",
+    "utdrag": "should be carried out, at least, weekly.",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Ukentlig inspeksjon av anlegg og omgivelser",
+    "freq": "Minst ukentlig",
+    "intervalDays": 7,
+    "owner": "Inspeksjonspersonell bevegelsesområdet",
+    "service": "Plasstjeneste",
+    "hyppighetFra": "AMC",
+    "innhold": "Annen belysning, dekker og tilstøtende flater, drenering og overvannssystem, gjerder og adgangskontroll, omgivelsene innenfor og utenfor gjerdet innen synsvidde."
+   }
+  },
+  {
+   "id": "k-e-insx",
+   "service": "Plasstjeneste",
+   "title": "Ekstra inspeksjon etter ekstremvær og hendelser",
+   "intervalDays": null,
+   "freq": "Ved ekstremvær, søl, ulykke eller hendelse, og i anleggsområder",
+   "ref": "AMC1 ADR.OPS.B.015(d); AMC1 ADR.OPS.B.016(b)(3)(a)(1)(ii)",
+   "source": "sentral",
+   "owner": "Inspeksjonspersonell bevegelsesområdet",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "AMC1 ADR.OPS.B.015(d); AMC1 ADR.OPS.B.016(b)(3)(a)(1)(ii)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OPS.B.015(d); AMC1 ADR.OPS.B.016(b)(3)(a)(1)(ii)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OPS.B.015(d); AMC1 ADR.OPS.B.016(b)(3)(a)(1)(ii)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "immediately after any aircraft or vehicle accident or incident;",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Ekstra inspeksjon etter ekstremvær og hendelser",
+    "freq": "Ved ekstremvær, søl, ulykke eller hendelse, og i anleggsområder",
+    "intervalDays": null,
+    "owner": "Inspeksjonspersonell bevegelsesområdet",
+    "service": "Plasstjeneste",
+    "hyppighetFra": "Hendelsesstyrt",
+    "innhold": "Ekstra inspeksjon av dekker for skader og FOD etter ekstrem varme, frost og tining, storm, søl og etter ulykker eller hendelser med luftfartøy eller kjøretøy.",
+    "eventDriven": true
+   }
+  },
+  {
+   "id": "k-e-fod1",
+   "service": "Plasstjeneste",
+   "title": "FOD-inspeksjon til fots",
+   "intervalDays": null,
+   "freq": "Periodisk, settes lokalt",
+   "ref": "AMC1 ADR.OPS.B.016(b)(3)(a)(1)(i)",
+   "source": "sentral",
+   "owner": "Inspeksjonspersonell bevegelsesområdet",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "AMC1 ADR.OPS.B.016(b)(3)(a)(1)(i)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OPS.B.016(b)(3)(a)(1)(i)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OPS.B.016(b)(3)(a)(1)(i)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "periodic FOD inspections on foot are carried out to increase the effectiveness of detection",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "FOD-inspeksjon til fots",
+    "freq": "Periodisk, settes lokalt",
+    "intervalDays": null,
+    "owner": "Inspeksjonspersonell bevegelsesområdet",
+    "service": "Plasstjeneste",
+    "hyppighetFra": "Settes lokalt",
+    "innhold": "Inspeksjon til fots for bedre deteksjon og for områder kjøretøy ikke når, for eksempel gressarealer."
+   }
+  },
+  {
+   "id": "k-e-fod2",
+   "service": "Plasstjeneste",
+   "title": "Inspeksjon av oppstillingsplass før ankomst og avgang",
+   "intervalDays": null,
+   "freq": "Før hver ankomst og avgang",
+   "ref": "AMC1 ADR.OPS.B.016(b)(3)(a)(2)",
+   "source": "sentral",
+   "owner": "Utpekt leder for operative tjenester",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "AMC1 ADR.OPS.B.016(b)(3)(a)(2)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OPS.B.016(b)(3)(a)(2)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OPS.B.016(b)(3)(a)(2)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "ensure that an inspection of an aircraft stand is carried out prior to the arrival and departure of an aircraft",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Inspeksjon av oppstillingsplass før ankomst og avgang",
+    "freq": "Før hver ankomst og avgang",
+    "intervalDays": null,
+    "owner": "Utpekt leder for operative tjenester",
+    "service": "Plasstjeneste",
+    "hyppighetFra": "AMC",
+    "innhold": "Oppstillingsplassen inspiseres for FOD før luftfartøy ankommer og går."
+   }
+  },
+  {
+   "id": "k-e-fod3",
+   "service": "Plasstjeneste",
+   "title": "Gjennomgang av FOD-programmet",
+   "intervalDays": null,
+   "freq": "Periodisk, settes lokalt",
+   "ref": "ADR.OPS.B.016(b)(4); AMC1 ADR.OPS.B.016(c)",
+   "source": "sentral",
+   "owner": "Utpekt leder for operative tjenester",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OPS.B.016(b)(4); AMC1 ADR.OPS.B.016(c)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.016(b)(4); AMC1 ADR.OPS.B.016(c)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.016(b)(4); AMC1 ADR.OPS.B.016(c)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "The FOD control programme should be periodically reviewed to assess and continually improve its effectiveness.",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Gjennomgang av FOD-programmet",
+    "freq": "Periodisk, settes lokalt",
+    "intervalDays": null,
+    "owner": "Utpekt leder for operative tjenester",
+    "service": "Plasstjeneste",
+    "hyppighetFra": "Settes lokalt",
+    "innhold": "FOD-funn registreres på rutenettkart og analyseres for kilder og trender. Programmet gjennomgås og forbedres."
+   }
+  },
+  {
+   "id": "k-e-wha",
+   "service": "Plasstjeneste",
+   "title": "Vurdering av viltfare",
+   "intervalDays": null,
+   "freq": "Settes lokalt",
+   "ref": "ADR.OPS.B.020(a),(c); AMC1 ADR.OPS.B.020(c)",
+   "source": "sentral",
+   "owner": "Wildlife manager",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OPS.B.020(a),(c); AMC1 ADR.OPS.B.020(c)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.020(a),(c); AMC1 ADR.OPS.B.020(c)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.020(a),(c); AMC1 ADR.OPS.B.020(c)",
+    "gjelderFra": "2014-03-06",
+    "utdrag": "assess the wildlife hazard on, and in the surrounding, of the aerodrome;",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Vurdering av viltfare",
+    "freq": "Settes lokalt",
+    "intervalDays": null,
+    "owner": "Wildlife manager",
+    "service": "Plasstjeneste",
+    "hyppighetFra": "Settes lokalt",
+    "innhold": "Vurdering av viltfaren på og rundt landingsplassen, gjort av kompetent personell. Myndigheten varsles hvis omgivelsene gir viltfare."
+   }
+  },
+  {
+   "id": "k-e-rcr",
+   "service": "Plasstjeneste",
+   "title": "Vurdering av baneforhold og RWYCC",
+   "intervalDays": null,
+   "freq": "Når baneforholdene kan ha endret seg",
+   "ref": "ADR.OPS.B.037(b); ADR.OPS.A.065(b)–(c)",
+   "source": "sentral",
+   "owner": "Leder for vinterdrift",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OPS.B.037(b); ADR.OPS.A.065(b)–(c)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.037(b); ADR.OPS.A.065(b)–(c)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.037(b); ADR.OPS.A.065(b)–(c)",
+    "gjelderFra": "2021-08-12",
+    "utdrag": "inspect the runway whenever the runway surface condition may have changed due to meteorological conditions",
+    "merknad": "Ny vurdering også når RWYCC 2 eller bedre er rapportert og det kommer to påfølgende rapporter om POOR bremseeffekt (AMC1 ADR.OPS.B.037(c)).",
+    "klarert": "ja",
+    "title": "Vurdering av baneforhold og RWYCC",
+    "freq": "Når baneforholdene kan ha endret seg",
+    "intervalDays": null,
+    "owner": "Leder for vinterdrift",
+    "service": "Plasstjeneste",
+    "hyppighetFra": "Hendelsesstyrt",
+    "innhold": "Rullebanen inspiseres og får ny RWYCC når forholdene kan ha endret seg på grunn av vær. RCR rapporteres per tredjedel av banen til den ikke lenger er kontaminert. Friksjonsmålinger rapporteres ikke.",
+    "eventDriven": true
+   }
+  },
+  {
+   "id": "k-e-fric",
+   "service": "Vedlikehold",
+   "title": "Periodisk vurdering av banens friksjonsegenskaper",
+   "intervalDays": null,
+   "freq": "Ofte nok til å vise trenden, settes lokalt",
+   "ref": "ADR.OPS.C.010(b)(4); AMC1 ADR.OPS.C.010(b)(4)",
+   "source": "sentral",
+   "owner": "Utpekt leder for vedlikehold",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OPS.C.010(b)(4); AMC1 ADR.OPS.C.010(b)(4)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.C.010(b)(4); AMC1 ADR.OPS.C.010(b)(4)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.C.010(b)(4); AMC1 ADR.OPS.C.010(b)(4)",
+    "gjelderFra": "2021-01-07",
+    "utdrag": "The frequency of those inspections shall be sufficient to determine the trend of the surface friction characteristics of the runway;",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Periodisk vurdering av banens friksjonsegenskaper",
+    "freq": "Ofte nok til å vise trenden, settes lokalt",
+    "intervalDays": null,
+    "owner": "Utpekt leder for vedlikehold",
+    "service": "Vedlikehold",
+    "hyppighetFra": "Settes lokalt",
+    "innhold": "Friksjonsegenskapene inspiseres og dokumenteres for vedlikeholdsformål. Hyppigheten bygger på jetbevegelser per baneende, vekt, dekketype og -alder og klima."
+   }
+  },
+  {
+   "id": "k-e-drain",
+   "service": "Vedlikehold",
+   "title": "Kontroll av drenering og overvannssystem",
+   "intervalDays": null,
+   "freq": "Periodisk, settes lokalt",
+   "ref": "AMC1 ADR.OPS.C.010(c)",
+   "source": "sentral",
+   "owner": "Utpekt leder for vedlikehold",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "AMC1 ADR.OPS.C.010(c)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OPS.C.010(c)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OPS.C.010(c)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "Drainage systems and storm water collection systems should be periodically checked",
+    "merknad": "Inngår også i ukentlig inspeksjon (k-e-ins7).",
+    "klarert": "ja",
+    "title": "Kontroll av drenering og overvannssystem",
+    "freq": "Periodisk, settes lokalt",
+    "intervalDays": null,
+    "owner": "Utpekt leder for vedlikehold",
+    "service": "Vedlikehold",
+    "hyppighetFra": "Settes lokalt",
+    "innhold": "Drenering og overvannssystem kontrolleres og rengjøres eller vedlikeholdes ved behov."
+   }
+  },
+  {
+   "id": "k-e-flt",
+   "service": "Elektro",
+   "title": "Flyinspeksjon av lyssystemene",
+   "intervalDays": 365,
+   "freq": "Minst årlig",
+   "ref": "AMC1 ADR.OPS.C.015(b);(f)(d)",
+   "source": "sentral",
+   "owner": "Utpekt leder for vedlikehold",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "AMC1 ADR.OPS.C.015(b);(f)(d)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OPS.C.015(b);(f)(d)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OPS.C.015(b);(f)(d)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "should be carried out at regular intervals, at least on a yearly basis",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Flyinspeksjon av lyssystemene",
+    "freq": "Minst årlig",
+    "intervalDays": 365,
+    "owner": "Utpekt leder for vedlikehold",
+    "service": "Elektro",
+    "hyppighetFra": "AMC",
+    "innhold": "Flyinspeksjon av innflygings-, rullebane- og taksebanelys, VASIS, flyplassfyr og lysstyrkeregulering. Ekstra kontroll etter større vedlikehold, endringer og før nye anlegg tas i bruk."
+   }
+  },
+  {
+   "id": "k-e-vasis",
+   "service": "Elektro",
+   "title": "Kontroll av innretting på VASIS/PAPI",
+   "intervalDays": null,
+   "freq": "Faste intervaller, settes lokalt. Også etter hendelse med luftfartøy",
+   "ref": "AMC1 ADR.OPS.C.015(b);(f)(b)",
+   "source": "sentral",
+   "owner": "c-el",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "AMC1 ADR.OPS.C.015(b);(f)(b)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OPS.C.015(b);(f)(b)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OPS.C.015(b);(f)(b)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "The alignment of VASIS should be checked at defined intervals",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Kontroll av innretting på VASIS/PAPI",
+    "freq": "Faste intervaller, settes lokalt. Også etter hendelse med luftfartøy",
+    "intervalDays": null,
+    "owner": "c-el",
+    "service": "Elektro",
+    "hyppighetFra": "Settes lokalt",
+    "innhold": "Innretting kontrolleres med passende lysstyrke, tilpasset forhold som kan påvirke stabiliteten. Feil over ett bueminutt rettes. Hinderflaten holdes fri."
+   }
+  },
+  {
+   "id": "k-e-mark",
+   "service": "Vedlikehold",
+   "title": "Grundig inspeksjon av merking",
+   "intervalDays": 182,
+   "freq": "Minst hvert halvår",
+   "ref": "AMC1 ADR.OPS.C.015(d);(f)(a)",
+   "source": "sentral",
+   "owner": "Utpekt leder for vedlikehold",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "AMC1 ADR.OPS.C.015(d);(f)(a)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OPS.C.015(d);(f)(a)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OPS.C.015(d);(f)(a)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "All markings should be inspected thoroughly at least semiannually",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Grundig inspeksjon av merking",
+    "freq": "Minst hvert halvår",
+    "intervalDays": 182,
+    "owner": "Utpekt leder for vedlikehold",
+    "service": "Vedlikehold",
+    "hyppighetFra": "AMC",
+    "innhold": "All merking inspiseres grundig, med tiltak ved avflassing, misfarging, falming eller belegg."
+   }
+  },
+  {
+   "id": "k-e-sgn1",
+   "service": "Vedlikehold",
+   "title": "Daglig kontroll av skilt",
+   "intervalDays": 1,
+   "freq": "Daglig",
+   "ref": "AMC1 ADR.OPS.C.015(d);(f)(b)",
+   "source": "sentral",
+   "owner": "Utpekt leder for vedlikehold",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "AMC1 ADR.OPS.C.015(d);(f)(b)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OPS.C.015(d);(f)(b)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OPS.C.015(d);(f)(b)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "Checks for each sign should be both scheduled (daily, annual) and unscheduled",
+    "merknad": "Innholdet i kontrollen står i GM.",
+    "klarert": "ja",
+    "title": "Daglig kontroll av skilt",
+    "freq": "Daglig",
+    "intervalDays": 1,
+    "owner": "Utpekt leder for vedlikehold",
+    "service": "Vedlikehold",
+    "hyppighetFra": "AMC",
+    "innhold": "Lamper, lesbarhet, skader, falming og hindringer. Belysning kontrolleres ved nattinspeksjon."
+   }
+  },
+  {
+   "id": "k-e-sgn2",
+   "service": "Vedlikehold",
+   "title": "Årlig kontroll av skilt",
+   "intervalDays": 365,
+   "freq": "Årlig",
+   "ref": "AMC1 ADR.OPS.C.015(d);(f)(b)",
+   "source": "sentral",
+   "owner": "Utpekt leder for vedlikehold",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "AMC1 ADR.OPS.C.015(d);(f)(b)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OPS.C.015(d);(f)(b)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OPS.C.015(d);(f)(b)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "Checks for each sign should be both scheduled (daily, annual) and unscheduled",
+    "merknad": "Innholdet i kontrollen står i GM.",
+    "klarert": "ja",
+    "title": "Årlig kontroll av skilt",
+    "freq": "Årlig",
+    "intervalDays": 365,
+    "owner": "Utpekt leder for vedlikehold",
+    "service": "Vedlikehold",
+    "hyppighetFra": "AMC",
+    "innhold": "Årlig kontroll av hvert skilt etter produsentens anvisninger."
+   }
+  },
+  {
+   "id": "k-e-vmnt",
+   "service": "Vedlikehold",
+   "title": "Forebyggende vedlikehold av kjøretøy",
+   "intervalDays": null,
+   "freq": "Settes lokalt i vedlikeholdsprosedyrene",
+   "ref": "ADR.OPS.C.007; AMC1 ADR.OPS.C.007(b)(1)",
+   "source": "sentral",
+   "owner": "Utpekt leder for vedlikehold",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OPS.C.007; AMC1 ADR.OPS.C.007(b)(1)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.C.007; AMC1 ADR.OPS.C.007(b)(1)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.C.007; AMC1 ADR.OPS.C.007(b)(1)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "the frequency of maintenance services;",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Forebyggende vedlikehold av kjøretøy",
+    "freq": "Settes lokalt i vedlikeholdsprosedyrene",
+    "intervalDays": null,
+    "owner": "Utpekt leder for vedlikehold",
+    "service": "Vedlikehold",
+    "hyppighetFra": "Settes lokalt",
+    "innhold": "Vedlikeholdsprogram med hyppighet og innhold for hver type service. Vedlikeholdslogg per kjøretøy. Kjøretøy som ikke er i stand, brukes ikke."
+   }
+  },
+  {
+   "id": "k-e-auth",
+   "service": "Plasstjeneste",
+   "title": "Oppfølging av kjøretillatelser og kjøretøytillatelser",
+   "intervalDays": null,
+   "freq": "Løpende, settes lokalt",
+   "ref": "ADR.OPS.B.024(e); ADR.OPS.B.026(f)",
+   "source": "sentral",
+   "owner": "Utpekt leder for operative tjenester",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OPS.B.024(e); ADR.OPS.B.026(f)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.024(e); ADR.OPS.B.026(f)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.024(e); ADR.OPS.B.026(f)",
+    "gjelderFra": "2021-01-07",
+    "utdrag": "monitoring the compliance of drivers with any driving requirements applicable at the aerodrome",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Oppfølging av kjøretillatelser og kjøretøytillatelser",
+    "freq": "Løpende, settes lokalt",
+    "intervalDays": null,
+    "owner": "Utpekt leder for operative tjenester",
+    "service": "Plasstjeneste",
+    "hyppighetFra": "Settes lokalt",
+    "innhold": "Kontroll av at førere og kjøretøy fortsatt oppfyller kravene, overvåking av brudd på kjørereglene, suspensjon og tilbakekall. Register over tillatelser og kallesignaler."
+   }
+  },
+  {
+   "id": "k-e-ttx",
+   "service": "Brann og redning",
+   "title": "Bordøvelse i beredskapsplanen",
+   "intervalDays": null,
+   "freq": "Jevnlig, settes lokalt",
+   "ref": "GM2 ADR.OPS.B.005(c)",
+   "source": "sentral",
+   "owner": "Utpekt leder for operative tjenester",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "GM2 ADR.OPS.B.005(c)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "GM2 ADR.OPS.B.005(c)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "GM2 ADR.OPS.B.005(c)",
+    "gjelderFra": "2014-03-06",
+    "utdrag": "Tabletop exercises should be held at regular intervals.",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Bordøvelse i beredskapsplanen",
+    "freq": "Jevnlig, settes lokalt",
+    "intervalDays": null,
+    "owner": "Utpekt leder for operative tjenester",
+    "service": "Brann og redning",
+    "hyppighetFra": "Settes lokalt",
+    "innhold": "Bordøvelse for å kontrollere at roller og prosedyrer er klare og forstått, og for å prøve nye prosedyrer."
+   }
+  },
+  {
+   "id": "k-e-rffscat",
+   "service": "Brann og redning",
+   "title": "Vurdering av brann- og redningskategori",
+   "intervalDays": 365,
+   "freq": "Minst årlig",
+   "ref": "AMC2 ADR.OPS.B.010(a)(2)(d)",
+   "source": "sentral",
+   "owner": "Utpekt leder for operative tjenester",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "AMC2 ADR.OPS.B.010(a)(2)(d)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC2 ADR.OPS.B.010(a)(2)(d)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC2 ADR.OPS.B.010(a)(2)(d)",
+    "gjelderFra": "2016-05-26",
+    "utdrag": "should, at least annually, forecast the aeroplane traffic expected to operate at the aerodrome for the next twelve-month period.",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Vurdering av brann- og redningskategori",
+    "freq": "Minst årlig",
+    "intervalDays": 365,
+    "owner": "Utpekt leder for operative tjenester",
+    "service": "Brann og redning",
+    "hyppighetFra": "AMC",
+    "innhold": "Prognose for flytrafikken de neste tolv månedene for å vurdere om beskyttelsesnivået passer kategorien. Ny vurdering ved planlagte trafikkendringer."
+   }
+  },
+  {
+   "id": "k-e-dar",
+   "service": "Plasstjeneste",
+   "title": "Oppdatering av plan for fjerning av havarert luftfartøy",
+   "intervalDays": null,
+   "freq": "Holdes oppdatert, settes lokalt",
+   "ref": "ADR.OPS.B.011(b); AMC1 ADR.OPS.B.011(b)(c)",
+   "source": "sentral",
+   "owner": "Koordinator for fjerning av havarert luftfartøy",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OPS.B.011(b); AMC1 ADR.OPS.B.011(b)(c)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.011(b); AMC1 ADR.OPS.B.011(b)(c)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.011(b); AMC1 ADR.OPS.B.011(b)(c)",
+    "gjelderFra": "2025-05-24",
+    "utdrag": "The list of equipment and personnel available for the removal operation at, or in the vicinity of, the aerodrome should be up to date",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Oppdatering av plan for fjerning av havarert luftfartøy",
+    "freq": "Holdes oppdatert, settes lokalt",
+    "intervalDays": null,
+    "owner": "Koordinator for fjerning av havarert luftfartøy",
+    "service": "Plasstjeneste",
+    "hyppighetFra": "Settes lokalt",
+    "innhold": "Listen over utstyr og personell med kontaktinformasjon holdes oppdatert."
+   }
+  },
+  {
+   "id": "k-e-fuel",
+   "service": "Plasstjeneste",
+   "title": "Verifisering av drivstoffkvalitet",
+   "intervalDays": null,
+   "freq": "Settes lokalt",
+   "ref": "ADR.OPS.B.055; AMC1 ADR.OPS.B.055",
+   "source": "sentral",
+   "owner": "Utpekt leder for operative tjenester",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OPS.B.055; AMC1 ADR.OPS.B.055",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.055; AMC1 ADR.OPS.B.055",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.055; AMC1 ADR.OPS.B.055",
+    "gjelderFra": "2014-03-06",
+    "utdrag": "shall verify that organisations involved in storing and dispensing of fuel to aircraft have procedures",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Verifisering av drivstoffkvalitet",
+    "freq": "Settes lokalt",
+    "intervalDays": null,
+    "owner": "Utpekt leder for operative tjenester",
+    "service": "Plasstjeneste",
+    "hyppighetFra": "Settes lokalt",
+    "innhold": "Verifisere at de som lagrer og fyller drivstoff har prosedyrer for vedlikehold, merking, prøvetaking med register og kvalifisert personell."
+   }
+  },
+  {
+   "id": "k-e-works",
+   "service": "Plasstjeneste",
+   "title": "Tilsyn med arbeid på bevegelsesområdet",
+   "intervalDays": null,
+   "freq": "Under arbeid",
+   "ref": "ADR.OPS.B.070(c)(6); AMC1 ADR.OPS.B.070(d)",
+   "source": "sentral",
+   "owner": "Utpekt leder for operative tjenester",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OPS.B.070(c)(6); AMC1 ADR.OPS.B.070(d)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.070(c)(6); AMC1 ADR.OPS.B.070(d)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.070(c)(6); AMC1 ADR.OPS.B.070(d)",
+    "gjelderFra": "2025-05-24",
+    "utdrag": "a procedure for the monitoring, oversight and control of the works.",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Tilsyn med arbeid på bevegelsesområdet",
+    "freq": "Under arbeid",
+    "intervalDays": null,
+    "owner": "Utpekt leder for operative tjenester",
+    "service": "Plasstjeneste",
+    "hyppighetFra": "Hendelsesstyrt",
+    "innhold": "Arbeidstillatelse før arbeid starter, sikkerhetsvurdering, kunngjøring, etablering av arbeidsplass og tilbakeføring til drift, og overvåking av arbeidet.",
+    "eventDriven": true
+   }
+  },
+  {
+   "id": "k-e-audit",
+   "service": "Landingsplassledelse",
+   "title": "Revisjonsprogram for samsvarsovervåking",
+   "intervalDays": null,
+   "freq": "Første revisjon innen 12 måneder etter sertifikat. Deretter syklus som settes lokalt, inntil 36 måneder etter avtale med Luftfartstilsynet",
+   "ref": "AMC1 ADR.OR.D.005(b)(11)(e)",
+   "source": "sentral",
+   "owner": "Compliance monitoring manager",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "AMC1 ADR.OR.D.005(b)(11)(e)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OR.D.005(b)(11)(e)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OR.D.005(b)(11)(e)",
+    "gjelderFra": "2025-05-24",
+    "utdrag": "should be audited within the first 12 months since the date of the issuance of the certificate.",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Revisjonsprogram for samsvarsovervåking",
+    "freq": "Første revisjon innen 12 måneder etter sertifikat. Deretter syklus som settes lokalt, inntil 36 måneder etter avtale med Luftfartstilsynet",
+    "intervalDays": null,
+    "owner": "Compliance monitoring manager",
+    "service": "Landingsplassledelse",
+    "hyppighetFra": "Settes lokalt",
+    "innhold": "Revisjonsplan for en fast periode som dekker hele landingsplassen, styringssystemet og driften. Uanmeldte revisjoner ved trender og oppfølgingsrevisjoner etter korrigerende tiltak. Samsvarsovervåkingen revideres selv."
+   }
+  },
+  {
+   "id": "k-e-spi",
+   "service": "Landingsplassledelse",
+   "title": "Måling av sikkerhetsytelse (SPI og SPT)",
+   "intervalDays": null,
+   "freq": "Settes lokalt",
+   "ref": "ADR.OR.D.005(b)(5); AMC1 ADR.OR.D.005(b)(5)",
+   "source": "sentral",
+   "owner": "Safety Manager",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OR.D.005(b)(5); AMC1 ADR.OR.D.005(b)(5)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OR.D.005(b)(5); AMC1 ADR.OR.D.005(b)(5)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OR.D.005(b)(5); AMC1 ADR.OR.D.005(b)(5)",
+    "gjelderFra": "2014-03-06",
+    "utdrag": "This process should include the setting of safety performance indicators and safety performance targets",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Måling av sikkerhetsytelse (SPI og SPT)",
+    "freq": "Settes lokalt",
+    "intervalDays": null,
+    "owner": "Safety Manager",
+    "service": "Landingsplassledelse",
+    "hyppighetFra": "Settes lokalt",
+    "innhold": "Sikkerhetsytelsen måles mot sikkerhetsindikatorer og -mål, og effekten av risikotiltak valideres."
+   }
+  },
+  {
+   "id": "k-e-sprg",
+   "service": "Landingsplassledelse",
+   "title": "Gjennomgang av sikkerhetsprogrammene",
+   "intervalDays": 365,
+   "freq": "Minst årlig",
+   "ref": "ADR.OR.D.027(a)",
+   "source": "sentral",
+   "owner": "Accountable manager",
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OR.D.027(a)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OR.D.027(a)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OR.D.027(a)",
+    "gjelderFra": "2025-05-24",
+    "utdrag": "The aerodrome operator shall review, at least on an annual basis, the effectiveness of its safety programmes.",
+    "merknad": "Kan legges som fast sak på LÅG eller SRB.",
+    "klarert": "ja",
+    "title": "Gjennomgang av sikkerhetsprogrammene",
+    "freq": "Minst årlig",
+    "intervalDays": 365,
+    "owner": "Accountable manager",
+    "service": "Landingsplassledelse",
+    "hyppighetFra": "Forordning",
+    "innhold": "Effekten av sikkerhetsprogrammene, også for rullebanesikkerhet, gjennomgås."
+   }
+  }
+ ],
+ "hazLib": [
+  {
+   "id": "hl1",
+   "m5": "Media",
+   "title": "Fugl eller vilt på eller ved ferdselsområdet",
+   "cause": "Trekkperiode, vegetasjon, åpninger i gjerdet",
+   "consequence": "Kollisjon med luftfartøy, motor- eller rotorskade",
+   "controls": [
+    "Inspeksjon for fugl og vilt minst daglig",
+    "Skremmetiltak ved behov",
+    "Vegetasjonsklipping etter ornitologens anbefaling",
+    "Koordinering av tiltak med lufttrafikktjenesten"
+   ],
+   "ref": "Landingsplassbestemmelsen 5.5, Plasstjenestebestemmelsen 4.8",
+   "source": "sentral",
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Landingsplassbestemmelsen, Plasstjenestebestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 5.5, Plasstjenestebestemmelsen 4.8",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.020",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.020",
+    "gjelderFra": "2014-03-06",
+    "utdrag": "establish means and procedures to minimise the risk of collisions between wildlife and aircraft, at the aerodrome; and",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Fugl eller vilt på eller ved bevegelsesområdet",
+    "controls": [
+     "vurdering av viltfare",
+     "program for viltrisiko",
+     "viltlogg",
+     "habitatforvaltning",
+     "skremming og rapportering av kollisjoner"
+    ],
+    "cause": ""
+   }
+  },
+  {
+   "id": "hl2",
+   "m5": "Machine",
+   "title": "FOD på ferdselsområdet",
+   "cause": "Løse deler fra kjøretøy og utstyr, slitt dekke, friksjonsmidler med fremmedlegemer",
+   "consequence": "Skade på motor, rotor eller dekk",
+   "controls": [
+    "Rutinemessige inspeksjoner av ferdselsområdet",
+    "Håndtering av FOD-funn etter fastsatt prosedyre",
+    "Lagring av friksjonsmidler fri for FOD"
+   ],
+   "ref": "Landingsplassbestemmelsen 3.9 j, Plasstjenestebestemmelsen 4.4, 4.6.4",
+   "source": "sentral",
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Landingsplassbestemmelsen, Plasstjenestebestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 3.9 j, Plasstjenestebestemmelsen 4.4, 4.6.4",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.016",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.016",
+    "gjelderFra": "2021-01-07",
+    "utdrag": "establish and implement a foreign object debris (FOD) control programme",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "FOD på bevegelsesområdet",
+    "controls": [
+     "FOD-program med opplæring",
+     "forebygging",
+     "inspeksjon",
+     "rask fjerning",
+     "varsling ved flydeler og trendanalyse"
+    ],
+    "cause": ""
+   }
+  },
+  {
+   "id": "hl3",
+   "m5": "Man",
+   "title": "Ukontrollert ferdsel på manøvreringsområdet",
+   "cause": "Manglende klarering, misforstått instruks, redusert sikt",
+   "consequence": "Rullebaneinntrengning eller kollisjon med luftfartøy",
+   "controls": [
+    "Ferdsel kun etter tillatelse fra TWR/AFIS",
+    "Kurs i kommunikasjon for ferdsel og Airside safety",
+    "Radio for toveis kommunikasjon i kjøretøy",
+    "Blink- eller roterende varsellys på kjøretøy"
+   ],
+   "ref": "Landingsplassbestemmelsen 5.2, 5.6",
+   "source": "sentral",
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Landingsplassbestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 5.2, 5.6",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OR.D.027(d)(1);(d)(2)(a)(1); ADR.OPS.B.024; ADR.OPS.B.026; AMC2 ADR.OPS.B.015(c)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OR.D.027(d)(1);(d)(2)(a)(1); ADR.OPS.B.024; ADR.OPS.B.026; AMC2 ADR.OPS.B.015(c)",
+    "gjelderFra": "2025-05-24",
+    "utdrag": "runway incursion;",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Rullebaneinntrengning",
+    "controls": [
+     "kjøretillatelser og språkferdighet",
+     "radio i kjøretøy",
+     "prosedyrer for baneinspeksjon samordnet med lufttrafikktjenesten",
+     "stoppbarer",
+     "local runway safety team"
+    ],
+    "cause": ""
+   }
+  },
+  {
+   "id": "hl4",
+   "m5": "Media",
+   "title": "Redusert friksjon på grunn av snø, is eller slaps",
+   "cause": "Vinterforhold, sen brøyting",
+   "consequence": "Utforkjøring eller tap av kontroll under taksing, avgang eller landing",
+   "controls": [
+    "Brøyting etter brøyteprioriteringsliste",
+    "Friksjonsmåling og banerapport til LTT",
+    "Reservebeholdning av friksjonsfremmende midler"
+   ],
+   "ref": "Plasstjenestebestemmelsen 4.5–4.6",
+   "source": "sentral",
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Plasstjenestebestemmelsen",
+   "henvisning": "Plasstjenestebestemmelsen 4.5–4.6",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.035; ADR.OPS.B.037; ADR.OPS.A.065",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.035; ADR.OPS.B.037; ADR.OPS.A.065",
+    "gjelderFra": "2021-08-12",
+    "utdrag": "develop and implement a snow plan.",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Redusert friksjon på grunn av snø, is eller slaps",
+    "controls": [
+     "snøplan",
+     "rydding etter prioritet",
+     "RWYCC og RCR",
+     "kjemikalier og friksjonsmidler"
+    ],
+    "cause": ""
+   }
+  },
+  {
+   "id": "hl5",
+   "m5": "Machine",
+   "title": "Brann ved tanking eller motorstart",
+   "cause": "Drivstofflekkasje, statisk elektrisitet, varme komponenter",
+   "consequence": "Brann i luftfartøy, personskade",
+   "controls": [
+    "Slokkeutstyr lett tilgjengelig og synlig",
+    "Brann- og redningsberedskap iht. kategori ved tanking med passasjerer om bord",
+    "Røykeforbud på ferdselsområdet"
+   ],
+   "ref": "Landingsplassbestemmelsen 5.3, BR-bestemmelsen 4.4",
+   "source": "sentral",
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "BR-bestemmelsen, Landingsplassbestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 5.3, BR-bestemmelsen 4.4",
+   "klarert": "ja"
+  },
+  {
+   "id": "hl6",
+   "m5": "Management",
+   "title": "Midlertidig redusert brann- og redningsberedskap",
+   "cause": "Brannvogn i ustand, redusert bemanning eller slokkemiddel",
+   "consequence": "Utilstrekkelig innsats ved havari",
+   "controls": [
+    "Prosedyre med kompenserende tiltak",
+    "Varsling etter lokale prosedyrer",
+    "NOTAM",
+    "Risikoanalyse"
+   ],
+   "ref": "BR-bestemmelsen 4.3",
+   "source": "sentral",
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "BR-bestemmelsen",
+   "henvisning": "BR-bestemmelsen 4.3",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.010(e)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.010(e)",
+    "gjelderFra": "2021-01-07",
+    "utdrag": "Temporary reduction of the level of protection of the aerodrome’s rescue and firefighting services, due to unforeseen circumstances, shall not require prior approval by the competent authority.",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Midlertidig redusert brann- og redningsberedskap",
+    "controls": [],
+    "cause": "Midlertidig reduksjon på grunn av uforutsette forhold krever ikke forhåndsgodkjenning. Tiltak: kompenserende tiltak og kunngjøring."
+   }
+  },
+  {
+   "id": "hl7",
+   "m5": "Media",
+   "title": "Lys som reduserer NVG-ytelsen",
+   "cause": "Feil lysbilde, belysning som ikke er slukket eller dempet",
+   "consequence": "Tap av situasjonsforståelse under NVG-operasjoner",
+   "controls": [
+    "NVG lyskontrollplan",
+    "Kun strengt nødvendig personell på manøvreringsområdet",
+    "Normalt lysbilde kan gjenopprettes innen 15 sekunder"
+   ],
+   "ref": "Landingsplassbestemmelsen 5.8",
+   "source": "sentral",
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "Landingsplassbestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 5.8",
+   "klarert": "ja"
+  },
+  {
+   "id": "hl8",
+   "m5": "Media",
+   "title": "Bevegelige eller midlertidige hinder",
+   "cause": "Kjøretøy, sperremateriell eller anleggsarbeid",
+   "consequence": "Kollisjon med hinder under taksing, landing eller avgang",
+   "controls": [
+    "Synlig merking og varsellys",
+    "Hinderlys på sperremateriell",
+    "Koordinering av anleggsarbeid"
+   ],
+   "ref": "Landingsplassbestemmelsen 5.6",
+   "source": "sentral",
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Landingsplassbestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 5.6",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.070; ADR.OPS.B.080",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.070; ADR.OPS.B.080",
+    "gjelderFra": "2025-05-24",
+    "utdrag": "establish and implement a process for managing the aerodrome’s operational safety during works on the movement area.",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Arbeid, kjøretøy og midlertidige hinder på bevegelsesområdet",
+    "controls": [
+     "prosess for arbeid på bevegelsesområdet",
+     "prosedyre for redusert banelengde",
+     "merking og lys på kjøretøy (blått for nød og sikring, gult for andre, fast rødt for objekter med begrenset bevegelse)"
+    ],
+    "cause": ""
+   }
+  },
+  {
+   "id": "hl9",
+   "m5": "Media",
+   "title": "Uønsket utslipp av drivstoff eller kjemikalier",
+   "cause": "Lekkasje, søl ved tanking, feil bruk av kjemikalier",
+   "consequence": "Forurensning av ytre miljø",
+   "controls": [
+    "Prosedyrer og utstyr for utslipp",
+    "Rapportering til miljøansvarlig og myndighet",
+    "Bruk av kjemikalier kun innenfor tillatelser"
+   ],
+   "ref": "Landingsplassbestemmelsen 5.9",
+   "source": "sentral",
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "Landingsplassbestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 5.9",
+   "klarert": "ja"
+  },
+  {
+   "id": "hl10",
+   "m5": "Man",
+   "title": "Feil ved marshalling og oppstilling",
+   "cause": "Uklare signaler, manglende oppstillingsplan",
+   "consequence": "Kollisjon mellom luftfartøy, kjøretøy eller personell",
+   "controls": [
+    "Dokumentert utdanning for marshallere",
+    "Oppstillingsplan for luftfartøy",
+    "Bremseklosser og fortøyningsmateriell"
+   ],
+   "ref": "Landingsplassbestemmelsen 5.4",
+   "source": "sentral",
+   "regelverk": [
+    "mil"
+   ],
+   "kilde": "Landingsplassbestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 5.4",
+   "klarert": "ja"
+  },
+  {
+   "id": "hl11",
+   "m5": "Machine",
+   "title": "Bortfall av kritiske lyskomponenter",
+   "cause": "Strømbrudd, komponentfeil",
+   "consequence": "Redusert visuell veiledning under mørke- eller dårligværsoperasjoner",
+   "controls": [
+    "Funksjonstest av operative lys 2 ganger per døgn",
+    "Ukentlig test av nødstrøm",
+    "Umiddelbar rapportering av feil"
+   ],
+   "ref": "Landingsplassbestemmelsen 5.13",
+   "source": "sentral",
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Landingsplassbestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 5.13",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.065; ADR.OPS.C.015",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.065; ADR.OPS.C.015",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "The aerodrome operator should establish a monitoring system of aerodrome ground lights so as to inform the air traffic services provider when safe operation is no longer possible.",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Bortfall av lys eller strøm",
+    "controls": [
+     "overvåking av bakkelys med varsling til lufttrafikktjenesten",
+     "prosedyrer ved feil på stoppbarer",
+     "forebyggende vedlikehold",
+     "ikke arbeid nær elektriske anlegg under LVP"
+    ],
+    "cause": ""
+   }
+  },
+  {
+   "id": "hl12",
+   "m5": "Media",
+   "title": "Drift i redusert sikt",
+   "cause": "Tåke, nedbør, mørke",
+   "consequence": "Rullebaneinntrengning eller kollisjon",
+   "controls": [
+    "Prosedyrer for drift i redusert sikt, publisert i AIP",
+    "Kryssing av rullebane kun på fastsatte steder"
+   ],
+   "ref": "Landingsplassbestemmelsen 5.7, 5.2",
+   "source": "sentral",
+   "regelverk": [
+    "mil",
+    "easa"
+   ],
+   "kilde": "Landingsplassbestemmelsen",
+   "henvisning": "Landingsplassbestemmelsen 5.7, 5.2",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.045",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.045",
+    "gjelderFra": "2022-08-01",
+    "utdrag": "The low-visibility procedures shall coordinate the movement of aircraft and vehicles and shall restrict or prohibit activities on the movement area.",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Drift i redusert sikt",
+    "controls": [
+     "LVP samordnet med lufttrafikktjenesten",
+     "kriterier for forberedelse",
+     "start og avslutning",
+     "begrensning av aktivitet. LVP og endringer krever forhåndsgodkjenning"
+    ],
+    "cause": ""
+   }
+  },
+  {
+   "id": "hl-e-exc",
+   "m5": "Media",
+   "title": "Utforkjøring fra rullebanen",
+   "cause": "",
+   "consequence": "",
+   "controls": [
+    "rapportering av baneforhold",
+    "friksjonsvedlikehold",
+    "overvåking i local runway safety team"
+   ],
+   "ref": "AMC1 ADR.OR.D.027(d)(1);(d)(2)(a)(2)",
+   "source": "sentral",
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "AMC1 ADR.OR.D.027(d)(1);(d)(2)(a)(2)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OR.D.027(d)(1);(d)(2)(a)(2)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OR.D.027(d)(1);(d)(2)(a)(2)",
+    "gjelderFra": "2025-05-24",
+    "utdrag": "runway excursion;",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Utforkjøring fra rullebanen",
+    "controls": [
+     "rapportering av baneforhold",
+     "friksjonsvedlikehold",
+     "overvåking i local runway safety team"
+    ],
+    "cause": ""
+   }
+  },
+  {
+   "id": "hl-e-conf",
+   "m5": "Man",
+   "title": "Forveksling av rullebane",
+   "cause": "",
+   "consequence": "",
+   "controls": [
+    "vurdering av hot spots og AIP-oppføringer",
+    "visuelle hjelpemidler ved alle baneinnganger"
+   ],
+   "ref": "AMC1 ADR.OR.D.027(d)(1);(d)(2)(a)(3)",
+   "source": "sentral",
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "AMC1 ADR.OR.D.027(d)(1);(d)(2)(a)(3)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OR.D.027(d)(1);(d)(2)(a)(3)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OR.D.027(d)(1);(d)(2)(a)(3)",
+    "gjelderFra": "2025-05-24",
+    "utdrag": "runway confusion;",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Forveksling av rullebane",
+    "controls": [
+     "vurdering av hot spots og AIP-oppføringer",
+     "visuelle hjelpemidler ved alle baneinnganger"
+    ],
+    "cause": ""
+   }
+  },
+  {
+   "id": "hl-e-uas",
+   "m5": "Media",
+   "title": "Uautoriserte droner ved landingsplassen",
+   "cause": "Uautoriserte droner i lavere luftrom på eller nær landingsplassen.",
+   "consequence": "",
+   "controls": [],
+   "ref": "AMC1 ADR.OR.D.027(d)(1);(d)(2)(a)(5)",
+   "source": "sentral",
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "AMC1 ADR.OR.D.027(d)(1);(d)(2)(a)(5)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "AMC1 ADR.OR.D.027(d)(1);(d)(2)(a)(5)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "AMC1 ADR.OR.D.027(d)(1);(d)(2)(a)(5)",
+    "gjelderFra": "2025-05-24",
+    "utdrag": "infringements of the lower airspace inside the aerodrome or in the vicinity of the aerodrome perimeter by unauthorised UAS.",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Uautoriserte droner ved landingsplassen",
+    "controls": [],
+    "cause": "Uautoriserte droner i lavere luftrom på eller nær landingsplassen."
+   }
+  },
+  {
+   "id": "hl-e-slw",
+   "m5": "Media",
+   "title": "Glatt våt rullebane (slippery wet)",
+   "cause": "",
+   "consequence": "",
+   "controls": [
+    "NOTAM med berørt del av banen",
+    "friksjonsvedlikehold over minstekrav"
+   ],
+   "ref": "ADR.OPS.A.065(e); ADR.OPS.C.010(b)(3)–(5)",
+   "source": "sentral",
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OPS.A.065(e); ADR.OPS.C.010(b)(3)–(5)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.A.065(e); ADR.OPS.C.010(b)(3)–(5)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.A.065(e); ADR.OPS.C.010(b)(3)–(5)",
+    "gjelderFra": "2021-08-12",
+    "utdrag": "When a paved runway or portion thereof is slippery wet, the aerodrome operator shall make such information available to the relevant aerodrome users.",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Glatt våt rullebane (slippery wet)",
+    "controls": [
+     "NOTAM med berørt del av banen",
+     "friksjonsvedlikehold over minstekrav"
+    ],
+    "cause": ""
+   }
+  },
+  {
+   "id": "hl-e-dar",
+   "m5": "Management",
+   "title": "Havarert luftfartøy på eller ved bevegelsesområdet",
+   "cause": "",
+   "consequence": "",
+   "controls": [
+    "plan for fjerning med koordinator",
+    "ansvar",
+    "utstyrsliste og avtaler om utstyr fra andre plasser"
+   ],
+   "ref": "ADR.OPS.B.011",
+   "source": "sentral",
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OPS.B.011",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.011",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.011",
+    "gjelderFra": "2025-05-24",
+    "utdrag": "establish a plan for the removal of an aircraft disabled on, or adjacent to, the movement area",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Havarert luftfartøy på eller ved bevegelsesområdet",
+    "controls": [
+     "plan for fjerning med koordinator",
+     "ansvar",
+     "utstyrsliste og avtaler om utstyr fra andre plasser"
+    ],
+    "cause": ""
+   }
+  },
+  {
+   "id": "hl-e-fuel",
+   "m5": "Machine",
+   "title": "Forurenset eller feil drivstoff",
+   "cause": "",
+   "consequence": "",
+   "controls": [
+    "verifisere prosedyrer hos de som lagrer og fyller drivstoff"
+   ],
+   "ref": "ADR.OPS.B.055",
+   "source": "sentral",
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OPS.B.055",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.055",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.055",
+    "gjelderFra": "2014-03-06",
+    "utdrag": "uncontaminated fuel and of the correct specification.",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Forurenset eller feil drivstoff",
+    "controls": [
+     "verifisere prosedyrer hos de som lagrer og fyller drivstoff"
+    ],
+    "cause": ""
+   }
+  },
+  {
+   "id": "hl-e-veh",
+   "m5": "Machine",
+   "title": "Kjøretøy som ikke er i stand",
+   "cause": "",
+   "consequence": "",
+   "controls": [
+    "kjøretøytillatelse",
+    "daglig kontroll før bruk",
+    "vedlikeholdsprogram"
+   ],
+   "ref": "ADR.OPS.C.007(d); ADR.OPS.B.026",
+   "source": "sentral",
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OPS.C.007(d); ADR.OPS.B.026",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.C.007(d); ADR.OPS.B.026",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.C.007(d); ADR.OPS.B.026",
+    "gjelderFra": "2021-01-07",
+    "utdrag": "The aerodrome operator shall ensure that unserviceable vehicles are not used for operations.",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Kjøretøy som ikke er i stand",
+    "controls": [
+     "kjøretøytillatelse",
+     "daglig kontroll før bruk",
+     "vedlikeholdsprogram"
+    ],
+    "cause": ""
+   }
+  },
+  {
+   "id": "hl-e-is",
+   "m5": "Management",
+   "title": "Brudd på informasjonssikkerheten som påvirker flysikkerheten",
+   "cause": "",
+   "consequence": "",
+   "controls": [
+    "styringssystem for informasjonssikkerhet etter forordning (EU) 2022/1645. Gjelder også portalen selv"
+   ],
+   "ref": "ADR.OR.D.005A",
+   "source": "sentral",
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OR.D.005A",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OR.D.005A",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OR.D.005A",
+    "gjelderFra": "2025-10-16",
+    "utdrag": "in order to ensure the proper management of information security risks which may have an impact on aviation safety.",
+    "merknad": "",
+    "klarert": "ja",
+    "title": "Brudd på informasjonssikkerheten som påvirker flysikkerheten",
+    "controls": [
+     "styringssystem for informasjonssikkerhet etter forordning (EU) 2022/1645. Gjelder også portalen selv"
+    ],
+    "cause": ""
+   }
+  }
+ ],
+ "airsideEasa": [
+  {
+   "id": "kp-drv",
+   "name": "Kjøretillatelse på landingsplassen",
+   "ref": "ADR.OPS.B.024(a)–(c); AMC1 ADR.OPS.B.024(b)",
+   "source": "sentral",
+   "required": true,
+   "validMonths": null,
+   "freq": "Gyldig så lenge gjentaksopplæring og ferdighetssjekk er i orden",
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OPS.B.024(a)–(c); AMC1 ADR.OPS.B.024(b)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.024(a)–(c); AMC1 ADR.OPS.B.024(b)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.024(a)–(c); AMC1 ADR.OPS.B.024(b)",
+    "gjelderFra": "2021-01-07",
+    "utdrag": "shall specify the parts of the movement area or other operational areas on which the driver is allowed to drive",
+    "merknad": "To programmer: generell kjøreopplæring og opplæring for manøvreringsområdet.",
+    "klarert": "ja"
+   }
+  },
+  {
+   "id": "kp-lang",
+   "name": "Språkferdighet for førere på manøvreringsområdet",
+   "ref": "ADR.OPS.B.029(d)",
+   "source": "sentral",
+   "required": true,
+   "validMonths": 48,
+   "freq": "Operativt nivå: hvert 4. år. Utvidet nivå: hvert 6. år. Ekspertnivå: ingen ny vurdering",
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OPS.B.029(d)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.029(d)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.029(d)",
+    "gjelderFra": "2021-01-07",
+    "utdrag": "four years from the date of the assessment, if the level demonstrated is operational level;",
+    "merknad": "Intervall i dager gjelder operativt nivå. Utvidet nivå: 2192 dager. Norge kan unnta engelsk etter ADR.OPS.B.029(g).",
+    "klarert": "ja"
+   }
+  },
+  {
+   "id": "kp-fod",
+   "name": "FOD-opplæring",
+   "ref": "ADR.OPS.B.016(b)(1); AMC1 ADR.OPS.B.016(b)(1)",
+   "source": "sentral",
+   "required": true,
+   "validMonths": null,
+   "freq": "",
+   "regelverk": [
+    "easa"
+   ],
+   "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+   "henvisning": "ADR.OPS.B.016(b)(1); AMC1 ADR.OPS.B.016(b)(1)",
+   "klarert": "ja",
+   "easa": {
+    "ref": "ADR.OPS.B.016(b)(1); AMC1 ADR.OPS.B.016(b)(1)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "henvisning": "ADR.OPS.B.016(b)(1); AMC1 ADR.OPS.B.016(b)(1)",
+    "gjelderFra": "2021-03-05",
+    "utdrag": "The FOD training programme should aim at increasing the personnel awareness of the causes and effects of FOD damage",
+    "merknad": "",
+    "klarert": "ja"
+   }
+  }
+ ],
+ "kravregister": [
+  {
+   "punkt": "ADR.OR.A.005",
+   "tittel": "Scope",
+   "portal": "Ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.A.010",
+   "tittel": "Competent Authority",
+   "portal": "Luftfartstilsynet som myndighet på EASA-plasser",
+   "modul": "Landingsplassregister",
+   "dekning": "Mangler",
+   "prioritet": "2",
+   "gjelderFra": "2014-03-06",
+   "merknad": "Myndighet per landingsplass"
+  },
+  {
+   "punkt": "ADR.OR.A.015",
+   "tittel": "Means of compliance",
+   "portal": "Registrere alternative samsvarsmidler (AltMoC) og godkjenning",
+   "modul": "Kravregister",
+   "dekning": "Mangler",
+   "prioritet": "3",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.B.005",
+   "tittel": "Certification obligations of aerodromes and aerodrome operators",
+   "portal": "Sertifikatforpliktelser, registrert per landingsplass",
+   "modul": "Landingsplassregister",
+   "dekning": "Mangler",
+   "prioritet": "3",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.B.015",
+   "tittel": "Application for a certificate",
+   "portal": "Ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.B.025",
+   "tittel": "Demonstration of compliance",
+   "portal": "Samsvarsdokumentasjon per krav",
+   "modul": "Kravregister",
+   "dekning": "Mangler",
+   "prioritet": "1",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.B.030",
+   "tittel": "Terms of the certificate and privileges of the certificate holder",
+   "portal": "Sertifikatets vilkår og rettigheter per landingsplass",
+   "modul": "Landingsplassregister",
+   "dekning": "Mangler",
+   "prioritet": "2",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.B.035",
+   "tittel": "Continued validity of a certificate",
+   "portal": "Gyldighet og forutsetninger for sertifikatet",
+   "modul": "Landingsplassregister",
+   "dekning": "Mangler",
+   "prioritet": "3",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.B.040",
+   "tittel": "Changes",
+   "portal": "Skille endringer som krever forhåndsgodkjenning; sikkerhetsvurdering med berørte parter; søknad til Luftfartstilsynet",
+   "modul": "Endringer",
+   "dekning": "Delvis",
+   "prioritet": "1",
+   "gjelderFra": "2014-03-06",
+   "merknad": "v.19 har endringsflyt mot MLFM (BL 3911 B)"
+  },
+  {
+   "punkt": "ADR.OR.B.050",
+   "tittel": "Continuing compliance with the Agency’s certification specifications",
+   "portal": "Vurdere nye utgaver av CS-ADR-DSN og følge opp avvik",
+   "modul": "Kravregister",
+   "dekning": "Mangler",
+   "prioritet": "3",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.B.060",
+   "tittel": "Change of aerodrome operator",
+   "portal": "Ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2025-05-24",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.B.065",
+   "tittel": "Termination of operation",
+   "portal": "Ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.B.070",
+   "tittel": "Termination of the provision of apron management service",
+   "portal": "Bare hvis apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS"
+  },
+  {
+   "punkt": "ADR.OR.C.005",
+   "tittel": "Aerodrome operator responsibilities",
+   "portal": "Ansvar for drift og vedlikehold i samsvar med sertifikatet",
+   "modul": "Hele SMS",
+   "dekning": "Delvis",
+   "prioritet": "2",
+   "gjelderFra": "2022-08-01",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.C.015",
+   "tittel": "Access",
+   "portal": "Myndighetens tilgang: lesetilgang for Luftfartstilsynet",
+   "modul": "Brukere og roller",
+   "dekning": "Delvis",
+   "prioritet": "2",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Rolle tilsvarende MLFM"
+  },
+  {
+   "punkt": "ADR.OR.C.020",
+   "tittel": "Findings and corrective actions",
+   "portal": "Myndighetsfunn med årsak, tiltaksplan og frist",
+   "modul": "Revisjoner, Saker",
+   "dekning": "Delvis",
+   "prioritet": "1",
+   "gjelderFra": "2028-03-27",
+   "merknad": "Ny tekst fra 27. mars 2028"
+  },
+  {
+   "punkt": "ADR.OR.C.025",
+   "tittel": "Immediate reaction to a safety problem — compliance with safety directives",
+   "portal": "Sikkerhetsdirektiver og oppfølging",
+   "modul": "Saker, Sikkerhetsmeldinger",
+   "dekning": "Mangler",
+   "prioritet": "2",
+   "gjelderFra": "2022-03-20",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.C.030",
+   "tittel": "Occurrence reporting",
+   "portal": "Hendelser til Luftfartstilsynet etter (EU) 376/2014, med frist",
+   "modul": "Saker",
+   "dekning": "Delvis",
+   "prioritet": "1",
+   "gjelderFra": "2025-05-24",
+   "merknad": "v.19 sender bare til MLFM"
+  },
+  {
+   "punkt": "ADR.OR.C.040",
+   "tittel": "Prevention of fire",
+   "portal": "Ikke en portalfunksjon utover farer og kontroller",
+   "modul": "Risiko",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.C.045",
+   "tittel": "Use of alcohol, psychoactive substances and medicines",
+   "portal": "Ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.D.005",
+   "tittel": "Management system",
+   "portal": "Styringssystem med SMS, punkt (b)(1)–(11) i egne rader under",
+   "modul": "Hele SMS",
+   "dekning": "Delvis",
+   "prioritet": "1",
+   "gjelderFra": "2028-03-27",
+   "merknad": "Ny tekst fra 27. mars 2028 (2025/21)"
+  },
+  {
+   "punkt": "ADR.OR.D.005(b)(1)",
+   "tittel": "Ansvarslinjer og direkte sikkerhetsansvar i ledelsen",
+   "portal": "Ansvarslinjer og direkte sikkerhetsansvar i ledelsen",
+   "modul": "Brukere og roller",
+   "dekning": "Delvis",
+   "prioritet": "1",
+   "gjelderFra": "2028-03-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.D.005(b)(2)",
+   "tittel": "Sikkerhetspolicy signert av accountable manager",
+   "portal": "Sikkerhetspolicy signert av accountable manager",
+   "modul": "Dokumentasjon",
+   "dekning": "Delvis",
+   "prioritet": "1",
+   "gjelderFra": "2028-03-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.D.005(b)(3)",
+   "tittel": "Fareidentifikasjon",
+   "portal": "Fareidentifikasjon",
+   "modul": "Risiko",
+   "dekning": "Dekket",
+   "prioritet": "1",
+   "gjelderFra": "2028-03-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.D.005(b)(4)",
+   "tittel": "Analyse, vurdering og reduksjon av risiko",
+   "portal": "Analyse, vurdering og reduksjon av risiko",
+   "modul": "Risiko",
+   "dekning": "Dekket",
+   "prioritet": "1",
+   "gjelderFra": "2028-03-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.D.005(b)(5)",
+   "tittel": "Sikkerhetsytelse mot indikatorer og mål",
+   "portal": "Sikkerhetsytelse mot indikatorer og mål",
+   "modul": "Sikkerhetsbilde, Møter",
+   "dekning": "Dekket",
+   "prioritet": "1",
+   "gjelderFra": "2028-03-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.D.005(b)(6)",
+   "tittel": "Endringsledelse",
+   "portal": "Endringsledelse",
+   "modul": "Endringer",
+   "dekning": "Delvis",
+   "prioritet": "1",
+   "gjelderFra": "2028-03-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.D.005(b)(7)",
+   "tittel": "Gjennomgang av styringssystemet og årsaker til svak ytelse",
+   "portal": "Gjennomgang av styringssystemet og årsaker til svak ytelse",
+   "modul": "Møter (LÅG)",
+   "dekning": "Dekket",
+   "prioritet": "1",
+   "gjelderFra": "2028-03-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.D.005(b)(8)",
+   "tittel": "Sikkerhetsopplæring",
+   "portal": "Sikkerhetsopplæring",
+   "modul": "Kompetanse",
+   "dekning": "Delvis",
+   "prioritet": "1",
+   "gjelderFra": "2028-03-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.D.005(b)(9)",
+   "tittel": "Sikkerhetskommunikasjon",
+   "portal": "Sikkerhetskommunikasjon",
+   "modul": "Sikkerhetsmeldinger",
+   "dekning": "Dekket",
+   "prioritet": "1",
+   "gjelderFra": "2028-03-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.D.005(b)(10)",
+   "tittel": "Kobling mellom SMS og beredskapsplanen",
+   "portal": "Kobling mellom SMS og beredskapsplanen",
+   "modul": "Dokumentasjon, Kontroller",
+   "dekning": "Delvis",
+   "prioritet": "2",
+   "gjelderFra": "2028-03-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.D.005(b)(11)",
+   "tittel": "Samsvarsovervåking med funn til accountable manager",
+   "portal": "Samsvarsovervåking med funn til accountable manager",
+   "modul": "Kravregister, Revisjoner",
+   "dekning": "Mangler",
+   "prioritet": "1",
+   "gjelderFra": "2028-03-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.D.005A",
+   "tittel": "Information security management system",
+   "portal": "Styringssystem for informasjonssikkerhet (Part-IS). Portalen er selv et informasjonssystem som må inn i operatørens risikovurdering",
+   "modul": "Gjelder portalen og plattformen",
+   "dekning": "Mangler",
+   "prioritet": "1",
+   "gjelderFra": "2025-10-16",
+   "merknad": "Viktig for valg av plattform"
+  },
+  {
+   "punkt": "ADR.OR.D.007",
+   "tittel": "Management of aeronautical data and aeronautical information",
+   "portal": "Kvalitetsstyring av luftfartsdata",
+   "modul": "Dokumentasjon",
+   "dekning": "Mangler",
+   "prioritet": "3",
+   "gjelderFra": "2025-10-16",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.D.010",
+   "tittel": "Contracted activities",
+   "portal": "Kontraherte aktiviteter og oppfølging av leverandører",
+   "modul": "Organisasjon",
+   "dekning": "Mangler",
+   "prioritet": "2",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.D.015",
+   "tittel": "Personnel requirements",
+   "portal": "Accountable manager, utpekte personer for drift og vedlikehold, ansvarlig for SMS med direkte tilgang til accountable manager",
+   "modul": "Brukere og roller",
+   "dekning": "Delvis",
+   "prioritet": "1",
+   "gjelderFra": "2014-03-06",
+   "merknad": "Rollene finnes ikke i v.19"
+  },
+  {
+   "punkt": "ADR.OR.D.017",
+   "tittel": "Training and proficiency check programmes",
+   "portal": "Opplæringsprogram og ferdighetssjekker",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Delvis",
+   "prioritet": "1",
+   "gjelderFra": "2021-01-07",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.D.020",
+   "tittel": "Facilities requirements",
+   "portal": "Ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2028-03-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.D.025",
+   "tittel": "Coordination with other organisations",
+   "portal": "Berørte organisasjoner og koordinering",
+   "modul": "Møter, Endringer",
+   "dekning": "Delvis",
+   "prioritet": "2",
+   "gjelderFra": "2025-05-24",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.D.027",
+   "tittel": "Safety programmes and aerodrome safety committees",
+   "portal": "Sikkerhetsprogrammer og sikkerhetskomiteer (for eksempel runway safety team)",
+   "modul": "Møter",
+   "dekning": "Delvis",
+   "prioritet": "2",
+   "gjelderFra": "2025-05-24",
+   "merknad": "Møteforum finnes"
+  },
+  {
+   "punkt": "ADR.OR.D.030",
+   "tittel": "Safety reporting system",
+   "portal": "Intern rapportering, også anonym, og rettferdig kultur",
+   "modul": "Saker",
+   "dekning": "Dekket",
+   "prioritet": "1",
+   "gjelderFra": "2025-05-24",
+   "merknad": "Anonym rapportør må skjermes bedre"
+  },
+  {
+   "punkt": "ADR.OR.D.035",
+   "tittel": "Record keeping",
+   "portal": "Oppbevaringstid per type registrering",
+   "modul": "Logg, Dokumentasjon",
+   "dekning": "Mangler",
+   "prioritet": "1",
+   "gjelderFra": "2021-01-07",
+   "merknad": "Knyttes til personvern"
+  },
+  {
+   "punkt": "ADR.OR.E.005",
+   "tittel": "Aerodrome manual",
+   "portal": "Flyplasshåndbok med versjoner og godkjenning",
+   "modul": "Dokumentasjon",
+   "dekning": "Delvis",
+   "prioritet": "1",
+   "gjelderFra": "2028-03-27",
+   "merknad": "Ny tekst fra 27. mars 2028"
+  },
+  {
+   "punkt": "ADR.OR.E.010",
+   "tittel": "Documentation requirements",
+   "portal": "Dokumentstyring",
+   "modul": "Dokumentasjon",
+   "dekning": "Dekket",
+   "prioritet": "2",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OR.F.001",
+   "tittel": "Responsibilities of the organisation responsible for the provision of AMS",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.005",
+   "tittel": "Declaration of the organisation responsible for the provision of AMS",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.010",
+   "tittel": "Continued validity of the declaration",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.015",
+   "tittel": "Start of the provision of apron management service",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.020",
+   "tittel": "Termination of the provision of apron management service",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.025",
+   "tittel": "Changes",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.030",
+   "tittel": "Access",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.035",
+   "tittel": "Findings and corrective actions",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.040",
+   "tittel": "Immediate reaction to a safety problem — compliance with safety directives",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.045",
+   "tittel": "Management system",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2028-03-27",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.045A",
+   "tittel": "Information security management system",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2025-10-16",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.050",
+   "tittel": "Reporting malfunctions of systems used for the provision of apron management services",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.055",
+   "tittel": "Safety reporting system",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2025-05-24",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.060",
+   "tittel": "Safety programmes",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.065",
+   "tittel": "Personnel requirements",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.075",
+   "tittel": "Use of alcohol, psychoactive substances and medicines",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.080",
+   "tittel": "Record-keeping",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.085",
+   "tittel": "Formal arrangement between the organisation responsible for the provision of AMS and the aerodrome operator",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.090",
+   "tittel": "Formal arrangement between the organisation responsible for the provision of AMS and the air traffic service provider",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.095",
+   "tittel": "Management system manual",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OR.F.100",
+   "tittel": "Documentation requirements",
+   "portal": "Bare for organisasjon som yter apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS-tilbyder"
+  },
+  {
+   "punkt": "ADR.OPS.A.005",
+   "tittel": "Aerodrome data",
+   "portal": "Ikke en portalfunksjon utover dokumentasjon",
+   "modul": "Dokumentasjon",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.A.010",
+   "tittel": "Data quality requirements",
+   "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-01-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.A.015",
+   "tittel": "Coordination between aerodrome operators and providers of aeronautical information services",
+   "portal": "Kobling til AIS ved endret status",
+   "modul": "Status og journal",
+   "dekning": "Delvis",
+   "prioritet": "2",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.A.020",
+   "tittel": "Common reference systems",
+   "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-01-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.A.025",
+   "tittel": "Data error detection and authentication",
+   "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-01-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.A.030",
+   "tittel": "Aeronautical data catalogue",
+   "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-01-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.A.035",
+   "tittel": "Data validation and verification",
+   "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-01-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.A.040",
+   "tittel": "Error handling requirements",
+   "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-01-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.A.045",
+   "tittel": "Metadata",
+   "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-01-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.A.050",
+   "tittel": "Data transmission",
+   "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-01-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.A.055",
+   "tittel": "Tools and software",
+   "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-01-27",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.A.057",
+   "tittel": "Origination of NOTAM",
+   "portal": "NOTAM ved endret status og arbeid",
+   "modul": "Status og journal, Arbeid",
+   "dekning": "Delvis",
+   "prioritet": "2",
+   "gjelderFra": "2021-01-07",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.A.060",
+   "tittel": "Reporting of surface contaminants",
+   "portal": "Rapportering av forurensning på flatene",
+   "modul": "Kontroller",
+   "dekning": "Mangler",
+   "prioritet": "2",
+   "gjelderFra": "2021-08-12",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.A.065",
+   "tittel": "Reporting of the runway surface condition",
+   "portal": "Rapportering av baneforhold (GRF/RCR)",
+   "modul": "Kontroller",
+   "dekning": "Mangler",
+   "prioritet": "2",
+   "gjelderFra": "2021-08-12",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.A.070",
+   "tittel": "Information on the aerodrome lighting system",
+   "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-08-01",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.A.075",
+   "tittel": "Charts",
+   "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-08-01",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.A.080",
+   "tittel": "Information on radio navigation and landing aids",
+   "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-08-01",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.A.085",
+   "tittel": "Information on visual segment surface (VSS) penetration",
+   "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-08-01",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.001",
+   "tittel": "Provision of services",
+   "portal": "Oversikt over tjenestene",
+   "modul": "Organisasjon",
+   "dekning": "Delvis",
+   "prioritet": "3",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.003",
+   "tittel": "Handover of activities — provision of operational information",
+   "portal": "Overlevering mellom skift med driftsinformasjon",
+   "modul": "Status og journal",
+   "dekning": "Delvis",
+   "prioritet": "2",
+   "gjelderFra": "2021-01-07",
+   "merknad": "Journalen dekker vaktskifte"
+  },
+  {
+   "punkt": "ADR.OPS.B.005",
+   "tittel": "Aerodrome emergency planning",
+   "portal": "Beredskapsplan, øvelser og evaluering",
+   "modul": "Dokumentasjon, Kontroller",
+   "dekning": "Delvis",
+   "prioritet": "1",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.010",
+   "tittel": "Rescue and firefighting services",
+   "portal": "Beredskapsnivå, personell, opplæring, øvelser, redusert beredskap",
+   "modul": "Kontroller, Kompetanse, Status",
+   "dekning": "Delvis",
+   "prioritet": "1",
+   "gjelderFra": "2021-01-07",
+   "merknad": "v.19 bygger på BR-bestemmelsen"
+  },
+  {
+   "punkt": "ADR.OPS.B.011",
+   "tittel": "Removal of disabled aircraft",
+   "portal": "Plan for fjerning av havarert fly",
+   "modul": "Dokumentasjon",
+   "dekning": "Mangler",
+   "prioritet": "3",
+   "gjelderFra": "2025-05-24",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.015",
+   "tittel": "Monitoring and inspection of movement area and related facilities",
+   "portal": "Inspeksjoner med hyppighet og funn",
+   "modul": "Kontroller",
+   "dekning": "Dekket",
+   "prioritet": "1",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.016",
+   "tittel": "Foreign object debris control programme",
+   "portal": "FOD-program med inspeksjoner og funn",
+   "modul": "Kontroller, Saker",
+   "dekning": "Delvis",
+   "prioritet": "2",
+   "gjelderFra": "2021-01-07",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.020",
+   "tittel": "Wildlife strike hazard reduction",
+   "portal": "Viltvurdering, tiltak og kollisjonsregistrering",
+   "modul": "Kontroller, Saker",
+   "dekning": "Delvis",
+   "prioritet": "1",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.024",
+   "tittel": "Authorisation of vehicle drivers",
+   "portal": "Kjøreautorisasjon med kompetanse og gyldighet",
+   "modul": "Kompetanse",
+   "dekning": "Delvis",
+   "prioritet": "2",
+   "gjelderFra": "2021-01-07",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.026",
+   "tittel": "Authorisation of vehicles",
+   "portal": "Autorisasjon av kjøretøy",
+   "modul": "Kontroller",
+   "dekning": "Mangler",
+   "prioritet": "3",
+   "gjelderFra": "2021-01-07",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.027",
+   "tittel": "Operation of vehicles",
+   "portal": "Regler for kjøretøy på bevegelsesområdet",
+   "modul": "Dokumentasjon, Kontroller",
+   "dekning": "Delvis",
+   "prioritet": "2",
+   "gjelderFra": "2021-01-07",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.028",
+   "tittel": "Aircraft towing",
+   "portal": "Prosedyre for slep av fly",
+   "modul": "Dokumentasjon",
+   "dekning": "Mangler",
+   "prioritet": "3",
+   "gjelderFra": "2021-01-07",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.029",
+   "tittel": "Language proficiency",
+   "portal": "Språkferdigheter som kompetansekrav",
+   "modul": "Kompetanse",
+   "dekning": "Mangler",
+   "prioritet": "2",
+   "gjelderFra": "2021-01-07",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.030",
+   "tittel": "Surface movement guidance and control system",
+   "portal": "SMGCS: prosedyrer og kontroller",
+   "modul": "Dokumentasjon, Kontroller",
+   "dekning": "Mangler",
+   "prioritet": "2",
+   "gjelderFra": "2022-08-01",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.031",
+   "tittel": "Communications",
+   "portal": "Kommunikasjon på manøvreringsområdet",
+   "modul": "Dokumentasjon, Kompetanse",
+   "dekning": "Delvis",
+   "prioritet": "3",
+   "gjelderFra": "2025-05-01",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.033",
+   "tittel": "Control of pedestrians",
+   "portal": "Kontroll av fotgjengere",
+   "modul": "Dokumentasjon",
+   "dekning": "Mangler",
+   "prioritet": "3",
+   "gjelderFra": "2028-03-27",
+   "merknad": "Gjelder fra 27. mars 2028"
+  },
+  {
+   "punkt": "ADR.OPS.B.035",
+   "tittel": "Operations in winter conditions",
+   "portal": "Vinterberedskap, brøyteplan og koordinering",
+   "modul": "Kontroller, Møter",
+   "dekning": "Delvis",
+   "prioritet": "1",
+   "gjelderFra": "2021-08-12",
+   "merknad": "v.19 bygger på plasstjenestebestemmelsen"
+  },
+  {
+   "punkt": "ADR.OPS.B.036",
+   "tittel": "Operations on specially prepared winter runways",
+   "portal": "Spesielt preparerte vinterbaner",
+   "modul": "Kontroller",
+   "dekning": "Mangler",
+   "prioritet": "3",
+   "gjelderFra": "2021-08-12",
+   "merknad": "Bare der det er aktuelt"
+  },
+  {
+   "punkt": "ADR.OPS.B.037",
+   "tittel": "Assessment of runway surface condition and assignment of runway condition code",
+   "portal": "Vurdering av baneforhold og RWYCC",
+   "modul": "Kontroller",
+   "dekning": "Mangler",
+   "prioritet": "2",
+   "gjelderFra": "2021-08-12",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.040",
+   "tittel": "Night operations",
+   "portal": "Prosedyrer for drift i mørke",
+   "modul": "Dokumentasjon",
+   "dekning": "Delvis",
+   "prioritet": "3",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.045",
+   "tittel": "Low-visibility procedures",
+   "portal": "Lavsiktsprosedyrer",
+   "modul": "Dokumentasjon, Status",
+   "dekning": "Mangler",
+   "prioritet": "2",
+   "gjelderFra": "2022-08-01",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.050",
+   "tittel": "Operations in adverse weather conditions",
+   "portal": "Prosedyrer for dårlig vær",
+   "modul": "Dokumentasjon",
+   "dekning": "Delvis",
+   "prioritet": "3",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.055",
+   "tittel": "Fuel quality",
+   "portal": "Kontroller av drivstoffkvalitet",
+   "modul": "Kontroller",
+   "dekning": "Mangler",
+   "prioritet": "2",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.065",
+   "tittel": "Visual aids and aerodrome electrical systems",
+   "portal": "Funksjonstest og overvåking av lys og nødstrøm",
+   "modul": "Kontroller",
+   "dekning": "Dekket",
+   "prioritet": "1",
+   "gjelderFra": "2014-03-06",
+   "merknad": "v.19 bygger på landingsplassbestemmelsen 5.13"
+  },
+  {
+   "punkt": "ADR.OPS.B.070",
+   "tittel": "Aerodrome works safety",
+   "portal": "Arbeid med godkjenning, tiltak og inspeksjon",
+   "modul": "Arbeid",
+   "dekning": "Dekket",
+   "prioritet": "1",
+   "gjelderFra": "2025-05-24",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.071",
+   "tittel": "Closed runways and taxiways, or parts thereof",
+   "portal": "Stengte baner og taksebaner",
+   "modul": "Status og journal, Arbeid",
+   "dekning": "Delvis",
+   "prioritet": "2",
+   "gjelderFra": "2025-05-24",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.075",
+   "tittel": "Safeguarding of aerodromes",
+   "portal": "Hinder og omgivelser",
+   "modul": "Saker, ATM-område Hinder",
+   "dekning": "Delvis",
+   "prioritet": "2",
+   "gjelderFra": "2014-03-06",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.080",
+   "tittel": "Marking and lighting of vehicles and other mobile objects",
+   "portal": "Merking og lys på kjøretøy",
+   "modul": "Kontroller",
+   "dekning": "Mangler",
+   "prioritet": "3",
+   "gjelderFra": "2021-01-07",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.090",
+   "tittel": "Use of the aerodrome by aircraft exceeding the certified design characteristics of the aerodrome",
+   "portal": "Vurdering når fly overskrider flyplassens sertifiserte egenskaper",
+   "modul": "Endringer, Risiko",
+   "dekning": "Mangler",
+   "prioritet": "3",
+   "gjelderFra": "2025-05-24",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.B.095",
+   "tittel": "Hot spots",
+   "portal": "Hot spots: registrere og følge opp",
+   "modul": "Saker, Kart",
+   "dekning": "Delvis",
+   "prioritet": "2",
+   "gjelderFra": "2025-05-24",
+   "merknad": "Kartet i v.19 kan brukes"
+  },
+  {
+   "punkt": "ADR.OPS.B.100",
+   "tittel": "Suspension of runway operations and runway closure",
+   "portal": "Suspensjon av baneoperasjoner og stenging",
+   "modul": "Status og journal",
+   "dekning": "Delvis",
+   "prioritet": "1",
+   "gjelderFra": "2025-05-24",
+   "merknad": "Status Stengt finnes"
+  },
+  {
+   "punkt": "ADR.OPS.C.005",
+   "tittel": "Maintenance — General",
+   "portal": "Vedlikeholdsprogram",
+   "modul": "Kontroller",
+   "dekning": "Delvis",
+   "prioritet": "2",
+   "gjelderFra": "2021-01-07",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.C.007",
+   "tittel": "Maintenance of vehicles",
+   "portal": "Vedlikehold av kjøretøy",
+   "modul": "Kontroller",
+   "dekning": "Delvis",
+   "prioritet": "3",
+   "gjelderFra": "2021-01-07",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.C.010",
+   "tittel": "Maintenance of pavements, other ground surfaces and drainage",
+   "portal": "Vedlikehold av dekker og drenering, friksjon",
+   "modul": "Kontroller",
+   "dekning": "Delvis",
+   "prioritet": "2",
+   "gjelderFra": "2021-01-07",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.C.011",
+   "tittel": "Overload operations",
+   "portal": "Overlastoperasjoner",
+   "modul": "Risiko",
+   "dekning": "Mangler",
+   "prioritet": "3",
+   "gjelderFra": "2025-05-24",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.C.015",
+   "tittel": "Maintenance of visual aids and electrical systems",
+   "portal": "Vedlikehold av lys og elektriske systemer",
+   "modul": "Kontroller",
+   "dekning": "Delvis",
+   "prioritet": "2",
+   "gjelderFra": "2021-01-07",
+   "merknad": ""
+  },
+  {
+   "punkt": "ADR.OPS.D.001",
+   "tittel": "Apron management safety related activities",
+   "portal": "Bare hvis apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2028-03-27",
+   "merknad": "Gjelder AMS"
+  },
+  {
+   "punkt": "ADR.OPS.D.005",
+   "tittel": "Apron boundaries",
+   "portal": "Bare hvis apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS"
+  },
+  {
+   "punkt": "ADR.OPS.D.010",
+   "tittel": "Coordination of aircraft entry to/exit from the apron",
+   "portal": "Bare hvis apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS"
+  },
+  {
+   "punkt": "ADR.OPS.D.015",
+   "tittel": "Management of aircraft movements on the apron",
+   "portal": "Bare hvis apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS"
+  },
+  {
+   "punkt": "ADR.OPS.D.025",
+   "tittel": "Aircraft stand allocation",
+   "portal": "Bare hvis apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS"
+  },
+  {
+   "punkt": "ADR.OPS.D.030",
+   "tittel": "Marshalling of aircraft",
+   "portal": "Bare hvis apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS"
+  },
+  {
+   "punkt": "ADR.OPS.D.035",
+   "tittel": "Aircraft parking",
+   "portal": "Bare hvis apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS"
+  },
+  {
+   "punkt": "ADR.OPS.D.040",
+   "tittel": "Aircraft departure from the stand",
+   "portal": "Bare hvis apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS"
+  },
+  {
+   "punkt": "ADR.OPS.D.045",
+   "tittel": "Dissemination of information to organisations operating at the apron",
+   "portal": "Bare hvis apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS"
+  },
+  {
+   "punkt": "ADR.OPS.D.050",
+   "tittel": "Alerting of emergency services",
+   "portal": "Bare hvis apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS"
+  },
+  {
+   "punkt": "ADR.OPS.D.055",
+   "tittel": "Jet blast precautions",
+   "portal": "Bare hvis apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS"
+  },
+  {
+   "punkt": "ADR.OPS.D.060",
+   "tittel": "Aircraft refuelling",
+   "portal": "Bare hvis apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2028-03-27",
+   "merknad": "Gjelder AMS"
+  },
+  {
+   "punkt": "ADR.OPS.D.065",
+   "tittel": "Engine test",
+   "portal": "Bare hvis apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS"
+  },
+  {
+   "punkt": "ADR.OPS.D.070",
+   "tittel": "High-visibility clothing",
+   "portal": "Bare hvis apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS"
+  },
+  {
+   "punkt": "ADR.OPS.D.075",
+   "tittel": "Start-up clearances and taxi instructions",
+   "portal": "Bare hvis apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS"
+  },
+  {
+   "punkt": "ADR.OPS.D.080",
+   "tittel": "Training and proficiency check programmes of marshallers and “FOLLOW-ME” drivers",
+   "portal": "Bare hvis apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS"
+  },
+  {
+   "punkt": "ADR.OPS.D.085",
+   "tittel": "Training and proficiency check programme of personnel providing taxi instructions to aircraft through radiotelephony",
+   "portal": "Bare hvis apron management service",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "prioritet": "3",
+   "gjelderFra": "2022-03-20",
+   "merknad": "Gjelder AMS"
+  },
+  {
+   "punkt": "(EU) 376/2014",
+   "tittel": "Occurrence reporting regulation",
+   "portal": "Obligatorisk og frivillig rapportering, frister, oppfølging og rapportørvern",
+   "modul": "Saker",
+   "dekning": "Delvis",
+   "prioritet": "1",
+   "gjelderFra": "",
+   "merknad": "Egen forordning, ikke i EAR for flyplasser"
+  }
+ ],
+ "rollekombinasjoner": [
+  {
+   "id": "rk01",
+   "a": [
+    "c-ops"
+   ],
+   "b": [
+    "c-mnt"
+   ],
+   "regel": "vilkar",
+   "tekst": "Ordningen må passe organisasjonen og hvor kompleks driften er. Kan vises med samlet tittel, for eksempel «Operational Services and Maintenance Manager».",
+   "henvisning": "AMC1 ADR.OR.D.015(b)(a)(5)",
+   "grunnlag": "EASA",
+   "status": "Godkjent av systemeier 10.12.2026"
+  },
+  {
+   "id": "rk02",
+   "a": [
+    "c-sm"
+   ],
+   "b": [
+    "c-ops",
+    "c-mnt"
+   ],
+   "regel": "mindre",
+   "tekst": "Safety Manager må kunne handle uavhengig av andre ledere, ha kunnskapen i AMC1 (c) og direkte tilgang til accountable manager.",
+   "henvisning": "AMC1 ADR.OR.D.015(c)(d)",
+   "grunnlag": "EASA",
+   "status": "Godkjent av systemeier 10.12.2026"
+  },
+  {
+   "id": "rk03",
+   "a": [
+    "c-sm"
+   ],
+   "b": [
+    "c-am"
+   ],
+   "regel": "mindre",
+   "tekst": "Samme vilkår som over.",
+   "henvisning": "AMC1 ADR.OR.D.015(c)(d)",
+   "grunnlag": "EASA",
+   "status": "Godkjent av systemeier 10.12.2026"
+  },
+  {
+   "id": "rk04",
+   "a": [
+    "c-cmm"
+   ],
+   "b": [
+    "c-sm"
+   ],
+   "regel": "vilkar",
+   "tekst": "Accountable manager sikrer nok ressurser til begge funksjonene.",
+   "henvisning": "AMC1 ADR.OR.D.005(b)(11)(b)(1)",
+   "grunnlag": "EASA",
+   "status": "Godkjent av systemeier 10.12.2026"
+  },
+  {
+   "id": "rk05",
+   "a": [
+    "c-cmm"
+   ],
+   "b": [
+    "c-am"
+   ],
+   "regel": "mindre",
+   "tekst": "",
+   "henvisning": "AMC2 ADR.OR.D.005(b)(11)(a)(2)",
+   "grunnlag": "EASA",
+   "status": "Godkjent av systemeier 10.12.2026"
+  },
+  {
+   "id": "rk06",
+   "a": [
+    "c-cmm"
+   ],
+   "b": [
+    "c-ops",
+    "c-mnt"
+   ],
+   "regel": "ikke",
+   "tekst": "Gjelder også på mindre kompleks plass.",
+   "henvisning": "AMC2 ADR.OR.D.005(b)(11)(a)(2)",
+   "grunnlag": "EASA",
+   "status": "Godkjent av systemeier 10.12.2026"
+  },
+  {
+   "id": "rk09",
+   "a": [
+    "dep:c-am"
+   ],
+   "b": [
+    "dep:c-am"
+   ],
+   "regel": "vilkar",
+   "tekst": "Daglig ansvar kan delegeres ved fravær. Ansvaret blir hos accountable manager.",
+   "henvisning": "AMC1 ADR.OR.D.015(a)(b)(2)",
+   "grunnlag": "EASA",
+   "status": "Godkjent av systemeier 10.12.2026"
+  },
+  {
+   "id": "rk10",
+   "a": [
+    "c-lps"
+   ],
+   "b": [
+    "c-am"
+   ],
+   "regel": "tillatt",
+   "tekst": "EAR regulerer ikke dette. Foreslås som standard på plass med begge avkrysninger.",
+   "henvisning": "–",
+   "grunnlag": "Forslag",
+   "status": "Godkjent av systemeier 10.12.2026"
+  },
+  {
+   "id": "rk11",
+   "a": [
+    "c-lpos"
+   ],
+   "b": [
+    "c-ops"
+   ],
+   "regel": "tillatt",
+   "tekst": "EAR regulerer ikke dette. Foreslås som standard på plass med begge avkrysninger.",
+   "henvisning": "–",
+   "grunnlag": "Forslag",
+   "status": "Godkjent av systemeier 10.12.2026"
+  },
+  {
+   "id": "rk12",
+   "a": [
+    "c-el"
+   ],
+   "b": [
+    "c-mnt"
+   ],
+   "regel": "tillatt",
+   "tekst": "EAR regulerer ikke dette.",
+   "henvisning": "–",
+   "grunnlag": "Forslag",
+   "status": "Godkjent av systemeier 10.12.2026"
+  },
+  {
+   "id": "rk13",
+   "a": [
+    "c-cmm"
+   ],
+   "b": [
+    "c-lpos"
+   ],
+   "regel": "ikke",
+   "tekst": "Følger av regelen for c-cmm og c-ops når LPOS er utpekt leder for operative tjenester.",
+   "henvisning": "AMC2 ADR.OR.D.005(b)(11)(a)(2)",
+   "grunnlag": "Avledet",
+   "status": "Godkjent av systemeier 10.12.2026"
+  },
+  {
+   "id": "rk14",
+   "a": [
+    "c-cmm"
+   ],
+   "b": [
+    "c-lps"
+   ],
+   "regel": "mindre",
+   "tekst": "Følger av regelen for c-cmm og c-am når LPS er accountable manager.",
+   "henvisning": "AMC2 ADR.OR.D.005(b)(11)(a)(2)",
+   "grunnlag": "Avledet",
+   "status": "Godkjent av systemeier 10.12.2026"
+  },
+  {
+   "id": "rk15",
+   "a": [
+    "c-sm"
+   ],
+   "b": [
+    "dep:c-lpos"
+   ],
+   "regel": "mindre",
+   "tekst": "v.19 lar Safety Manager være stedfortreder for LPOS. Når LPOS er utpekt leder for operative tjenester, gjør stedfortrederrollen Safety Manager til en utpekt person.",
+   "henvisning": "AMC1 ADR.OR.D.015(c)(d); v.19 c-sm",
+   "grunnlag": "Avledet",
+   "status": "Godkjent av systemeier 10.12.2026"
+  },
+  {
+   "id": "rk16",
+   "a": [
+    "c-trm"
+   ],
+   "b": [
+    "c-ops",
+    "c-mnt"
+   ],
+   "regel": "tillatt",
+   "tekst": "EAR regulerer ikke dette. Training manager er ikke en utpekt person etter ADR.OR.D.015(b), men en delegering fra accountable manager. Ansvaret blir hos accountable manager.",
+   "henvisning": "AMC1 ADR.OR.D.015(a)(b)(3)",
+   "grunnlag": "EASA",
+   "status": "Godkjent av systemeier 10.12.2026"
+  }
+ ]
+}

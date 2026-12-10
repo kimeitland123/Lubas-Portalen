@@ -1,0 +1,45 @@
+"""Setter sammen nettversjonen av Landingsplassportalen fra kildefilene.
+Lager server/app/portal.html (siden) og server/app/portal.csp (sikkerhetsregelen som index.php sender i HTTP-hodet).
+Hvert kjørbare skript får sin SHA-256 i sikkerhetsregelen. Endres ett tegn uten å bygge på nytt, nekter nettleseren å kjøre skriptet.
+Bruk: python3 bygg/bygg.py
+Utviklet ved bruk av kunstig intelligens (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk."""
+import re, hashlib, base64, os, json
+ROT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); K = os.path.join(ROT, 'kilde'); UT = os.path.join(ROT, 'server', 'app')
+r = lambda f: open(os.path.join(K, f), encoding='utf8').read()
+
+hode = r('portal-hode-og-veiledninger.html')
+# Nettversjonen: nettleseren får snakke med egen server (api.php), ellers ingenting.
+gammel = "connect-src 'none'"
+assert hode.count(gammel) == 1
+hode = hode.replace(gammel, "connect-src 'self'")
+flagg = '<script>window.LPP_FOLDER = true;</script>'
+assert hode.count(flagg) == 1
+hode = hode.replace(flagg, '<script>window.LPP_FOLDER = true; window.LPP_WEB = true;</script>')
+
+# Siden som sendes uten innlogging, inneholder bare programkoden og innloggingen.
+# SMS-kildekoden, innholdssettet og veiledningene legges i klient.json, som api.php gir ut først etter innlogging med tofaktor.
+hjelp = {m.group(1): m.group(2) for m in re.finditer(r'<template id="help-([\w-]+)">(.*?)</template>', hode, flags=re.S)}
+assert set(hjelp) >= {'bruker', 'leder', 'sm', 'admin'}, hjelp.keys()
+hode = re.sub(r'<template id="help-[\w-]+">.*?</template>\n?', '', hode, flags=re.S)
+html = (hode
+  + '\n<script>\n' + r('felles.js') + '\n</script>\n'
+  + '<script>\n' + r('portal.js').rstrip('\n') + '\n</script>\n'
+  + '<script>\n' + r('vendor/qrcode.js').rstrip('\n') + '\n</script>\n'
+  + '<script>\n' + r('web.js').rstrip('\n') + '\n</script>\n</body>\n</html>\n')
+
+def skript(doc): return [m.group(1) for m in re.finditer(r'<script(?![^>]*type="(?:text/plain|application/json)")[^>]*>(.*?)</script>', doc, flags=re.S)]
+sms_doc = re.sub(r'<\\(/?)script', r'<\1script', r('sms.html'), flags=re.I)
+hasher = sorted(set("'sha256-" + base64.b64encode(hashlib.sha256(b.encode('utf8')).digest()).decode() + "'" for b in skript(html) + skript(sms_doc)))
+html = html.replace('__SCRIPT_HASHES__', ' '.join(hasher)); assert '__SCRIPT_HASHES__' not in html
+
+meta = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)">', html).group(1)
+csp = meta + "; frame-ancestors 'none'"
+open(os.path.join(UT, 'portal.html'), 'w', encoding='utf8').write(html)
+open(os.path.join(UT, 'portal.csp'), 'w', encoding='utf8').write(csp + '\n')
+klient = {'sms': r('sms.html').replace('__SCRIPT_HASHES__', ' '.join(hasher)), 'innhold': json.load(open(os.path.join(K, 'innhold.json'), encoding='utf8')), 'hjelp': hjelp}
+json.dump(klient, open(os.path.join(UT, 'klient.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+assert '__SCRIPT_HASHES__' not in klient['sms']
+for ord_ in ('id="lpp-sms-src"', 'id="lpp-innhold"', '<template id="help-', 'demoStart', 'Fjellheim', 'TRAINING_USERS'):
+  assert ord_ not in html, 'Siden uten innlogging inneholder ' + ord_
+print('portal.html', len(html.encode()), 'byte, sha256', hashlib.sha256(html.encode()).hexdigest())
+print('portal.csp ', len(hasher), 'skript-hasher')

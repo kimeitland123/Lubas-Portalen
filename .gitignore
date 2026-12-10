@@ -1,0 +1,7 @@
+server/app/config.php
+server/app/data/
+server/app/portal.html
+server/app/portal.csp
+test/skjermbilder/
+ut/
+server/app/klient.json

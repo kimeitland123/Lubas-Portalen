@@ -1,0 +1,76 @@
+<?php
+/* Landingsplassportalen, nettversjon: felles hjelpere (database, JSON, feil, logg).
+   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+declare(strict_types=1);
+
+final class Feil extends Exception {
+  public string $kode; public int $http;
+  public function __construct(string $kode, string $melding, int $http = 400) { parent::__construct($melding); $this->kode = $kode; $this->http = $http; }
+}
+function feil(string $kode, string $melding, int $http = 400): never { throw new Feil($kode, $melding, $http); }
+function nekt(string $melding = 'Du har ikke tilgang til dette.'): never { throw new Feil('forbidden', $melding, 403); }
+
+/* JSON. Objekter leses som stdClass (ikke assosiative lister), slik at {} forblir {} og [] forblir []. */
+function J($v): string { return json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR); }
+function JD(?string $s) { if ($s === null || $s === '') return null; return json_decode($s, false, 512, JSON_THROW_ON_ERROR); }
+function kopi($v) { return $v === null ? null : json_decode(J($v), false); }
+function er_obj($v): bool { return $v instanceof stdClass; }
+function er_liste($v): bool { return is_array($v); }
+function felt($o, string $k, $std = null) { return ($o instanceof stdClass && property_exists($o, $k)) ? $o->$k : $std; }
+
+function naa(): string { return gmdate('Y-m-d\TH:i:s') . '.' . sprintf('%03d', (int)((microtime(true) * 1000) % 1000)) . 'Z'; }
+function ms(): int { return (int)floor(microtime(true) * 1000); }
+function idag(int $dager = 0): string { $d = new DateTime('now', new DateTimeZone('Europe/Oslo')); if ($dager) $d->modify(($dager > 0 ? '+' : '') . $dager . ' days'); return $d->format('Y-m-d'); }
+function ny_id(string $p): string { return $p . '-' . base_convert((string)ms(), 10, 36) . substr(bin2hex(random_bytes(4)), 0, 5); }
+function fs_navn(string $s): string { return preg_replace('/[^\w.-]/', '_', $s); }
+function i_periode($p): bool { if (!$p) return true; $t = idag(); $fra = (string)felt($p, 'from', ''); $til = (string)felt($p, 'to', ''); return ($fra === '' || $fra <= $t) && ($til === '' || $til >= $t); }
+
+final class Db {
+  private static ?PDO $pdo = null;
+  public static function pdo(): PDO {
+    if (!self::$pdo) {
+      $c = Konfig::alle();
+      self::$pdo = new PDO($c['db_dsn'], $c['db_user'], $c['db_pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false]);
+      self::$pdo->exec("SET NAMES utf8mb4");
+    }
+    return self::$pdo;
+  }
+  public static function q(string $sql, array $p = []): PDOStatement { $s = self::pdo()->prepare($sql); $s->execute($p); return $s; }
+  public static function rad(string $sql, array $p = []): ?array { $r = self::q($sql, $p)->fetch(); return $r === false ? null : $r; }
+  public static function rader(string $sql, array $p = []): array { return self::q($sql, $p)->fetchAll(); }
+  public static function verdi(string $sql, array $p = []) { $r = self::q($sql, $p)->fetchColumn(); return $r === false ? null : $r; }
+  /* Kjører $fn i én transaksjon. Feil ruller tilbake. */
+  public static function tx(callable $fn) {
+    $pdo = self::pdo(); if ($pdo->inTransaction()) return $fn();
+    $pdo->beginTransaction();
+    try { $r = $fn(); $pdo->commit(); return $r; } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
+  }
+}
+
+final class Konfig {
+  private static ?array $c = null;
+  public static function sett(array $c): void { self::$c = $c; }
+  public static function alle(): array { if (self::$c === null) throw new RuntimeException('Oppsettet (config.php) er ikke lest.'); return self::$c; }
+  public static function get(string $k, $std = null) { return self::alle()[$k] ?? $std; }
+}
+
+/* Hendelseslogg: bare innsetting. Loggen skal aldri stoppe arbeidet, unntatt når den er det eneste som registreres. */
+final class Logg {
+  public static function skriv(string $handling, ?string $samling = null, ?string $dok = null, $detalj = null, ?array $bruker = null): void {
+    $u = $bruker ?? Okt::bruker();
+    try {
+      Db::q('INSERT INTO logg (at, bruker_id, epost, handling, samling, dok_id, detalj, ip) VALUES (?,?,?,?,?,?,?,?)',
+        [naa(), $u['id'] ?? null, $u['epost'] ?? null, $handling, $samling, $dok, $detalj === null ? null : J($detalj), $_SERVER['REMOTE_ADDR'] ?? 'cli']);
+    } catch (Throwable $e) { error_log('LPP logg: ' . $e->getMessage()); }
+  }
+  public static function liste(int $grense, ?array $bareBrukere = null): array {
+    $rows = Db::rader('SELECT at, bruker_id, epost, handling, samling, dok_id, detalj FROM logg ORDER BY nr DESC LIMIT ' . max(1, min(2000, $grense * ($bareBrukere === null ? 1 : 4))));
+    $out = [];
+    foreach ($rows as $r) {
+      if ($bareBrukere !== null && !in_array($r['bruker_id'], $bareBrukere, true) && !in_array($r['dok_id'], $bareBrukere, true)) continue;
+      $out[] = ['at' => $r['at'], 'userId' => $r['bruker_id'], 'userEmail' => $r['epost'], 'action' => $r['handling'], 'coll' => $r['samling'], 'docId' => $r['dok_id'], 'detail' => JD($r['detalj'])];
+      if (count($out) >= $grense) break;
+    }
+    return $out;
+  }
+}

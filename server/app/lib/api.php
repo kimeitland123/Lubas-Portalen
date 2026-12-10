@@ -1,0 +1,74 @@
+<?php
+/* API-et: én inngang (public/api.php). Nettleseren sender {f, a} som JSON med CSRF-nøkkelen i hodet X-LPP-CSRF.
+   Før innlogging og tofaktor er bare status, login, totp, changePassword og logout åpne. Alt annet krever fullført innlogging.
+   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+declare(strict_types=1);
+
+final class Api {
+  const AAPNE = ['status', 'login', 'totp', 'changePassword', 'logout'];
+  private static function s($a, string $k, int $max = 200): string { $v = felt($a, $k, ''); if (!is_string($v) || strlen($v) > $max) feil('invalid', 'Ugyldig verdi: ' . $k); return $v; }
+  private static function liste($a, string $k): array { $v = felt($a, $k, []); if (!is_array($v)) feil('invalid', 'Ugyldig verdi: ' . $k); return $v; }
+  private static function mod($a): string { $m = self::s($a, 'mod', 20); if (!isset(Register::TABELL[$m])) feil('invalid', 'Ukjent modul.'); return $m; }
+
+  public static function kjor(string $f, $a) {
+    if (!in_array($f, self::AAPNE, true)) $me = Okt::krev();
+    switch ($f) {
+      case 'status': return Innlogging::status();
+      case 'login': return Innlogging::passord(self::s($a, 'email'), self::s($a, 'password', 300));
+      case 'totp': return Innlogging::tofaktor(self::s($a, 'code', 20));
+      case 'changePassword': return Innlogging::byttPassord(self::s($a, 'current', 300), self::s($a, 'pw1', 300), self::s($a, 'pw2', 300));
+      case 'logout': return Innlogging::loggUt();
+
+      /* SMS-kildekoden, innholdssettet og veiledningene. Gis bare ut etter innlogging med passord og tofaktor. */
+      case 'klient': { $j = @file_get_contents(LPP_APP . '/klient.json'); if ($j === false) feil('unavailable', 'Portalen er ikke ferdig installert. Filen klient.json mangler i lpp-app.', 503); return json_decode($j); }
+      case 'start': try { Tjenester::dagligKopi(); } catch (Throwable $e) { error_log('LPP daglig kopi: ' . $e->getMessage()); }
+        return ['user' => Brukere::pub($me), 'airports' => (object)Landingsplasser::synlige($me), 'meta' => (object)Sentralt::alle()] + Brukeradmin::stab($me);
+      case 'airportsPut': return Tjenester::lagreLandingsplasser($me, self::liste($a, 'items'));
+      case 'airportsDel': Tjenester::slettLandingsplasser($me, self::liste($a, 'ids')); return ['ok' => true];
+      case 'airportMods': return Tjenester::moduler($me, self::s($a, 'aid', 60), felt($a, 'mods'));
+      case 'airportNames':
+        if (!(Tilgang::isMgmt($me) || Tilgang::isSmUser($me) || Tilgang::hasFull($me) || $me['rolle'] === 'admin')) nekt();
+        $o = []; foreach (Landingsplasser::alle() as $id => $x) if (!felt($x, 'archived')) $o[] = ['id' => (string)$id, 'name' => (string)felt($x, 'name', $id)]; return $o;
+      case 'metaPut': Tjenester::lagreSentralt($me, self::liste($a, 'items')); return ['ok' => true];
+
+      case 'modGet': { $m = self::mod($a); $aid = self::s($a, 'aid', 60); return ['data' => Tjenester::hentModul($me, $m, $aid), 'versjon' => Register::versjon($m, $aid)]; }
+      case 'modVersion': { $m = self::mod($a); $aid = self::s($a, 'aid', 60); Tilgang::krevLese($me, $aid); return ['versjon' => Register::versjon($m, $aid)]; }
+      case 'modPatch': { $m = self::mod($a); $aid = self::s($a, 'aid', 60);
+        if ($m === 'sms') return Sms::endre($me, $aid, felt($a, 'patch'), (bool)felt($a, 'adminOp', false));
+        return Tjenester::endreModul($me, $m, $aid, felt($a, 'patch')); }
+      case 'smsInbox': Sms::innboks($me, self::s($a, 'from', 60), self::s($a, 'to', 60), felt($a, 'msg')); return ['ok' => true];
+      case 'clearUserData':
+        Tilgang::krevAdmin($me); if (!Konfig::get('allow_clear', false)) nekt('Tømming er sperret på denne serveren.');
+        $navn = Tjenester::taKopi($me, 'for-tomming');
+        Db::tx(function () { foreach (['sms_register', 'sms_fortrolig', 'dokumenter', 'samsvar'] as $t) Db::q("DELETE FROM $t"); });
+        Logg::skriv('clear', null, null, ['kopi' => $navn], $me); return ['ok' => true, 'kopi' => $navn];
+
+      case 'mlfmList': { $aid = felt($a, 'aid'); return Tjenester::mlfmListe($me, is_string($aid) && $aid !== '' ? $aid : null); }
+      case 'mlfmHtml': return ['html' => Tjenester::mlfmHtml($me, self::s($a, 'id', 100))];
+      case 'mlfmAdd': return Tjenester::mlfmSend($me, felt($a, 'x'));
+      case 'mlfmSet': Tjenester::mlfmSett($me, self::s($a, 'id', 100), felt($a, 'patch'), felt($a, 'entry')); return ['ok' => true];
+      case 'mlfmOverview': return Tjenester::mlfmOversikt($me);
+      case 'compare': return Tjenester::sammenligning($me);
+      case 'mlfmReports': return Tjenester::mlfmRapporter($me);
+
+      case 'fbList': return Tjenester::fbListe($me);
+      case 'fbAdd': return Tjenester::fbNy($me, felt($a, 'x'));
+      case 'fbSet': Tjenester::fbSett($me, self::s($a, 'id', 100), felt($a, 'patch')); return ['ok' => true];
+
+      case 'usersList': return Brukeradmin::liste($me);
+      case 'userCreate': return Brukeradmin::opprett($me, felt($a, 'b'));
+      case 'userUpdate': return Brukeradmin::endre($me, self::s($a, 'id', 40), felt($a, 'b'));
+      case 'userResetPw': return Brukeradmin::nyttPassord($me, self::s($a, 'id', 40));
+      case 'userResetTotp': return Brukeradmin::nullstillTofaktor($me, self::s($a, 'id', 40));
+      case 'userDelete': return Brukeradmin::slett($me, self::s($a, 'id', 40));
+      case 'staff': return Brukeradmin::stab($me);
+      case 'logList': Tilgang::krevAdmin($me); return Logg::liste(min(500, max(1, (int)felt($a, 'limit', 100))));
+
+      case 'comboStatus': { $aid = self::s($a, 'aid', 60); Tilgang::krevLese($me, $aid); return ['rules' => Rollekombinasjoner::regler(), 'breaches' => Rollekombinasjoner::brudd($aid, Register::data('sms', $aid))]; }
+
+      case 'backupNow': Tilgang::krevAdmin($me); return ['name' => Tjenester::taKopi($me, 'manuell')];
+      case 'backupList': return Tjenester::kopier($me);
+    }
+    feil('invalid', 'Ukjent funksjon.', 404);
+  }
+}

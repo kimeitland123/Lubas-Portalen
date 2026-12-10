@@ -1,0 +1,1474 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<!-- v.19: Sikkerhetsregel (CSP). Nettleseren nekter filen å kontakte andre maskiner: ingen nettverkskall, ingen eksterne skript, bilder, skrifter eller rammer. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src __SCRIPT_HASHES__; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; object-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>window.LPP_FOLDER = true;</script>
+<title>Landingsplassportalen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+
+<script>
+  if (window.tailwind) tailwind.config = {
+    theme: { extend: {
+      colors: {
+        bg: 'rgb(var(--bg) / <alpha-value>)', surface: 'rgb(var(--surface) / <alpha-value>)', surface2: 'rgb(var(--surface2) / <alpha-value>)',
+        ink: 'rgb(var(--ink) / <alpha-value>)', muted: 'rgb(var(--muted) / <alpha-value>)', line: 'rgb(var(--line) / <alpha-value>)',
+        primary: 'rgb(var(--primary) / <alpha-value>)', ok: 'rgb(var(--ok) / <alpha-value>)', bad: 'rgb(var(--bad) / <alpha-value>)',
+        warn: 'rgb(var(--warn) / <alpha-value>)', na: 'rgb(var(--na) / <alpha-value>)', signink: 'rgb(var(--sign-ink) / <alpha-value>)'
+      },
+      fontFamily: {
+        display: ['"Barlow Condensed"', '"Arial Narrow"', 'sans-serif'],
+        sans: ['"Public Sans"', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'Menlo', 'monospace']
+      }
+    } }
+  };
+</script>
+<style>
+/* Layout: mørk navigasjonsskinne til venstre (topplinje på mobil) + arbeidsflate.
+   Kravkoder tegnes som flyplassens lokasjonsskilt (gul tekst på svart), regelverk som retningsskilt (svart på gult). */
+:root{
+  /* Designprofil «Landingsplassportalen» (november 2026): polarnatt, snøhvit, F-35-grå, nordlys. Fargene som rgb-tripler. */
+  --bg:244 246 248; --surface:255 255 255; --surface2:232 236 239; --ink:11 22 38; --muted:79 89 100; --line:211 217 223; --line-strong:141 152 163;
+  --primary:11 22 38; --primary-ink:255 255 255; --focus:37 99 201;
+  --rail:11 22 38; --rail-ink:232 236 239; --rail-muted:141 152 163; --rail-hi:20 34 53;
+  --sign:11 22 38; --sign-ink:232 236 239;
+  --ok:47 107 58; --bad:163 18 58; --warn:138 90 0; --na:79 89 100;
+  --flag-red:186 12 47; --flag-blue:0 32 91; --steel:110 115 120; --aurora:61 220 151;
+  /* Modulfarger: fyll, lys flate, tekst, tekst oppå fyll, og varianten på den mørke menyen */
+  --m-acm:37 99 201; --m-acm-soft:227 236 251; --m-acm-text:28 78 158; --m-acm-on:255 255 255; --m-acm-nav:108 155 240;
+  --m-aam:15 122 83; --m-aam-soft:221 243 234; --m-aam-text:11 97 66; --m-aam-on:255 255 255; --m-aam-nav:61 220 151;
+  --m-sms:14 124 146; --m-sms-soft:220 241 245; --m-sms-text:10 94 111; --m-sms-on:255 255 255; --m-sms-nav:69 198 221;
+  --m-adm:201 162 39; --m-adm-soft:250 241 214; --m-adm-text:110 83 4; --m-adm-on:11 22 38; --m-adm-nav:227 188 74;
+  --m-ads:107 79 200; --m-ads-soft:236 231 250; --m-ads-text:75 52 150; --m-ads-on:255 255 255; --m-ads-nav:160 139 240;
+  --font-display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --font-body:"Barlow","Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:11 22 38; --surface:20 34 53; --surface2:8 17 29; --ink:232 236 239; --muted:163 174 185; --line:38 54 74; --line-strong:74 91 112;
+    --primary:232 236 239; --primary-ink:11 22 38; --focus:108 155 240;
+    --rail:6 13 23; --rail-ink:232 236 239; --rail-muted:141 152 163; --rail-hi:16 28 45;
+    --sign:6 13 23; --sign-ink:232 236 239;
+    --ok:143 209 158; --bad:255 143 168; --warn:242 193 78; --na:163 174 185;
+    --flag-blue:61 111 214;
+    --m-acm:108 155 240; --m-acm-soft:21 41 74; --m-acm-text:169 197 247; --m-acm-on:11 22 38;
+    --m-aam:61 220 151; --m-aam-soft:15 51 39; --m-aam-text:141 235 193; --m-aam-on:11 22 38;
+    --m-sms:69 198 221; --m-sms-soft:13 48 56; --m-sms-text:155 225 238; --m-sms-on:11 22 38;
+    --m-adm:227 188 74; --m-adm-soft:56 44 11; --m-adm-text:240 214 138; --m-adm-on:11 22 38;
+    --m-ads:160 139 240; --m-ads-soft:39 29 74; --m-ads-text:201 188 247; --m-ads-on:11 22 38;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:11 22 38; --surface:20 34 53; --surface2:8 17 29; --ink:232 236 239; --muted:163 174 185; --line:38 54 74; --line-strong:74 91 112;
+  --primary:232 236 239; --primary-ink:11 22 38; --focus:108 155 240;
+  --rail:6 13 23; --rail-ink:232 236 239; --rail-muted:141 152 163; --rail-hi:16 28 45;
+  --sign:6 13 23; --sign-ink:232 236 239;
+  --ok:143 209 158; --bad:255 143 168; --warn:242 193 78; --na:163 174 185;
+  --flag-blue:61 111 214;
+  --m-acm:108 155 240; --m-acm-soft:21 41 74; --m-acm-text:169 197 247; --m-acm-on:11 22 38;
+  --m-aam:61 220 151; --m-aam-soft:15 51 39; --m-aam-text:141 235 193; --m-aam-on:11 22 38;
+  --m-sms:69 198 221; --m-sms-soft:13 48 56; --m-sms-text:155 225 238; --m-sms-on:11 22 38;
+  --m-adm:227 188 74; --m-adm-soft:56 44 11; --m-adm-text:240 214 138; --m-adm-on:11 22 38;
+  --m-ads:160 139 240; --m-ads-soft:39 29 74; --m-ads-text:201 188 247; --m-ads-on:11 22 38;
+  color-scheme:dark;
+}
+body{background:rgb(var(--bg));color:rgb(var(--ink));font-family:var(--font-body);font-size:14px;-webkit-font-smoothing:antialiased}
+.tabnum{font-variant-numeric:tabular-nums}
+
+/* Shell */
+.shell{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100vh}
+.rail{background:rgb(var(--rail));color:rgb(var(--rail-ink))}
+.rail-inner{position:sticky;top:env(safe-area-inset-top,0px);height:100vh;display:flex;flex-direction:column;gap:20px;padding-block:22px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:16px;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-name{font-family:var(--font-display);font-weight:700;font-size:19px;line-height:1;letter-spacing:.02em;text-transform:uppercase}
+.brand-sub{font-size:11px;color:rgb(var(--rail-muted));margin-top:3px;letter-spacing:.04em}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav-group{font-size:11.5px;font-weight:600;letter-spacing:.02em;text-transform:none;color:rgb(var(--rail-muted));padding:14px 10px 6px}
+.nav-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:6px;color:rgb(var(--rail-ink));font-weight:500;text-decoration:none;position:relative;white-space:nowrap}
+.nav-item:hover{background:rgb(var(--rail-hi))}
+.nav-item.is-active{background:rgb(var(--rail-hi));font-weight:700}
+.nav-item.is-active::before{content:"";position:absolute;left:-2px;top:7px;bottom:7px;width:3px;border-radius:2px;background:rgb(var(--sign-ink))}
+.nav-count{font-family:var(--font-mono);font-size:11px;color:rgb(var(--rail-muted))}
+.rail-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;font-size:12px;color:rgb(var(--rail-muted));border-top:1px solid rgb(var(--rail-hi));padding-top:14px}
+.rail-foot b{color:rgb(var(--rail-ink));font-weight:600}
+/* Merke og ordbilde (designprofilen): merket har egen mørk skjoldflate og brukes på lys og mørk bakgrunn */
+.brand-mark{width:40px;height:40px;flex:none}
+.brand-word b{display:block;font-family:var(--font-display);font-weight:600;font-size:15px;letter-spacing:1px;line-height:16px;color:rgb(var(--rail-ink));text-transform:uppercase}
+.brand-word span{display:block;font-family:var(--font-display);font-weight:500;font-size:11px;letter-spacing:4px;line-height:14px;color:rgb(var(--rail-muted));text-transform:uppercase}
+.flag{display:flex;margin-top:4px}.flag i{display:block;height:3px}.flag i:nth-child(1){width:24px;background:rgb(var(--flag-red))}.flag i:nth-child(2){width:8px;background:#FFFFFF;box-shadow:inset 0 0 0 .5px rgb(var(--line))}.flag i:nth-child(3){width:24px;background:rgb(var(--flag-blue))}
+.brand-lg .brand-mark{width:64px;height:64px}.brand-lg .brand-word b{font-size:24px;letter-spacing:1.5px;line-height:26px;color:rgb(var(--ink))}.brand-lg .brand-word span{font-size:14px;letter-spacing:6px;line-height:18px;color:rgb(var(--muted))}
+/* Modulfargen viser hvor du er: fargeprikk i menyen, 4 px stripe øverst på siden og kortet, og modulkoden. Aldri status. */
+.m-acm{--mod:var(--m-acm);--mod-soft:var(--m-acm-soft);--mod-text:var(--m-acm-text);--mod-on:var(--m-acm-on);--mod-nav:var(--m-acm-nav)}
+.m-aam{--mod:var(--m-aam);--mod-soft:var(--m-aam-soft);--mod-text:var(--m-aam-text);--mod-on:var(--m-aam-on);--mod-nav:var(--m-aam-nav)}
+.m-sms{--mod:var(--m-sms);--mod-soft:var(--m-sms-soft);--mod-text:var(--m-sms-text);--mod-on:var(--m-sms-on);--mod-nav:var(--m-sms-nav)}
+.m-adm{--mod:var(--m-adm);--mod-soft:var(--m-adm-soft);--mod-text:var(--m-adm-text);--mod-on:var(--m-adm-on);--mod-nav:var(--m-adm-nav)}
+.m-ads{--mod:var(--m-ads);--mod-soft:var(--m-ads-soft);--mod-text:var(--m-ads-text);--mod-on:var(--m-ads-on);--mod-nav:var(--m-ads-nav)}
+.nav-dot{width:8px;height:8px;border-radius:2px;background:rgb(var(--mod-nav,var(--rail-muted)));flex:none;margin-right:2px}
+.nav-item.is-active[class*="m-"]{box-shadow:inset 0 0 0 1px rgb(var(--mod-nav))}
+.nav-item.is-active[class*="m-"]::before{background:rgb(var(--mod-nav))}
+.main-inner::before{content:"";display:block;height:4px;border-radius:0 0 2px 2px;background:rgb(var(--mod,var(--line)));margin:-28px 0 0}
+.main.m-none .main-inner::before{display:none}
+.band-top{border-top:4px solid rgb(var(--mod,var(--line)))!important}
+.mod-tile.band-top{padding-top:17px}
+.mod-ico{width:32px;height:32px;border-radius:8px;background:rgb(var(--mod,var(--na)));color:rgb(var(--mod-on,var(--surface)));display:inline-flex;align-items:center;justify-content:center;flex:none}
+.mod-ico svg{width:20px;height:20px}
+.mod-code{font-family:var(--font-display);font-weight:600;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:rgb(var(--mod-text,var(--muted)))}
+.hub-mod{background:rgb(var(--mod-soft,var(--surface2)));color:rgb(var(--mod-text,var(--muted)))}
+.card{border-radius:12px;box-shadow:0 1px 2px rgb(11 22 38 / .08)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .card{box-shadow:none}}
+.btn,.input,.select,.textarea{border-radius:8px}
+.btn{border-color:rgb(var(--line-strong))}
+.lpp-version{font-family:var(--font-mono);font-size:11px;color:rgb(var(--rail-muted))}
+.nav-back{color:rgb(var(--rail-muted));font-weight:600;font-size:12.5px}
+.nav-back .chev{font-size:16px;line-height:1;color:rgb(var(--rail-muted))}
+.nav-back:hover{color:rgb(var(--rail-ink))}
+.nav-sec{font-family:var(--font-display);font-weight:600;font-size:13px;letter-spacing:1.5px;margin-top:4px}
+.nav-mod{display:flex;align-items:center;gap:8px;padding:10px 10px 6px;border-bottom:1px solid rgb(var(--rail-hi));margin-bottom:4px}
+.nav-mod-code{font-family:var(--font-display);font-weight:700;font-size:16px;letter-spacing:1.5px;color:rgb(var(--rail-ink))}
+.nav-mod-name{font-size:12px;color:rgb(var(--rail-muted));min-width:0}
+.nav-pages{margin-left:6px}
+.nav-feedback{color:rgb(var(--rail-muted));font-size:12.5px;border:1px dashed rgb(var(--rail-hi));margin-top:6px}
+.nav-feedback:hover{color:rgb(var(--rail-ink))}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.main{min-width:0;padding-block:28px 64px;padding-left:32px;padding-right:max(24px,env(safe-area-inset-right,0px))}
+.main-inner{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+
+@media (max-width: 900px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .rail-inner{position:static;height:auto;flex-direction:column;gap:10px;padding-block:12px 0;padding-right:max(16px,env(safe-area-inset-right,0px));padding-left:max(16px,env(safe-area-inset-left,0px))}
+  .nav{flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:10px;scrollbar-width:none;min-width:0;max-width:100%}
+  .rail,.rail-inner{min-width:0;max-width:100vw}
+  .nav-group,.rail-foot{display:none}
+  .nav-item.is-active::before{left:10px;right:10px;top:auto;bottom:2px;width:auto;height:3px}
+  .main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+}
+
+/* Skilt */
+.sign{display:inline-flex;align-items:center;font-family:var(--font-mono);font-weight:700;font-size:12px;letter-spacing:.03em;background:rgb(var(--sign));color:rgb(var(--sign-ink));padding:3px 7px;border-radius:3px;white-space:nowrap;box-shadow:inset 0 0 0 1.5px rgb(var(--sign-ink))}
+.sign-lg{font-size:15px;padding:6px 9px}
+.emblem{height:54px;width:auto;flex:none;filter:drop-shadow(0 1px 1px rgb(0 0 0 / .35))}
+button.sign{cursor:pointer;border:0}
+button.sign:hover{filter:brightness(1.15)}
+.prio{display:inline-flex;align-items:center;gap:4px;font-family:var(--font-mono);font-weight:700;font-size:11px;background:rgb(var(--sign-ink));color:rgb(var(--sign));padding:2px 6px;border-radius:3px;white-space:nowrap}
+
+/* Typografi */
+.h-display{font-family:var(--font-display);font-weight:700;text-transform:uppercase;letter-spacing:.01em;line-height:1.02;text-wrap:balance}
+.eyebrow{font-family:var(--font-display);font-size:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:rgb(var(--mod-text,var(--muted)))}
+.label{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgb(var(--muted));margin-bottom:5px}
+.lede{color:rgb(var(--muted));max-width:68ch;line-height:1.55}
+.prose-req{font-size:15px;line-height:1.6;max-width:78ch}
+
+/* Kontroller */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 12px;border-radius:6px;font-weight:600;font-size:13px;border:1px solid rgb(var(--line));background:rgb(var(--surface));color:rgb(var(--ink));cursor:pointer;transition:background .15s,border-color .15s,filter .15s;white-space:nowrap;text-decoration:none}
+.btn:hover{background:rgb(var(--surface2));border-color:rgb(var(--muted)/.5)}
+.btn-primary{background:rgb(var(--primary));border-color:rgb(var(--primary));color:rgb(var(--primary-ink))}
+.btn-primary:hover{background:rgb(var(--primary));border-color:rgb(var(--primary));filter:brightness(1.1)}
+/* Innsendingsknapper: nullstillingen for [type=submit] har samme vekt som .btn-primary og ga gjennomsiktig knapp til musen var over. */
+.btn.btn-primary[type=submit],.btn.btn-primary{background:rgb(var(--primary));border-color:rgb(var(--primary));color:rgb(var(--primary-ink))}
+.btn-ghost{background:transparent;border-color:transparent}
+.btn-danger{color:rgb(var(--bad))}
+.btn-danger-solid{background:rgb(var(--bad));border-color:rgb(var(--bad));color:rgb(var(--surface))}
+.btn-danger-solid:hover{background:rgb(var(--bad));filter:brightness(1.1)}
+.btn-sm{min-height:28px;padding:0 9px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed;filter:none}
+.input,.select,.textarea{width:100%;border:1px solid rgb(var(--line));background:rgb(var(--surface));color:rgb(var(--ink));border-radius:6px;padding:7px 10px;font-size:14px;font-family:inherit}
+.textarea{line-height:1.5;resize:vertical}
+.input::placeholder,.textarea::placeholder{color:rgb(var(--muted)/.8)}
+:focus-visible{outline:2px solid rgb(var(--primary));outline-offset:2px}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;padding:3px 0}
+.check input{width:15px;height:15px;accent-color:rgb(var(--primary))}
+.radio-card{display:flex;gap:10px;align-items:flex-start;border:1px solid rgb(var(--line));border-radius:8px;padding:9px 11px;cursor:pointer}
+.radio-card:has(input:checked){border-color:rgb(var(--primary));background:rgb(var(--primary)/.06)}
+.radio-card input{margin-top:3px;accent-color:rgb(var(--primary))}
+
+/* Flater */
+.card{background:rgb(var(--surface));border:1px solid rgb(var(--line));border-radius:10px}
+.panel{background:rgb(var(--surface2));border-radius:8px}
+.divider{border-top:1px solid rgb(var(--line))}
+.stepno{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:4px;font-family:var(--font-mono);font-weight:700;font-size:12px;background:rgb(var(--sign-ink));color:rgb(var(--sign))}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;border:1.5px dashed rgb(var(--line));border-radius:10px;padding:26px 16px;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.is-over{border-color:rgb(var(--primary));background:rgb(var(--primary)/.05)}
+
+/* Tone & chips */
+.tone-ok{--t:var(--ok)} .tone-bad{--t:var(--bad)} .tone-warn{--t:var(--warn)} .tone-na{--t:var(--na)} .tone-info{--t:var(--primary)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;color:rgb(var(--t,var(--muted)));background:rgb(var(--t,var(--muted))/.12);white-space:nowrap}
+.chip-plain{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;color:rgb(var(--muted));border:1px solid rgb(var(--line));white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px}
+.seg button{border:1px solid rgb(var(--line));background:rgb(var(--surface));color:rgb(var(--ink));font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.seg button::before{content:"";width:8px;height:8px;border-radius:50%;background:rgb(var(--t))}
+.seg button:hover{border-color:rgb(var(--t))}
+.seg button[aria-pressed="true"]{background:rgb(var(--t));border-color:rgb(var(--t));color:rgb(var(--surface))}
+.seg button[aria-pressed="true"]::before{background:rgb(var(--surface))}
+
+/* Statistikk */
+.stat{padding:16px 18px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.stat-num{font-family:var(--font-display);font-weight:700;font-size:38px;line-height:1;font-variant-numeric:tabular-nums}
+.stat-label{font-size:12px;color:rgb(var(--muted));font-weight:600}
+.bar{display:flex;height:9px;border-radius:5px;overflow:hidden;background:rgb(var(--surface2))}
+.bar > span{display:block;height:100%}
+
+/* Tabeller */
+.tbl-wrap{overflow-x:auto;position:relative}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgb(var(--muted));padding:10px 12px;border-bottom:1px solid rgb(var(--line));white-space:nowrap}
+.tbl td{padding:12px;border-top:1px solid rgb(var(--line));vertical-align:top}
+.tbl tbody tr:first-child td{border-top:0}
+.tbl tr.is-muted td{opacity:.55}
+.row-flash{animation:flash 1.6s ease-out}
+@keyframes flash{from{background:rgb(var(--sign-ink)/.25)}to{background:transparent}}
+
+/* Krav-kort i klientvisningen */
+.req{padding:16px 18px;border-top:1px solid rgb(var(--line));scroll-margin-top:16px}
+.req:first-child{border-top:0}
+
+/* Chat */
+.chat-log{display:flex;flex-direction:column;gap:14px;max-height:min(62vh,640px);overflow-y:auto;padding:18px}
+.msg{max-width:min(78ch,100%);line-height:1.6}
+.msg-user{align-self:flex-end;background:rgb(var(--primary));color:rgb(var(--primary-ink));padding:9px 13px;border-radius:12px 12px 3px 12px}
+.msg-ai{align-self:flex-start;background:rgb(var(--surface2));padding:12px 15px;border-radius:12px 12px 12px 3px;min-width:0}
+.msg-ai ul,.msg-ai ol{padding-left:20px;margin:6px 0}
+.msg-ai ul{list-style:disc} .msg-ai ol{list-style:decimal}
+.msg-ai p + p{margin-top:8px}
+.msg-ai .sign{font-size:11px;padding:1px 5px;vertical-align:1px}
+.typing{display:inline-flex;gap:4px}
+.typing i{width:6px;height:6px;border-radius:50%;background:rgb(var(--muted));animation:blink 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+
+/* Modal & toast */
+.modal-back{position:fixed;inset:0;background:rgb(var(--sign)/.55);display:flex;align-items:flex-start;justify-content:center;padding:max(40px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));z-index:50;overflow-y:auto}
+.modal{width:min(720px,100%)}
+.toasts{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;z-index:60;max-width:min(420px,calc(100vw - 32px))}
+.toast{background:rgb(var(--surface));color:rgb(var(--ink));border:1px solid rgb(var(--line));border-left:4px solid rgb(var(--t,var(--primary)));border-radius:8px;padding:10px 14px;font-size:13.5px;box-shadow:0 8px 24px rgb(var(--sign)/.18);line-height:1.45}
+.progress{height:6px;border-radius:3px;background:rgb(var(--surface2));overflow:hidden}
+.progress > span{display:block;height:100%;background:rgb(var(--primary));transition:width .3s}
+.progress.indeterminate > span{width:35%;animation:indet 1.3s infinite ease-in-out}
+@keyframes indet{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+pre.raw{white-space:pre-wrap;word-break:break-word;font-family:var(--font-mono);font-size:12px;line-height:1.55;max-height:320px;overflow:auto;padding:12px;border-radius:8px;background:rgb(var(--surface2));color:rgb(var(--ink))}
+details > summary{cursor:pointer;list-style:none}
+details > summary::-webkit-details-marker{display:none}
+details > summary::before{content:"▸";display:inline-block;margin-right:6px;transition:transform .15s;color:rgb(var(--muted))}
+details[open] > summary::before{transform:rotate(90deg)}
+.empty{padding:40px 20px;text-align:center;color:rgb(var(--muted))}
+.empty h3{font-family:var(--font-display);font-weight:700;text-transform:uppercase;font-size:22px;color:rgb(var(--ink));margin-bottom:6px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+/* Bestanddeler, oversettelse og språkvelger */
+.ctog{font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid rgb(var(--line));background:rgb(var(--surface));color:rgb(var(--muted));cursor:pointer}
+.ctog:hover{border-color:rgb(var(--primary))}
+.ctog[aria-pressed="true"]{background:rgb(var(--primary));border-color:rgb(var(--primary));color:rgb(var(--primary-ink))}
+.comp-chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:4px;background:rgb(var(--surface2));color:rgb(var(--ink));border:1px solid rgb(var(--line));white-space:nowrap}
+.comp-chip-lg{font-size:13px;padding:5px 10px;cursor:pointer}
+.comp-chip-lg:hover{border-color:rgb(var(--primary))}
+.chip.whitespace-normal{white-space:normal;max-width:100%;overflow-wrap:anywhere}
+.cand-list{display:flex;flex-direction:column}
+.diff del{background:rgb(var(--bad) / .14);color:rgb(var(--bad));text-decoration:line-through}
+.diff ins{background:rgb(var(--ok) / .16);color:rgb(var(--ok));text-decoration:none;font-weight:600}
+.cand{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:16px 20px;border-top:1px solid rgb(var(--line))}
+.cand:first-child{border-top:0}
+.cand.is-muted>div{opacity:.55}
+.cand-cls{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.sec-list{max-height:420px;overflow-y:auto;border:1px solid rgb(var(--line));border-radius:8px}
+.sec-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(150px,230px);gap:10px;align-items:center;padding:6px 12px;border-top:1px solid rgb(var(--line));font-size:13.5px;cursor:pointer}
+.sec-row:first-child{border-top:0}
+.sec-row .sec-dom{padding-top:4px;padding-bottom:4px;font-size:12.5px}
+@media (max-width:760px){.sec-row{grid-template-columns:auto minmax(0,1fr)}.sec-row>span:nth-child(3),.sec-row .sec-dom{grid-column:2}}
+.sec-row.is-off>label{color:rgb(var(--muted));text-decoration:line-through}
+.req-table{max-width:100%}
+details.tbl-details>summary{cursor:pointer;font-size:12px;font-weight:600;color:rgb(var(--muted));margin-top:8px}
+.tbl-fixed{table-layout:fixed;min-width:760px}
+.hub-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.hub-tile,.mod-tile{position:relative;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0;transition:border-color .15s,box-shadow .15s}
+.hub-tile:hover,.mod-tile:hover{border-color:rgb(var(--primary));box-shadow:0 4px 18px rgb(0 0 0 / .08)}
+.hub-hit{position:absolute;inset:0;background:transparent;border:0;cursor:pointer;border-radius:inherit;z-index:0}
+.hub-tile>*:not(.hub-hit),.mod-tile>*:not(.hub-hit){position:relative;z-index:1;pointer-events:none}
+.hub-tile .btn,.hub-tile button:not(.hub-hit),.mod-tile .btn,.mod-tile button:not(.hub-hit){pointer-events:auto}
+.hub-mods{display:flex;flex-wrap:wrap;gap:6px}
+.hub-mod{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:4px;background:rgb(var(--primary) / .1);color:rgb(var(--primary))}
+.hub-mod.is-planned{background:transparent;color:rgb(var(--muted));border:1px dashed rgb(var(--line))}
+.mod-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.mod-tile.is-planned{background:rgb(var(--surface2));border-style:dashed}
+.mod-tile.is-planned h2{color:rgb(var(--muted))}
+.nav-sub{margin:2px 0 4px 10px;padding-left:8px;border-left:2px solid rgb(var(--rail-muted) / .3);display:flex;flex-direction:column;gap:1px}
+.nav-sub2{margin-left:12px}
+.nav-sub3{margin-left:10px}
+.nav-sub3 .nav-item{font-size:13px;padding-top:4px;padding-bottom:4px}
+.mob-sub{display:none}
+@media (max-width:900px){
+  .nav-sub2 > .nav-sub3{display:none}
+  .mob-sub{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none;max-width:100%}
+  .mob-sub button{flex:none;font:inherit;font-size:13px;padding:6px 11px;border-radius:999px;border:1px solid rgb(var(--rail-hi));background:transparent;color:rgb(var(--rail-ink));cursor:pointer;white-space:nowrap}
+  .mob-sub button.is-active{background:rgb(var(--sign));color:rgb(var(--sign-ink));border-color:rgb(var(--sign))}
+}
+/* SMS vises i en innebygd ramme som fyller arbeidsflaten */
+.sms-wrap{height:100vh}
+.sms-frame{display:block;width:100%;height:100%;border:0;background:rgb(var(--bg))}
+@media (max-width:900px){.sms-wrap{height:calc(100vh - 56px)}}
+/* Utskrift */
+@media print{
+  .ki-print{display:block!important;margin-top:18px;padding-top:6px;border-top:1px solid #999;font-size:9pt;color:#444}
+  .rail,.toasts,.no-print,#modal-root{display:none!important}
+  .shell{display:block}
+  body{background:#fff}
+  .main,.main-inner{padding:0!important;max-width:none!important}
+  .card{box-shadow:none!important;break-inside:avoid}
+  .report a{text-decoration:none;color:inherit}
+  .tbl-wrap{overflow:visible!important}
+  @page{margin:14mm}
+}
+.nav-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;background:transparent;border:0;cursor:pointer;text-align:left;font:inherit;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgb(var(--rail-muted))}
+.nav-toggle:hover{color:rgb(var(--rail-ink))}
+.nav-row{display:flex;align-items:center;gap:2px;margin-top:10px}
+.nav-row .nav-item{flex:1;min-width:0}
+.nav-chev{background:transparent;border:0;color:rgb(var(--rail-muted));cursor:pointer;width:30px;height:34px;border-radius:6px;font-size:13px}
+.nav-chev:hover{background:rgb(var(--rail-hi));color:rgb(var(--rail-ink))}
+.nav-ap{background:transparent;border:0;cursor:pointer;font:inherit;text-align:left;width:100%}
+.nav-ap.is-current{font-weight:700}
+.nav-ap>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav .chev{font-size:11px;color:rgb(var(--rail-muted));flex:none}
+.nav .nav-top{margin-top:10px}
+.rail-inner>.nav{flex:1;min-height:0;overflow-y:auto}
+.nav-spacer{flex:1;min-height:12px}
+@media (max-width:900px){.rail-inner>.nav{flex:none;overflow-y:visible}.nav-spacer{display:none}}
+.nav-empty{font-size:12px;color:rgb(var(--rail-muted));padding:6px 10px}
+.nav-sub-head{font-size:12px;font-weight:700;color:rgb(var(--rail-ink));padding:6px 10px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-item.is-planned{opacity:.6}
+.ref-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.ref-chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:4px;border:1px dashed rgb(var(--primary));color:rgb(var(--primary));background:transparent;white-space:nowrap;cursor:pointer}
+.ref-chip:hover{background:rgb(var(--primary) / .08)}
+.ref-chip.is-missing{border-color:rgb(var(--line));color:rgb(var(--muted));cursor:default}
+.ref-chip.is-missing:hover{background:transparent}
+.link{color:rgb(var(--primary));font-weight:600;text-decoration:underline;text-underline-offset:2px;background:none;border:0;padding:0;cursor:pointer;font-size:inherit}
+.src-pass{border-left:3px solid rgb(var(--line));padding:2px 0 2px 10px}
+.tr-note{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgb(var(--muted))}
+.tr-block{border-left:3px solid rgb(var(--sign-ink));padding-left:11px}
+.seg-plain button::before{display:none}
+.seg-plain button{--t:var(--primary);padding:5px 9px}
+.rail-btn{background:transparent;color:rgb(var(--rail-ink));border-color:rgb(var(--rail-hi))}
+.rail-btn:hover{background:rgb(var(--rail-hi));border-color:rgb(var(--rail-muted))}
+button.nav-item{background:transparent;border:0;cursor:pointer;font:inherit;text-align:left}
+.nav-logout{display:none}
+@media (max-width: 900px){.nav-logout{display:flex}}
+.seg button:disabled{opacity:.55;cursor:not-allowed}
+.grp-chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:4px;background:rgb(var(--primary)/.1);color:rgb(var(--primary));border:1px solid rgb(var(--primary)/.35);white-space:nowrap;font-family:var(--font-mono)}
+.grp-chip::before{content:"✈";font-family:var(--font-body);font-weight:400}
+.grp-chip.is-unknown{background:rgb(var(--bad)/.1);color:rgb(var(--bad));border-color:rgb(var(--bad)/.35)}
+.req-table{margin-top:8px;border:1px solid rgb(var(--line));border-radius:6px;max-width:100%}
+table.mini{border-collapse:collapse;font-size:12.5px;width:auto;min-width:50%}
+table.mini caption{caption-side:top;text-align:left;font-weight:600;font-size:12px;padding:6px 8px;color:rgb(var(--muted))}
+table.mini th,table.mini td{border-top:1px solid rgb(var(--line));padding:4px 10px;text-align:left;vertical-align:top;font-variant-numeric:tabular-nums}
+table.mini thead th{background:rgb(var(--surface2));font-weight:700;border-top:0}
+table.mini tbody th{font-weight:600}
+
+/* Min oversikt øverst i menyen, med varseltall */
+.nav .nav-mine{margin-bottom:6px;font-weight:600}
+.nav-badge{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:rgb(var(--bad));color:#fff;font:700 12px/22px var(--font-mono);text-align:center}
+
+/* ===== Design D (valgt 4. november 2026): meny med én skriftstørrelse og roligere bunn; stålblå bakgrunn ===== */
+.rail .nav{font-size:13px}
+.nav-item{padding:6px 10px;font-size:13px;font-weight:500;border-radius:6px;letter-spacing:0}
+.nav-item.is-active{font-weight:600}
+.nav-group,.nav-sub-head{font-size:11.5px;letter-spacing:.02em;text-transform:none;font-weight:600;color:rgb(var(--rail-muted));padding:14px 10px 4px}
+.nav-sub .nav-item{font-size:13.5px;padding:7px 12px 7px 14px}
+.nav-count{font-size:11px;opacity:.8}
+.nav-mod{padding:10px 12px}
+.nav-mod-name{font-size:12px;letter-spacing:.02em}
+.rail-foot{font-size:12px;line-height:1.5;padding-top:14px;border-top:1px solid rgb(var(--rail-hi))}
+.rail-foot b{font-weight:600}
+.nav .nav-mine{margin-bottom:8px;font-weight:600}
+
+:root{--bg:217 226 234; --surface:255 255 255; --surface2:238 243 247; --line:190 203 214;}
+
+/* Hjelp-veiledningen i modal */
+.help-body{font-size:14px;line-height:1.55}
+.help-body h2{font-family:var(--font-display,inherit);font-size:18px;font-weight:700;margin:22px 0 8px;padding-top:12px;border-top:1px solid rgb(var(--line))}
+.help-body h2:first-child{margin-top:0;padding-top:0;border-top:0}
+.help-body h3{font-size:15px;font-weight:600;margin:14px 0 6px}
+.help-body p{margin:6px 0}.help-body ul{list-style:disc}.help-body ol{list-style:decimal}.help-body ul,.help-body ol{margin:6px 0 8px 22px;padding-left:4px}.help-body li{margin:3px 0}
+.help-body table{border-collapse:collapse;width:100%;margin:8px 0 12px;font-size:13px}
+.help-body th,.help-body td{border:1px solid rgb(var(--line));padding:5px 8px;vertical-align:top;text-align:left}
+.help-body th{background:rgb(var(--surface2))}
+.help-body code{background:rgb(var(--surface2));padding:0 4px;border-radius:3px;font-size:12.5px}
+.help-body .help-fig{font-size:12px;color:rgb(var(--muted));font-style:italic;margin:4px 0 10px}
+
+.spin{display:inline-block;width:12px;height:12px;border:2px solid rgb(var(--line-strong));border-top-color:rgb(var(--ink));border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:4px}@keyframes spin{to{transform:rotate(360deg)}}
+/* Ikoner i menyen */
+.nav-item .nav-ico{flex:none;width:18px;height:18px;opacity:.85}
+.nav-pages .nav-item{justify-content:flex-start}
+.nav-pages .nav-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ico{flex:none;vertical-align:-3px}
+/* «Laget med KI» nederst i menyen: merke med nordlysgrønn ramme */
+.ki-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border:1.5px solid rgb(var(--aurora));border-radius:7px;color:rgb(var(--rail-ink));font-size:12px;font-weight:600;letter-spacing:.02em;text-decoration:none;background:rgb(var(--aurora) / .08);box-shadow:0 0 0 3px rgb(var(--aurora) / .07);transition:background .15s,box-shadow .15s}
+.ki-badge svg{color:rgb(var(--aurora));flex:none}
+.ki-badge:hover,.ki-badge:focus-visible{background:rgb(var(--aurora) / .18);box-shadow:0 0 0 4px rgb(var(--aurora) / .14)}
+.ki-print{display:none}
+</style>
+<style id="lpp-utilities">
+/* Grunnoppsett (tilsvarer Tailwind «preflight»), brukt når portalen kjører uten Tailwind-skriptet. */
+*,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:rgb(var(--line))}
+html{line-height:1.5;-webkit-text-size-adjust:100%;tab-size:4;font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;line-height:inherit}
+hr{height:0;color:inherit;border-top-width:1px}
+h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}
+a{color:inherit;text-decoration:inherit}
+b,strong{font-weight:bolder}
+code,kbd,samp,pre{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:1em}
+small{font-size:80%}
+table{text-indent:0;border-color:inherit;border-collapse:collapse}
+button,input,optgroup,select,textarea{font-family:inherit;font-size:100%;font-weight:inherit;line-height:inherit;color:inherit;margin:0;padding:0}
+button,select{text-transform:none}
+button,[type=button],[type=reset],[type=submit]{-webkit-appearance:button;background-color:transparent;background-image:none}
+summary{display:list-item}
+blockquote,dl,dd,h1,h2,h3,h4,h5,h6,hr,figure,p,pre{margin:0}
+fieldset{margin:0;padding:0}
+legend{padding:0}
+ol,ul,menu{list-style:none;margin:0;padding:0}
+textarea{resize:vertical}
+input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}
+button,[role=button]{cursor:pointer}
+:disabled{cursor:default}
+img,svg,video,canvas,audio,iframe,embed,object{display:block;vertical-align:middle}
+img,video{max-width:100%;height:auto}
+[hidden]{display:none}
+
+.\!fixed{position:fixed !important}
+.\!grid{display:grid !important}
+.\!w-auto{width:auto !important}
+.absolute{position:absolute}
+.block{display:block}
+.border-b{border-bottom-width:1px;border-bottom-style:solid}
+.border{border-width:1px;border-style:solid}
+.break-all{word-break:break-all}
+.constructor{function Object() { [native code] }}
+.contents{display:contents}
+.cursor-pointer{cursor:pointer}
+.fixed{position:fixed}
+.flex-1{flex:1 1 0%}
+.flex-col{flex-direction:column}
+.flex-wrap{flex-wrap:wrap}
+.flex{display:flex}
+.font-bold{font-weight:700}
+.font-display{font-family:"Barlow Condensed","Arial Narrow",sans-serif}
+.font-mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+.font-semibold{font-weight:600}
+.gap-0\.5{gap:0.125rem}
+.gap-1\.5{gap:0.375rem}
+.gap-1{gap:0.25rem}
+.gap-2\.5{gap:0.625rem}
+.gap-2{gap:0.5rem}
+.gap-3{gap:0.75rem}
+.gap-4{gap:1rem}
+.gap-5{gap:1.25rem}
+.gap-x-4{column-gap:1rem}
+.gap-x-5{column-gap:1.25rem}
+.gap-x-6{column-gap:1.5rem}
+.gap-y-1{row-gap:0.25rem}
+.gap-y-2{row-gap:0.5rem}
+.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}
+.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid-cols-\[130px_minmax\(0\,1fr\)\]{grid-template-columns:130px minmax(0,1fr)}
+.grid-cols-\[56px_minmax\(0\,1fr\)_40px\]{grid-template-columns:56px minmax(0,1fr) 40px}
+.grid-cols-\[56px_minmax\(0\,1fr\)_70px\]{grid-template-columns:56px minmax(0,1fr) 70px}
+.grid-cols-\[minmax\(0\,1fr\)_minmax\(0\,1fr\)_auto\]{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+.grid{display:grid}
+.h-4{height:1rem}
+.hidden{display:none}
+.inline-block{display:inline-block}
+.inline-flex{display:inline-flex}
+.inline{display:inline}
+.items-baseline{align-items:baseline}
+.items-center{align-items:center}
+.items-end{align-items:flex-end}
+.items-start{align-items:flex-start}
+.justify-between{justify-content:space-between}
+.justify-end{justify-content:flex-end}
+.leading-relaxed{line-height:1.625}
+.leading-tight{line-height:1.25}
+.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.line-clamp-3{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.max-h-\[320px\]{max-height:320px}
+.max-w-3xl{max-width:48rem}
+.max-w-\[30rem\]{max-width:30rem}
+.max-w-\[560px\]{max-width:560px}
+.max-w-\[60ch\]{max-width:60ch}
+.max-w-\[640px\]{max-width:640px}
+.max-w-\[75ch\]{max-width:75ch}
+.max-w-\[78ch\]{max-width:78ch}
+.max-w-\[80ch\]{max-width:80ch}
+.max-w-\[90ch\]{max-width:90ch}
+.max-w-full{max-width:100%}
+.max-w-md{max-width:28rem}
+.max-w-xs{max-width:20rem}
+.mb-1\.5{margin-bottom:0.375rem}
+.mb-1{margin-bottom:0.25rem}
+.mb-2{margin-bottom:0.5rem}
+.mb-3{margin-bottom:0.75rem}
+.mb-4{margin-bottom:1rem}
+.mb-6{margin-bottom:1.5rem}
+.min-w-0{min-width:0}
+.min-w-\[11rem\]{min-width:11rem}
+.min-w-\[12rem\]{min-width:12rem}
+.min-w-\[14rem\]{min-width:14rem}
+.min-w-\[16rem\]{min-width:16rem}
+.min-w-\[22rem\]{min-width:22rem}
+.ml-1{margin-left:0.25rem}
+.ml-auto{margin-left:auto}
+.mr-1\.5{margin-right:0.375rem}
+.mr-1{margin-right:0.25rem}
+.mt-0\.5{margin-top:0.125rem}
+.mt-1\.5{margin-top:0.375rem}
+.mt-1{margin-top:0.25rem}
+.mt-2{margin-top:0.5rem}
+.mt-3{margin-top:0.75rem}
+.mt-4{margin-top:1rem}
+.mt-6{margin-top:1.5rem}
+.mt-auto{margin-top:auto}
+.mx-auto{margin-left:auto;margin-right:auto}
+.overflow-y-auto{overflow-y:auto}
+.p-2{padding:0.5rem}
+.p-3{padding:0.75rem}
+.p-4{padding:1rem}
+.p-5{padding:1.25rem}
+.p-6{padding:1.5rem}
+.pb-2{padding-bottom:0.5rem}
+.pl-9{padding-left:2.25rem}
+.pt-2{padding-top:0.5rem}
+.pt-3{padding-top:0.75rem}
+.px-2{padding-left:0.5rem;padding-right:0.5rem}
+.px-3{padding-left:0.75rem;padding-right:0.75rem}
+.px-4{padding-left:1rem;padding-right:1rem}
+.px-5{padding-left:1.25rem;padding-right:1.25rem}
+.px-\[18px\]{padding-left:18px;padding-right:18px}
+.py-1{padding-top:0.25rem;padding-bottom:0.25rem}
+.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}
+.py-2{padding-top:0.5rem;padding-bottom:0.5rem}
+.relative{position:relative}
+.rounded{border-radius:.25rem}
+.select-all{user-select:all}
+.self-start{align-self:flex-start}
+.shrink-0{flex-shrink:0}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0}
+.sticky{position:sticky}
+.tabular-nums{font-variant-numeric:tabular-nums}
+.text-2xl{font-size:1.5rem;line-height:2rem}
+.text-4xl{font-size:2.25rem;line-height:2.5rem}
+.text-\[15px\]{font-size:15px}
+.text-\[16px\]{font-size:16px}
+.text-\[30px\]{font-size:30px}
+.text-\[34px\]{font-size:34px}
+.text-center{text-align:center}
+.text-ink{color:rgb(var(--ink))}
+.text-left{text-align:left}
+.text-lg{font-size:1.125rem;line-height:1.75rem}
+.text-muted{color:rgb(var(--muted))}
+.text-right{text-align:right}
+.text-sm{font-size:.875rem;line-height:1.25rem}
+.text-xl{font-size:1.25rem;line-height:1.75rem}
+.text-xs{font-size:.75rem;line-height:1rem}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.underline{text-decoration-line:underline}
+.uppercase{text-transform:uppercase}
+.w-12{width:3rem}
+.w-4{width:1rem}
+.w-\[130px\]{width:130px}
+.w-\[150px\]{width:150px}
+.w-\[170px\]{width:170px}
+.w-\[180px\]{width:180px}
+.w-\[190px\]{width:190px}
+.w-\[200px\]{width:200px}
+.w-\[300px\]{width:300px}
+.w-\[60px\]{width:60px}
+.w-\[70px\]{width:70px}
+.w-\[90px\]{width:90px}
+.w-auto{width:auto}
+.w-full{width:100%}
+.whitespace-normal{white-space:normal}
+.whitespace-nowrap{white-space:nowrap}
+@media (min-width:640px){
+.sm\:col-span-2{grid-column:span 2/span 2}
+.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sm\:grid-cols-\[100px_minmax\(0\,1fr\)\]{grid-template-columns:100px minmax(0,1fr)}
+.sm\:grid-cols-\[140px_minmax\(0\,1fr\)\]{grid-template-columns:140px minmax(0,1fr)}
+.sm\:grid-cols-\[1fr_1fr_auto\]{grid-template-columns:1fr 1fr auto}
+.sm\:grid-cols-\[1fr_2fr\]{grid-template-columns:1fr 2fr}
+.sm\:grid-cols-\[220px_minmax\(0\,1fr\)\]{grid-template-columns:220px minmax(0,1fr)}
+.sm\:grid-cols-\[auto_minmax\(0\,2fr\)\]{grid-template-columns:auto minmax(0,2fr)}
+.sm\:grid-cols-\[minmax\(0\,1fr\)_150px_150px\]{grid-template-columns:minmax(0,1fr) 150px 150px}
+.sm\:grid-cols-\[minmax\(0\,1fr\)_auto\]{grid-template-columns:minmax(0,1fr) auto}
+.sm\:grid-cols-\[minmax\(0\,1fr\)_minmax\(0\,2fr\)\]{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.sm\:grid-cols-\[minmax\(0\,1fr\)_minmax\(0\,2fr\)_auto\]{grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto}
+.sm\:grid-cols-\[minmax\(0\,2fr\)_120px_minmax\(0\,1fr\)\]{grid-template-columns:minmax(0,2fr) 120px minmax(0,1fr)}
+.sm\:grid-cols-\[minmax\(0\,2fr\)_1fr_1fr\]{grid-template-columns:minmax(0,2fr) 1fr 1fr}
+.sm\:grid-cols-\[minmax\(0\,2fr\)_auto_minmax\(0\,2fr\)\]{grid-template-columns:minmax(0,2fr) auto minmax(0,2fr)}
+.sm\:grid-cols-\[minmax\(0\,2fr\)_minmax\(0\,1fr\)_150px_auto\]{grid-template-columns:minmax(0,2fr) minmax(0,1fr) 150px auto}
+.sm\:grid-cols-\[minmax\(0\,2fr\)_minmax\(0\,1fr\)_auto\]{grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto}
+.sm\:grid-cols-\[minmax\(0\,2fr\)_minmax\(0\,1fr\)_auto_auto\]{grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto auto}
+.sm\:text-\[40px\]{font-size:40px}
+}
+@media (min-width:768px){
+.md\:col-span-2{grid-column:span 2/span 2}
+.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.md\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (min-width:1024px){
+.lg\:col-span-2{grid-column:span 2/span 2}
+.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lg\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.lg\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.lg\:grid-cols-\[260px_minmax\(0\,1fr\)\]{grid-template-columns:260px minmax(0,1fr)}
+.lg\:grid-cols-\[minmax\(0\,1\.1fr\)_minmax\(0\,1fr\)\]{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.lg\:grid-cols-\[minmax\(0\,1\.4fr\)_minmax\(0\,1fr\)_minmax\(0\,1fr\)_auto\]{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto}
+.lg\:grid-cols-\[minmax\(0\,1fr\)_360px\]{grid-template-columns:minmax(0,1fr) 360px}
+.lg\:grid-cols-\[minmax\(0\,1fr\)_minmax\(0\,1\.5fr\)\]{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+.lg\:grid-cols-\[minmax\(0\,1fr\)_minmax\(0\,1\.6fr\)\]{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+.lg\:max-h-\[calc\(100vh-32px\)\]{max-height:calc(100vh-32px)}
+.lg\:overflow-y-auto{overflow-y:auto}
+.lg\:sticky{position:sticky}
+.lg\:top-4{top:1rem}
+}
+@media (min-width:1280px){
+.xl\:col-span-3{grid-column:span 3/span 3}
+.xl\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.xl\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.xl\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.xl\:grid-cols-8{grid-template-columns:repeat(8,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail" id="rail"></aside>
+  <main class="main" id="main" aria-live="polite"></main>
+</div>
+<div id="modal-root"></div>
+<!-- Veiledningene («Hjelp»). Kilde: src/help/*.md → node build-help.js → src/help/*.html -->
+<template id="help-bruker"><p>For alle som jobber på landingsplassen. Her rapporterer du det du ser, følger opp det du får ansvar for, og holder kompetansen din oppdatert. Gjelder v.19 (testversjon).</p>
+<h2>Portalen på én side</h2>
+<p>Landingsplassportalen er landingsplassens system for sikkerhetsstyring. For deg betyr det tre ting:</p>
+<ul>
+<li><strong>Du melder fra.</strong> Ser du noe som kan gå galt, eller noe som gikk galt, rapporterer du det med <strong>Meld hendelse</strong>. Det tar to minutter. Saken går til lederen for avdelingen som har ansvaret, og du får se hva som skjer med den.</li>
+<li><strong>Du får oppgaver.</strong> Tiltak du er ansvarlig for, kontroller rollen din skal gjøre, møteoppgaver og sikkerhetsmeldinger du skal lese, kommer på <strong>Min oversikt</strong>. Der melder du dem fullført.</li>
+<li><strong>Du holder kompetansen i orden.</strong> Under <strong>Min kompetanse</strong> ser du kursene rollen din krever og når de utløper.</li>
+</ul>
+<p>Menyen din er kort: <strong>Min oversikt</strong> og <strong>Kalender</strong> (fristene dine i måneden) under SMS, og <strong>Meld feil eller forslag</strong> under Verktøy. Alt du gjør, lagres på serveren med en gang; det finnes ingen lagre-knapp. Nederst i menyen står navnet ditt, <strong>Bytt passord</strong>, lagringen og versjonen.</p>
+<p><strong>Status for landingsplassen</strong> står øverst på alle sidene: <strong>Åpen</strong>, <strong>Begrenset</strong> eller <strong>Stengt</strong>, med årsaken, for eksempel et arbeid på en taksebane. Sjekk den før du kjører ut på flyoperative flater.</p>
+<p><strong>Ugradert.</strong> Portalen på nett er for ugradert informasjon. Skriv ikke inn gradert informasjon. Er du i tvil, spør Safety Manager før du skriver det inn.</p>
+<h2>Første innlogging og passord</h2>
+<ol>
+<li>Åpne adressen til portalen i nettleseren. Lederen din eller Safety Manager gir deg adressen.</li>
+<li>Logg inn med e-postadressen din og det midlertidige passordet du har fått.</li>
+<li>Sett opp tofaktor: åpne en autentiseringsapp på telefonen (for eksempel Microsoft Authenticator eller Google Authenticator), skann QR-koden på skjermen og skriv inn den sekssifrede koden appen viser.</li>
+<li>Bytt passord: skriv det midlertidige én gang og det nye to ganger. Minst 12 tegn; en setning du husker er best.</li>
+<li>Du kommer rett til <strong>Min oversikt</strong> i SMS for landingsplassen din.</li>
+</ol>
+<p>Neste gang logger du inn med e-post, passord og koden fra appen. Har du glemt passordet eller mistet telefonen, kan lederen din eller Safety Manager gi deg et nytt midlertidig passord eller nullstille tofaktor.</p>
+<h2>Min oversikt</h2>
+<p>Første gang, og når det er mer enn 30 dager siden du var inne, står <strong>Velkommen tilbake</strong> øverst: status for landingsplassen, hvor mange oppgaver du har, og snarveier til det du oftest gjør. Menyen og knappene har ikoner.</p>
+<p><strong>Meld hendelse</strong> er den store knappen øverst. Det tar to klikk: åpne skjemaet, fyll ut og trykk <strong>Send</strong>.</p>
+<p><strong>Varslingsøvelse.</strong> Har du en rolle, for eksempel brøyteleder, får du en gang i måneden oppgaven «Øvelse: bekreft at du mottar oppgaver». Trykk <strong>Bekreft mottatt</strong>. Slik sjekker landingsplassen at riktig person får riktig melding.</p>
+<p>Min oversikt er den ene siden du trenger. Tallet ved menypunktet viser hvor mange varsler som venter.</p>
+<ul>
+<li><strong>Varsler</strong>: tiltak du er ansvarlig for, kontroller som forfaller, sikkerhetsmeldinger du skal bekrefte, svar på saker du har rapportert. Trykk på et varsel for å åpne det, <strong>Merk alle som lest</strong> når du har sett dem.</li>
+<li><strong>Mine oppgaver</strong>: tiltak og møteoppgaver gitt til deg eller rollen din, med frist og knappen <strong>Meld fullført</strong>.</li>
+<li><strong>Avdelingens kontroller og øvelser</strong>: kontrollene rollen din gjør, med status og <strong>Registrer</strong>.</li>
+<li><strong>Min kompetanse</strong>: kursene dine og når de utløper.</li>
+<li><strong>Arkiv</strong>: dine lukkede saker, nederst på siden.</li>
+<li><strong>+ Dokumentasjon</strong> øverst åpner dokumentasjonen med instrukser, prosedyrer og håndbøker. Den ligger også i SMS-menyen som <strong>Dokumentasjon</strong>.</li>
+<li><strong>Dokumenter du må lese</strong>: instrukser og planer merket «skal leses» for deg, med «lest og forstått».</li>
+</ul>
+<p>Knappene øverst: <strong>Meld hendelse</strong>, <strong>Forbedringsforslag</strong>, <strong>Arbeid</strong> (melde arbeid på landingsplassen, se under) og <strong>Dokumentasjon</strong>.</p>
+<h2>Rapportere en hendelse, nestenulykke eller farlig forhold</h2>
+<p>Rapporter alt som kan ha betydning for sikkerheten, også det som ikke gikk galt. En rapport er ikke en anklage; den er det landingsplassen lærer av. Trykk <strong>Meld hendelse</strong> og fyll ut:</p>
+<ol>
+<li><strong>Type</strong>: Hendelse (noe skjedde), Nestenulykke (det holdt på å skje) eller Farlig forhold (noe som kan føre til en hendelse).</li>
+<li><strong>Kort tittel</strong>: én linje om hva som skjedde.</li>
+<li><strong>ATM-område</strong>: hvor på landingsplassen det hører hjemme (bevegelsesområdet, vinterdrift, fugl og vilt, hinder, lys, bygg …). Området avgjør hvilken leder som får saken. Er du usikker, velg <strong>Annet / usikker</strong>; Safety Manager flytter den.</li>
+<li><strong>Dato, klokkeslett og sted.</strong> Trykk <strong>Marker på kartet</strong> og pek på stedet. Da trengs ikke feltet Sted.</li>
+<li><strong>Beskrivelse</strong>: fakta, i den rekkefølgen det skjedde. Unngå å fordele skyld.</li>
+<li><strong>Strakstiltak</strong>: hva som ble gjort der og da.</li>
+<li><strong>Din vurdering av alvorlighet</strong> (A–E). Safety Manager gjør den endelige vurderingen.</li>
+<li>Trykk <strong>Send rapport</strong>. Du får et saksnummer (RAP-år-nummer).</li>
+</ol>
+<p>Saken går til avdelingslederen (Tiltak), så til Safety Manager (Evaluering) og lukkes av LPOS. Du får varsel når den lukkes, med vurderingen og hvem som lukket, og saken flyttes til <strong>Arkiv</strong> nederst på Min oversikt. Blir saken slettet (duplikat eller feilregistrert), får du varsel om det også. Så lenge ingen har begynt å behandle saken, kan du rette din egen rapport.</p>
+<p>Kan du ikke bruke portalen der og da, meld fra muntlig til lederen din og rapporter når du er ved en PC.</p>
+<p><strong>Rapportere fra kartet.</strong> Under Saker → <strong>Kart</strong> ser du kartet over landingsplassen med prikker for sakene. Trykk der det skjedde, så åpnes en ny rapport med stedet allerede satt. Trykk på en prikk for å se en sak du har tilgang til.</p>
+<p><strong>Kolleger uten tilgang til portalen</strong> kan bruke <strong>rapporteringsmalen</strong> (en Word-fil fra Safety Manager) og sende den på e-post til Safety Manager. Malen skal bare inneholde <strong>ugradert informasjon</strong>, slik som portalen, og skal ikke sendes til privat e-post. Den som mottar malen, registrerer saken i portalen.</p>
+<h2>Sende et forbedringsforslag</h2>
+<p>Har du en idé som gjør landingsplassen sikrere eller enklere å drive, trykk <strong>+ Forbedringsforslag</strong>. Skriv en tittel, hva du foreslår og hvorfor. Forslaget går rett til Safety Manager, som vurderer det; LPOS avgjør. Du får svaret som varsel, med begrunnelse hvis forslaget ikke tas videre.</p>
+<h2>Melde arbeid på landingsplassen</h2>
+<p>Skal du grave, merke, skifte lys, klippe eller bygge på eller ved flyoperative flater, skal det meldes <strong>før arbeidet starter</strong>. Trykk <strong>+ Arbeid</strong> og fyll inn tidsrom, sted (gjerne på kartet), hvem som utfører det, kontaktperson, hva som skal gjøres, sikkerhetstiltak og om det påvirker flygingen. Arbeidet må godkjennes av ledelsen før det kan starte. Ledelsen starter og avslutter arbeidet og endrer statusen for landingsplassen når det trengs.</p>
+<h2>Oppgaver, kontroller og sikkerhetsmeldinger</h2>
+<p><strong>Tiltak.</strong> Når lederen din legger inn et tiltak med deg eller rollen din som ansvarlig, får du varsel, og tiltaket står under Mine oppgaver med frist. Gjør det, og trykk <strong>Meld fullført</strong>. Lederen sender så saken videre.</p>
+<p><strong>Kontroller og øvelser.</strong> Har rollen din faste kontroller (daglig baneinspeksjon, viltkontroll, drill …), vises de under Avdelingens kontroller og øvelser med status <strong>Skal gjøres i dag</strong>, <strong>Forfaller snart</strong> eller <strong>Forfalt</strong>. Trykk <strong>Registrer</strong> når den er gjort: dato, utført av og resultat, <strong>Utført uten avvik</strong> eller <strong>Utført med avvik</strong>. Med avvik: beskriv det, så blir det en sak av seg selv. Gjennomføringen går til arkivet.</p>
+<p><strong>Møteoppgaver.</strong> Oppgaver fra møter som er gitt til deg, vises på samme måte, med <strong>Meld fullført</strong>.</p>
+<p><strong>Sikkerhetsmeldinger.</strong> Korte meldinger fra Safety Manager om noe dere skal lære av. Åpne, les, og trykk <strong>Lest og forstått</strong>.</p>
+<p><strong>Dokumenter.</strong> Instrukser og planer merket «skal leses» for deg, vises under Dokumenter du må lese. Åpne og bekreft. Under <strong>+ Dokumentasjon</strong> ser du alle gjeldende dokumenter. Bare godkjente versjoner vises. En ny versjon som venter på godkjenning, gjelder ikke ennå.</p>
+<h2>Min kompetanse</h2>
+<p>Panelet <strong>Min kompetanse</strong> viser rollene du har og kursene og sertifikatene de krever, med dato og gyldig til. Airside Safety gjelder alle som ferdes på flyoperative flater og registreres én gang, uten utløp. Har du ikke tatt det, står det «Oppfølging innen» en dato som lederen har satt. Grønt er i orden, gult utløper innen 60 dager, rødt mangler eller er utløpt. Du får varsel når noe nærmer seg utløp. Lederen din registrerer kursene; har du tatt et kurs som ikke står der, si fra.</p>
+<h2>Meld feil eller forslag om portalen</h2>
+<p>Portalen er en testversjon, og det er dere som finner feilene. Ser du noe som ikke virker, en tekst som er feil, eller noe som burde vært enklere: trykk <strong>Meld feil eller forslag</strong> nederst i menyen. Velg Feil eller Forslag, beskriv hva du gjorde og hva som skjedde, og send. Siden du sto på og versjonen følger med automatisk. Safety Manager ser forslagene, Master Admin samler feilene til neste versjon.</p>
+<h3>Hvis noe går galt</h3>
+<table>
+<thead>
+<tr>
+<th>Det du ser</th>
+<th>Gjør dette</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Koden fra appen blir ikke godtatt</td>
+<td>Bruk koden som vises nå, ikke en gammel. Sjekk at klokken på telefonen stiller seg automatisk. Etter fem feil må du vente 15 minutter</td>
+</tr>
+<tr>
+<td>«Kunne ikke lagre» eller rød prikk ved Lagring</td>
+<td>Forbindelsen til serveren er brutt. Sjekk nettet og prøv igjen. Endringen din står fortsatt på skjermen</td>
+</tr>
+<tr>
+<td>Glemt passord</td>
+<td>Lederen din eller Safety Manager gir deg et nytt midlertidig</td>
+</tr>
+<tr>
+<td>Du ser ikke en sak du rapporterte</td>
+<td>Søk på saksnummeret på Min oversikt. Finner du den ikke, spør Safety Manager</td>
+</tr>
+<tr>
+<td>Statusen sier Begrenset eller Stengt</td>
+<td>Les årsaken i linjen øverst, og spør lederen din før du kjører ut</td>
+</tr>
+<tr>
+<td>Noe annet ser feil ut</td>
+<td><strong>Meld feil eller forslag</strong></td>
+</tr>
+</tbody></table>
+</template>
+<template id="help-leder"><p>For deg som er leder for en avdeling på landingsplassen, og for stedfortrederen din. Du får sakene som gjelder avdelingen din, holder avdelingens kontroller i rute og setter opp folkene dine. Gjelder v.19 (testversjon).</p>
+<h2>Hva du gjør som avdelingsleder</h2>
+<p>Du er satt som leder for en avdeling av Safety Manager. Det gir deg disse oppgavene i portalen:</p>
+<ol>
+<li><strong>Behandle saker</strong> som rapporteres på avdelingens ATM-områder: finne årsak, legge inn tiltak, og sende saken til Safety Manager når tiltakene er utført.</li>
+<li><strong>Holde avdelingens kontroller og øvelser i rute</strong> og registrere dem.</li>
+<li><strong>Holde kompetansen oppdatert</strong>: kurs og gyldighet for folkene dine.</li>
+<li><strong>Sette opp avdelingen</strong>: opprette brukere, sette stedfortreder og gi rollene i avdelingen.</li>
+<li><strong>Følge opp oppgaver</strong> som kommer fra prosedyrer, endringer og møter.</li>
+<li><strong>Melde arbeid</strong> avdelingen skal gjøre på landingsplassen, og registrere rapporter og kontroller som personell utenfor systemet sender på e-post.</li>
+</ol>
+<p>I SMS ser du <strong>Min oversikt</strong>. Alt som krever noe av deg, kommer dit, så du trenger ikke lete i andre sider. Under Verktøy har du <strong>Brukere og organisasjon</strong> for din avdeling, og <strong>Meld feil eller forslag</strong>. Trenger du hele SMS-menyen for en periode, kan Safety Manager gi deg <strong>Full SMS-meny</strong>.</p>
+<p>Stedfortrederen din ser og kan det samme som deg mens stedfortrederperioden varer.</p>
+<p><strong>Status for landingsplassen</strong> står øverst på alle sidene: Åpen, Begrenset eller Stengt, med årsaken. Sjekk den før avdelingen din kjører ut på flyoperative flater. Statusen endres av ledelsen (Safety Manager, LPOS og landingsplassjef).</p>
+<p><strong>Ugradert.</strong> Portalen på nett er for ugradert informasjon. Skriv ikke inn gradert informasjon. Er du i tvil, spør Safety Manager før du skriver det inn.</p>
+<h2>Første innlogging</h2>
+<ol>
+<li>Åpne adressen til portalen i nettleseren. Lederen din eller Safety Manager gir deg adressen.</li>
+<li>Logg inn med e-postadressen din og det midlertidige passordet du har fått.</li>
+<li>Sett opp tofaktor: åpne en autentiseringsapp på telefonen (for eksempel Microsoft Authenticator eller Google Authenticator), skann QR-koden på skjermen og skriv inn den sekssifrede koden appen viser.</li>
+<li>Du blir bedt om å bytte passord: skriv det midlertidige én gang og det nye to ganger. Minst 12 tegn; en setning du husker er best.</li>
+<li>Du kommer rett til <strong>Min oversikt</strong> i SMS for landingsplassen din.</li>
+</ol>
+<p>Neste gang logger du inn med e-post, passord og koden fra appen. Passordet kan byttes når som helst med <strong>Bytt passord</strong> nederst i menyen. Har du glemt det eller mistet telefonen, gir Safety Manager deg nytt passord eller nullstiller tofaktor.</p>
+<h2>Kalender</h2>
+<p><strong>Kalender</strong> i menyen viser fristene dine og avdelingens i måneden: tiltak, oppgaver, møter, kontroller og kompetanse som utløper i avdelingen.</p>
+<h2>Min oversikt</h2>
+<p>Min oversikt er arbeidslisten din. Tallet ved menypunktet viser hvor mange varsler som venter.</p>
+<ul>
+<li><strong>Varsler</strong>: ny sak til avdelingen din, oppgaver du er ansvarlig for, kontroller som har forfalt, møteinnkallinger og sikkerhetsmeldinger du skal bekrefte. Trykk på et varsel for å åpne det; <strong>Merk alle som lest</strong> når du har sett dem.</li>
+<li><strong>Saker i ditt steg</strong>: saker som ligger hos deg i steget Tiltak, med dato, ATM-område og hvor mange tiltak som er åpne.</li>
+<li><strong>Mine oppgaver</strong>: tiltak og møteoppgaver gitt til deg, rollen din eller avdelingen, med frist og knappen <strong>Meld fullført</strong>. Her kommer også <strong>oppgaver fra prosedyrer</strong> (se under), tiltak på arbeid og neste steg i endringer der avdelingen er ansvarlig.</li>
+<li><strong>Avdelingens kontroller og øvelser</strong>: det som forfaller, med <strong>Registrer</strong>.</li>
+<li><strong>Kompetanse i min avdeling</strong> og <strong>Min kompetanse</strong>.</li>
+<li><strong>Dokumenter du må lese</strong> fra dokumentasjonen, med «lest og forstått». Knappen <strong>+ Dokumentasjon</strong> åpner dokumentasjonen.</li>
+<li><strong>Arkiv</strong>: dine lukkede saker, nederst på siden.</li>
+</ul>
+<p>Knappene øverst har ikoner: <strong>Meld hendelse</strong> for en hendelse, nestenulykke eller et farlig forhold, <strong>Forbedringsforslag</strong>, <strong>Ny ORM</strong> for en risikovurdering av en planlagt aktivitet, <strong>Arbeid</strong> for arbeid på landingsplassen, og <strong>Dokumentasjon</strong>.</p>
+<p><strong>Varslingsøvelse.</strong> En gang i måneden får du og de som har roller i avdelingen, oppgaven «Øvelse: bekreft at du mottar oppgaver». Trykk <strong>Bekreft mottatt</strong>, og minn folkene dine på å gjøre det samme.</p>
+<h2>En ny sak til avdelingen</h2>
+<p>Når noen rapporterer på et ATM-område avdelingen din mottar, får du varselet «Ny sak til avdelingen din» og saken står under Saker i ditt steg med status <strong>Tiltak</strong>. Åpne den.</p>
+<p>Øverst ser du rapporten: hva som skjedde, hvem som meldte, og rapportørens egen vurdering av alvorlighet. Boksen <strong>Neste steg</strong> sier hva som er ditt: finne årsaken og legge inn tiltak.</p>
+<ol>
+<li><strong>Årsak.</strong> Skriv hvorfor det skjedde og hva i systemet som bidro. Feltet er påkrevd før saken kan sendes videre. Beskriv fakta, ikke skyld.</li>
+<li><strong>Tiltak.</strong> Skriv hva som skal gjøres, hvem som er ansvarlig (en person, en rolle eller en funksjon) og frist, og velg <strong>type</strong>. Et engangstiltak blir en oppgave. Velger du ny kontroll, ny øvelse, nytt kompetansekrav eller nytt sikkerhetsmål, lages det med en gang og peker tilbake til saken. Ny eller endret prosedyre gir en snarvei til dokumentasjonen. Legg inn så mange tiltak som trengs. Trenger saken ikke tiltak, begrunn det i årsaksfeltet.</li>
+<li><strong>Vent på at tiltakene utføres.</strong> Den ansvarlige ser tiltaket i sin Min oversikt og trykker <strong>Meld fullført</strong>. Du kan også melde det fullført selv.</li>
+<li><strong>Send til Safety Manager for evaluering.</strong> Knappen blir aktiv når årsaken er skrevet og alle tiltak er meldt fullført. Safety Manager verifiserer tiltakene og setter restrisikoen; LPOS lukker saken.</li>
+</ol>
+<p>Tidslinjen <strong>Avviksprosess</strong> nederst viser hvor saken er: Rapportert → Tiltak (deg) → Evaluert (Safety Manager) → Lukket (LPOS). Loggen under viser alt som er gjort.</p>
+<p><strong>Frist.</strong> Hvert steg har en frist. Går den ut, får du et rødt varsel, og saken eskaleres etter noen dager til LPOS og deretter LPS. Sender Safety Manager saken tilbake til deg, kommer den som ny sak i ditt steg med beskjed om hva som mangler.</p>
+<h2>Oppgaver fra prosedyrer</h2>
+<p>Når en prosedyre i dokumentasjonen sier at den innfører noe, for eksempel et kurs, en kontroll eller en øvelse, kan Safety Manager gjøre det om til en <strong>oppgave</strong> til deg i stedet for å sette det opp selv. Oppgaven står under Mine oppgaver med teksten «Fra prosedyre …», hva det gjelder og fristen.</p>
+<ol>
+<li>Åpne oppgaven. Den viser prosedyren den kommer fra, og en snarvei til siden der du gjør jobben (for eksempel Kontroller eller Organisasjon og kompetanse).</li>
+<li>Gjør det som trengs: vurder hvem som trenger kurset, sett opp kontrollen, eller legg inn kravet.</li>
+<li>Skriv kort hva du har gjort, og trykk <strong>Meld utført</strong>. Oppgaven forsvinner fra listen, og Safety Manager ser kommentaren.</li>
+</ol>
+<h2>Arbeid på landingsplassen</h2>
+<p>Skal avdelingen din grave, merke, skifte lys, klippe eller bygge på landingsplassen, meldes det <strong>før arbeidet starter</strong>: <strong>+ Arbeid</strong> på Min oversikt.</p>
+<ol>
+<li>Fyll inn tittel, fra og til, sted (trykk <strong>Marker på kartet</strong> om dere har kart), hvem som utfører arbeidet, kontaktperson, beskrivelse og sikkerhetstiltak, og om arbeidet <strong>ikke påvirker flygingen</strong>, <strong>begrenser</strong> eller <strong>stenger</strong> landingsplassen.</li>
+<li>Arbeidet står som <strong>Registrert</strong> til ledelsen (Safety Manager, LPOS eller landingsplassjef) godkjenner det. Ikke start før det er godkjent.</li>
+<li>Ledelsen starter arbeidet. Påvirker det flygingen, endres statusen for landingsplassen automatisk, og tiltakene på arbeidet kommer til de ansvarlige.</li>
+<li>Når dere er ferdige, sier du fra til ledelsen. De registrerer inspeksjonen, og landingsplassen åpnes igjen når den er «klar til bruk».</li>
+</ol>
+<h2>Avdelingens kontroller og øvelser</h2>
+<p>Panelet <strong>Avdelingens kontroller og øvelser</strong> på Min oversikt viser kontrollene avdelingen din eier: baneinspeksjon, viltkontroll, friksjonsmåling, drill, øvelse og så videre, med hvor ofte de skal gjøres, hvem som har rollen, og status: <strong>I rute</strong>, <strong>Skal gjøres i dag</strong>, <strong>Forfaller snart</strong>, <strong>Forfalt</strong> eller <strong>Ikke registrert</strong>.</p>
+<ul>
+<li><strong>Registrer</strong> på raden, eller velg kontrollen i <strong>Utfør kontroll …</strong>: dato, utført av og resultat: <strong>Utført uten avvik</strong> eller <strong>Utført med avvik</strong>. Den som har rollen (for eksempel brøyteleder) kan registrere selv. Gjennomføringen går til arkivet (Kontroller → Arkiv og statistikk hos ledelsen); kontrollen selv viser bare neste forfall.</li>
+<li>Fant dere et <strong>avvik</strong>, kryss av for det og beskriv det. Portalen oppretter da en sak til avdelingen som mottar området, og den behandles som en vanlig sak.</li>
+<li>Forfalte kontroller gir rødt i Sikkerhetsbildet hos ledelsen, så registrer samme dag.</li>
+</ul>
+<p><strong>Kontroll mottatt på e-post.</strong> Har noen utenfor systemet utført kontrollen og sendt <strong>kontrollmalen</strong> på e-post, trykker du <strong>Registrer</strong> og krysser av for <strong>Mottatt på e-post fra noen utenfor systemet</strong>. Skriv hvem som utførte kontrollen og datoen du mottok skjemaet. Kontrollmalen lastes ned under Kontroller (<strong>Kontrollmal (e-post)</strong>) hvis du har den siden, ellers fra Safety Manager.</p>
+<p>Hvilke kontroller som finnes, og hvilken avdeling som eier dem, bestemmes av Master Admin og Safety Manager. Mangler en kontroll, eller ligger den på feil avdeling, si fra til Safety Manager.</p>
+<h2>Rapporter fra personell utenfor systemet</h2>
+<p>Folk som ikke har tilgang til portalen, kan sende en <strong>rapporteringsmal</strong> på e-post. Malen er en Word-fil med landingsplassens ATM-områder og alvorlighetsgrader. Safety Manager laster den ned under Saker.</p>
+<ul>
+<li><strong>Malene skal bare inneholde ugradert informasjon</strong>, slik som portalen. Send dem til Safety Manager på den måten dere har avtalt, ikke til privat e-post.</li>
+<li>Når et utfylt skjema kommer, trykk <strong>Meld hendelse</strong>, fyll inn det som står i skjemaet, og kryss av for <strong>Mottatt på e-post fra noen utenfor systemet</strong>. Skriv innsenderens navn og enhet og datoen du mottok skjemaet.</li>
+<li>Saken får innsenderen som rapportør, og historikken viser at den kom inn på e-post og at du registrerte den. Saken går videre som vanlig.</li>
+</ul>
+<h2>Kompetanse i min avdeling</h2>
+<p>Panelet <strong>Kompetanse i min avdeling</strong> viser hver person i avdelingen med rollene de har og kompetansekravene som følger rollene (kurs, sertifikat, gyldighet). Status per krav: oppfylt, utløper snart (innen 60 dager), mangler eller utløpt.</p>
+<p><strong>Fullmakt.</strong> Rollene er fullmakter. Har noen i avdelingen en rolle uten kompetansen rollen krever, får du én oppgave på Min oversikt med tre valg: <strong>Registrer kompetanse</strong>, <strong>Midlertidig unntak</strong> (begrunnelse og sluttdato, logges) eller <strong>Stopp fullmakt</strong>. Gir du en rolle til noen som mangler kompetansen, ber portalen om begrunnelse og sluttdato med en gang. Portalen stopper aldri en fullmakt selv.</p>
+<p>Trykk <strong>Registrer kurs</strong> ved personen: velg kravet og dato gjennomført, og gyldig til for krav med gyldighet. Krav uten gyldighet (for eksempel Airside Safety) er engangsregistreringer uten utløpsdato. Er kravet ikke oppfylt, kan du sette <strong>oppfølging innen</strong> en dato: det vises gult til da, rødt etter, og loggføres. Utløpt eller manglende kompetanse på en rolle gir rødt i Sikkerhetsbildet, og du får varsel når noe utløper snart. Hver person ser sin egen under <strong>Min kompetanse</strong>.</p>
+<p>Kravene i seg selv settes av Master Admin; mener du et krav er feil, send et forslag med <strong>Meld feil eller forslag</strong>.</p>
+<h2>Brukere og organisasjon for egen avdeling</h2>
+<p>Under Verktøy → <strong>Brukere og organisasjon</strong> ser du to faner: <strong>Brukere</strong> og <strong>Avdelinger og roller</strong>, begrenset til din avdeling.</p>
+<p><strong>Brukere.</strong> <strong>Ny bruker</strong> oppretter en bruker i avdelingen din: e-post, navn og tilgang Landingsplassbruker. Portalen viser et midlertidig passord én gang; gi det til vedkommende, som må bytte ved første innlogging. Du kan også gi folkene dine nytt passord. Tilgang, deaktivering og sletting gjøres bare av Safety Manager: si fra når noen slutter.</p>
+<p><strong>Avdelinger og roller.</strong> Her setter du <strong>stedfortreder</strong>, med eller uten fra–til-dato, og gir <strong>rollene</strong> i avdelingen. Er avdelingen merket «ferdes på flyoperative flater» (settes av Safety Manager), har alle i avdelingen kravet Airside Safety; datoen kan du registrere når du oppretter brukeren. Rollene gis til (brøyteleder, wildlife manager og så videre) til riktige personer. Rollene bestemmer hvem som får kontroller og tiltak i sin Min oversikt, og hvilke kompetansekrav som følges opp. Avdelingsleder for andre avdelinger settes av LPS, LPOS eller Safety Manager.</p>
+<h2>Møter, sikkerhetsmeldinger og dokumenter</h2>
+<p><strong>Landingsplassforum (LPF).</strong> Du er fast deltaker. Innkallingen kommer som varsel med saksliste; etter møtet får du oppgavene du er ansvarlig for under Mine oppgaver, med frist og <strong>Meld fullført</strong>. Referatet åpner du fra varselet.</p>
+<p><strong>Sikkerhetsmeldinger</strong> fra Safety Manager kommer som varsel. Åpne, les, og trykk <strong>Lest og forstått</strong>. Be folkene dine gjøre det samme; du ser i Kompetanse i min avdeling hvem som ikke har bekreftet.</p>
+<p><strong>Dokumenter</strong> (Dokumentasjon i SMS-menyen): instrukser og planer Safety Manager har merket «skal leses» for avdelingen din, vises under Dokumenter du må lese. Åpne og bekreft.</p>
+<p><strong>Forbedringsforslag</strong> fra deg eller folkene dine sendes med <strong>+ Forbedringsforslag</strong>. Safety Manager vurderer, LPOS avgjør, og dere får svar som varsel.</p>
+<h2>Hvis noe går galt</h2>
+<table>
+<thead>
+<tr>
+<th>Det du ser</th>
+<th>Gjør dette</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Koden fra appen blir ikke godtatt</td>
+<td>Bruk koden som vises nå, ikke en gammel. Sjekk at klokken på telefonen stiller seg automatisk. Etter fem feil må du vente 15 minutter</td>
+</tr>
+<tr>
+<td>«Kunne ikke lagre» eller rød prikk ved Lagring</td>
+<td>Forbindelsen til serveren er brutt. Sjekk nettet og lagre på nytt</td>
+</tr>
+<tr>
+<td>Glemt passord</td>
+<td>Safety Manager nullstiller det</td>
+</tr>
+<tr>
+<td>En sak kom til feil avdeling</td>
+<td>Si fra til Safety Manager, som setter riktig mottaker for ATM-området</td>
+</tr>
+<tr>
+<td>Knappen Send til Safety Manager er grå</td>
+<td>Årsak mangler, eller et tiltak er ikke meldt fullført. Teksten under knappen sier hva</td>
+</tr>
+<tr>
+<td>Statusen sier Begrenset eller Stengt</td>
+<td>Les årsaken i linjen øverst. Spør ledelsen før dere kjører ut på flyoperative flater</td>
+</tr>
+<tr>
+<td>Noe ser feil ut</td>
+<td><strong>Meld feil eller forslag</strong> nederst i menyen: beskriv hva du gjorde og hva som skjedde</td>
+</tr>
+</tbody></table>
+<p>Alt lagres på serveren med en gang; det finnes ingen lagre-knapp å glemme. Versjonen står nederst i menyen; oppgi den når du melder feil.</p>
+</template>
+<template id="help-sm"><p>For Safety Manager, landingsplassoperativ sjef (LPOS), landingsplassjef (LPS) og brukere med Full SMS-meny. Safety Manager eier styringssystemet på landingsplassen: brukerne, organisasjonen, saksflyten, møtene, revisjonene og rapportene. Gjelder v.19 (testversjon).</p>
+<h2>Hvem veiledningen gjelder</h2>
+<p>Veiledningen er for dere som ser <strong>hele SMS-menyen</strong>: Safety Manager (SM), landingsplassoperativ sjef (LPOS) og brukere som Safety Manager har gitt <strong>Full SMS-meny</strong>. Landingsplassjefen (LPS) ser bare Min oversikt og har et eget kapittel lenger ned. Vanlige brukere og avdelingsledere har egne veiledninger.</p>
+<table>
+<thead>
+<tr>
+<th>Hvem</th>
+<th>Ser i SMS</th>
+<th>Kan i tillegg</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Safety Manager</td>
+<td>Hele menyen</td>
+<td>Evaluere saker, slette saker, gi tilganger, deaktivere og slette brukere, innstillinger for landingsplassen, forslag</td>
+</tr>
+<tr>
+<td>LPOS</td>
+<td>Hele menyen</td>
+<td>Lukke saker, overta eskalerte saker, sette avdelingsledere</td>
+</tr>
+<tr>
+<td>Full SMS-meny</td>
+<td>Hele menyen</td>
+<td>Innsyn i alt og registrering (ORM, møter, kontroller, meldinger), men ikke Safety Managers oppgaver: evaluering, sletting, innstillinger, tilganger</td>
+</tr>
+<tr>
+<td>Landingsplassjef</td>
+<td>Min oversikt + Sikkerhetsbilde og Rapporter</td>
+<td>Overta saker eskalert til LPS, godkjenne endringer og dokumenter som krever landingsplassjef, endre status for landingsplassen</td>
+</tr>
+<tr>
+<td>Master Admin</td>
+<td>Hele menyen på alle landingsplasser, bare innsyn</td>
+<td>Endrer ikke i SMS</td>
+</tr>
+</tbody></table>
+<p>Menyen under <strong>SMS</strong> har fjorten punkter: Min oversikt, Kalender, Sikkerhetsbilde, Saker, Risiko, Endringer, Kontroller, Møter, Arbeid, Journal, Revisjoner, Sikkerhetsmeldinger, Organisasjon og kompetanse og Rapporter. Under <strong>Verktøy</strong> står Brukere og organisasjon og Meld feil eller forslag. Nederst i menyen ser du hvem du er logget inn som, hvor det lagres (Server) og versjonen. På EASA-sertifiserte landingsplasser kommer <strong>Samsvarsovervåking</strong> i tillegg.</p>
+<p>Øverst på alle sidene står <strong>statusen for landingsplassen</strong>: Åpen, Begrenset eller Stengt, med årsak og hvem som satte den (se Status og journal).</p>
+<h2>Komme i gang</h2>
+<ol>
+<li>Åpne adressen til portalen. Master Admin gir deg den.</li>
+<li>Logg inn med e-postadressen din og det midlertidige passordet du har fått. Sett opp tofaktor med en autentiseringsapp på telefonen, og lag ditt eget passord (minst 12 tegn).</li>
+<li>Du kommer rett til SMS for landingsplassen din. Har du flere landingsplasser, velger du landingsplass først.</li>
+</ol>
+<p><strong>Oppstartslisten.</strong> Til organisasjonen er på plass, viser <strong>Brukere og organisasjon</strong> øverst en liste over det som mangler: Landingsplassjef, LPOS, avdelinger med ledere, og hvilken avdeling som mottar hvert ATM-område. Gå gjennom listen i rekkefølge.</p>
+<p><strong>Alt virker fra start.</strong> SMS med dokumentasjonen virker så snart landingsplassen er opprettet. Det eneste du bør gjøre først, er å legge inn <strong>kartet over landingsplassen</strong> under Brukere og organisasjon → Innstillinger (se Saker på kartet).</p>
+<p><strong>Ugradert.</strong> Portalen på nett er for ugradert informasjon. Skriv ikke inn gradert informasjon. Er du i tvil, spør Safety Manager før du skriver det inn.</p>
+<p>Alt du gjør, lagres på serveren med en gang. Jobber flere samtidig, oppdaterer skjermen seg av seg selv i løpet av noen sekunder.</p>
+<h2>Min oversikt</h2>
+<p><strong>Helsesjekk</strong> (Safety Manager og LPOS) står på Min oversikt: oppgaver og kontroller uten gyldig ansvarlig, avdelinger uten leder, roller hos personer som ikke lenger er brukere, like saksnumre og koblinger til prosedyrer som er borte. Rett opp det som står der, så ingenting faller mellom to stoler.</p>
+<p>Min oversikt er arbeidslisten din. Alt som krever handling fra deg, havner her, uansett hvilken modul det kommer fra:</p>
+<ul>
+<li><strong>Varsler</strong>: nye saker, saker som har kommet til ditt steg, møteinnkallinger, eskaleringer. <strong>Merk alle som lest</strong> når du har sett dem.</li>
+<li><strong>Saker i ditt steg</strong>: saker i Evaluering (Safety Manager), Til lukking (LPOS) eller Tiltak (avdelingsleder). Fristen og hvor mange tiltak som er åpne, står på raden.</li>
+<li><strong>Mine oppgaver</strong>: møteoppgaver, revisjonsfunn, tiltak, neste steg i endringer, arbeid som venter på godkjenning, dokumenter som venter på godkjenning og oppgaver fra prosedyrer.</li>
+<li><strong>Dokumenter du må lese</strong> i dokumentasjonen.</li>
+<li><strong>Kontroller</strong> for avdelingen din som forfaller.</li>
+<li><strong>Søk</strong> i saker, ORM, møter, revisjoner, meldinger og personer.</li>
+</ul>
+<p>Knappene øverst har ikoner: <strong>Meld hendelse</strong> (den store), <strong>Forbedringsforslag</strong>, <strong>Ny ORM</strong>, <strong>Arbeid</strong> og <strong>Dokumentasjon</strong>. Menypunktene har også ikoner, så de er lette å kjenne igjen for den som er inne sjelden.</p>
+<p><strong>Varslingsøvelse hver måned.</strong> Har det gått mer enn 30 dager siden forrige øvelse, får du oppgaven «Månedlig varslingsøvelse». Trykk <strong>Start øvelse</strong>. Alle som har en ledelsesfunksjon, leder en avdeling eller har en rolle (brøyteleder, utrykningsleder …), får en øvingsoppgave og trykker <strong>Bekreft mottatt</strong>. Panelet «Varslingsøvelse» viser hvem som er nådd, hvem som ikke har svart, og hvilke roller ingen har. Øvelsen står åpen i sju dager, og start og resultat føres i journalen.</p>
+<p><strong>Kalender</strong> viser alle frister i måneden: tiltak, oppgaver, møter, kontroller, arbeid, revurderinger, endringer og kompetanse som utløper. Du ser hele landingsplassen, eller bare dine egne med <strong>Bare mine</strong>.</p>
+<p><strong>Sikkerhetsbildet</strong> er siden du åpner når du vil se helheten. Indikatorene er saksbehandlingstid, alvorlige hendelser, tiltak over frist, kontroller utført i tide, kompetansekrav oppfylt, dokumenter lest, og <strong>topp 5 ATM-områder</strong> med saker per måned siste 12 måneder. Grensene (grønt, gult, rødt) settes av Master Admin og kan justeres under Brukere og organisasjon → Innstillinger. Egne indikatorer (topphendelser) legger du til der.</p>
+<p>Nederst i Sikkerhetsbildet står <strong>Hendelser på kartet</strong>: alle sakene i perioden som prikker på kartet, med filter på periode (3 måneder, 12 måneder, alle) og type, og et <strong>varmekart</strong> som viser hvor det skjer mest. Under kartet står hvor stor andel av sakene som er plassert.</p>
+<h2>Saksflyten steg for steg</h2>
+<p>En sak er en hendelse, nestenulykke, et farlig forhold eller et forbedringsforslag. Alle brukere kan rapportere. Saken går gjennom fire steg, og hvert steg har en frist satt av Master Admin:</p>
+<table>
+<thead>
+<tr>
+<th>Steg</th>
+<th>Hvem</th>
+<th>Hva som skal gjøres</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Tiltak</td>
+<td>Avdelingsleder for avdelingen som mottar ATM-området</td>
+<td>Finne årsak, legge inn tiltak med ansvarlig og frist, melde tiltakene fullført</td>
+</tr>
+<tr>
+<td>Evaluering</td>
+<td>Safety Manager</td>
+<td>Verifisere hvert tiltak, vurdere effekten, sette restrisiko (sannsynlighet og alvorlighet etter tiltak)</td>
+</tr>
+<tr>
+<td>Til lukking</td>
+<td>LPOS</td>
+<td>Godkjenne og lukke saken</td>
+</tr>
+<tr>
+<td>Lukket</td>
+<td>–</td>
+<td>Rapportøren får varsel med vurderingen. Saken går til <strong>Arkiv</strong> (egen fane under Saker) og teller i statistikken</td>
+</tr>
+</tbody></table>
+<p><strong>Rapport.</strong> Rapportøren velger type, ATM-område, tidspunkt, sted, beskrivelse og sin egen vurdering av alvorlighet. ATM-området avgjør hvilken avdeling som mottar saken (Brukere og organisasjon → Avdelinger og roller). Rapportøren kan rette sin egen rapport så lenge ingen har begynt å behandle den.</p>
+<p><strong>Tiltak.</strong> Avdelingslederen kan ikke sende saken videre før årsaken er beskrevet og minst ett tiltak er lagt inn; portalen forklarer hva som mangler. Hvert tiltak har ansvarlig, frist og status (Åpen, Pågår, Fullført, Verifisert), og en <strong>type</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Hva som skjer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Engangstiltak</td>
+<td>En oppgave hos den ansvarlige, som før</td>
+</tr>
+<tr>
+<td>Ny kontroll eller inspeksjon</td>
+<td>Kontrollen lages med intervall, avdeling og ansvarlig, og kommer på Min oversikt når den forfaller</td>
+</tr>
+<tr>
+<td>Ny øvelse</td>
+<td>Som kontroll, men med krav om evaluering og debrief</td>
+</tr>
+<tr>
+<td>Nytt kompetansekrav</td>
+<td>Kravet legges til alle i avdelingen. De som mangler det, vises i rødt</td>
+</tr>
+<tr>
+<td>Ny eller endret prosedyre</td>
+<td>En oppgave med snarvei til dokumentasjonen. Prosedyren godkjennes der</td>
+</tr>
+<tr>
+<td>Nytt sikkerhetsmål</td>
+<td>En egen indikator i Sikkerhetsbildet, og målet legges på neste landingsplassforum</td>
+</tr>
+</tbody></table>
+<p>Det som lages, viser saken under <strong>Brukes av</strong>, og tiltaket står som fullført.</p>
+<p><strong>Evaluering (Safety Manager).</strong> Åpne saken fra Min oversikt. Kryss av hvert tiltak når du har kontrollert at det er gjennomført og virker, skriv effekten, og velg sannsynlighet og alvorlighet etter tiltak. Alle tiltak må være verifisert før du trykker <strong>Send til lukking</strong>. Saken må også være <strong>koblet til en ORM</strong>, eller du skriver hvorfor den ikke gir en risiko å registrere. Er saken koblet til en ORM, foreslår portalen ny plassering i matrisen når tiltakene er verifisert. Eieren av ORM-en får oppgaven «Risiko: bekreft ny plassering» og velger <strong>Revurder plasseringen</strong> eller <strong>Ingen endring</strong>. Risikoen flyttes aldri av seg selv. Er tiltakene ikke gode nok, bruk <strong>Send tilbake til avdelingen</strong> og legg eventuelt inn et nytt tiltak til avdelingen samtidig.</p>
+<p><strong>Lukking (LPOS).</strong> LPOS ser saken under Saker i ditt steg, kontrollerer at vurderingen er dekkende og trykker <strong>Lukk saken</strong>. Saken kan også sendes tilbake til Safety Manager. LPOS ser også arbeid som venter på godkjenning, på Min oversikt.</p>
+<p><strong>Forbedringsforslag</strong> følger samme flyt, men uten årsak og ORM-kobling. Safety Manager vurderer forslaget, LPOS avgjør. Avviste forslag lukkes med begrunnelse.</p>
+<p><strong>Betydelige saker.</strong> Saker med alvorlighet A eller B merkes i Sikkerhetsbildet, og Safety Manager vurderer om saken skal sendes til MLFM (eget kapittel) og om den skal kobles til en ORM under Risiko.</p>
+<p><strong>Eskalering.</strong> Går fristen i et steg ut, eskaleres saken: først til avdelingslederen, så til LPOS, så til LPS (trinnene settes under Innstillinger). Saken får et rødt varsel øverst, og LPOS eller LPS kan trykke <strong>Overta saken</strong> og føre den videre selv.</p>
+<p><strong>Sletting.</strong> Bare Safety Manager kan slette en sak, og må velge årsak: Duplikat, Feilregistrert eller Annet. Saken forsvinner fra listene, men telles i statistikken og står under «Slettede saker» i sikkerhetsrapporten. Rapportøren får varsel om slettingen.</p>
+<h2>Saker på kartet</h2>
+<p>Hver landingsplass har sitt <strong>eget kart</strong>. Safety Manager laster det opp under Brukere og organisasjon → Innstillinger → <strong>Kart over landingsplassen</strong> (et bilde i JPG eller PNG, for eksempel et utsnitt av flyplasskartet). Bytter du kartet senere, beholder sakene plasseringen, så bruk samme utsnitt.</p>
+<p>Under Saker → fanen <strong>Kart</strong> ser alle kartet med sakene som prikker. Trykk der noe skjedde for å rapportere det. Da er stedet allerede satt, og feltet Sted trengs ikke. Trykk på en prikk for å åpne saken. I rapportskjemaet kan man også trykke <strong>Marker på kartet</strong>.</p>
+<h2>Status og journal</h2>
+<p><strong>Status for landingsplassen</strong> står øverst på alle sidene: <strong>Åpen</strong>, <strong>Begrenset</strong> eller <strong>Stengt</strong>. Safety Manager, landingsplassjefen og LPOS kan trykke <strong>Endre status</strong>. Begrenset og Stengt krever en årsak, og når landingsplassen åpnes igjen, må du skrive hva som er undersøkt og hvilke tiltak som er gjort. Statusen kan også settes fra en sak (<strong>Begrens eller steng landingsplassen</strong>) og fra et arbeid.</p>
+<p><strong>Journal</strong> er driftsdagboken: alle statusendringer, arbeid som starter og avsluttes, endringer i steg, og egne innførsler som vaktskifte, værforhold og beskjeder. Trykk <strong>+ Innførsel</strong> for å skrive selv. Journalen kan filtreres og skrives ut, og den kan ikke endres i ettertid.</p>
+<h2>Arbeid på landingsplassen</h2>
+<p>Alt arbeid som kan påvirke flygingen, for eksempel graving, merking, lysarbeid, kantklipp og bygging, registreres under <strong>Arbeid</strong> (eller <strong>+ Arbeid</strong> på Min oversikt). Alle brukere kan registrere arbeid. Arbeidet får tidsrom, sted (gjerne på kartet), hvem som utfører det, kontaktperson, beskrivelse og sikkerhetstiltak, og om det <strong>ikke påvirker flygingen</strong>, <strong>begrenser</strong> eller <strong>stenger</strong> landingsplassen.</p>
+<table>
+<thead>
+<tr>
+<th>Steg</th>
+<th>Hvem</th>
+<th>Hva skjer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Registrert</td>
+<td>Den som melder arbeidet</td>
+<td>Arbeidet venter på godkjenning, og ledelsen ser det på Min oversikt</td>
+</tr>
+<tr>
+<td>Godkjent</td>
+<td>Safety Manager, LPOS eller landingsplassjef</td>
+<td>Tiltakene kan legges inn med ansvarlig og frist</td>
+</tr>
+<tr>
+<td>Pågår</td>
+<td>Ledelsen trykker <strong>Start arbeidet</strong></td>
+<td>Begrenser eller stenger arbeidet landingsplassen, settes statusen automatisk, og det lages en <strong>midlertidig fare</strong></td>
+</tr>
+<tr>
+<td>Ferdig</td>
+<td>Ledelsen trykker <strong>Arbeidet er ferdig</strong></td>
+<td>Det kreves en inspeksjon: «klar til bruk» åpner landingsplassen igjen. Den midlertidige faren avsluttes</td>
+</tr>
+</tbody></table>
+<p><strong>Midlertidig fare.</strong> Når et arbeid eller en sak begrenser landingsplassen, lages en ORM merket «Midlertidig fare» under Risiko, ferdig utfylt med fare, årsak og tiltak fra arbeidet. Vurder risikoen der som i en vanlig ORM. Faren avsluttes automatisk når arbeidet er ferdig eller saken er lukket, og den kan også avsluttes manuelt med <strong>Avslutt faren nå</strong>.</p>
+<h2>Risiko: ORM, fareregister og aksept</h2>
+<p>Risiko-siden har tre faner: <strong>ORM</strong> (operasjonell risikovurdering), <strong>Fareregister</strong> og <strong>Matrise</strong>.</p>
+<p>En ORM lages for en endring, en aktivitet eller en alvorlig sak: <strong>+ Ny ORM</strong>, gi den tittel, omfang og eier. ORM-en har fire trinn som portalen leder deg gjennom og viser hva som mangler i hvert:</p>
+<ol>
+<li><strong>Identifiser farer</strong> – velg fra farebiblioteket (Master Admin) eller skriv egne.</li>
+<li><strong>Vurder risiko</strong> – sannsynlighet og alvorlighet per fare gir en klasse i matrisen: Akseptabel, Tolerabel eller Intolerabel.</li>
+<li><strong>Utvikle tiltak og ta beslutning</strong> – tiltak med ansvarlig for farer over grønt nivå, og ny vurdering av restrisikoen. Oransje og rød restrisiko krever begrunnelse; rød krever eskalering til øverste nivå (LPS) eller stans.</li>
+<li><strong>Aksept</strong> – send til akseptanse. Hvem som kan akseptere, avhenger av restrisikoen og følger kriteriene fra Master Admin. Status går Utkast → Til akseptanse → Akseptert (eller Avvist / Stanset).</li>
+</ol>
+<p>Fareregisteret samler alle farer fra alle ORM-er med høyeste restrisiko, slik at dere ser hvilke farer landingsplassen lever med. Har en ORM passert datoen for ny vurdering, får eieren en oppgave. Øverst i hver ORM står <strong>Brukes av</strong>: sakene, endringene, møtene og arbeidet som peker på den. Tiltak i en ORM kan følges opp som oppgaver i Min oversikt hos den ansvarlige.</p>
+<h2>Endringer</h2>
+<p>Siden <strong>Endringer</strong> samler alle endringer i utforming, organisering, hinderfrihet, tjenester og flytyper, fra de registreres til de er evaluert. Øverst ser du hvor mange endringer som står i hvert steg.</p>
+<table>
+<thead>
+<tr>
+<th>Steg</th>
+<th>Krav før neste steg</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Registrert</td>
+<td>Endringen kobles til en ORM, eller du lager en ny med <strong>Lag ORM</strong></td>
+</tr>
+<tr>
+<td>Risikovurdert</td>
+<td>ORM-en må være <strong>akseptert</strong></td>
+</tr>
+<tr>
+<td>Til godkjenning</td>
+<td>Landingsplassjefen godkjenner (eller LPOS og Safety Manager når landingsplassjefen ikke finnes). Avvist endring får begrunnelse</td>
+</tr>
+<tr>
+<td>Godkjent</td>
+<td>Skal endringen meldes til MLFM, lages endringsmeldingen med ett trykk. Endringen kan ikke innføres før MLFM har godkjent</td>
+</tr>
+<tr>
+<td>Innført</td>
+<td>Dato og hva som er gjort. Evaluering forfaller etter 90 dager</td>
+</tr>
+<tr>
+<td>Evaluert</td>
+<td>Virket tiltakene? Resultatet skrives inn i ORM-en</td>
+</tr>
+</tbody></table>
+<p>Neste steg blir en oppgave på Min oversikt hos den som skal gjøre det.</p>
+<h2>Kontroller og øvelser</h2>
+<p>Kontroller er de faste inspeksjonene og øvelsene: baneinspeksjon, friksjonsmåling, viltkontroll, lyskontroll, beredskapsøvelse og så videre. Master Admin bestemmer hvilke som finnes og hvor ofte de skal gjøres; på landingsplassen velger Safety Manager hvilke som er i bruk og hvilken avdeling som eier hver kontroll.</p>
+<p>Hver kontroll viser siste gjennomføring, neste forfall og status: I rute, Forfaller snart, Forfalt eller Ikke registrert. Avdelingen som eier kontrollen, ser den i Min oversikt når den forfaller, og registrerer gjennomføringen med dato, utført av og resultat: <strong>Utført uten avvik</strong> eller <strong>Utført med avvik</strong>. Hver gjennomføring går til fanen <strong>Arkiv og statistikk</strong>, som viser alle gjennomføringer og per måned: antall, andel i tide og antall med avvik. Det er grunnlaget for indikatoren «Kontroller utført i tide».</p>
+<p><strong>Avvik ved kontroll.</strong> Registreres et avvik, oppretter portalen en sak automatisk i den avdelingen som mottar ATM-området, og saken følger vanlig saksflyt. Kontrollen og saken peker på hverandre.</p>
+<p>Forfalte kontroller teller i Sikkerhetsbildet og i sikkerhetsrapporten. Nederst i hver kontroll står <strong>Brukes av</strong>: prosedyrer og saker som peker på den. Prøver du å slette en kontroll som er i bruk, får du først en advarsel.</p>
+<h2>Møter: LPF og LÅG</h2>
+<p>To fora er alltid på: <strong>Landingsplassforum (LPF)</strong>, det faste sikkerhetsmøtet med avdelingslederne, og <strong>Ledelsens årlige gjennomgang (LÅG)</strong>, der landingsplassjefen går gjennom sikkerhetsytelsen mot målene. Master Admin kan legge til flere fora; dere velger hvilke som er i bruk. Hvert forum har en side med «Om forumet» som viser mandat, deltakere og hyppighet.</p>
+<p><strong>Innkalling.</strong> <strong>+ Nytt møte</strong>, velg forum, dato og deltakere. Portalen foreslår saksliste: åpne saker over frist, høye risikoer, forfalte kontroller, åpne revisjonsfunn, oppgaver fra forrige møte og status på sikkerhetsmålene. Deltakerne får varsel i Min oversikt.</p>
+<p><strong>Referat.</strong> Et møte kan ikke avsluttes uten minst én oppgave eller ett mål, eller en begrunnelse for at det ikke ga oppgaver. Under møtet eller rett etter: skriv beslutninger per sakspunkt, legg inn <strong>oppgaver</strong> med ansvarlig og frist (de havner i Min oversikt hos den ansvarlige), og trykk <strong>Godkjenn referat</strong>. Et godkjent referat kan ikke endres; neste møte starter med oppfølging av oppgavene.</p>
+<p><strong>LÅG.</strong> Ledelsens årlige gjennomgang følger Bestemmelse om sikkerhetsstyring i Luftforsvaret 4.3.4. De faste agendapunktene er grunnlaget a–i (revisjoner, rapporter fra avdelingene, sikkerhetsnivå, måloppnåelse, sikkerhetskultur, det systematiske arbeidet, status på forrige LÅGs oppdrag, endringer, anbefalinger). Nederst i referatet står resultatet j–n (handlingsplaner, tiltak for SMS, tiltak for sikkerhetsnivå og kultur, revisjon av mål og policy, ressurser) med beslutning per punkt. Rapporten <strong>Ledelsens gjennomgang</strong> har samme struktur og fyller inn tallene fra systemet under hvert punkt.</p>
+<p><strong>Sikkerhetsmål.</strong> Under Møter → Mål setter dere årets sikkerhetsmål (for eksempel maks antall fuglekollisjoner, alle baneinspeksjoner i rute). Målene følges i Sikkerhetsbildet og i ledelsens gjennomgang.</p>
+<h2>Revisjoner: plan, funn og lukking</h2>
+<p>Revisjoner er de interne revisjonene av SMS og driften, samt eksterne tilsyn fra MLFM. Master Admin bestemmer hvilke revisjoner som finnes sentralt og hvor ofte; dere kan legge til egne.</p>
+<ol>
+<li><strong>Planlegg</strong>: dato, revisor, omfang. Status Planlagt.</li>
+<li><strong>Gjennomfør</strong>: registrer funn. Hvert funn er <strong>Avvik</strong>, <strong>Observasjon</strong> eller <strong>Forbedringspunkt</strong>. Et avvik oppretter automatisk en sak merket revisjon, som går vanlig saksflyt til den avdelingen det gjelder.</li>
+<li><strong>Lukk</strong>: revisjonen står som Gjennomført med antall åpne avvik til alle avvikssakene er lukket; da settes den til Lukket av seg selv.</li>
+</ol>
+<p>Andelen revisjonsavvik lukket innen frist er en egen indikator i Sikkerhetsbildet.</p>
+<h2>Sikkerhetsmeldinger</h2>
+<p>Sikkerhetsmeldinger er læring dere vil dele: en kort melding med bakgrunn, hva som skjedde og hva dere anbefaler, gjerne koblet til en lukket sak. Brukerne ser meldingene i Min oversikt og bekrefter at de er lest.</p>
+<p><strong>Til andre landingsplasser.</strong> Kryss av <strong>Del med andre landingsplasser</strong> når meldingen lagres. Den blir da synlig for Safety Manager på de andre landingsplassene i portalen, og for MLFM. Meldinger fra andre vises under fanen <strong>Mottatt</strong>, der dere kan ta dem i bruk lokalt.</p>
+<h2>Organisasjon og kompetanse</h2>
+<p>Siden viser organisasjonen slik den er satt opp under Brukere og organisasjon: Landingsplassledelsen øverst, så hver avdeling med leder, stedfortreder og roller. For hver rolle står kompetansekravene fra Master Admin (kurs, sertifikat, gyldighet), og hvem som har rollen.</p>
+<p>Status per rolle: <strong>Oppfylt</strong>, <strong>utløper snart</strong> (innen 60 dager), <strong>mangler eller utløpt</strong> eller <strong>Ingen har rollen</strong>. De to siste gir rødt i Sikkerhetsbildet. Krav uten gyldighet (for eksempel Airside Safety) er engangsregistreringer uten utløpsdato. Ferdighetssjekker er ikke sentrale krav; legg dem inn som egne krav på rollene om dere bruker dem.</p>
+<p><strong>Airside Safety.</strong> Rollen «Ferdsel på flyoperative flater» gis automatisk til alle i avdelinger du har merket <strong>ferdes på flyoperative flater</strong> (Avdelinger og roller). Kravet Airside Safety kan registreres som gjennomført allerede når brukeren opprettes – eller med «oppfølging innen» en dato hvis det ikke er gjennomført. Oppfølging vises gult til datoen og rødt etter, og loggføres i sikkerhetsloggen.</p>
+<p><strong>Kurslister.</strong> Avdelingslederen registrerer kurs og gyldighet for sine folk under Min oversikt → Kompetanse i min avdeling. Safety Manager og LPOS kan registrere for alle her. Hver bruker ser sin egen kompetanse under Min oversikt → Min kompetanse. Knappen <strong>Kursliste</strong> gir en utskriftsvennlig liste per avdeling eller for hele landingsplassen, med alt som utløper i perioden.</p>
+<h2>Rapporter</h2>
+<p>Rapporter-siden lager tre rapporter av dataene på landingsplassen. Navnene kan Master Admin ha endret; standardnavnene er:</p>
+<table>
+<thead>
+<tr>
+<th>Rapport</th>
+<th>Innhold</th>
+<th>Når</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Sikkerhetsrapport</td>
+<td>Indikatorer, saker i perioden, åpne saker over frist, kontroller, revisjonsfunn, slettede saker</td>
+<td>Til hvert LPF, eller månedlig</td>
+</tr>
+<tr>
+<td>Ledelsens gjennomgang</td>
+<td>Sikkerhetsytelse mot målene, høye risikoer, ressurser, beslutninger</td>
+<td>Til LÅG, årlig</td>
+</tr>
+<tr>
+<td>Årsrapport til MLFM</td>
+<td>Egen fane: malen i BL 3912 B (vedlegg C). Systemet fyller inn KPI, saker, topphendelser, kategorisering, mål, kompetanse og ORM; dere skriver bakgrunn, kontekst, trafikk, tilstand personell/materiell/EBA, regelverk og konklusjon. Teksten lagres per år</td>
+<td>Årlig</td>
+</tr>
+<tr>
+<td>Endringsmelding til MLFM</td>
+<td>Egen fane: «Rapport om endring av militær landingsplass» etter BL 3911 B (vedlegg B): søker, hva endringen gjelder (utforming, organisering, hinderfrihet, tjenester, flytyper, annet), beskrivelse og ORM som vedlegg</td>
+<td>Før en endring som har betydning for godkjenningen</td>
+</tr>
+</tbody></table>
+<p>Velg periode, trykk <strong>Lag rapport</strong>, og se gjennom. Rapportene bygger på arkivet: lukkede saker, gjennomførte kontroller og kompetanseregistreringene. <strong>Skriv ut</strong> gir PDF via nettleseren. <strong>Lagre i dokumentasjonen</strong> legger rapporten som dokument i landingsplassens dokumentarkiv, med riktig dokumenttype, slik at den blir med i revisjoner og kan merkes «skal leses» for ledelsen. Lager du rapporten samme dag igjen, oppdateres dokumentet i stedet for å dobles.</p>
+<p>Fanen <strong>Logg</strong> viser sikkerhetsloggen: alt som er gjort i SMS med tidspunkt og bruker. Den kan filtreres og skrives ut.</p>
+<h2>Dokumentasjon: godkjenning og «Prosedyren innfører»</h2>
+<p><strong>Dokumentasjon</strong> i SMS-menyen (eller <strong>+ Dokumentasjon</strong> på Min oversikt) åpner landingsplassens dokumenter. Et dokument gjelder først når det er <strong>godkjent</strong>. En ny versjon får alltid status «Til godkjenning», og den gamle versjonen gjelder til den nye er godkjent. <strong>Den som laster opp, kan ikke godkjenne sin egen versjon</strong> så lenge det finnes en annen som kan godkjenne (firøyneprinsippet). Flyplasshåndbok, Standing Orders Flying, sikkerhetspolicy og beredskapsplan godkjennes av landingsplassjefen. Andre dokumenter kan godkjennes av landingsplassjefen, LPOS eller Safety Manager. Den som skal godkjenne, ser dokumentet på Min oversikt og trykker <strong>Godkjenn</strong> eller <strong>Avvis</strong> med begrunnelse.</p>
+<p><strong>Prosedyren innfører.</strong> En prosedyre kan si at den innfører inspeksjoner, kontroller, øvelser, kompetansekrav og møter. For hver linje velger du hvordan den skal håndteres:</p>
+<ul>
+<li><strong>Koble til</strong> noe som finnes i SMS fra før. Det som er koblet, viser hvilken prosedyre det kommer fra, og en inaktiv kontroll tas i bruk.</li>
+<li><strong>Ny i SMS</strong>: portalen lager det selv (samme navn kobles automatisk til det som finnes).</li>
+<li><strong>Oppgave</strong>: noen må vurdere og sette det opp selv. Velg hvem og frist. Oppgaven vises på Min oversikt hos den ansvarlige, som melder den utført med en kommentar.</li>
+</ul>
+<p>Ingenting skjer før prosedyren er godkjent.</p>
+<p><strong>Når prosedyren endres.</strong> Får prosedyren en ny godkjent versjon, blir det som er koblet til den gult, og ledelsen får oppgaven «Ny versjon av prosedyre» med knappen <strong>Bekreft at det stemmer</strong>. Trekkes prosedyren tilbake (<strong>Trekk tilbake</strong> i dokumentasjonen) eller slettes, blir det rødt, og oppgaven er å velge ny prosedyre eller fjerne koblingen.</p>
+<p><strong>Sikkerhetsmål.</strong> Er en egen indikator (et sikkerhetsmål) i rødt, får ledelsen én oppgave. Den kvitteres og kommer tilbake etter 30 dager hvis målet fortsatt ikke nås.</p>
+<h2>E-postmaler for personell utenfor systemet</h2>
+<p>Ikke alle som jobber på eller ved landingsplassen, har tilgang til portalen. De kan rapportere og registrere kontroller på en <strong>e-postmal</strong>:</p>
+<ul>
+<li><strong>Rapporteringsmal (e-post)</strong> under Saker: hendelse, nestenulykke, farlig forhold eller forbedringsforslag, med landingsplassens egne ATM-områder og alvorlighetsgrader.</li>
+<li><strong>Kontrollmal (e-post)</strong> under Kontroller: kontroll, inspeksjon eller øvelse, med landingsplassens kontroller, resultat, funn og debrief.</li>
+</ul>
+<p>Malene lastes ned som Word-filer. Gi dem til personellet, som fyller dem ut og sender dem til Safety Manager. <strong>Malene skal bare inneholde ugradert informasjon</strong>, slik som portalen. Send dem til Safety Manager på den måten dere har avtalt, ikke til privat e-post. Det står også på selve malen.</p>
+<p><strong>Manuell registrering.</strong> Når et skjema kommer inn, registrerer du det som vanlig (<strong>Meld hendelse</strong> eller <strong>Registrer</strong> på kontrollen) og krysser av for <strong>Mottatt på e-post fra noen utenfor systemet</strong>. Skriv navnet og enheten til innsenderen og datoen du mottok skjemaet. Saken eller kontrollen står da med innsenderens navn, og historikken viser at den kom inn på e-post og hvem som registrerte den. Ledere og ledelsen ser denne avkrysningen, men vanlige brukere gjør det ikke.</p>
+<h2>Brukere og organisasjon (Safety Manager)</h2>
+<p>Under Verktøy → <strong>Brukere og organisasjon</strong> setter Safety Manager opp organisasjonen. Siden har fire faner: Brukere, Avdelinger og roller, Innstillinger og Forslag. LPOS, LPS, avdelingsledere og brukere med Full SMS-meny ser de to første; bare Safety Manager endrer tilgang, deaktiverer og sletter.</p>
+<h3>Brukere</h3>
+<p><strong>Ny bruker</strong>: e-post, navn, avdeling og tilgang. Tilgangene er <strong>Landingsplassbruker</strong> (vanlig) og <strong>Lesetilgang</strong>. Landingsplassledelse velges ikke: gir du brukeren funksjonen Safety Manager, Landingsplassjef eller LPOS, får vedkommende tilgangen automatisk. Den nye brukeren får et midlertidig passord som vises én gang; gi det til vedkommende, som setter opp tofaktor og bytter passord ved første innlogging. Mister noen telefonen, trykker du <strong>Nullstill tofaktor</strong> på brukerraden. <strong>Flere brukere</strong> lar deg lime inn en liste.</p>
+<p>Listen er gruppert etter avdeling, med søk på navn, e-post eller avdeling. På hver rad: tilgang, landingsplasser og funksjoner, status (Aktiv, Må bytte passord, Deaktivert), siste innlogging, og <strong>Full SMS-meny</strong> med valgfri fra–til-dato. Full SMS-meny gir brukeren hele menyen med innsyn i alt, i perioden du setter, for eksempel en NK som skal følge med. Den gjør ikke brukeren til Safety Manager: evaluering, sletting og innstillinger er fortsatt dine. Utenfor perioden står den som «ikke aktiv nå».</p>
+<p>Merk flere brukere med avkrysningsboksene for å deaktivere, flytte avdeling eller nullstille passord samlet. <strong>Deaktiver</strong> når noen slutter; <strong>Slett</strong> bare for brukere som aldri har gjort noe i systemet. Du kan ikke deaktivere deg selv eller den siste Safety Manager.</p>
+<h3>Avdelinger og roller</h3>
+<p>Hver avdeling har leder, stedfortreder (med eller uten periode), roller, avkrysningen <strong>ferdes på flyoperative flater</strong> (gir alle i avdelingen kravet Airside Safety), <strong>krav til alle i avdelingen</strong> (lokale krav uansett rolle, f.eks. grunnkurs landingsplassdrift eller introduksjonskurs i styringssystemet; vises som «Alle i <avdeling>» på hver person) og hvilke <strong>ATM-områder</strong> avdelingen mottar saker for. Alle ATM-områder skal ha en mottaker; oppstartslisten sier fra til det er gjort. Rollene kommer fra Master Admin med kompetansekrav; dere setter hvem som har dem. Avdelingslederen kan selv sette stedfortreder og gi roller i egen avdeling; LPS, LPOS, Safety Manager og Full SMS-meny setter avdelingsledere.</p>
+<p><strong>Fullmakt.</strong> En rolle, for eksempel brøyteleder eller utrykningsleder, er en fullmakt som krever kompetansen Master Admin har satt for rollen. Gir du rollen til noen som mangler kompetansen, må du skrive en begrunnelse og hvor lenge unntaket gjelder. Rollen vises da i gult med «unntak», og det logges. Mangler noen kompetansen uten unntak, eller den utløper, blir rollen rød. Avdelingslederen får én oppgave, og landingsplassjefen også når noe er utløpt. Oppgaven har tre valg: <strong>Registrer kompetanse</strong>, <strong>Midlertidig unntak</strong> eller <strong>Stopp fullmakt</strong>. Portalen stopper aldri en fullmakt selv.</p>
+<p><strong>Deaktivere en bruker.</strong> Har brukeren åpne tiltak, oppgaver, kontroller, ORM-er eller endringer, må du velge hvem som overtar dem før brukeren kan deaktiveres.</p>
+<h3>Innstillinger</h3>
+<p>Innstillingene for landingsplassen, i rekkefølgen: <strong>kart over landingsplassen</strong> (brukes i Saker, Arbeid og Sikkerhetsbilde), <strong>ATM-områder</strong> (slå av/på, egne områder), <strong>frister</strong> (vises, settes av Master Admin), <strong>eskalering</strong> (på/av og dager til avdelingsleder, LPOS og LPS), <strong>indikatorgrenser</strong> (juster gult og rødt lokalt), <strong>egne indikatorer</strong> (topphendelser: type, ATM-område, alvorlighet og maks antall per periode) og <strong>dokumenttyper</strong> for ADM. Alt vises som målere i Sikkerhetsbildet.</p>
+<h3>Forslag</h3>
+<p>Forslag og feilmeldinger som egne brukere har sendt via <strong>Meld feil eller forslag</strong>. Tallet på fanen viser hvor mange som venter. Marker som sett, svar, eller send videre til Master Admin, som samler feil for neste versjon.</p>
+<h2>Landingsplassjef: ditt kapittel</h2>
+<p>Som landingsplassjef ser du <strong>Min oversikt</strong> i SMS med bare det som krever en beslutning fra deg: godkjenninger, risiko, fullmakter, sikkerhetsmål som ikke nås, varslingsøvelsen og saker som er eskalert til deg. Resten finner du i Sikkerhetsbildet. Du ser <strong>Min oversikt</strong> i SMS, med to knapper øverst: <strong>Sikkerhetsbilde</strong> og <strong>Rapporter</strong>. Det er alt du trenger i det daglige:</p>
+<ul>
+<li><strong>Varsler og saker</strong> som er eskalert til deg (tredje trinn). Trykk <strong>Overta saken</strong> hvis du vil føre den videre selv, eller ta det opp med LPOS.</li>
+<li><strong>ORM til aksept</strong> med rød restrisiko: du aksepterer, avviser eller stanser aktiviteten.</li>
+<li><strong>Møteoppgaver</strong> fra LPF og LÅG som du er ansvarlig for, og innkallinger.</li>
+<li><strong>Dokumenter du må lese</strong> i dokumentasjonen, for eksempel ledelsens gjennomgang.</li>
+<li><strong>Dokumenter og endringer til godkjenning</strong>: flyplasshåndbok, Standing Orders Flying, sikkerhetspolicy og beredskapsplan godkjennes bare av deg, og endringer venter på din godkjenning før de kan innføres.</li>
+<li><strong>Status for landingsplassen</strong>: du kan endre den på samme måte som Safety Manager og LPOS.</li>
+</ul>
+<p><strong>Sikkerhetsbildet</strong> gir deg status på ett ark før møter. <strong>Rapporter</strong> gir ledelsens gjennomgang og årsrapporten til MLFM. Under Brukere og organisasjon ser du alle avdelinger og kan sette avdelingsledere; trenger du mer, gir Safety Manager deg Full SMS-meny for en periode.</p>
+<h2>EASA-sertifisert landingsplass</h2>
+<p>Er landingsplassen EASA-sertifisert, får SMS kravene i forordning (EU) 139/2014 i tillegg til, eller i stedet for, de militære. Har plassen begge regelverk, står begge henvisningene på punktet, og den strengeste hyppigheten gjelder.</p>
+<p><strong>Lokal hyppighet.</strong> Noen kontroller har ingen fast hyppighet i regelverket («settes lokalt»). Åpne kontrollen og fyll ut <strong>Lokal hyppighet i dager</strong>. Du kan også skjerpe en sentral hyppighet, men aldri gjøre den sjeldnere. Hendelsesstyrte kontroller står som «Ved behov».</p>
+<p><strong>Samsvarsovervåking</strong> ligger nederst i SMS-menyen. Der finner du:</p>
+<ul>
+<li><strong>Kravregister:</strong> hvert krav i ADR.OR og ADR.OPS med vurdering (Samsvar, Delvis, Avvik, Ikke relevant) og hvor det er dokumentert.</li>
+<li><strong>Funn:</strong> avvik og observasjoner med frist og tiltak. Marker når funnet er rapportert til accountable manager.</li>
+<li><strong>Revisjonsprogram:</strong> planlagte og gjennomførte revisjoner, med revisor som er uavhengig av området.</li>
+<li><strong>Rollekombinasjoner:</strong> personer med flere roller der regelverket stiller vilkår. Bekreft at vilkåret er vurdert, og før opp hvor det er dokumentert. Kombinasjoner som ikke er tillatt, stoppes når rollen tildeles.</li>
+<li><strong>Luftfartstilsynet:</strong> registrer hendelser og endringer du har rapportert, med referanse og frist. Selve rapporten sendes slik Luftfartstilsynet krever.</li>
+</ul>
+<h2>Til MLFM: sende en sak og svare</h2>
+<p>MLFM (Militær luftfartsmyndighet) ser de militære landingsplassene i tilsynsoversikten, men ser bare det dere sender. Tre ting kan sendes:</p>
+<ol>
+<li><strong>En sak.</strong> Åpne saken og trykk <strong>Send til MLFM</strong>. Velg hva som skal med (saken, tiltakene, vurderingen) og skriv en kort melding. Saken merkes «Sendt til MLFM» med dato, og en kopi lagres på serveren.</li>
+<li><strong>Årsrapporten.</strong> Lag Årsrapport til MLFM under Rapporter, og trykk <strong>Send til MLFM</strong>.</li>
+<li><strong>En sikkerhetsmelding</strong> delt med andre landingsplasser er også synlig for MLFM.</li>
+</ol>
+<p><strong>Svar fra MLFM</strong> kommer som varsel i Min oversikt hos Safety Manager og på saken, under «MLFM». Et spørsmål fra MLFM besvares på saken med <strong>Svar MLFM</strong>; en pålegg registreres som tiltak på saken eller som ny sak merket tilsyn. Alt som er sendt og mottatt står i sikkerhetsloggen.</p>
+<h2>Hvis noe går galt</h2>
+<table>
+<thead>
+<tr>
+<th>Det du ser</th>
+<th>Hva det betyr</th>
+<th>Gjør dette</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Koden fra appen blir ikke godtatt</td>
+<td>Klokken på telefonen går feil, eller koden er brukt</td>
+<td>Slå på automatisk tid på telefonen og bruk koden som vises nå. Har brukeren mistet telefonen, trykk <strong>Nullstill tofaktor</strong></td>
+</tr>
+<tr>
+<td>«Kunne ikke lagre» eller «Får ikke kontakt med serveren»</td>
+<td>Nettet er borte, eller økten er utløpt</td>
+<td>Endringen din ligger i skjermen. Sjekk nettet og lagre på nytt. Er økten utløpt, logger du inn igjen</td>
+</tr>
+<tr>
+<td>En annen har endret det samme</td>
+<td>To skrev samtidig</td>
+<td>Portalen slår sammen felt for felt; sjekk saken og rett det som ble feil</td>
+</tr>
+<tr>
+<td>Glemt passord</td>
+<td>–</td>
+<td>Safety Manager nullstiller passordet under Brukere; brukeren får nytt midlertidig passord</td>
+</tr>
+<tr>
+<td>Safety Manager er borte</td>
+<td>Ingen kan gi tilganger</td>
+<td>Master Admin setter ny Safety Manager i Landingsplassregisteret</td>
+</tr>
+<tr>
+<td>Kartet mangler under Saker</td>
+<td>Ingen har lastet opp kart</td>
+<td>Last opp kartet under Brukere og organisasjon → Innstillinger</td>
+</tr>
+<tr>
+<td>Statusen står på Begrenset etter at arbeidet er ferdig</td>
+<td>Inspeksjonen er ikke registrert som «klar til bruk»</td>
+<td>Åpne arbeidet og registrer inspeksjonen, eller trykk <strong>Endre status</strong></td>
+</tr>
+<tr>
+<td>Noe ser feil ut i portalen</td>
+<td>Feil i versjonen</td>
+<td>Trykk <strong>Meld feil eller forslag</strong> nederst i menyen, beskriv hva du gjorde og hva som skjedde. Master Admin samler alt til neste versjon</td>
+</tr>
+</tbody></table>
+<p>Portalen på nett er for ugradert informasjon. Den kobler seg bare til sin egen server. Serveren tar sikkerhetskopi hver dag. Versjonen står nederst i menyen; oppgi den når du melder feil.</p>
+</template>
+<template id="help-admin"><p>Master Admin har ansvaret for portalen: oppretter landingsplassene med Safety Manager, bestemmer hva som finnes i SMS, og tar vare på dataene. Gjelder nettversjonen.</p>
+<h2>Hva Master Admin gjør</h2>
+<p>Master Admin bestemmer <strong>hva som finnes</strong>, og landingsplassen bestemmer <strong>hvem</strong> og <strong>når</strong>. Du oppretter hver landingsplass med en Safety Manager og setter innstillingene som gjelder alle landingsplassene: ATM-områder, frister, roller og kompetansekrav, møteforum, kontroller, revisjoner, risikokriterier, indikatorgrenser og rapportnavn. Master Admin har <strong>ikke</strong> Safety Managers rettigheter. Du ser SMS på alle landingsplassene, men endrer ikke saker, risiko eller organisasjon der. Det holder rollene adskilt (firøyneprinsippet).</p>
+<table>
+<thead>
+<tr>
+<th>Master Admin</th>
+<th>Safety Manager på landingsplassen</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Webhotellet, databasen og ny versjon</td>
+<td>Brukerne, avdelingene, rollene og stedfortrederne</td>
+</tr>
+<tr>
+<td>Ny landingsplass med Safety Manager</td>
+<td>Hvilken avdeling som mottar hvert ATM-område</td>
+</tr>
+<tr>
+<td>Dokumenttypene i dokumentasjonen</td>
+<td>Kart over landingsplassen, egne kontroller, fora og indikatorer</td>
+</tr>
+<tr>
+<td>SMS-innstillinger for alle landingsplassene</td>
+<td>Ta i bruk valgfrie fora, kontroller og revisjoner</td>
+</tr>
+<tr>
+<td>Tilbakemeldinger (feil) fra alle brukere</td>
+<td>Forslag fra egne brukere</td>
+</tr>
+<tr>
+<td>Sikkerhetskopi og eksport</td>
+<td>Innstillinger for landingsplassen</td>
+</tr>
+</tbody></table>
+<p>Menyen din har gruppene <strong>Generelt</strong> (Landingsplassregister, Brukere, Logg, Tilbakemeldinger, Sikkerhetskopi og lagring), <strong>SMS</strong> (innstillingene for alle landingsplassene, data per landingsplass og dokumentasjon) og <strong>MLFM</strong> (Tilsynsoversikt, Sammenligning, Rapporter fra landingsplassene). Nederst står versjonen og lenken «Laget med KI» til Om-siden.</p>
+<h2>Ugradert bruk på nett</h2>
+<p>Nettversjonen ligger på internett og er for <strong>ugradert informasjon</strong>. Alle må logge inn med e-post, passord og tofaktor. Hver bruker får bare data fra sine egne landingsplasser; det avgjøres på serveren. Ingen kan registrere seg selv.</p>
+<p><strong>Informasjon som tas ut av portalen</strong> – utskrifter, rapporter, eksporter, sikkerhetskopier og kopier av dokumenter – må den som tar den ut, selv vurdere før den brukes til noe annet. Sammen med annen informasjon kan den bli skjermingsverdig. Påminnelsen står på Om-siden, på utskrifter og ved eksport.</p>
+<h2>Første oppstart</h2>
+<p>Portalen installeres på webhotellet etter <strong>OPPLASTING.md</strong> i opplastingspakken. Den som installerer, lager første Master Admin med oppsettsiden, som sperrer seg selv etterpå. Første innlogging gir tofaktor-oppsett og eget passord.</p>
+<p><strong>Opplæring</strong> skjer i portalen etter innlogging. Nettversjonen har ingen demo uten innlogging.</p>
+<h2>Ny landingsplass</h2>
+<p>En landingsplass trenger bare en Safety Manager for å komme i gang. <strong>SMS og dokumentasjonen virker med en gang</strong>, og ingenting må tas i bruk først.</p>
+<ol>
+<li>Generelt → <strong>Landingsplassregister</strong> → <strong>Legg til landingsplass</strong>.</li>
+<li>Fyll inn navn og ICAO-kode, og kryss av for <strong>Militær landingsplass</strong>, <strong>EASA-sertifisert</strong> eller begge. For EASA fyller du ut sertifikatnummer og kodetall. <strong>Mindre kompleks organisasjon</strong> krysser du av først etter avklaring med Luftfartstilsynet, og du fører opp hvor avklaringen er dokumentert.</li>
+<li>Under Safety Manager velger du en bruker som finnes, eller <strong>+ Ny bruker …</strong>. En ny bruker får et midlertidig passord som vises én gang. Gi det til vedkommende, som setter opp tofaktor og bytter passord ved første innlogging.</li>
+<li>Trykk <strong>Lagre landingsplass</strong>.</li>
+</ol>
+<p><strong>Regelverket styrer innholdet.</strong> En militær landingsplass får Luftforsvarets bestemmelser og MLFM som myndighet. En EASA-sertifisert landingsplass får kravene i forordning (EU) 139/2014, Luftfartstilsynet som myndighet og siden <strong>Samsvarsovervåking</strong>. Har plassen begge, får den begge, og felles punkter får to henvisninger og den strengeste hyppigheten. Krysser du av for EASA på en plass som allerede er i drift, kommer EASA-innholdet som forslag som Safety Manager tar i bruk.</p>
+<p><strong>Ingen demo på nett.</strong> Nettversjonen har ingen demo og ingen øvingsdata. Ingen ser noe av portalen før de har logget inn med passord og tofaktor.</p>
+<h2>SMS og dokumentasjonen</h2>
+<p>Portalen har én modul per landingsplass: <strong>SMS</strong>. Dokumentasjonen (instrukser, prosedyrer, håndbøker, kart og rapporter) er en del av SMS og ligger i SMS-menyen som <strong>Dokumentasjon</strong>. ACM (compliance) og AAM (godkjenning) er tatt ut av portalen fra v.19.</p>
+<p>Under SMS i menyen din ligger innstillingene som gjelder alle landingsplassene, <strong>Data per landingsplass</strong> og <strong>Dokumentasjon</strong> (dokumenttypene og hvor lenge et tekstdokument skrevet i portalen er gyldig).</p>
+<h2>SMS-innstillingene</h2>
+<p>SMS i menyen åpner innstillingene som gjelder alle landingsplassene, i samme rekkefølge som menyen i SMS. <strong>Påkrevd</strong> betyr at noe er i bruk på alle landingsplassene automatisk. <strong>Valgfri</strong> betyr at landingsplassen tar det i bruk selv.</p>
+<table>
+<thead>
+<tr>
+<th>Side</th>
+<th>Hva du setter</th>
+<th>Landingsplassen gjør</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Saker: ATM-områder</td>
+<td>Områdene rapportøren velger, med eksempler og standardavdeling</td>
+<td>Hvilken avdeling som mottar hvert område, og egne områder</td>
+</tr>
+<tr>
+<td>Saker: frister og eskalering</td>
+<td>Dager i hvert steg</td>
+<td>Eskaleringstrinn og dager per trinn</td>
+</tr>
+<tr>
+<td>Risiko: farebibliotek og kriterier</td>
+<td>Farebiblioteket, risikomatrisen og akseptansenivåene</td>
+<td>ORM og fareregister</td>
+</tr>
+<tr>
+<td>Kontroller og øvelser</td>
+<td>Faste kontroller med frekvens, regelverk og avdeling</td>
+<td>Tar i bruk valgfrie og registrerer gjennomføringer</td>
+</tr>
+<tr>
+<td>Møter: forum</td>
+<td>LÅG og LPF med mandat, frekvens og agenda</td>
+<td>Datoer, deltakere og referat</td>
+</tr>
+<tr>
+<td>Revisjoner</td>
+<td>Faste revisjoner med type og frekvens</td>
+<td>Plan, team og funn</td>
+</tr>
+<tr>
+<td>Organisasjon</td>
+<td>Standardavdelinger og roller med kompetansekrav</td>
+<td>Hvem som har hvilken rolle</td>
+</tr>
+<tr>
+<td>Indikatorer</td>
+<td>Indikatorene og grensene</td>
+<td>Justerer grensene og lager egne indikatorer</td>
+</tr>
+<tr>
+<td>Rapporter</td>
+<td>Navnene på rapportene</td>
+<td>Lager rapportene</td>
+</tr>
+</tbody></table>
+<p>Endringene vises på landingsplassen neste gang SMS åpnes der.</p>
+<h2>Helsesjekk</h2>
+<p><strong>Helsesjekk.</strong> I Sikkerhetsbildet for hver landingsplass ser du helsesjekken: oppgaver og kontroller uten gyldig ansvarlig, avdelinger uten leder, roller hos tidligere brukere, like saksnumre og koblinger til prosedyrer som er borte. Deaktiverer du en bruker med åpne oppgaver, lederansvar eller roller, velger du hvem som overtar. Rollene fjernes, fordi de krever kompetanse og må gis på nytt.</p>
+<h2>Brukere, logg og tilbakemeldinger</h2>
+<p><strong>Brukere</strong> (Generelt → Brukere) viser alle brukerne i portalen. Her oppretter du Master Admin- og MLFM-brukere og kan endre tilgang, deaktivere, slette og gi nytt passord til alle. Brukerne på en landingsplass lages normalt av Safety Manager der.</p>
+<p><strong>Logg</strong> viser hvem som har gjort hva og når. Den kan filtreres. Loggen ligger i databasen på serveren og kan ikke endres eller slettes fra portalen.</p>
+<p><strong>Tilbakemeldinger</strong> samler alt brukerne har meldt med <strong>Meld feil eller forslag</strong>. Feil kommer rett hit. Forslag går først til Safety Manager, som svarer eller sender dem videre til deg. Marker en melding <strong>Behandlet</strong> når den er tatt hånd om, og bruk <strong>Last ned CSV</strong> for å sende listen videre til utvikling.</p>
+<h2>Sikkerhetskopi og lagring</h2>
+<table>
+<thead>
+<tr>
+<th>Knapp</th>
+<th>Hva den gjør</th>
+<th>Når</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ta sikkerhetskopi nå</td>
+<td>Lager en kopi av databasen på serveren</td>
+<td>Før du endrer innstillinger og før en ny versjon</td>
+</tr>
+<tr>
+<td>Gjenopprett</td>
+<td>Gjøres på serveren av den som drifter portalen, ikke fra nettleseren</td>
+<td>Når data er ødelagt eller slettet ved et uhell</td>
+</tr>
+<tr>
+<td>Tøm før ny versjon</td>
+<td>Sletter det som er lagt inn på landingsplassene, men beholder brukerne, landingsplassene og innstillingene. Krever bekreftelse</td>
+<td>Bare før pilotstart, eller når registrene skal begynne på nytt</td>
+</tr>
+</tbody></table>
+<p>En <strong>daglig kopi</strong> tas automatisk første gang noen logger inn hver dag, og de 30 siste beholdes. Under <strong>Avansert</strong> ligger eksport og endringsloggen.</p>
+<p><strong>Ny versjon.</strong> Ta sikkerhetskopi først. Last opp den nye pakken etter OPPLASTING.md. Dataene i databasen beholdes. Be alle laste siden på nytt.</p>
+<h2>MLFM og lesetilgang</h2>
+<p><strong>MLFM</strong> har egen tilgang og en egen meny: <strong>Tilsynsoversikt</strong> (saker landingsplassene har sendt, med kvittering og svar), <strong>Sammenligning</strong> (alle landingsplassene side om side) og <strong>Rapporter fra landingsplassene</strong>. MLFM ser bare de militære landingsplassene, og ikke selve SMS-registrene. Du oppretter MLFM-brukere under Brukere. Luftfartstilsynet har ingen tilgang i portalen; EASA-plassene registrerer det de rapporterer dit under Samsvarsovervåking.</p>
+<p><strong>Lesetilgang</strong> gir innsyn i alt på landingsplassene brukeren er knyttet til, uten mulighet til å endre noe eller få oppgaver.</p>
+<h2>Reserve og glemt passord</h2>
+<p>Et glemt passord kan bare nullstilles av en annen. For vanlige brukere gjør Safety Manager det. For Master Admin må det være <strong>en annen Master Admin</strong>. Portalen varsler derfor på Landingsplasser og under Brukere og organisasjon så lenge det bare finnes én aktiv Master Admin.</p>
+<ol>
+<li><strong>Opprett en reserve-Master Admin</strong> under Brukere og organisasjon → <strong>Ny bruker</strong>, med tilgangen Master Admin. Det kan være en navngitt stedfortreder, eller en reservekonto som bare brukes i nødstilfeller.</li>
+<li>Oppbevar innloggingen til reservekontoen etter rutinen for passord på stedet, for eksempel i forseglet konvolutt i safe. Noter hvem som har tilgang til den.</li>
+<li><strong>Glemt passord:</strong> Reserven logger inn, åpner Brukere og organisasjon og trykker <strong>Nytt passord</strong> på kontoen. Portalen viser et midlertidig passord én gang. Den som har glemt passordet, må lage et nytt ved første innlogging. Har noen mistet telefonen, trykker reserven <strong>Nullstill tofaktor</strong>.</li>
+<li>Har reservekontoen vært brukt, lag et nytt passord for den og forsegl det på nytt. Hendelsen står i <strong>Logg</strong>.</li>
+</ol>
+<p>Har alle Master Admin-kontoene glemt passordet, finnes det ingen bakdør. Det er med vilje: ingen kan komme inn uten et passord. Dataene i databasen er urørt. Den eneste veien er da at den som drifter webhotellet, lager en ny Master Admin med kommandoen <code>php lpp-app/cli/opprett-master-admin.php</code> i skallet på webhotellet.</p>
+<h2>Hvis noe går galt</h2>
+<table>
+<thead>
+<tr>
+<th>Situasjon</th>
+<th>Hva du gjør</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>«Økten er avsluttet. Logg inn på nytt»</td>
+<td>Økten varer en time uten aktivitet og høyst tolv timer. Logg inn igjen</td>
+</tr>
+<tr>
+<td>En bruker har mistet telefonen med autentiseringsappen</td>
+<td>Trykk <strong>Nullstill tofaktor</strong> på brukerraden. Brukeren setter opp tofaktor på nytt ved neste innlogging</td>
+</tr>
+<tr>
+<td>En bruker har glemt passordet</td>
+<td>Safety Manager eller du gir nytt passord fra brukerraden</td>
+</tr>
+<tr>
+<td>To har endret det samme samtidig</td>
+<td>Endringene slås sammen felt for felt</td>
+</tr>
+<tr>
+<td>Data er borte eller feil</td>
+<td>Be den som drifter portalen gjenopprette fra en sikkerhetskopi på serveren</td>
+</tr>
+<tr>
+<td>Noe ser feil ut</td>
+<td>Be brukeren melde det med <strong>Meld feil eller forslag</strong> mens siden er åpen</td>
+</tr>
+</tbody></table>
+</template>
+<div class="toasts" id="toasts"></div>
+<noscript><p style="padding:24px">Landingsplassportalen krever JavaScript.</p></noscript>

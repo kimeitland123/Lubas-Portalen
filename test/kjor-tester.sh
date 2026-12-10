@@ -1,0 +1,32 @@
+#!/bin/bash
+# Kjører testene for nettversjonen mot en tom lokal testdatabase (MariaDB/MySQL) og PHPs innebygde webserver.
+# Krever: php (8.2+) med pdo_mysql og curl, mariadb-klient, node. Bruk: test/kjor-tester.sh
+# Laget med KI (Claude).
+set -u
+D="$(cd "$(dirname "$0")" && pwd)"; R="$D/.."; RC=0
+DB="${LPP_TEST_DB:-lpp_test}"
+# Testoppsett (bare for lokal test; databasebrukeren lpp finnes bare i testdatabasen på denne maskinen).
+export LPP_CONFIG=/tmp/lpp-test-config.php
+cat > $LPP_CONFIG <<CFG
+<?php return ['db_dsn'=>'mysql:host=localhost;dbname=$DB;charset=utf8mb4','db_user'=>'lpp','db_pass'=>'lokaltest-bare-her','base_path'=>'/','data_dir'=>'/tmp/lpp-data','totp_issuer'=>'LPP test','secure_cookies'=>false,'idle_minutes'=>60,'max_hours'=>12,'allow_clear'=>true,'max_upload'=>5242880];
+CFG
+mariadb -uroot -e "CREATE USER IF NOT EXISTS 'lpp'@'localhost' IDENTIFIED BY 'lokaltest-bare-her'; GRANT ALL ON $DB.* TO 'lpp'@'localhost';" || exit 1; PORT="${LPP_PORT:-8099}"; export LPP_URL="http://127.0.0.1:$PORT"
+mariadb -uroot -e "DROP DATABASE IF EXISTS $DB; CREATE DATABASE $DB CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;" || exit 1
+rm -rf /tmp/lpp-data
+php "$R/server/app/cli/installer.php" >/dev/null || exit 1
+OUT=$(php "$R/server/app/cli/opprett-master-admin.php" systemeier@test.no "Systemeier Test") || exit 1
+PW=$(echo "$OUT" | sed -n 's/.*(vises bare nå): //p')
+LPP_APP_DIR="$R/server/app" php -S 127.0.0.1:$PORT -t "$R/server/public" >/tmp/lpp-php-server.log 2>&1 & SRV=$!
+trap 'kill $SRV 2>/dev/null' EXIT; sleep 1
+echo "== 1 Fletting: PHP mot JavaScript (samme resultat)"; node "$D/fletting.js" "$R" || RC=1
+echo; echo "== 2 Tilgang direkte mot PHP-laget"; php "$D/tilgang.php" systemeier@test.no "$PW" || RC=1
+if [ -n "${LPP_NETTLESER:-}" ]; then
+  echo; echo "== 3 Nettleser: hele portalen mot serveren"
+  python3 "$R/bygg/bygg.py" >/dev/null || RC=1
+  mariadb -uroot -e "DROP DATABASE $DB; CREATE DATABASE $DB CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;" && rm -rf /tmp/lpp-data && php "$R/server/app/cli/installer.php" >/dev/null
+  OUT=$(php "$R/server/app/cli/opprett-master-admin.php" systemeier@test.no "Systemeier Test"); PW=$(echo "$OUT" | sed -n 's/.*(vises bare nå): //p')
+  NODE_PATH="$(npm root -g)" node "$D/nett.js" systemeier@test.no "$PW" || RC=1
+fi
+echo; echo "== 4 Første oppsett i nettleseren"; bash "$D/oppsett.sh" || RC=1
+ls /tmp/lpp-data/sikkerhetskopi/ 2>/dev/null | grep -q daglig && echo "  OK  daglig kopi tatt ved første innlogging" || { echo "  FEIL daglig kopi mangler"; RC=1; }
+exit $RC
