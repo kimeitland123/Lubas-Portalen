@@ -184,7 +184,7 @@ const WebGate = {
 Gate.enter = function (fresh = true) {
   if (!Klient.ok) { Gate.shell('<p class="text-sm">Henter portalen …</p>'); Klient.hent().then(() => Gate.enter(fresh), e => WebGate.login(dbMsg(e))); return; }
   S.role.canAdmin = AUTHUSER.role === 'admin'; S.role.readOnly = AUTHUSER.role === 'reader' || AUTHUSER.role === 'mlfm';
-  if (!routeOk(S.view)) { S.view = isMlfm() ? 'mlfm' : 'hub'; history.replaceState(null, '', '#' + S.view); }
+  if (!routeOk(S.view)) { S.view = 'hub'; history.replaceState(null, '', '#' + S.view); }
   S.loading = true; S.landPending = fresh; Store.use(ServerBackend()); renderAll();
 };
 
@@ -330,7 +330,7 @@ const Sam = {
     try {
       const d = await Store.modGet('samsvar', aid); this.data = d && typeof d === 'object' ? d : {}; this.base = clone(this.data);
       try { this.combos = await Api.call('comboStatus', { aid }); } catch { this.combos = { rules: [], breaches: [] }; }
-      try { this.lt = (await Store.mlfmList(aid)).filter(x => x.authority === 'LT'); } catch { this.lt = []; }
+      try { this.lt = (await Store.b.mlfmList(aid)).filter(x => x.authority === 'LT'); } catch { this.lt = []; }
     } catch (e) { this.err = dbMsg(e); }
     this.loading = false; if (S.view === 'samsvar') renderMain();
   },
@@ -471,9 +471,9 @@ Object.assign(Actions, {
     const L = Sam.arr('vilkar'), i = L.findIndex(y => y.id === id), x = { id, ok: true, note, ...Sam.stamp() }; if (i >= 0) L[i] = x; else L.push(x); await Sam.save('Vilkåret er bekreftet.'); },
   samLtNew() { Sam.ui.form = { kind: 'lt', title: '', kind2: LT_KINDS[0], reportId: '', ltDate: lppDay(), ltDue: '', ltRef: '', note: '' }; S.ui.samf = Sam.ui.form; renderMain(); },
   async samLtSave() { const f = Sam.ui.form; if (!String(f.title || '').trim()) return Toast.warn('Skriv en tittel.');
-    try { await Store.mlfmAdd({ airportId: Sam.aid, authority: 'LT', title: f.title.trim(), kind: f.kind2, reportId: f.reportId.trim(), ltDate: f.ltDate, ltDue: f.ltDue, ltRef: f.ltRef.trim(), note: f.note.trim() }); Sam.ui.form = null; Toast.ok('Rapporten er registrert.'); await Sam.load(Sam.aid, true); }
+    try { await Store.b.mlfmAdd({ airportId: Sam.aid, authority: 'LT', title: f.title.trim(), kind: f.kind2, reportId: f.reportId.trim(), ltDate: f.ltDate, ltDue: f.ltDue, ltRef: f.ltRef.trim(), note: f.note.trim() }); Sam.ui.form = null; Toast.ok('Rapporten er registrert.'); await Sam.load(Sam.aid, true); }
     catch (e) { Toast.err(dbMsg(e)); } },
-  async samLtClose(el) { try { await Store.mlfmSet(el.dataset.id, { status: 'lukket', updatedAt: nowIso() }, { what: 'Lukket av landingsplassen' }); await Sam.load(Sam.aid, true); Toast.ok('Rapporten er lukket.'); } catch (e) { Toast.err(dbMsg(e)); } }
+  async samLtClose(el) { try { await Store.b.mlfmSet(el.dataset.id, { status: 'lukket', updatedAt: nowIso() }, { what: 'Lukket av landingsplassen' }); await Sam.load(Sam.aid, true); Toast.ok('Rapporten er lukket.'); } catch (e) { Toast.err(dbMsg(e)); } }
 });
 Object.assign(Changes, {
   async samSt(el) { const L = Sam.arr('vurd'), id = el.dataset.id, i = L.findIndex(y => y.id === id), x = { ...(i >= 0 ? L[i] : { id }), status: el.value, ...Sam.stamp() }; if (i >= 0) L[i] = x; else L.push(x); await Sam.save(); },

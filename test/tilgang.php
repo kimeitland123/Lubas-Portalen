@@ -31,20 +31,27 @@ T::nektet($adm, 'airportsPut', ['items' => [$lp('lp-y', 'Mindre kompleks uten av
 $ny = function ($epost, $navn, $rolle, $aids, $funcs = []) use ($adm) { return $adm->kall('userCreate', ['b' => ['email' => $epost, 'name' => $navn, 'role' => $rolle, 'airportIds' => $aids, 'funcs' => $funcs]]); };
 $pw = [];
 foreach ([['sm.a@test.no', 'Sara Alfa', 'mgmt', ['lp-a'], ['smgr']], ['bruker.a@test.no', 'Bjørn Alfa', 'user', ['lp-a']], ['leser.a@test.no', 'Lise Alfa', 'reader', ['lp-a']],
-  ['mlfm@test.no', 'Mona MLFM', 'mlfm', []], ['sm.b@test.no', 'Siv Bravo', 'mgmt', ['lp-b'], ['smgr']], ['am.b@test.no', 'Arne Bravo', 'mgmt', ['lp-b'], ['am']]] as $rad) { [$e, $n, $r, $a, $f] = array_pad($rad, 5, []); $x = $ny($e, $n, $r, $a, $f); $pw[$e] = $x->tempPassword; }
+  ['gammel.mlfm@test.no', 'Mona MLFM', 'reader', ['lp-a']], ['sm.b@test.no', 'Siv Bravo', 'mgmt', ['lp-b'], ['smgr']], ['am.b@test.no', 'Arne Bravo', 'mgmt', ['lp-b'], ['am']]] as $rad) { [$e, $n, $r, $a, $f] = array_pad($rad, 5, []); $x = $ny($e, $n, $r, $a, $f); $pw[$e] = $x->tempPassword; }
 T::sjekk(count($pw) === 6, 'Master Admin oppretter seks brukere med midlertidig passord');
 T::nektet($adm, 'userCreate', ['b' => ['email' => 'sm.a@test.no', 'name' => 'x', 'role' => 'user', 'airportIds' => ['lp-a']]], 'samme e-post to ganger', 409);
 T::nektet($adm, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => ['t' => 'set', 'v' => []]])], 'Master Admin endrer ikke SMS (firøyneprinsippet)');
 
 $k = []; foreach ($pw as $e => $p) { $k[$e] = new Klient($e); $k[$e]->loggInn($e, $p); }
 [$smA, $uA, $rA, $ml, $smB, $amB] = array_values($k);
+/* MLFM har ikke lenger tilgang (fase 2). En eldre bruker med rollen mlfm beholdes, men får ingen data. */
+T::nektet($adm, 'userCreate', ['b' => ['email' => 'ny.mlfm@test.no', 'name' => 'Ny MLFM', 'role' => 'mlfm', 'airportIds' => []]], 'rollen MLFM kan ikke opprettes', 400);
+$pdo->prepare("UPDATE brukere SET rolle='mlfm' WHERE epost=?")->execute(['gammel.mlfm@test.no']);
 
 echo "== Hver landingsplass ser bare egne data\n";
 $s = $uA->kall('start'); T::sjekk(array_keys((array)$s->airports) === ['lp-a'], 'bruker på Alfa ser bare Alfa i registeret');
-$s = $ml->kall('start'); T::sjekk(array_keys((array)$s->airports) === ['lp-a', 'lp-c'], 'MLFM ser bare landingsplassene med militær profil');
+$s = $ml->kall('start'); T::sjekk(array_keys((array)$s->airports) === [], 'eldre MLFM-bruker ser ingen landingsplasser');
+$s = $adm->kall('start'); T::sjekk(array_keys((array)$s->airports) === ['lp-a', 'lp-b', 'lp-c'], 'Master Admin ser landingsplassregisteret');
 T::nektet($uA, 'modGet', ['mod' => 'sms', 'aid' => 'lp-b'], 'bruker på Alfa leser ikke SMS på Bravo');
 T::nektet($uA, 'modGet', ['mod' => 'adm', 'aid' => 'lp-b'], 'bruker på Alfa leser ikke dokumentasjonen på Bravo');
-T::nektet($ml, 'modGet', ['mod' => 'sms', 'aid' => 'lp-a'], 'MLFM leser ikke SMS-registeret');
+T::nektet($ml, 'modGet', ['mod' => 'sms', 'aid' => 'lp-a'], 'eldre MLFM-bruker leser ikke SMS-registeret');
+T::nektet($adm, 'modGet', ['mod' => 'sms', 'aid' => 'lp-a'], 'Master Admin leser ikke SMS (ingen innsyn i innhold)');
+T::nektet($adm, 'modGet', ['mod' => 'adm', 'aid' => 'lp-a'], 'Master Admin leser ikke dokumentasjonen');
+T::nektet($adm, 'modVersion', ['mod' => 'sms', 'aid' => 'lp-a'], 'Master Admin følger ikke med på SMS');
 T::nektet($smB, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['x' => ['t' => 'set', 'v' => 1]])], 'Safety Manager på Bravo skriver ikke på Alfa');
 T::nektet($uA, 'modGet', ['mod' => 'sms', 'aid' => 'finnes-ikke'], 'ukjent landingsplass');
 
@@ -53,7 +60,7 @@ $start = ['version' => 4, 'reports' => [], 'journal' => [], 'log' => [], 'seq' =
 $keys = []; foreach ($start as $kk => $vv) $keys[$kk] = ['t' => 'set', 'v' => $vv];
 T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch($keys)], 'Safety Manager tar SMS i bruk');
 T::nektet($rA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['tasks' => ['t' => 'set', 'v' => []]])], 'lesetilgang skriver ikke');
-T::nektet($ml, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['tasks' => ['t' => 'set', 'v' => []]])], 'MLFM skriver ikke');
+T::nektet($ml, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['tasks' => ['t' => 'set', 'v' => []]])], 'eldre MLFM-bruker skriver ikke');
 $rap = ['id' => 'RAP-2026-001', 'type' => 'Hendelse', 'title' => 'Test', 'anonymous' => true, 'reporter' => 'Bjørn Alfa', 'reporterId' => $uA->user['id'], 'createdBy' => $uA->user['id'], 'status' => 'Tiltak',
   'jc' => ['cls' => 'Uaktsomhet/forsett', 'note' => 'forsøk', 'q' => new stdClass()], 'flow' => [['at' => '2026-12-10T10:00', 'by' => 'Bjørn Alfa (Landingsplassbruker)', 'what' => 'Rapportert']], 'capa' => []];
 $r = T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => ['t' => 'arr', 'id' => 'id', 'up' => [$rap], 'rm' => [], 'nw' => ['RAP-2026-001'], 'order' => ['RAP-2026-001']],
@@ -103,28 +110,47 @@ T::tillatt($smA, 'userResetTotp', ['id' => $uA->user['id']], 'Safety Manager nul
 T::nektet($adm, 'userDelete', ['id' => $adm->user['id']], 'Master Admin sletter ikke seg selv');
 T::nektet($adm, 'userUpdate', ['id' => $adm->user['id'], 'b' => ['role' => 'admin', 'airportIds' => [], 'disabled' => true]], 'siste Master Admin kan ikke deaktiveres', 409);
 
+echo "== Åpne oppgaver når en bruker deaktiveres\n";
+$opp = ['id' => 'T-1', 'text' => 'Hemmelig oppgave', 'owner' => 'u:' . $uA->user['id'], 'done' => false];
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['tasks' => ['t' => 'arr', 'id' => 'id', 'up' => [$opp], 'rm' => [], 'nw' => ['T-1'], 'order' => ['T-1']]])], 'Safety Manager gir bruker en oppgave');
+$g = T::tillatt($adm, 'userOpenWork', ['id' => $uA->user['id']], 'Master Admin ser åpne oppgaver før deaktivering');
+T::sjekk(count($g) === 1 && $g[0]->count === 1 && $g[0]->items === ['Oppgaver: 1'], 'Master Admin får bare antall per type');
+T::sjekk(!str_contains(json_encode($g, JSON_UNESCAPED_UNICODE), 'Hemmelig'), 'Master Admin får ikke teksten i oppgaven');
+T::nektet($smB, 'userOpenWork', ['id' => $uA->user['id']], 'Safety Manager på Bravo ser ikke oppgavene på Alfa');
+T::nektet($adm, 'userMoveWork', ['id' => $uA->user['id'], 'aid' => 'lp-a', 'to' => 'u:' . $smB->user['id']], 'ny eier må ha tilgang til landingsplassen', 400);
+$r = T::tillatt($adm, 'userMoveWork', ['id' => $uA->user['id'], 'aid' => 'lp-a', 'to' => 'u:' . $smA->user['id']], 'Master Admin flytter oppgavene');
+T::sjekk(!isset($r->data), 'flyttingen sender ikke SMS-dataene tilbake');
+$d = $smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data;
+T::sjekk(($d->tasks[0]->owner ?? '') === 'u:' . $smA->user['id'] && ($d->tasks[0]->text ?? '') === 'Hemmelig oppgave', 'oppgaven har ny eier, og ingenting ble slettet');
+T::sjekk(count($adm->kall('userOpenWork', ['id' => $uA->user['id']])) === 0, 'brukeren har ingen åpne oppgaver igjen');
+T::nektet($adm, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'adminOp' => true, 'patch' => $patch(['tasks' => ['t' => 'arr', 'id' => 'id', 'up' => [$opp], 'rm' => [], 'nw' => [], 'order' => ['T-1']]])], 'Master Admin skriver ikke i SMS, heller ikke med adminOp');
+
 echo "== Filer\n";
 $tmp = tempnam(sys_get_temp_dir(), 'lppf'); file_put_contents($tmp, "Prosedyre for test\n");
 [$h, $j] = $uA->raa('filePut', null, true, ['aid' => 'lp-a', 'fil' => new CURLFile($tmp, 'text/plain', 'prosedyre.txt')]);
 T::sjekk($h === 200 && $j->ok, 'bruker laster opp fil på egen landingsplass'); $ref = $j->r->ref ?? '';
 [$h] = $rA->raa('fileGet', ['aid' => 'lp-a', 'ref' => $ref]); T::sjekk($h === 200, 'lesetilgang henter filen');
 T::nektet($smB, 'fileGet', ['aid' => 'lp-a', 'ref' => $ref], 'Safety Manager på Bravo henter ikke filen');
-T::nektet($ml, 'fileGet', ['aid' => 'lp-a', 'ref' => $ref], 'MLFM henter ikke vanlige dokumenter');
+T::nektet($ml, 'fileGet', ['aid' => 'lp-a', 'ref' => $ref], 'eldre MLFM-bruker henter ikke dokumenter');
+T::nektet($adm, 'fileGet', ['aid' => 'lp-a', 'ref' => $ref], 'Master Admin henter ikke dokumenter');
 [$h] = $rA->raa('filePut', null, true, ['aid' => 'lp-a', 'fil' => new CURLFile($tmp, 'text/plain', 'x.txt')]); T::sjekk($h === 403, 'lesetilgang laster ikke opp');
 T::nektet($uA, 'fileGet', ['aid' => 'lp-a', 'ref' => '../../config.php'], 'stiangrep mot fillageret', 404);
 
 echo "== Myndighet\n";
-$m = T::tillatt($smA, 'mlfmAdd', ['x' => ['airportId' => 'lp-a', 'reportId' => 'RAP-2026-001', 'title' => 'Test', 'html' => '<p>rapport</p>', 'note' => 'til MLFM']], 'Safety Manager sender sak til MLFM');
-T::nektet($uA, 'mlfmAdd', ['x' => ['airportId' => 'lp-a', 'reportId' => 'RAP-2026-001', 'title' => 'Test']], 'vanlig bruker sender ikke til MLFM');
-T::nektet($smB, 'mlfmAdd', ['x' => ['airportId' => 'lp-b', 'reportId' => 'R', 'title' => 'Test']], 'EASA-plass uten militær avkrysning sender ikke til MLFM', 400);
+T::nektet($smA, 'mlfmAdd', ['x' => ['airportId' => 'lp-a', 'reportId' => 'RAP-2026-001', 'title' => 'Test', 'html' => '<p>rapport</p>', 'note' => 'til MLFM']], 'meldinger til MLFM sendes utenfor portalen', 400);
+T::nektet($uA, 'mlfmAdd', ['x' => ['airportId' => 'lp-a', 'authority' => 'LT', 'reportId' => 'RAP-2026-001', 'title' => 'Test']], 'vanlig bruker registrerer ikke saker til myndigheten');
+T::nektet($smA, 'mlfmAdd', ['x' => ['airportId' => 'lp-a', 'authority' => 'LT', 'reportId' => 'R', 'title' => 'Test']], 'militær plass uten EASA registrerer ikke til Luftfartstilsynet', 400);
 $lt = T::tillatt($smB, 'mlfmAdd', ['x' => ['airportId' => 'lp-b', 'authority' => 'LT', 'reportId' => 'RAP-2026-002', 'title' => 'Hendelse', 'note' => 'Meldt i Altinn']], 'Safety Manager på EASA-plass registrerer rapport til Luftfartstilsynet');
-$liste = $ml->kall('mlfmList', ['aid' => '']); T::sjekk(count($liste) === 1 && $liste[0]->authority === 'MLFM', 'MLFM ser bare saker sendt til MLFM');
-T::sjekk(count($smB->kall('mlfmList', ['aid' => ''])) === 1, 'Bravo ser bare egne saker');
-T::tillatt($ml, 'mlfmSet', ['id' => $m->id, 'patch' => ['status' => 'mottatt'], 'entry' => ['what' => 'Mottatt']], 'MLFM kvitterer mottatt');
-T::nektet($uA, 'mlfmSet', ['id' => $m->id, 'patch' => ['status' => 'avsluttet']], 'landingsplassen avslutter ikke MLFM-saken');
+T::sjekk(count($smB->kall('mlfmList', ['aid' => ''])) === 1, 'Bravo ser egen sak');
+T::sjekk(count($smA->kall('mlfmList', ['aid' => ''])) === 0, 'Alfa ser ikke saken på Bravo');
+T::sjekk(count($adm->kall('mlfmList', ['aid' => ''])) === 0, 'Master Admin ser ikke sakene');
+T::tillatt($smB, 'mlfmSet', ['id' => $lt->id, 'patch' => ['status' => 'lukket'], 'entry' => ['what' => 'Lukket']], 'Safety Manager lukker saken');
+T::nektet($smA, 'mlfmSet', ['id' => $lt->id, 'patch' => ['status' => 'lukket']], 'Alfa endrer ikke saken på Bravo');
+foreach (['mlfmOverview', 'mlfmReports', 'mlfmHtml'] as $f) T::nektet($adm, $f, null, "$f er fjernet", 404);
 T::nektet($rA, 'compare', null, 'lesetilgang ser ikke sammenligningen');
-$c = T::tillatt($ml, 'compare', null, 'MLFM ser sammenligningen');
-T::sjekk(!array_filter($c, fn($x) => $x->aid === 'lp-b'), 'MLFM ser ikke rene EASA-plasser i sammenligningen');
+T::nektet($smA, 'compare', null, 'Safety Manager ser ikke sammenligningen');
+$c = T::tillatt($adm, 'compare', null, 'Master Admin ser sammenligningen');
+T::sjekk(count($c) === 3 && !preg_match('/Bjørn|Sara|RAP-2026|Test/u', json_encode($c, JSON_UNESCAPED_UNICODE)), 'sammenligningen har bare tall, ingen navn eller saker');
 
 echo "== Rollekombinasjoner (EASA)\n";
 T::nektet($adm, 'userUpdate', ['id' => $amB->user['id'], 'b' => ['role' => 'mgmt', 'airportIds' => ['lp-b'], 'funcs' => ['am', 'smgr']]], 'accountable manager og Safety Manager stoppes på plass som ikke er mindre kompleks', 409);

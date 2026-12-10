@@ -7,11 +7,10 @@ final class Landingsplasser {
   public static function alle(): array { $out = []; foreach (Db::rader('SELECT id, doc FROM landingsplasser ORDER BY id') as $r) $out[$r['id']] = JD($r['doc']); return $out; }
   public static function hent(string $id) { $r = Db::verdi('SELECT doc FROM landingsplasser WHERE id=?', [$id]); return $r === null ? null : JD($r); }
   public static function finnes(string $id): bool { return Db::verdi('SELECT 1 FROM landingsplasser WHERE id=?', [$id]) !== null; }
-  /* Det brukeren får se av registeret: Master Admin og MLFM ser alle, andre bare sine egne. */
+  /* Det brukeren får se av landingsplassregisteret: Master Admin ser alle (navn, ICAO, profil), andre bare sine egne. */
   public static function synlige(array $u): array {
     $alle = self::alle(); if ($u['rolle'] === 'admin') return $alle;
-    /* MLFM er militær luftfartsmyndighet og ser bare landingsplasser med militær profil. */
-    if ($u['rolle'] === 'mlfm') return array_filter($alle, fn($a) => self::profil($a)['mil']);
+    if (!in_array($u['rolle'], ['mgmt', 'user', 'reader'], true)) return [];
     return array_filter($alle, fn($id) => Tilgang::har($u, (string)$id), ARRAY_FILTER_USE_KEY);
   }
   /* Regelverksprofil: «Militær landingsplass», «EASA-sertifisert» eller begge. Minst én. Erstatter feltet type i v.19. */

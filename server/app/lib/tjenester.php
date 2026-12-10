@@ -89,22 +89,15 @@ final class Tjenester {
     Logg::skriv('file.put', 'filer', $ref, ['airport' => $aid, 'name' => $navn, 'size' => (int)$fil['size']], $me);
     return ['ref' => $ref, 'name' => $navn, 'type' => $type, 'size' => (int)$fil['size']];
   }
-  /* Rapporttyper MLFM får se fra dokumentasjonen. */
-  const RAPPORTTYPER = ['Sikkerhetsrapport', 'Ledelsens gjennomgang', 'Årsrapport til MLFM', 'SMS-rapport'];
-  private static function mlfmRapportRefs(string $aid): array {
-    $d = Register::data('adm', $aid); $refs = [];
-    foreach ((array)felt($d, 'docs', []) as $x) if (in_array(felt($x, 'type'), self::RAPPORTTYPER, true) && !felt($x, 'archived')) foreach ((array)felt($x, 'versions', []) as $v) { $r = felt(felt($v, 'file'), 'ref'); if ($r) $refs[] = $r; }
-    return $refs;
-  }
   public static function hentFil(array $me, string $aid, string $ref): array {
-    $ok = Tilgang::kanLese($me, $aid) || ($me['rolle'] === 'mlfm' && in_array($ref, self::mlfmRapportRefs($aid), true));
-    if (!$ok) nekt('Du har ikke tilgang til denne filen.');
+    if (!Tilgang::kanLese($me, $aid)) nekt('Du har ikke tilgang til denne filen.');
     $r = Db::rad('SELECT * FROM filer WHERE ref=? AND landingsplass_id=?', [$ref, $aid]); if (!$r) feil('not_found', 'Filen finnes ikke.', 404);
     $sti = self::filmappe($aid) . '/' . fs_navn($ref); if (!is_file($sti)) feil('not_found', 'Filen mangler i fillageret.', 404);
     return ['sti' => $sti, 'navn' => $r['navn'], 'type' => $r['type']];
   }
 
-  /* ---------- Myndighet: MLFM (svar i portalen) og Luftfartstilsynet (registrert med referanse) ---------- */
+  /* ---------- Myndighet: saker registrert som rapportert til Luftfartstilsynet (med referanse) ----------
+     Tabellen heter mlfm_saker av historiske grunner. Meldinger til MLFM sendes utenfor portalen. Eldre MLFM-saker beholdes og kan leses av landingsplassen. */
   private static function sak(array $r): array { $d = (array)JD($r['data']); $d['html'] = $r['html'] ? true : false; return $d; }
   public static function mlfmListe(array $me, ?string $aid): array {
     $rader = Db::rader('SELECT * FROM mlfm_saker ORDER BY sendt_at DESC');
@@ -112,23 +105,17 @@ final class Tjenester {
     foreach ($rader as $r) {
       $lp = $r['landingsplass_id'];
       if ($aid && $lp !== $aid) continue;
-      $ok = $me['rolle'] === 'admin' || ($me['rolle'] === 'mlfm' && $r['myndighet'] === 'MLFM') || Tilgang::kanLese($me, $lp);
-      if ($ok) $out[] = self::sak($r);
+      if (Tilgang::kanLese($me, $lp)) $out[] = self::sak($r);
     }
     return $out;
-  }
-  public static function mlfmHtml(array $me, string $id): string {
-    $r = Db::rad('SELECT * FROM mlfm_saker WHERE id=?', [$id]); if (!$r) feil('not_found', 'Oversendelsen finnes ikke.', 404);
-    if (!($me['rolle'] === 'admin' || ($me['rolle'] === 'mlfm' && $r['myndighet'] === 'MLFM') || Tilgang::kanLese($me, $r['landingsplass_id']))) nekt();
-    return (string)$r['html'];
   }
   public static function mlfmSend(array $me, $x): array {
     $aid = (string)felt($x, 'airportId', '');
     if (!Tilgang::smAt($me, $aid)) nekt('Bare Safety Manager sender saker til myndigheten.');
-    $myn = felt($x, 'authority') === 'LT' ? 'LT' : 'MLFM';
+    if (felt($x, 'authority') !== 'LT') feil('invalid', 'Meldinger til MLFM sendes utenfor portalen.');
+    $myn = 'LT';
     $a = Landingsplasser::hent($aid); $p = Landingsplasser::profil($a);
-    if ($myn === 'LT' && !$p['easa']) feil('invalid', 'Landingsplassen er ikke EASA-sertifisert.');
-    if ($myn === 'MLFM' && !$p['mil']) feil('invalid', 'Landingsplassen er ikke merket som militær landingsplass.');
+    if (!$p['easa']) feil('invalid', 'Landingsplassen er ikke EASA-sertifisert.');
     $html = (string)felt($x, 'html', ''); if (strlen($html) > 5000000) feil('invalid', 'Rapporten er for stor.');
     $d = kopi($x); unset($d->html);
     $d->id = ny_id($myn === 'LT' ? 'lt' : 'mlfm'); $d->authority = $myn; $d->airport = (string)felt($a, 'name', $aid); $d->icao = (string)felt($a, 'icao', '');
@@ -143,37 +130,21 @@ final class Tjenester {
     Db::tx(function () use ($me, $id, $patch, $entry) {
       $r = Db::rad('SELECT * FROM mlfm_saker WHERE id=? FOR UPDATE', [$id]); if (!$r) feil('not_found', 'Oversendelsen finnes ikke.', 404);
       $d = JD($r['data']); $myn = $r['myndighet'];
-      $myndighet = $myn === 'MLFM' && in_array($me['rolle'], ['admin', 'mlfm'], true);
-      if (!$myndighet) {
-        if (!Tilgang::kanSkrive($me, $r['landingsplass_id'])) nekt('Oversendelsen gjelder ikke din landingsplass.');
-        $st = felt($patch, 'status');
-        if ($myn === 'MLFM' && $st && $st !== 'besvart') nekt('Bare MLFM endrer status.');
-        if ($myn === 'LT' && !Tilgang::smAt($me, $r['landingsplass_id'])) nekt('Bare Safety Manager oppdaterer rapporter til Luftfartstilsynet.');
-      }
+      if (!Tilgang::kanSkrive($me, $r['landingsplass_id'])) nekt('Oversendelsen gjelder ikke din landingsplass.');
+      if ($myn !== 'LT') nekt('Eldre saker til MLFM kan bare leses.');
+      if (!Tilgang::smAt($me, $r['landingsplass_id'])) nekt('Bare Safety Manager oppdaterer rapporter til Luftfartstilsynet.');
       foreach (['status', 'updatedAt', 'ltRef', 'ltDate', 'ltDue', 'note'] as $k) if (er_obj($patch) && property_exists($patch, $k)) $d->$k = is_scalar($patch->$k) ? (string)$patch->$k : null;
       if (er_obj($entry)) { $e = (object)['at' => naa(), 'by' => $me['navn'], 'what' => mb_substr((string)felt($entry, 'what', ''), 0, 200), 'text' => mb_substr((string)felt($entry, 'text', ''), 0, 5000)]; $d->log = array_merge((array)felt($d, 'log', []), [$e]); }
       Db::q('UPDATE mlfm_saker SET data=? WHERE id=?', [J($d), $id]);
       Logg::skriv($myn === 'LT' ? 'lt.set' : 'mlfm.set', 'mlfm', $id, ['status' => felt($patch, 'status')], $me);
     });
   }
-  /* MLFM ser tilsyn og åpne avvik fra MLFM, og nøkkeltall, uten å få landingsplassenes registre. */
-  public static function mlfmOversikt(array $me): array {
-    if (!in_array($me['rolle'], ['admin', 'mlfm'], true)) nekt();
-    $out = [];
-    foreach (Landingsplasser::alle() as $id => $a) {
-      if (felt($a, 'archived') || !Landingsplasser::profil($a)['mil']) continue; $d = Register::data('sms', (string)$id); if (!$d) continue;
-      $revs = array_values(array_filter((array)felt($d, 'revs', []), fn($v) => felt($v, 'type') === 'Tilsyn fra MLFM'));
-      $avvik = array_values(array_map(fn($r) => (object)['id' => felt($r, 'id'), 'title' => felt($r, 'title'), 'status' => felt($r, 'status')], array_filter((array)felt($d, 'reports', []), fn($r) => felt($r, 'source') === 'Tilsyn fra militær luftfartsmyndighet' && felt($r, 'status') !== 'Lukket')));
-      $revs = array_map(fn($v) => (object)['id' => felt($v, 'id'), 'date' => felt($v, 'date'), 'title' => felt($v, 'title'), 'scope' => felt($v, 'scope'), 'status' => felt($v, 'status'), 'findings' => array_fill(0, count((array)felt($v, 'findings', [])), 1)], $revs);
-      $out[] = ['aid' => (string)$id, 'revs' => $revs, 'avvik' => $avvik];
-    }
-    return $out;
-  }
+  /* Sammenligning for Master Admin: bare anonymiserte tall per landingsplass, ingen navn eller innhold. */
   public static function sammenligning(array $me): array {
-    if (!in_array($me['rolle'], ['admin', 'mlfm'], true)) nekt();
+    Tilgang::krevAdmin($me);
     $t = idag(); $f30 = idag(-30); $out = [];
     foreach (Landingsplasser::alle() as $id => $a) {
-      if (felt($a, 'archived')) continue; if ($me['rolle'] === 'mlfm' && !Landingsplasser::profil($a)['mil']) continue;
+      if (felt($a, 'archived')) continue;
       $s = Register::data('sms', (string)$id); $reps = (array)felt($s, 'reports', []);
       $capa = []; foreach ($reps as $r) foreach ((array)felt($r, 'capa', []) as $c) if (!in_array(felt($c, 'status'), ['Fullført', 'Verifisert'], true)) $capa[] = $c;
       $hist = er_obj(felt($s, 'indHist')) ? get_object_vars($s->indHist) : []; ksort($hist); $last = $hist ? array_key_last($hist) : null;
@@ -187,19 +158,54 @@ final class Tjenester {
     }
     return $out;
   }
-  public static function mlfmRapporter(array $me): array {
-    if (!in_array($me['rolle'], ['admin', 'mlfm'], true)) nekt();
+  /* ---------- Åpne oppgaver når en bruker deaktiveres (v.15) ----------
+     Master Admin får bare antall per type, aldri teksten i sakene. Oppgavene flyttes på serveren. */
+  private static function oppgaver($reg, string $uid, ?string $til): array {
+    $ref = 'u:' . $uid; $antall = []; $keys = new stdClass(); $apen = fn($st) => !in_array($st, ['Fullført', 'Verifisert'], true);
+    $tell = function (string $hva, int $n = 1) use (&$antall) { $antall[$hva] = ($antall[$hva] ?? 0) + $n; };
+    $fiks = function (string $k, callable $fn) use ($reg, $keys) {
+      $liste = array_values(array_filter((array)felt($reg, $k, []), 'er_obj')); $endret = [];
+      foreach ($liste as $x) { $y = kopi($x); if ($fn($y)) $endret[] = $y; }
+      if ($endret) $keys->$k = (object)['t' => 'arr', 'id' => 'id', 'up' => $endret, 'rm' => [], 'nw' => [], 'order' => array_map(fn($x) => felt($x, 'id'), $liste)];
+    };
+    $flytt = $til !== null;
+    $fiks('reports', function ($r) use ($ref, $til, $flytt, $apen, $tell) { $c = false; foreach ((array)felt($r, 'capa', []) as $t) if (er_obj($t) && felt($t, 'owner') === $ref && $apen(felt($t, 'status'))) { $tell('Tiltak'); if ($flytt) $t->owner = $til; $c = true; } return $flytt && $c; });
+    $fiks('tasks', function ($t) use ($ref, $til, $flytt, $tell) { if (felt($t, 'owner') === $ref && !felt($t, 'done')) { $tell('Oppgaver'); if ($flytt) { $t->owner = $til; return true; } } return false; });
+    $fiks('checks', function ($c) use ($ref, $til, $flytt, $tell) { if (felt($c, 'active') && felt($c, 'owner') === $ref) { $tell('Kontroller'); if ($flytt) { $c->owner = $til; return true; } } return false; });
+    $fiks('risks', function ($k) use ($ref, $til, $flytt, $tell) { if (felt($k, 'owner') === $ref && !in_array(felt($k, 'status'), ['Avsluttet', 'Avvist'], true)) { $tell('ORM-saker'); if ($flytt) { $k->owner = $til; return true; } } return false; });
+    $fiks('meetings', function ($x) use ($ref, $til, $flytt, $tell) { $c = false; foreach (array_merge((array)felt($x, 'actions', []), (array)felt($x, 'goals', [])) as $g) if (er_obj($g) && felt($g, 'owner') === $ref && !felt($g, 'done')) { $tell('Punkter fra møter'); if ($flytt) $g->owner = $til; $c = true; } return $flytt && $c; });
+    $fiks('changes', function ($c) use ($ref, $til, $flytt, $tell) { if (felt($c, 'owner') === $ref && !in_array(felt($c, 'step'), ['Evaluert', 'Avvist'], true)) { $tell('Endringer'); if ($flytt) { $c->owner = $til; return true; } } return false; });
+    $fiks('depts', function ($d) use ($uid, $til, $flytt, $tell) {
+      $c = false;
+      if (felt($d, 'leader') === $uid) { $tell('Leder for avdeling'); if ($flytt) $d->leader = str_starts_with((string)$til, 'u:') ? substr($til, 2) : ''; $c = true; }
+      if (felt($d, 'deputy') === $uid) { $tell('Stedfortreder for avdeling'); if ($flytt) $d->deputy = ''; $c = true; }
+      foreach ((array)felt($d, 'duties', []) as $u) if (er_obj($u) && in_array($uid, (array)felt($u, 'holders', []), true)) { $tell('Roller i avdeling (fjernes)'); if ($flytt) $u->holders = array_values(array_filter((array)$u->holders, fn($h) => $h !== $uid)); $c = true; }
+      return $flytt && $c;
+    });
+    return [$antall, $keys];
+  }
+  private static function krevOppgaver(array $me, string $aid): void { if ($me['rolle'] !== 'admin' && !Tilgang::kanSkrive($me, $aid)) nekt('Du har ikke tilgang til denne landingsplassen.'); if (!Landingsplasser::finnes($aid)) feil('not_found', 'Landingsplassen finnes ikke.', 404); }
+  public static function apneOppgaver(array $me, string $uid): array {
+    $t = Brukere::hent($uid); if (!$t) feil('not_found', 'Brukeren finnes ikke.', 404);
+    if (!Tilgang::administrerbar($me, $t)) nekt('Du kan ikke administrere denne brukeren.');
     $out = [];
-    foreach (Landingsplasser::alle() as $id => $a) {
-      if (felt($a, 'archived')) continue; if ($me['rolle'] === 'mlfm' && !Landingsplasser::profil($a)['mil']) continue;
-      foreach ((array)felt(Register::data('adm', (string)$id), 'docs', []) as $x) {
-        if (!in_array(felt($x, 'type'), self::RAPPORTTYPER, true) || felt($x, 'archived')) continue;
-        $vs = (array)felt($x, 'versions', []); $v = $vs ? end($vs) : null;
-        $out[] = ['aid' => (string)$id, 'airport' => felt($a, 'name'), 'id' => felt($x, 'id'), 'title' => felt($x, 'title'), 'type' => felt($x, 'type') === 'SMS-rapport' ? 'Sikkerhetsrapport' : felt($x, 'type'), 'date' => (string)felt($v, 'date', ''), 'by' => (string)felt($v, 'byName', ''), 'ref' => (string)felt(felt($v, 'file'), 'ref', ''), 'name' => (string)felt(felt($v, 'file'), 'name', '')];
-      }
+    foreach ($t['airportIds'] as $aid) {
+      if ($me['rolle'] !== 'admin' && !Tilgang::kanSkrive($me, $aid)) continue;
+      [$n] = self::oppgaver(Register::data('sms', $aid), $uid, null); if (!$n) continue;
+      $out[] = ['aid' => $aid, 'name' => (string)felt(Landingsplasser::hent($aid), 'name', $aid), 'count' => array_sum($n), 'items' => array_map(fn($k, $v) => "$k: $v", array_keys($n), $n)];
     }
-    usort($out, fn($p, $q) => strcmp($q['date'], $p['date']));
     return $out;
+  }
+  public static function flyttOppgaver(array $me, string $uid, string $aid, string $til): void {
+    $t = Brukere::hent($uid); if (!$t) feil('not_found', 'Brukeren finnes ikke.', 404);
+    if (!Tilgang::administrerbar($me, $t)) nekt('Du kan ikke administrere denne brukeren.');
+    self::krevOppgaver($me, $aid);
+    if (!preg_match('/^(u:[A-Za-z0-9_.:-]{1,40}|f:(smgr|opsjef|lpsjef))$/', $til) || $til === 'u:' . $uid) feil('invalid', 'Velg ny eier.');
+    if (str_starts_with($til, 'u:')) { $ny = Brukere::hent(substr($til, 2)); if (!$ny || $ny['disabled'] || !Tilgang::har($ny, $aid)) feil('invalid', 'Den nye eieren har ikke tilgang til landingsplassen.'); }
+    [, $keys] = self::oppgaver(Register::data('sms', $aid), $uid, $til);
+    if (!get_object_vars($keys)) return;
+    $patch = (object)['v' => 1, 'keys' => $keys];
+    if ($me['rolle'] === 'admin') Sms::endre($me, $aid, $patch, true); else Sms::endre($me, $aid, $patch, false);
   }
 
   /* ---------- Tilbakemeldinger ---------- */

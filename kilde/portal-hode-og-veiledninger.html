@@ -412,6 +412,12 @@ table.mini tbody th{font-weight:600}
 .ki-badge svg{color:rgb(var(--aurora));flex:none}
 .ki-badge:hover,.ki-badge:focus-visible{background:rgb(var(--aurora) / .18);box-shadow:0 0 0 4px rgb(var(--aurora) / .14)}
 .ki-print{display:none}
+.info-wrap{position:relative;display:inline-flex;vertical-align:middle}
+.info-btn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:999px;border:1.5px solid rgb(var(--ink));color:rgb(var(--ink));background:transparent;font:700 12px/1 Georgia,serif;font-style:italic;cursor:pointer}
+.info-btn:focus-visible{outline:3px solid rgb(var(--ink));outline-offset:2px}
+.info-btn[aria-expanded="true"]{background:rgb(var(--ink));color:rgb(var(--surface))}
+.info-pop{position:absolute;z-index:40;top:calc(100% + 6px);left:0;width:min(320px,80vw);padding:10px 12px;border-radius:10px;border:1px solid rgb(var(--line));background:rgb(var(--surface));color:rgb(var(--ink));font-size:13.5px;line-height:1.45;font-weight:400;box-shadow:0 8px 24px rgb(0 0 0/.18)}
+.text-bad{color:rgb(var(--bad))}
 </style>
 <style id="lpp-utilities">
 /* Grunnoppsett (tilsvarer Tailwind «preflight»), brukt når portalen kjører uten Tailwind-skriptet. */
@@ -1022,7 +1028,7 @@ img,video{max-width:100%;height:auto}
 <p><strong>Evaluering (Safety Manager).</strong> Åpne saken fra Min oversikt. Kryss av hvert tiltak når du har kontrollert at det er gjennomført og virker, skriv effekten, og velg sannsynlighet og alvorlighet etter tiltak. Alle tiltak må være verifisert før du trykker <strong>Send til lukking</strong>. Saken må også være <strong>koblet til en ORM</strong>, eller du skriver hvorfor den ikke gir en risiko å registrere. Er saken koblet til en ORM, foreslår portalen ny plassering i matrisen når tiltakene er verifisert. Eieren av ORM-en får oppgaven «Risiko: bekreft ny plassering» og velger <strong>Revurder plasseringen</strong> eller <strong>Ingen endring</strong>. Risikoen flyttes aldri av seg selv. Er tiltakene ikke gode nok, bruk <strong>Send tilbake til avdelingen</strong> og legg eventuelt inn et nytt tiltak til avdelingen samtidig.</p>
 <p><strong>Lukking (LPOS).</strong> LPOS ser saken under Saker i ditt steg, kontrollerer at vurderingen er dekkende og trykker <strong>Lukk saken</strong>. Saken kan også sendes tilbake til Safety Manager. LPOS ser også arbeid som venter på godkjenning, på Min oversikt.</p>
 <p><strong>Forbedringsforslag</strong> følger samme flyt, men uten årsak og ORM-kobling. Safety Manager vurderer forslaget, LPOS avgjør. Avviste forslag lukkes med begrunnelse.</p>
-<p><strong>Betydelige saker.</strong> Saker med alvorlighet A eller B merkes i Sikkerhetsbildet, og Safety Manager vurderer om saken skal sendes til MLFM (eget kapittel) og om den skal kobles til en ORM under Risiko.</p>
+<p><strong>Betydelige saker.</strong> Saker med alvorlighet A eller B merkes i Sikkerhetsbildet, og Safety Manager vurderer om saken skal meldes til myndigheten og om den skal kobles til en ORM under Risiko. Melding til MLFM sendes utenfor portalen.</p>
 <p><strong>Eskalering.</strong> Går fristen i et steg ut, eskaleres saken: først til avdelingslederen, så til LPOS, så til LPS (trinnene settes under Innstillinger). Saken får et rødt varsel øverst, og LPOS eller LPS kan trykke <strong>Overta saken</strong> og føre den videre selv.</p>
 <p><strong>Sletting.</strong> Bare Safety Manager kan slette en sak, og må velge årsak: Duplikat, Feilregistrert eller Annet. Saken forsvinner fra listene, men telles i statistikken og står under «Slettede saker» i sikkerhetsrapporten. Rapportøren får varsel om slettingen.</p>
 <h2>Saker på kartet</h2>
@@ -1129,7 +1135,7 @@ img,video{max-width:100%;height:auto}
 <p>Andelen revisjonsavvik lukket innen frist er en egen indikator i Sikkerhetsbildet.</p>
 <h2>Sikkerhetsmeldinger</h2>
 <p>Sikkerhetsmeldinger er læring dere vil dele: en kort melding med bakgrunn, hva som skjedde og hva dere anbefaler, gjerne koblet til en lukket sak. Brukerne ser meldingene i Min oversikt og bekrefter at de er lest.</p>
-<p><strong>Til andre landingsplasser.</strong> Kryss av <strong>Del med andre landingsplasser</strong> når meldingen lagres. Den blir da synlig for Safety Manager på de andre landingsplassene i portalen, og for MLFM. Meldinger fra andre vises under fanen <strong>Mottatt</strong>, der dere kan ta dem i bruk lokalt.</p>
+<p><strong>Til andre landingsplasser.</strong> Kryss av <strong>Del med andre landingsplasser</strong> når meldingen lagres. Den blir da synlig for Safety Manager på de andre landingsplassene i portalen. Meldinger fra andre vises under fanen <strong>Mottatt</strong>, der dere kan ta dem i bruk lokalt.</p>
 <h2>Organisasjon og kompetanse</h2>
 <p>Siden viser organisasjonen slik den er satt opp under Brukere og organisasjon: Landingsplassledelsen øverst, så hver avdeling med leder, stedfortreder og roller. For hver rolle står kompetansekravene fra Master Admin (kurs, sertifikat, gyldighet), og hvem som har rollen.</p>
 <p>Status per rolle: <strong>Oppfylt</strong>, <strong>utløper snart</strong> (innen 60 dager), <strong>mangler eller utløpt</strong> eller <strong>Ingen har rollen</strong>. De to siste gir rødt i Sikkerhetsbildet. Krav uten gyldighet (for eksempel Airside Safety) er engangsregistreringer uten utløpsdato. Ferdighetssjekker er ikke sentrale krav; legg dem inn som egne krav på rollene om dere bruker dem.</p>
@@ -1223,14 +1229,8 @@ img,video{max-width:100%;height:auto}
 <li><strong>Rollekombinasjoner:</strong> personer med flere roller der regelverket stiller vilkår. Bekreft at vilkåret er vurdert, og før opp hvor det er dokumentert. Kombinasjoner som ikke er tillatt, stoppes når rollen tildeles.</li>
 <li><strong>Luftfartstilsynet:</strong> registrer hendelser og endringer du har rapportert, med referanse og frist. Selve rapporten sendes slik Luftfartstilsynet krever.</li>
 </ul>
-<h2>Til MLFM: sende en sak og svare</h2>
-<p>MLFM (Militær luftfartsmyndighet) ser de militære landingsplassene i tilsynsoversikten, men ser bare det dere sender. Tre ting kan sendes:</p>
-<ol>
-<li><strong>En sak.</strong> Åpne saken og trykk <strong>Send til MLFM</strong>. Velg hva som skal med (saken, tiltakene, vurderingen) og skriv en kort melding. Saken merkes «Sendt til MLFM» med dato, og en kopi lagres på serveren.</li>
-<li><strong>Årsrapporten.</strong> Lag Årsrapport til MLFM under Rapporter, og trykk <strong>Send til MLFM</strong>.</li>
-<li><strong>En sikkerhetsmelding</strong> delt med andre landingsplasser er også synlig for MLFM.</li>
-</ol>
-<p><strong>Svar fra MLFM</strong> kommer som varsel i Min oversikt hos Safety Manager og på saken, under «MLFM». Et spørsmål fra MLFM besvares på saken med <strong>Svar MLFM</strong>; en pålegg registreres som tiltak på saken eller som ny sak merket tilsyn. Alt som er sendt og mottatt står i sikkerhetsloggen.</p>
+<h2>Til MLFM</h2>
+<p>MLFM (militær luftfartsmyndighet) har ingen tilgang i LuBaS. Endringsmeldingen og årsrapporten (forskriften § 16) lager du under <strong>Rapporter</strong>. Last dem ned og send dem til MLFM utenfor portalen. Svar og pålegg fra MLFM registrerer du som tiltak på saken, eller som ny sak med kilde «Tilsyn fra militær luftfartsmyndighet».</p>
 <h2>Hvis noe går galt</h2>
 <table>
 <thead>
@@ -1318,7 +1318,7 @@ img,video{max-width:100%;height:auto}
 <td>Innstillinger for landingsplassen</td>
 </tr>
 </tbody></table>
-<p>Menyen din har gruppene <strong>Generelt</strong> (Landingsplassregister, Brukere, Logg, Tilbakemeldinger, Sikkerhetskopi og lagring), <strong>SMS</strong> (innstillingene for alle landingsplassene, data per landingsplass og dokumentasjon) og <strong>MLFM</strong> (Tilsynsoversikt, Sammenligning, Rapporter fra landingsplassene). Nederst står versjonen og lenken «Laget med KI» til Om-siden.</p>
+<p>Menyen din har gruppene <strong>Generelt</strong> (Landingsplassregister, Brukere, Sammenligning, Logg, Tilbakemeldinger, Sikkerhetskopi og lagring), <strong>SMS</strong> (innstillingene for alle landingsplassene, data per landingsplass og dokumentasjon). Sammenligning ligger under Generelt. Nederst står versjonen og lenken «Laget med KI» til Om-siden.</p>
 <h2>Ugradert bruk på nett</h2>
 <p>Nettversjonen ligger på internett og er for <strong>ugradert informasjon</strong>. Alle må logge inn med e-post, passord og tofaktor. Hver bruker får bare data fra sine egne landingsplasser; det avgjøres på serveren. Ingen kan registrere seg selv.</p>
 <p><strong>Informasjon som tas ut av portalen</strong> – utskrifter, rapporter, eksporter, sikkerhetskopier og kopier av dokumenter – må den som tar den ut, selv vurdere før den brukes til noe annet. Sammen med annen informasjon kan den bli skjermingsverdig. Påminnelsen står på Om-siden, på utskrifter og ved eksport.</p>
@@ -1333,7 +1333,7 @@ img,video{max-width:100%;height:auto}
 <li>Under Safety Manager velger du en bruker som finnes, eller <strong>+ Ny bruker …</strong>. En ny bruker får et midlertidig passord som vises én gang. Gi det til vedkommende, som setter opp tofaktor og bytter passord ved første innlogging.</li>
 <li>Trykk <strong>Lagre landingsplass</strong>.</li>
 </ol>
-<p><strong>Regelverket styrer innholdet.</strong> En militær landingsplass får Luftforsvarets bestemmelser og MLFM som myndighet. En EASA-sertifisert landingsplass får kravene i forordning (EU) 139/2014, Luftfartstilsynet som myndighet og siden <strong>Samsvarsovervåking</strong>. Har plassen begge, får den begge, og felles punkter får to henvisninger og den strengeste hyppigheten. Krysser du av for EASA på en plass som allerede er i drift, kommer EASA-innholdet som forslag som Safety Manager tar i bruk.</p>
+<p><strong>Regelverket styrer innholdet.</strong> En militær landingsplass får Luftforsvarets bestemmelser. Den har ingen myndighetsrolle i LuBaS; meldinger til MLFM sendes utenfor portalen. En EASA-sertifisert landingsplass får kravene i forordning (EU) 139/2014, Luftfartstilsynet som myndighet og siden <strong>Samsvarsovervåking</strong>. Har plassen begge, får den begge, og felles punkter får to henvisninger og den strengeste hyppigheten. Krysser du av for EASA på en plass som allerede er i drift, kommer EASA-innholdet som forslag som Safety Manager tar i bruk.</p>
 <p><strong>Ingen demo på nett.</strong> Nettversjonen har ingen demo og ingen øvingsdata. Ingen ser noe av portalen før de har logget inn med passord og tofaktor.</p>
 <h2>SMS og dokumentasjonen</h2>
 <p>Portalen har én modul per landingsplass: <strong>SMS</strong>. Dokumentasjonen (instrukser, prosedyrer, håndbøker, kart og rapporter) er en del av SMS og ligger i SMS-menyen som <strong>Dokumentasjon</strong>. ACM (compliance) og AAM (godkjenning) er tatt ut av portalen fra v.19.</p>
@@ -1398,7 +1398,7 @@ img,video{max-width:100%;height:auto}
 <h2>Helsesjekk</h2>
 <p><strong>Helsesjekk.</strong> I Sikkerhetsbildet for hver landingsplass ser du helsesjekken: oppgaver og kontroller uten gyldig ansvarlig, avdelinger uten leder, roller hos tidligere brukere, like saksnumre og koblinger til prosedyrer som er borte. Deaktiverer du en bruker med åpne oppgaver, lederansvar eller roller, velger du hvem som overtar. Rollene fjernes, fordi de krever kompetanse og må gis på nytt.</p>
 <h2>Brukere, logg og tilbakemeldinger</h2>
-<p><strong>Brukere</strong> (Generelt → Brukere) viser alle brukerne i portalen. Her oppretter du Master Admin- og MLFM-brukere og kan endre tilgang, deaktivere, slette og gi nytt passord til alle. Brukerne på en landingsplass lages normalt av Safety Manager der.</p>
+<p><strong>Brukere</strong> (Generelt → Brukere) viser alle brukerne i portalen. Her oppretter du Master Admin-brukere og kan endre tilgang, deaktivere, slette og gi nytt passord til alle. Brukerne på en landingsplass lages normalt av Safety Manager der.</p>
 <p><strong>Logg</strong> viser hvem som har gjort hva og når. Den kan filtreres. Loggen ligger i databasen på serveren og kan ikke endres eller slettes fra portalen.</p>
 <p><strong>Tilbakemeldinger</strong> samler alt brukerne har meldt med <strong>Meld feil eller forslag</strong>. Feil kommer rett hit. Forslag går først til Safety Manager, som svarer eller sender dem videre til deg. Marker en melding <strong>Behandlet</strong> når den er tatt hånd om, og bruk <strong>Last ned CSV</strong> for å sende listen videre til utvikling.</p>
 <h2>Sikkerhetskopi og lagring</h2>
@@ -1428,8 +1428,8 @@ img,video{max-width:100%;height:auto}
 </tbody></table>
 <p>En <strong>daglig kopi</strong> tas automatisk første gang noen logger inn hver dag, og de 30 siste beholdes. Under <strong>Avansert</strong> ligger eksport og endringsloggen.</p>
 <p><strong>Ny versjon.</strong> Ta sikkerhetskopi først. Last opp den nye pakken etter OPPLASTING.md. Dataene i databasen beholdes. Be alle laste siden på nytt.</p>
-<h2>MLFM og lesetilgang</h2>
-<p><strong>MLFM</strong> har egen tilgang og en egen meny: <strong>Tilsynsoversikt</strong> (saker landingsplassene har sendt, med kvittering og svar), <strong>Sammenligning</strong> (alle landingsplassene side om side) og <strong>Rapporter fra landingsplassene</strong>. MLFM ser bare de militære landingsplassene, og ikke selve SMS-registrene. Du oppretter MLFM-brukere under Brukere. Luftfartstilsynet har ingen tilgang i portalen; EASA-plassene registrerer det de rapporterer dit under Samsvarsovervåking.</p>
+<h2>Lesetilgang</h2>
+<p>MLFM-rollen er fjernet. Myndighetene har ingen tilgang i portalen. EASA-plassene registrerer det de rapporterer til Luftfartstilsynet under Samsvarsovervåking.</p>
 <p><strong>Lesetilgang</strong> gir innsyn i alt på landingsplassene brukeren er knyttet til, uten mulighet til å endre noe eller få oppgaver.</p>
 <h2>Reserve og glemt passord</h2>
 <p>Et glemt passord kan bare nullstilles av en annen. For vanlige brukere gjør Safety Manager det. For Master Admin må det være <strong>en annen Master Admin</strong>. Portalen varsler derfor på Landingsplasser og under Brukere og organisasjon så lenge det bare finnes én aktiv Master Admin.</p>

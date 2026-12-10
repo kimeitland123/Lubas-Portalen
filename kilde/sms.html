@@ -1969,9 +1969,7 @@ function myPanels() {
     <span class="text-right shrink-0 flex flex-col items-end gap-1"><span class="mono text-xs">${fmtD(a.due)}</span>${isOverdue(a.due) ? pill('Over frist', 'crit') : ''}${CTX.canEdit && a.set ? `<button type="button" class="btn btn-sm" data-taskdone="${i}">${esc(a.btn || 'Meld fullført')}</button>` : ''}</span></div>`).join('');
   const esk = S.reports.filter(r => isEskMine(r) && !wait.some(w => w.id === r.id));
   const eskPanel = esk.length ? `<section class="panel mb-6" style="border-color:rgb(var(--crit) / .5)"><div class="panel-head"><h2>Eskalert til deg</h2><span class="text-xs muted">Fristen i steget er passert. Den som har saken, beholder den – du følger opp</span></div><div>${esk.map(reportRow).join('')}</div></section>` : '';
-  const mlfmAsk = P.sm ? S.reports.filter(r => { const x = mlfmItem(r); return x && x.status === 'info'; }) : [];
-  const mlfmPanel = mlfmAsk.length ? `<section class="panel mb-6" style="border-color:rgb(var(--crit) / .5)"><div class="panel-head"><h2>MLFM ber om mer informasjon</h2><span class="text-xs muted">Åpne saken og send svar under MLFM</span></div><div>${mlfmAsk.map(reportRow).join('')}</div></section>` : '';
-  return deputyNotice() + notesPanel() + eskPanel + mlfmPanel + `<div class="grid gap-4 lg:grid-cols-2 mb-6">
+  return deputyNotice() + notesPanel() + eskPanel + `<div class="grid gap-4 lg:grid-cols-2 mb-6">
     ${P.lead || wait.length ? `<section class="panel"><div class="panel-head"><h2>Saker i ditt steg</h2><span class="text-xs muted">Tiltak, evaluering eller lukking</span></div>
       <div>${wait.length ? wait.map(reportRow).join('') : '<p class="panel-body muted">Ingen saker venter på deg.</p>'}</div></section>` : ''}
     <section class="panel"><div class="panel-head"><h2>Mine oppgaver</h2><span class="text-xs muted">Gitt til deg, rollen din, funksjonen din eller den du er stedfortreder for</span></div>
@@ -2411,7 +2409,7 @@ function reportRow(r) {
   return `<button type="button" class="row" data-open="report:${r.id}">
     <span class="stripe" style="background:var(--${r.type === 'Forbedringsforslag' ? 'info' : ({A:'crit',B:'crit',C:'warn',D:'info',E:'line'}[r.severity] || 'line')})"></span>
     <span class="min-w-0 flex-1 flex flex-col gap-1">
-      <span class="flex flex-wrap items-center gap-2"><span class="code">${r.id}</span>${pill(r.type, r.type === 'Forbedringsforslag' ? 'info' : 'muted', 'nodot')}${r.anonymous ? pill('Anonym', 'info', 'nodot') : ''}${r.audit ? pill('Revisjonsfunn', 'accent', 'nodot') : ''}${(stepInfo(r) || {}).over ? pill('Over frist i steget', 'crit', 'nodot') : ''}${eskLevel(r) ? pill('Eskalert til ' + eskLabel(r), 'crit', 'nodot') : ''}${r.takenBy ? pill('Overtatt av ' + personName(r.takenBy), 'accent', 'nodot') : ''}${(() => { const x = mlfmItem(r); return x && x.status !== 'avsluttet' ? pill(x.status === 'info' ? 'MLFM ber om mer informasjon' : 'Hos MLFM', x.status === 'info' ? 'crit' : 'info', 'nodot') : ''; })()}${r.significant ? pill('Betydelig', invMissing ? 'crit' : 'accent', 'nodot') : ''}</span>
+      <span class="flex flex-wrap items-center gap-2"><span class="code">${r.id}</span>${pill(r.type, r.type === 'Forbedringsforslag' ? 'info' : 'muted', 'nodot')}${r.anonymous ? pill('Anonym', 'info', 'nodot') : ''}${r.audit ? pill('Revisjonsfunn', 'accent', 'nodot') : ''}${(stepInfo(r) || {}).over ? pill('Over frist i steget', 'crit', 'nodot') : ''}${eskLevel(r) ? pill('Eskalert til ' + eskLabel(r), 'crit', 'nodot') : ''}${r.takenBy ? pill('Overtatt av ' + personName(r.takenBy), 'accent', 'nodot') : ''}${r.significant ? pill('Betydelig', invMissing ? 'crit' : 'accent', 'nodot') : ''}</span>
       <span class="title">${esc(r.title)}</span>
       <span class="text-xs muted">${fmtD(r.date)} ${esc(r.time || '')} · ${esc(r.location || (r.pos ? 'Markert på kartet' : AREA(r.area)))}${r.capa.length ? ` · ${open.length}/${r.capa.length} tiltak åpne` : ''}</span>
     </span>
@@ -2911,7 +2909,6 @@ function showReport(id) {
       ${!isProposal && r.capa.length && r.capa.some(c => c.status !== 'Verifisert') ? `<p class="text-sm muted">Avviket kan lukkes når alle tiltak har status Verifisert. ${r.capa.filter(c => c.status === 'Verifisert').length} av ${r.capa.length} er verifisert.</p>` : ''}
       ${r.source === MLFM_SRC ? `<div class="notice">Avviket kommer fra militær luftfartsmyndighet. Saken kan ikke lukkes før lukkedato fra MLFM er registrert.</div>
         <form id="mlaForm" class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] items-end">${fld('Lukket av MLFM', inp('mlaClosed', r.mlaClosed || '', 'date'))}${fld('Referanse', inp('mlaRef', r.mlaRef || '', 'text', 'placeholder="Brev eller e-post fra MLFM"'))}<button class="btn btn-sm">Lagre</button></form>` : ''}</section>`}
-    ${mlfmSection(r)}
     ${!isProposal && (r.significant || P.sm) ? `<section class="sec" data-perm="handle">
       <h3>Betydelig sikkerhetsmessig betydning ${ref('AATMP-01 0106 k')}</h3>
       ${P.sm ? `<label class="check"><input type="checkbox" id="sigBox" ${r.significant ? 'checked' : ''}><span>Saken har betydelig sikkerhetsmessig betydning <span class="text-xs muted">(${r.sigSet === undefined ? 'satt automatisk ut fra alvorlighet A eller B' : 'satt av Safety Manager'})</span></span></label>` : ''}
@@ -2985,8 +2982,6 @@ function showReport(id) {
     $$('[data-flow]', b).forEach(x => x.addEventListener('click', () => flowAct(r, x.dataset.flow, b)));
     if ($('#resOut', b)) $('#f-resP', b).dispatchEvent(new Event('change', {bubbles:true}));
     $('#f-rStatus', b)?.addEventListener('change', e => { const err = closeBlock(r, e.target.value); if (err) { e.target.value = r.status; toast(err); return; } r.status = e.target.value; save('Status endret til ' + r.status, r.id); showReport(id); render(); });
-    $('#mlfmSend', b)?.addEventListener('click', () => mlfmSend(r, b));
-    $('#mlfmReply', b)?.addEventListener('click', () => mlfmReply(r, b));
     $('#mlaForm', b)?.addEventListener('submit', e => { e.preventDefault(); r.mlaClosed = $('#f-mlaClosed', b).value; r.mlaRef = $('#f-mlaRef', b).value.trim(); save('Lukking fra MLFM registrert', r.id); showReport(id); render(); });
     $('#invForm', b)?.addEventListener('submit', e => { e.preventDefault();
       r.inv = {...(r.inv || {}), lead:$('#f-invLead', b).value, chainDate:$('#f-invChainDate', b).value, findings:$('#f-invFindings', b).value.trim()};
@@ -3041,48 +3036,6 @@ const FLOW_WHO = {
 };
 const FLOW_WHO_P = {'Evaluering': 'Safety Manager vurderer forslaget og gir en anbefaling.', 'Til lukking': 'Landingsplassoperativ sjef godkjenner eller avslår forslaget.', 'Lukket': 'Forslaget er behandlet.'};
 const CAPA_DONE2 = st => st === 'Fullført' || st === 'Verifisert';
-/* Oversendelse til MLFM. Safety Manager sender saken; rapporten følger med som HTML og legges i mlfm/ i fellesmappen. MLFM svarer i portalen; svaret vises her. */
-let MLFM_ITEMS = [];
-async function loadMlfmItems() { if (!BR || !BR.mlfm) return; try { MLFM_ITEMS = await BR.mlfm() || []; } catch { MLFM_ITEMS = []; } }
-const mlfmItem = r => MLFM_ITEMS.filter(x => x.reportId === r.id && x.authority !== 'LT').sort((a, b) => String(b.sentAt).localeCompare(String(a.sentAt)))[0] || null;
-const MLFM_ST = {sendt:['Sendt – venter på MLFM', 'warn'], mottatt:['Mottatt av MLFM', 'info'], behandling:['Under behandling hos MLFM', 'info'], info:['MLFM ber om mer informasjon', 'crit'], besvart:['Svar sendt – venter på MLFM', 'warn'], avsluttet:['Avsluttet av MLFM', 'ok']};
-function mlfmSection(r) {
-  if (isProp(r) || !BR || !BR.mlfm || (CTX.profile && !CTX.profile.mil)) return ''; /* MLFM bare på militær landingsplass */
-  const x = mlfmItem(r), canSend = P.sm && CTX.canEdit;
-  if (!x) return canSend ? `<section class="sec"><h3>Til MLFM</h3><p class="text-sm muted">Send saken til militær luftfartsmyndighet. Rapporten følger med og kan lastes ned for videre forsendelse. MLFM kvitterer og svarer i portalen.</p>
-    <div class="grid gap-2">${fld('Melding til MLFM', txt('mlfmNote', '', 2, 'placeholder="Hvorfor sendes saken, og hva ber dere om?"'))}<div><button type="button" class="btn btn-sm" id="mlfmSend">Send til MLFM</button></div></div></section>` : '';
-  const [label, tone] = MLFM_ST[x.status || 'sendt'] || [x.status, 'muted'];
-  const log = (x.log || []).map(e => `<li><span class="mono text-xs muted">${esc(String(e.at || '').slice(0, 16).replace('T', ' '))}</span> ${esc(e.by || '')}: ${esc(e.what || '')}${e.text ? ` – <i>${esc(e.text)}</i>` : ''}</li>`).join('');
-  return `<section class="sec"><h3>MLFM</h3><div class="flex flex-wrap items-center gap-2 mb-2">${pill(label, tone)}<span class="text-xs muted">Sendt ${fmtD(String(x.sentAt).slice(0, 10))} av ${esc(x.sentBy || '')}</span></div>
-    <ul class="text-sm" style="list-style:disc;padding-left:18px">${log}</ul>
-    ${x.status === 'info' && canSend ? `<div class="grid gap-2 mt-3">${fld('Svar til MLFM', txt('mlfmReplyText', '', 3, 'placeholder="Svar på det MLFM ber om."'))}<div><button type="button" class="btn btn-sm btn-primary" id="mlfmReply">Send svar</button></div></div>` : ''}
-    ${x.status === 'avsluttet' && canSend ? `<div class="mt-3"><button type="button" class="btn btn-sm" id="mlfmSend">Send på nytt</button>${fld('Melding til MLFM', txt('mlfmNote', '', 2))}</div>` : ''}</section>`;
-}
-function reportHtml(r) {
-  const row = (k, v) => v ? `<tr><th style="text-align:left;padding:3pt 8pt 3pt 0;vertical-align:top;white-space:nowrap">${esc(k)}</th><td style="padding:3pt 0">${v}</td></tr>` : '';
-  const capa = (r.capa || []).map(c => `<tr><td>${esc(c.action)}</td><td>${whoText(c.owner)}</td><td>${fmtD(c.due)}</td><td>${esc(c.status)}</td></tr>`).join('');
-  const flow = (r.flow || []).map(f => `<li>${esc(String(f.at || '').replace('T', ' '))} – ${esc(f.by || '')}: ${esc(f.what || '')}</li>`).join('');
-  const body = `<h1>${esc(r.id)} – ${esc(r.title)}</h1><p class="muted">${esc(S.site || '')} · ${esc(r.type)} · skrevet ut ${fmtD(today())}</p>
-    <table>${row('Tidspunkt', `${fmtD(r.date)} ${esc(r.time || '')}`)}${row('Sted', esc(r.location || AREA(r.area)))}${row('ATM-område', esc(AREA(r.area)))}${row('Rapportør', esc(reporterLabel(r)))}${row('Avdeling', esc(deptName(r.dept)))}${row('Alvorlighet (rapportør)', r.severity ? `${r.severity} – ${esc(SL(r.severity))}` : '')}${row('Restrisiko (Safety Manager)', resLevel(r) ? `${esc(clsName(resLevel(r)))} (${r.res.p}${r.res.s})` : '')}${row('Status', esc(r.status))}${row('Kilde', esc(r.source || ''))}</table>
-    <h2>Beskrivelse</h2><p style="white-space:pre-wrap">${esc(r.desc)}</p>${r.immediate ? `<h2>Strakstiltak</h2><p style="white-space:pre-wrap">${esc(r.immediate)}</p>` : ''}${r.cause ? `<h2>Årsak</h2><p style="white-space:pre-wrap">${esc(r.cause)}</p>` : ''}
-    ${r.inv && r.inv.findings ? `<h2>Undersøkelse</h2><p style="white-space:pre-wrap">${esc(r.inv.findings)}</p>` : ''}
-    <h2>Tiltak</h2>${capa ? `<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;width:100%"><tr><th>Tiltak</th><th>Ansvarlig</th><th>Frist</th><th>Status</th></tr>${capa}</table>` : '<p>Ingen tiltak registrert.</p>'}
-    <h2>Saksgang</h2><ul>${flow}</ul>`;
-  return docShell(`${r.id} ${r.title}`, body);
-}
-async function mlfmSend(r, b) {
-  const note = ($('#f-mlfmNote', b) || {}).value || '';
-  if (!note.trim()) return toast('Skriv en melding til MLFM først.');
-  try { const item = await BR.mlfmSend({reportId:r.id, title:r.title, kind:r.type, severity:r.severity || '', note:note.trim(), html:reportHtml(r)});
-    r.mlfm = {id:item.id, sentAt:item.sentAt, by:MY_NAME}; (r.flow = r.flow || []).push({at:lppStamp(), by:ME(), what:'Sendt til MLFM'});
-    await loadMlfmItems(); save('Saken er sendt til MLFM', r.id); showReport(r.id); render();
-  } catch (e) { toast('Kunne ikke sende til MLFM: ' + (e && e.message || e)); }
-}
-async function mlfmReply(r, b) {
-  const x = mlfmItem(r), text = (($('#f-mlfmReplyText', b) || {}).value || '').trim(); if (!x) return; if (!text) return toast('Skriv svaret først.');
-  try { await BR.mlfmReply(x.id, text); (r.flow = r.flow || []).push({at:lppStamp(), by:ME(), what:'Svar sendt til MLFM'}); await loadMlfmItems(); save('Svar sendt til MLFM', r.id); showReport(r.id); render(); }
-  catch (e) { toast('Kunne ikke sende svaret: ' + (e && e.message || e)); }
-}
 /* v76: fra evaluering og lukking kan saken sendes tilbake til avdelingsleder med et nytt tiltak (ikke bare til Safety Manager). */
 const backDeptFields = () => `<details class="fld"><summary class="text-sm" style="cursor:pointer">Nytt tiltak til avdelingen (hvis saken sendes tilbake til avdelingsleder)</summary><div class="grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] items-end mt-2">${fld('Tiltak', inp('bdAction', '', 'text', 'placeholder="Hva skal gjøres?"'))}${fld('Ansvarlig', whoSel('bdOwner', ''))}${fld('Frist', inp('bdDue', addDays(today(), 14), 'date'))}</div></details>`;
 function flowPanel(r) {
@@ -4953,7 +4906,7 @@ async function boot() {
   if (d && !Object.keys(d).length) d = null; /* tømt av Master Admin */
   if (!d) { if (!BR) { S = emptyFor(); BASE = JSON.parse(JSON.stringify(S)); renderNav(); render(); } else startScreen(); return; }
   S = JSON.parse(JSON.stringify(d)); applyMaster(S, CTX.master); ensureDepts(S); BASE = JSON.parse(JSON.stringify(d)); eskSweep();
-  renderNav(); render(); loadMlfmItems().then(() => { if (MLFM_ITEMS.length) render(); });
+  renderNav(); render();
   if (JSON.stringify(S) !== JSON.stringify(d) && CTX.canEdit) save(); /* lagre endringer fra master-innstillingene */
   BR && BR.subscribe && BR.subscribe(remoteUpdate);
 }

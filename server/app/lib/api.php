@@ -34,7 +34,7 @@ final class Api {
       case 'modGet': { $m = self::mod($a); $aid = self::s($a, 'aid', 60); return ['data' => Tjenester::hentModul($me, $m, $aid), 'versjon' => Register::versjon($m, $aid)]; }
       case 'modVersion': { $m = self::mod($a); $aid = self::s($a, 'aid', 60); Tilgang::krevLese($me, $aid); return ['versjon' => Register::versjon($m, $aid)]; }
       case 'modPatch': { $m = self::mod($a); $aid = self::s($a, 'aid', 60);
-        if ($m === 'sms') return Sms::endre($me, $aid, felt($a, 'patch'), (bool)felt($a, 'adminOp', false));
+        if ($m === 'sms') return Sms::endre($me, $aid, felt($a, 'patch'), false); /* Master Admin endrer ikke SMS direkte (flytting av oppgaver går via userMoveWork) */
         return Tjenester::endreModul($me, $m, $aid, felt($a, 'patch')); }
       case 'smsInbox': Sms::innboks($me, self::s($a, 'from', 60), self::s($a, 'to', 60), felt($a, 'msg')); return ['ok' => true];
       case 'clearUserData':
@@ -44,12 +44,11 @@ final class Api {
         Logg::skriv('clear', null, null, ['kopi' => $navn], $me); return ['ok' => true, 'kopi' => $navn];
 
       case 'mlfmList': { $aid = felt($a, 'aid'); return Tjenester::mlfmListe($me, is_string($aid) && $aid !== '' ? $aid : null); }
-      case 'mlfmHtml': return ['html' => Tjenester::mlfmHtml($me, self::s($a, 'id', 100))];
       case 'mlfmAdd': return Tjenester::mlfmSend($me, felt($a, 'x'));
       case 'mlfmSet': Tjenester::mlfmSett($me, self::s($a, 'id', 100), felt($a, 'patch'), felt($a, 'entry')); return ['ok' => true];
-      case 'mlfmOverview': return Tjenester::mlfmOversikt($me);
       case 'compare': return Tjenester::sammenligning($me);
-      case 'mlfmReports': return Tjenester::mlfmRapporter($me);
+      case 'userOpenWork': return Tjenester::apneOppgaver($me, self::s($a, 'id', 40));
+      case 'userMoveWork': Tjenester::flyttOppgaver($me, self::s($a, 'id', 40), self::s($a, 'aid', 60), self::s($a, 'to', 60)); return ['ok' => true];
 
       case 'fbList': return Tjenester::fbListe($me);
       case 'fbAdd': return Tjenester::fbNy($me, felt($a, 'x'));

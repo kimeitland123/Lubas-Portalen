@@ -5,7 +5,8 @@
 declare(strict_types=1);
 
 final class Brukere {
-  const ROLLER = ['admin', 'mgmt', 'user', 'reader', 'mlfm'];
+  /* MLFM har ikke tilgang til portalen (fase 2). Eldre brukere med rollen mlfm beholdes i databasen, men slipper ikke inn til data. */
+  const ROLLER = ['admin', 'mgmt', 'user', 'reader'];
   /* Ledelsesfunksjoner. am og cmm er EASA-rollene accountable manager og compliance monitoring manager. */
   const FUNCS = ['smgr' => 'Safety Manager', 'lpsjef' => 'Landingsplassjef', 'opsjef' => 'Landingsplassoperativ sjef', 'am' => 'Accountable manager', 'cmm' => 'Compliance monitoring manager'];
   private static array $cache = [];
@@ -60,8 +61,8 @@ final class Tilgang {
   public static function isLeader(?array $u): bool { if (!$u) return false; foreach ($u['airportIds'] as $a) if (self::lederAt($u, $a)) return true; return false; }
   public static function orgAll(?array $u): bool { return $u && ($u['rolle'] === 'admin' || self::isMgmt($u) || self::hasFull($u)); }
 
-  /* Lese data fra en landingsplass (SMS, dokumentasjon, filer). MLFM ser ikke landingsplassene. */
-  public static function kanLese(array $u, string $aid): bool { return $u['rolle'] === 'admin' || (in_array($u['rolle'], ['mgmt', 'user', 'reader'], true) && self::har($u, $aid)); }
+  /* Lese data fra en landingsplass (SMS, dokumentasjon, filer). Master Admin har ikke innsyn i innholdet (UI-punkt 1). */
+  public static function kanLese(array $u, string $aid): bool { return (in_array($u['rolle'], ['mgmt', 'user', 'reader'], true) && self::har($u, $aid)); }
   public static function krevLese(array $u, string $aid): void { if (!self::kanLese($u, $aid)) nekt('Du har ikke tilgang til denne landingsplassen.'); if (!Landingsplasser::finnes($aid)) feil('not_found', 'Landingsplassen finnes ikke.', 404); }
   /* Skrive i SMS og dokumentasjonen. Master Admin endrer ikke SMS-dataene (firøyneprinsippet). Lesetilgang og MLFM skriver ikke. */
   public static function kanSkrive(array $u, string $aid): bool { return in_array($u['rolle'], ['mgmt', 'user'], true) && self::har($u, $aid); }

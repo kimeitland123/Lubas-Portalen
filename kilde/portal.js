@@ -7,6 +7,7 @@
    ===================================================================== */
 
 /* ---------- 1. Util ---------- */
+const fsName = id => String(id).replace(/[^\w.-]/g, '_');
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = p => p + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -151,7 +152,7 @@ const UserScope = {
   /* v78: Safety Manager eier brukerregisteret på sine landingsplasser. Ledelsen, de med full SMS-meny og avdelingsledere kan opprette brukere og endre organisasjon, men ikke tilgang, deaktivering og sletting. */
   manageable(me, t) { return !!me && (me.role === 'admin' || (isSmUser(me) && t.role !== 'admin' && this.within(me, t.airportIds))); },
   canCreate(me) { return !!me && (me.role === 'admin' || isSmUser(me) || orgAll(me) || isLeader(me)); },
-  roles: me => me && me.role === 'admin' ? ['admin', 'mgmt', 'user', 'reader', 'mlfm'] : isSmUser(me) || orgAll(me) ? ['mgmt', 'user', 'reader'] : ['user'],
+  roles: me => me && me.role === 'admin' ? ['admin', 'mgmt', 'user', 'reader'] : isSmUser(me) || orgAll(me) ? ['mgmt', 'user', 'reader'] : ['user'],
   check(me, role, airportIds) {
     if (!this.canCreate(me)) throw { code: 'forbidden', message: 'Du har ikke tilgang til brukeradministrasjon.' };
     if (!this.roles(me).includes(role)) throw { code: 'forbidden', message: 'Du kan ikke tildele denne tilgangen.' };
@@ -161,11 +162,10 @@ const UserScope = {
 const canUsers = () => { const me = ME(); return S.role.canAdmin || (!!me && (isSmUser(me) || orgAll(me) || isLeader(me))); };
 /* Bare Safety Manager (og Master Admin) endrer tilgang, deaktiverer og sletter. */
 const canUsersFull = () => { const me = ME(); return S.role.canAdmin || (!!me && isSmUser(me)); };
-/* v77: MLFM har egen meny (Tilsynsoversikt, Sammenligning, Rapporter) og ingen adgang til landingsplassene og modulene. */
-const MLFM_ROUTES = ['mlfm', 'sammenligning', 'mlfmrapporter'];
-const isMlfm = () => { const me = ME(); return !!me && me.role === 'mlfm'; };
-const routeOk = id => (!ROUTES[id] || ROUTES[id].group !== 'admin' || S.role.canAdmin || (id === 'brukere' && canUsers()) || (MLFM_ROUTES.includes(id) && mlfmOk())) && !(MLFM_ROUTES.includes(id) && !mlfmOk()) && !(isMlfm() && !MLFM_ROUTES.includes(id) && id !== 'om');
-const mlfmOk = () => { const me = ME(); return !!me && (me.role === 'admin' || me.role === 'mlfm'); };
+/* MLFM som rolle er fjernet (Liam 10.12.2026). Militær landingsplass har ingen myndighetsrolle i LuBaS. */
+/* Master Admin har ikke innsyn i innholdet på landingsplassene (UI-punkt 1): ingen SMS, dokumentasjon eller samsvar. */
+const AP_ROUTES = ['sms', 'adm', 'samsvar'];
+const routeOk = id => (S.role.canAdmin ? !AP_ROUTES.includes(id) : !ROUTES[id] || ROUTES[id].group !== 'admin' || (id === 'brukere' && canUsers()));
 /* Skjermene før innlogging. Innloggingen (e-post, passord og tofaktor) ligger i WebGate i web.js. */
 const PW_MIN = 12;
 const Gate = {
@@ -263,12 +263,6 @@ const SmsHost = {
         if (isSmUser(ME())) { if (!S.ui.feedback.at) { try { S.feedback = await Store.feedbackList(); S.ui.feedback.at = Date.now(); } catch (e) { /* ingen tilgang */ } } const n = fbWaiting(); if (n) l.unshift({ text: `${n} ${n === 1 ? 'nytt forslag' : 'nye forslag'} fra brukerne venter på svar`, mod: 'Forslag', to: 'brukere:forslag', ref: '', due: '', owner: '' }); }
         return l; },
       goModule: v => { if (host.aid !== key) return; if (v === 'brukere:forslag') { S.ui.users.tab = 'forslag'; return go('brukere'); } go(v); },
-      /* Oversendelse til MLFM: Safety Manager sender saken med rapporten som HTML; MLFM svarer i portalen. */
-      mlfm: () => Store.mlfmList(aid),
-      mlfmSend: async x => { const me = ME() || {}; const a = S.data.airports[aid] || {}; const stamp = lppDay();
-        const item = { id: uid('mlfm'), airportId: aid, airport: a.name || aid, icao: a.icao || '', reportId: x.reportId, title: x.title, kind: x.kind || '', severity: x.severity || '', note: x.note || '', html: x.html || '', file: `${(a.icao || fsName(a.name || aid)).toUpperCase()}-${x.reportId}-${stamp}`, sentAt: nowIso(), sentBy: me.name || me.username || '', sentById: me.id || '', status: 'sendt', log: [{ at: nowIso(), by: me.name || me.username || '', what: 'Sendt til MLFM', text: x.note || '' }] };
-        await Store.mlfmAdd(item); return item; },
-      mlfmReply: async (id, text) => { const me = ME() || {}; const entry = { at: nowIso(), by: me.name || me.username || '', what: 'Svar fra landingsplassen', text }; await Store.mlfmSet(id, { status: 'besvart', updatedAt: nowIso() }, entry); return entry; },
       openDoc: id => { S.ui.ads = S.ui.ads || { q: '', type: '', dept: '', open: null, form: null, confirm: null }; S.ui.ads.open = id; go('adm'); },
       /* Rapporter fra SMS lagres i dokumentasjonen som HTML-dokumenter med typen «SMS-rapport». Samme tittel samme dag = ny versjon. */
       saveDoc: async ({ title, html, type }) => { type = type || 'SMS-rapport';
@@ -344,16 +338,14 @@ const Store = {
   smsInbox(aid, msg) { if (this.b.smsInbox) return this.b.smsInbox(aid, msg); const me = ME(), m0 = { ...msg, by: me ? (me.name || me.username) : '', at: lppStamp(), status: 'Ny' }; return this.modPatch('sms', aid, { v: 1, keys: { inbox: { t: 'arr', id: 'id', up: [m0], rm: [], nw: [m0.id], order: [m0.id] } } }); },
   airportNames() { return this.b.airportNames ? this.b.airportNames() : Promise.resolve(Object.values(S.data.airports).filter(a => !a.archived).map(a => ({ id: a.id, name: a.name || a.id }))); },
   smsGet(aid) { return this.modGet('sms', aid); }, smsPatch(aid, p) { return this.modPatch('sms', aid, p); }, smsWatch(aid, cb) { return this.modWatch('sms', aid, cb); },
-  mlfmList(aid) { return this.b.mlfmList ? this.b.mlfmList(aid) : Promise.resolve([]); }, mlfmAdd(x) { if (!this.b.mlfmAdd) throw { message: 'Oversendelse til MLFM finnes ikke i denne lagringen.' }; return this.b.mlfmAdd(x); }, mlfmSet(id, p, e) { return this.b.mlfmSet(id, p, e); },
   feedbackList() { return this.b.feedbackList ? this.b.feedbackList() : Promise.resolve([]); }, feedbackAdd(f) { return this.b.feedbackAdd ? this.b.feedbackAdd(f) : Promise.reject({ code: 'unsupported', message: 'Tilbakemeldinger kan ikke lagres her.' }); }, feedbackSet(id, p) { return this.b.feedbackSet ? this.b.feedbackSet(id, p) : Promise.resolve(); },
   backupList() { return this.b.backupList ? this.b.backupList() : Promise.resolve([]); }, backupRead(n) { return this.b.backupRead ? this.b.backupRead(n) : Promise.resolve(null); },
 };
 
 /* Hvor brukeren lander etter innlogging: rett i SMS Min oversikt for sin landingsplass. Med flere landingsplasser velges landingsplass først.
-   Master Admin og MLFM lander på landingsplassoversikten. Settes bare ved innlogging (S.landPending), ikke ved oppfrisking. */
+   Master Admin lander på landingsplassoversikten. Settes bare ved innlogging (S.landPending), ikke ved oppfrisking. */
 function applyLanding() {
   const me = ME(); if (!me) return;
-  if (me.role === 'mlfm') { S.view = 'mlfm'; history.replaceState(null, '', '#mlfm'); return; }
   if (me.role === 'admin') { S.view = 'hub'; history.replaceState(null, '', '#hub'); return; }
   const as = airportList();
   if (as.length === 1 && modOn('sms')) { selectAirport(as[0].id); S.ui.rail.ap = as[0].id; S.ui.rail.lp = true; SmsHost.view = 'oversikt'; S.view = 'sms'; history.replaceState(null, '', '#sms'); return; }
@@ -372,19 +364,11 @@ const S = {
     airports: { editing: null, draft: null, confirmDel: null },
     settings: { busy: null },
     users: { list: null, audit: null, loading: false, drafts: {}, error: null, form: null, secret: null, confirmDel: null },
-    feedback: { loading: false, at: 0, filter: 'nye', error: null }, compare: { rows: null, loading: false, at: 0 }, mlfm: { items: null, loading: false, at: 0, filter: 'oppgaver', open: null, note: '', sms: null, error: null },
+    feedback: { loading: false, at: 0, filter: 'nye', error: null }, compare: { rows: null, loading: false, at: 0 },
     modal: null
   },
   pendingRender: false
 };
-/* Hele portalen som én JSON-fil: landingsplasser (også arkiverte), innstillinger, SMS og dokumentasjonen (dokumentregisteret; selve filene
-   ligger i undermappen «filer» og er ikke med). Brukere og passord er ikke med.
-   v.19: dokumentasjonen (modulen «adm») er med. I v.18 manglet den i eksporten og i den daglige sikkerhetskopien. */
-async function buildExport() {
-  const mods = { sms: [], adm: [] };
-  for (const a of allAirports()) for (const m of Object.keys(mods)) { try { const d = await Store.modGet(m, a.id); if (d) mods[m].push({ airportId: a.id, data: d }); } catch { /* uten data for denne */ } }
-  return { format: 'lpp-export', version: 6, exportedAt: nowIso(), merknad: docMark() + ' ' + GRAD_NOTE, airports: allAirports(), meta: Object.values(S.data.meta), sms: mods.sms, adm: mods.adm };
-}
 const allAirports = () => Object.values(S.data.airports).sort((a, b) => String(a.name).localeCompare(String(b.name), 'nb'));
 const airportList = () => Object.values(S.data.airports).filter(a => !a.archived).sort((a, b) => String(a.name).localeCompare(String(b.name), 'nb'));
 const curAirport = () => S.data.airports[S.airportId] || null;
@@ -412,7 +396,7 @@ async function offerDownload(filename, data, mime) {
 /* ---------- 10. Views ---------- */
 const ROUTES = {
   flyplasser: { group: 'admin', label: 'Landingsplassregister' }, smsdata: { group: 'admin', label: 'Data per landingsplass', parent: 'smsinnst' }, brukere: { group: 'admin', label: 'Brukere og organisasjon' }, logg: { group: 'admin', label: 'Logg' }, tilbakemeldinger: { group: 'admin', label: 'Tilbakemeldinger' }, sammenligning: { group: 'admin', label: 'Sammenligning' }, smsinnst: { group: 'admin', label: 'SMS – innstillinger og data' }, adminnst: { group: 'admin', label: 'Dokumentasjon', parent: 'smsinnst' }, innstillinger: { group: 'admin', label: 'Sikkerhetskopi og lagring' }, om: { group: 'client', label: 'Om portalen' },
-  hub: { group: 'client', label: 'Landingsplasser' }, mlfm: { group: 'client', label: 'Tilsynsoversikt' }, mlfmrapporter: { group: 'client', label: 'Rapporter fra landingsplassene' },
+  hub: { group: 'client', label: 'Landingsplasser' },
   sms: { group: 'client', label: 'SMS' }, adm: { group: 'client', label: 'SMS – Dokumentasjon' }
 };
 /* Merket og logoen deles med modulene til utskrift (window.LPP_MERKE, window.LPP_LOGO). */
@@ -491,7 +475,7 @@ function renderRail() {
   /* Menyen viser bare det nivået du står på: Master Admin, landingsplassene, én landingsplass med modulene, eller én modul med sidene sine.
      En tilbakeknapp tar deg ett nivå opp. */
   const adminOpen = R.admin != null ? R.admin : isAdminRoute;
-  const GEN = ['flyplasser', 'brukere', 'logg', 'tilbakemeldinger', 'innstillinger'], MLFMG = ['mlfm', 'sammenligning', 'mlfmrapporter'];
+  const GEN = ['flyplasser', 'brukere', 'sammenligning', 'logg', 'tilbakemeldinger', 'innstillinger'];
   const nav = (id, cls = '', label = '') => { const r = ROUTES[id]; const count = id === 'flyplasser' ? Object.keys(S.data.airports).length : id === 'tilbakemeldinger' ? ((S.feedback || []).filter(f => f.status !== 'behandlet').length || null) : null; return `<a href="#${id}" class="nav-item ${cls} ${S.view === id ? 'is-active' : ''}">${cls ? '<span class="nav-dot"></span>' : ''}<span class="flex-1 min-w-0 truncate">${esc(label || r.label)}</span>${count != null ? `<span class="nav-count tabnum">${count}</span>` : ''}</a>`; };
   const back = (href, label, act = '') => `<a href="${href}" class="nav-item nav-back" ${act ? `data-act="${act}"` : ''}><span class="chev">‹</span><span class="flex-1 min-w-0 truncate">${esc(label)}</span></a>`;
   /* Master Admin: Generelt (register, brukere, logg, sikkerhetskopi) og Moduler (av/på og innstillingene for hver modul). Hver gruppe åpnes for seg. */
@@ -499,18 +483,14 @@ function renderRail() {
     if (!S.role.canAdmin) return '';
     if (!adminOpen) return `<button type="button" class="nav-group nav-toggle" data-act="railToggle" data-g="admin" aria-expanded="false">Master Admin<span class="chev">▸</span></button>`;
     const modRoute = MODULES.some(m => m.admin === S.view || (ROUTES[S.view] || {}).parent === m.admin);
-    const genOpen = R.gen != null ? R.gen : GEN.includes(S.view), modsOpen = R.mods != null ? R.mods : modRoute, mlfmOpen = R.mlfmg != null ? R.mlfmg : MLFMG.includes(S.view);
+    const genOpen = R.gen != null ? R.gen : GEN.includes(S.view), modsOpen = R.mods != null ? R.mods : modRoute;
     const mods = NAV_MODULES.filter(m => m.admin && m.status === 'aktiv').map(m => nav(m.admin, MOD_CLS[m.id], m.short) + ((S.view === m.admin || (ROUTES[S.view] || {}).parent === m.admin) ? (() => { const kids = Object.keys(ROUTES).filter(k => ROUTES[k].parent === m.admin); const mv = m.admin === 'smsinnst' ? Object.entries(SmsHost.MASTER_VIEWS).map(([k, l]) => `<button type="button" class="nav-item ${S.view === 'smsinnst' && SmsHost.mview === k ? 'is-active' : ''}" data-act="smsMasterGo" data-v="${k}">${esc(l)}</button>`).join('') : ''; return kids.length || mv ? `<div class="nav-sub nav-sub3">${mv}${kids.map(k => nav(k)).join('')}</div>` : ''; })() : '')).join('');
     return `<button type="button" class="nav-group nav-toggle" data-act="railToggle" data-g="admin" aria-expanded="true">Master Admin<span class="chev">▾</span></button>
       <button type="button" class="nav-item nav-sec ${genOpen ? 'is-open' : ''}" data-act="railToggle" data-g="gen" aria-expanded="${genOpen}"><span class="flex-1">Generelt</span><span class="chev">${genOpen ? '▾' : '▸'}</span></button>
       ${genOpen ? `<div class="nav-sub">${GEN.map(k => nav(k, '', k === 'brukere' ? 'Brukere' : '')).join('')}</div>` : ''}
       <button type="button" class="nav-item nav-sec ${modsOpen ? 'is-open' : ''}" data-act="railToggle" data-g="mods" aria-expanded="${modsOpen}"><span class="flex-1">SMS</span><span class="chev">${modsOpen ? '▾' : '▸'}</span></button>
-      ${modsOpen ? `<div class="nav-sub">${mods}</div>` : ''}
-      <button type="button" class="nav-item nav-sec ${mlfmOpen ? 'is-open' : ''}" data-act="railToggle" data-g="mlfmg" aria-expanded="${mlfmOpen}"><span class="flex-1">MLFM</span><span class="chev">${mlfmOpen ? '▾' : '▸'}</span></button>
-      ${mlfmOpen ? `<div class="nav-sub">${MLFMG.map(k => nav(k)).join('')}</div>` : ''}`;
+      ${modsOpen ? `<div class="nav-sub">${mods}</div>` : ''}`;
   };
-  /* v77: MLFM-brukerens meny. */
-  const mlfmMenu = () => `<div class="nav-group">MLFM</div>${MLFMG.map(k => nav(k)).join('')}`;
   /* Nivå 3: én modul med sidene sine, og en tilbakeknapp til landingsplassen. */
   const moduleMenu = () => {
     /* v.19: dokumentasjonen (tidligere ADM) er en side i SMS-menyen, etter Sikkerhetsmeldinger. */
@@ -523,19 +503,19 @@ function renderRail() {
     /* Nettversjonen: samsvarsovervåking på EASA-sertifiserte landingsplasser */
     const cap = curAirport(); if (cap && (cap.easa || cap.type === 'Sivil' || cap.type === 'Kombinert') && ROUTES.samsvar) items.push(`<a href="#samsvar" class="nav-item ${S.view === 'samsvar' ? 'is-active' : ''}">${lppIco('check', 'nav-ico')}<span>Samsvarsovervåking</span></a>`);
     const pages = items.join('');
-    const many = S.role.canAdmin || (me && me.role === 'mlfm') || airportList().length > 1;
+    const many = S.role.canAdmin || airportList().length > 1;
     return `${many ? back('#hub', 'Landingsplasser') : ''}
       <div class="nav-mod ${MOD_CLS[curMod.id] || ''}"><span class="nav-dot"></span><span class="nav-mod-code">${esc(curMod.short)}</span><span class="nav-mod-name truncate">${esc(curMod.name.replace(/^[A-Z]+ – /, ''))}</span></div>
       ${pages ? `<div class="nav-sub nav-pages">${pages}</div>` : ''}`;
   };
   /* Nivå 1: landingsplassene (og Master Admin for systemeier). */
-  const topMenu = () => isMlfm() ? mlfmMenu() : `${adminMenu()}
+  const topMenu = () => `${adminMenu()}
       <a href="#hub" class="nav-item nav-top ${S.view === 'hub' ? 'is-active' : ''}">Landingsplasser<span class="nav-count tabnum">${airportList().length}</span></a>
       ${S.view === 'hub' || !isAdminRoute ? `<div class="nav-sub">${airportList().map(a => `<button type="button" class="nav-item nav-ap" data-act="hubOpen" data-id="${esc(a.id)}"><span class="truncate">${esc(a.name)}</span></button>`).join('') || '<div class="nav-empty">Ingen landingsplasser</div>'}</div>` : ''}`;
   const body = ap && curMod ? moduleMenu() : topMenu();
   /* «Min oversikt» øverst på alle nivåer for alle med en landingsplass: SMS-oversikten med oppgaver fra alle modulene. Tallet er uleste varsler. */
-  const mineAp = ap || (me && !['admin', 'mlfm'].includes(me.role) && airportList().length === 1 ? airportList()[0] : null);
-  const mine = mineAp && modAvail('sms') && me && !['admin', 'mlfm'].includes(me.role) ? `<button type="button" class="nav-item nav-mine ${S.view === 'sms' && SmsHost.view === 'oversikt' ? 'is-active' : ''}" data-act="mineOpen" data-id="${esc(mineAp.id)}">${lppIco('home', 'nav-ico')}<span class="flex-1">Min oversikt</span>${SmsHost.badge > 0 ? `<span class="nav-badge" aria-label="${SmsHost.badge} uleste varsler">${SmsHost.badge}</span>` : ''}</button>` : '';
+  const mineAp = ap || (me && !me.role === 'admin' && airportList().length === 1 ? airportList()[0] : null);
+  const mine = mineAp && modAvail('sms') && me && !me.role === 'admin' ? `<button type="button" class="nav-item nav-mine ${S.view === 'sms' && SmsHost.view === 'oversikt' ? 'is-active' : ''}" data-act="mineOpen" data-id="${esc(mineAp.id)}">${lppIco('home', 'nav-ico')}<span class="flex-1">Min oversikt</span>${SmsHost.badge > 0 ? `<span class="nav-badge" aria-label="${SmsHost.badge} uleste varsler">${SmsHost.badge}</span>` : ''}</button>` : '';
   $('#rail').innerHTML = `<div class="rail-inner">
     ${BRAND(false)}
     <nav class="nav" aria-label="Hovedmeny">
@@ -561,7 +541,8 @@ function viewHub() {
   const as = airportList();
   if (!as.length) return `${head('LuBaS-portalen', 'Landingsplasser', '')}${reserveWarn()}<section class="card empty"><h3>${SERVER && !S.role.canAdmin ? 'Ingen landingsplass er tildelt deg' : 'Ingen landingsplasser registrert'}</h3><p>${S.role.canAdmin ? 'Legg til landingsplasser i landingsplassregisteret.' : 'Be en administrator om tilgang.'}</p>${S.role.canAdmin ? '<a class="btn btn-primary mt-4" href="#flyplasser">Til landingsplassregisteret</a>' : ''}</section>`;
   const fbCard = S.role.canAdmin && Store.b && Store.b.feedbackList ? (() => { if (!S.ui.feedback.at && !S.ui.feedback.loading) setTimeout(loadFeedback, 0); const n = fbWaiting(); return `<a class="card p-4 mb-4 flex items-center justify-between gap-3" href="#tilbakemeldinger" style="text-decoration:none"><span><b>Tilbakemeldinger</b><span class="block text-sm text-muted">${n ? `${n} ${n === 1 ? 'ny melding' : 'nye meldinger'} venter` : 'Ingen nye meldinger'}</span></span><span class="btn btn-sm">Åpne</span></a>`; })() : '';
-  return `${head('LuBaS-portalen', 'Landingsplasser', 'Hver landingsplass har sitt eget SMS med dokumentasjonen. Velg en landingsplass for å åpne den.', S.role.canAdmin ? '<a class="btn" href="#flyplasser">Landingsplassregister</a>' : '')}${reserveWarn()}${fbCard}
+  if (S.role.canAdmin) return viewHubAdmin(as, fbCard);
+  return `${head('LuBaS-portalen', 'Landingsplasser', 'Hver landingsplass har sitt eget SMS med dokumentasjonen. Velg en landingsplass for å åpne den.', '')}${reserveWarn()}${fbCard}
   <section class="hub-grid">${as.map(a => `<article class="card hub-tile">
     <button type="button" class="hub-hit" data-act="hubOpen" data-id="${esc(a.id)}" aria-label="Åpne ${esc(a.name)}"></button>
     <div class="flex items-start justify-between gap-3"><div class="min-w-0"><h2 class="h-display text-2xl leading-tight">${esc(a.name)}</h2><div class="text-sm text-muted mt-0.5">${esc(apProfileLabel(a))}${a.training ? ' · Øving' : ''}</div></div>${a.icao ? `<span class="sign sign-lg">${esc(a.icao)}</span>` : ''}</div>
@@ -569,12 +550,27 @@ function viewHub() {
     <div class="relative flex flex-wrap gap-2 mt-auto"><button class="btn btn-primary btn-sm" data-act="hubOpen" data-id="${esc(a.id)}">Åpne SMS</button></div>
   </article>`).join('')}</section>`;
 }
+/* Master Admin: status og anonymiserte tall per landingsplass, uten navn og uten å åpne SMS (UI-punkt 1). Tallene kommer fra sammenligningen på serveren. */
+function viewHubAdmin(as, fbCard) {
+  const u = S.ui.compare; if (!u.loading && (!u.at || Date.now() - u.at > 20000)) setTimeout(loadCompare, 0);
+  const rad = {}; (u.rows || []).forEach(r => { rad[r.aid] = r; });
+  const tall = (l, v, bad) => `<div class="text-sm flex items-baseline justify-between gap-3"><span class="text-muted">${esc(l)}</span><b class="tabnum ${bad && v > 0 ? 'text-bad' : ''}">${v == null ? '—' : v}</b></div>`;
+  const forklaring = infoTip('Hva Master Admin ser', 'Master Admin har ikke innsyn i SMS og dokumentasjonen på landingsplassene. Du ser om SMS er tatt i bruk, om ledelsesfunksjonene er besatt, og antall saker. Ingen navn og ingen innhold.');
+  return `${head('LuBaS-portalen', 'Landingsplasser', '', '<a class="btn" href="#flyplasser">Åpne landingsplassregisteret</a>')}${reserveWarn()}${fbCard}
+  <p class="text-sm text-muted mb-3 flex items-center gap-2">Status og antall for hver landingsplass. ${forklaring}</p>
+  <section class="hub-grid">${as.map(a => { const r = rad[a.id]; return `<article class="card hub-tile">
+    <div class="flex items-start justify-between gap-3"><div class="min-w-0"><h2 class="h-display text-2xl leading-tight">${esc(a.name)}</h2><div class="text-sm text-muted mt-0.5">${esc(apProfileLabel(a))}</div></div>${a.icao ? `<span class="sign sign-lg">${esc(a.icao)}</span>` : ''}</div>
+    <div>${!r ? '<span class="text-sm text-muted">Henter status …</span>' : r.inUse ? '<span class="chip tone-ok">SMS i bruk</span>' : '<span class="chip tone-na">SMS ikke tatt i bruk</span>'}</div>
+    ${staffLine(a, false)}
+    ${r && r.inUse ? `<div class="flex flex-col gap-1">${tall('Åpne saker', r.open)}${tall('Rapporter siste 30 dager', r.reports30)}${tall('Tiltak over frist', r.overdue, true)}${tall('Møter forfalt', r.meetings, true)}</div>` : ''}
+  </article>`; }).join('')}</section>`;
+}
 /* ---------- Oppgaver og frister ----------
    SMS hentes ved behov (bufres i 20 s) for valgt landingsplass. */
 const ModCache = {
   aid: null, t: 0, sms: null, busy: false,
   get(a) {
-    if (!a) return null;
+    if (!a || S.role.canAdmin) return null; /* Master Admin leser ikke SMS-registrene */
     if ((this.aid !== a.id || Date.now() - this.t > 20000) && !this.busy) {
       this.busy = true; const aid = a.id;
       Store.modGet('sms', aid).catch(() => null).then(sms => {
@@ -813,38 +809,23 @@ function viewAdsSettings() {
 /* Master Admin: innstillinger og data for SMS per landingsplass (risikokriterier, admin-modus for sentrale krav, eksport, import og nullstilling). */
 /* Master Admin: SMS-registrene per landingsplass. Tømming fjerner registeret helt, og landingsplassen starter på nytt med «Ta i bruk SMS».
    Sentrale innstillinger (master) ligger for seg og berøres ikke. */
+/* Master Admin: status per landingsplass fra sammenligningen på serveren (bare antall). Master Admin leser ikke SMS-registrene og tømmer dem ikke. */
 const SmsAdmin = {
-  info: null, busy: false, confirm: null,
+  info: null, busy: false,
   async load() {
     if (this.busy) return; this.busy = true; const out = {};
-    for (const a of allAirports()) { try { const d = await Store.modGet('sms', a.id); out[a.id] = d && Object.keys(d).length ? { used: true, reports: (d.reports || []).length, risks: (d.risks || []).length } : { used: false }; } catch { out[a.id] = { error: true }; } }
+    try { for (const r of await Api.call('compare')) out[r.aid] = { used: !!r.inUse, open: r.open, reports30: r.reports30 }; } catch { for (const a of allAirports()) out[a.id] = { error: true }; }
     this.info = out; this.busy = false; if (['smsdata', 'smsinnst'].includes(S.view)) renderMain();
-  },
-  async clear(ids, what) {
-    let n = 0;
-    for (const aid of ids) {
-      const d = await Store.modGet('sms', aid); if (!d || !Object.keys(d).length) continue;
-      await Store.modPatch('sms', aid, { v: 1, keys: Object.fromEntries(Object.keys(d).map(k => [k, { t: 'set', del: true }])) }); n++;
-    }
-    Toast.ok(`${what}: ${n} SMS-register${n === 1 ? '' : 'e'} er tømt.`); this.confirm = null; this.info = null; this.load();
   }
 };
 function viewSmsSettings() {
-  const as = airportList(), I = SmsAdmin.info, c = SmsAdmin.confirm;
+  const as = airportList(), I = SmsAdmin.info;
   if (!I && !SmsAdmin.busy) setTimeout(() => SmsAdmin.load(), 0);
-  const used = I ? as.filter(a => I[a.id] && I[a.id].used) : [];
-  const st = a => !I ? '<span class="text-muted text-sm">Henter …</span>' : !I[a.id] ? '' : I[a.id].error ? '<span class="chip tone-bad">Kunne ikke lese</span>' : !I[a.id].used ? '<span class="chip tone-na">Ikke tatt i bruk</span>' : `<span class="text-sm">${I[a.id].reports} rapporter · ${I[a.id].risks} ORM</span>`;
-  const conf = (key, text, act, extra = '') => c === key ? `<div class="flex flex-wrap items-center gap-2"><span class="text-sm">${text} Dette kan ikke angres. Ta gjerne en sikkerhetskopi først.</span><button class="btn btn-sm btn-danger-solid" data-act="${act}" ${extra}>Ja, tøm</button><button class="btn btn-sm" data-act="smsClearCancel">Avbryt</button></div>` : null;
-  return `${head('Master Admin · SMS', 'Data per landingsplass', 'SMS-registeret for hver landingsplass: status og tømming. Risikokriterier, roller, møteforum, kontroller og farebibliotek endres i master-innstillingene og gjelder alle landingsplasser.', '')}
-  <section class="card p-5 flex flex-col gap-3 min-w-0">
-    <h2 class="h-display text-xl">Tøm SMS-data</h2>
-    <p class="text-sm text-muted max-w-[80ch]">Tømming fjerner hele SMS-registeret for landingsplassen: saker, ORM, møter, kontroller, revisjoner, sikkerhetsmeldinger, organisasjon, kompetanse og logg. Neste gang SMS åpnes, starter landingsplassen på nytt med «Ta i bruk SMS». Master-innstillingene og de andre modulene berøres ikke.</p>
-    <div class="flex flex-col gap-2">
-      ${conf('all', `Tømme SMS for alle ${used.length} landingsplasser som har tatt SMS i bruk?`, 'smsClearAll') || `<div><button class="btn btn-danger" data-act="smsAsk" data-v="all" ${used.length ? '' : 'disabled'}>Tøm SMS for alle landingsplasser</button></div>`}
-    </div>
-  </section>
-  <section class="card min-w-0">${as.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Landingsplass</th><th>Safety Manager</th><th>Status</th><th class="w-[300px]"><span class="sr-only">Handling</span></th></tr></thead><tbody>${as.map(a => `<tr><td class="font-semibold">${esc(a.name)}</td><td class="text-sm">${(S.contacts || {})[a.id] ? esc(S.contacts[a.id].join(', ')) : '<span class="chip tone-warn">Mangler Safety Manager</span>'}</td><td>${st(a)}</td>
-    <td>${conf('one:' + a.id, `Tømme SMS for ${esc(a.name)}?`, 'smsClearOne', `data-id="${esc(a.id)}"`) || `<div class="flex flex-wrap gap-1.5">${I && I[a.id] && I[a.id].used ? `<button class="btn btn-sm btn-danger" data-act="smsAsk" data-v="one:${esc(a.id)}">Tøm</button>` : ''}</div>`}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><p>Ingen landingsplasser registrert.</p></div>'}</section>`;
+  const st = a => !I ? '<span class="text-muted text-sm">Henter …</span>' : !I[a.id] ? '<span class="chip tone-na">Ikke tatt i bruk</span>' : I[a.id].error ? '<span class="chip tone-bad">Kunne ikke hente status</span>' : !I[a.id].used ? '<span class="chip tone-na">Ikke tatt i bruk</span>' : `<span class="text-sm">${I[a.id].open} åpne saker · ${I[a.id].reports30} rapporter siste 30 dager</span>`;
+  const sm = a => (S.contacts || {})[a.id] && S.contacts[a.id].length ? '<span class="chip tone-ok">Satt</span>' : '<span class="chip tone-warn">Mangler</span>';
+  return `${head('Master Admin · SMS', 'Data per landingsplass', 'Status for SMS på hver landingsplass. Risikokriterier, roller, møteforum, kontroller og farebibliotek endres i master-innstillingene og gjelder alle landingsplasser.', '')}
+  <p class="text-sm text-muted mb-3 flex items-center gap-2">Bare status og antall. ${infoTip('Hvorfor Master Admin ikke ser innholdet', 'Master Admin har ikke innsyn i SMS-dataene på landingsplassene. Data slettes aldri herfra. Safety Manager på landingsplassen eier innholdet.')}</p>
+  <section class="card min-w-0">${as.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Landingsplass</th><th>Safety Manager</th><th>Status</th></tr></thead><tbody>${as.map(a => `<tr><td class="font-semibold">${esc(a.name)}</td><td>${sm(a)}</td><td>${st(a)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><p>Ingen landingsplasser registrert.</p></div>'}</section>`;
 }
 
 /* ===== Admin: Flyplasser ===== */
@@ -903,14 +884,23 @@ function setupSteps(a, sms) {
   return steps;
 }
 /* Ledelsen på landingsplassen: Safety Manager, LPOS og Landingsplassjef (pluss lokal administrator), med «Mangler» der ingen er satt. */
-const KEY_FUNCS = [['smgr', 'Safety Manager', 'SM'], ['opsjef', 'Landingsplassoperativ sjef', 'LPOS'], ['lpsjef', 'Landingsplassjef', 'LPS']];
+const KEY_FUNCS = [['smgr', 'Safety Manager', 'SM'], ['opsjef', 'Landingsplassoperativ sjef', 'LPOS'], ['lpsjef', 'Landingsplassjef', 'LPS'], ['am', 'Accountable manager', 'AM'], ['cmm', 'Compliance monitoring manager', 'CMM']];
+/* Rollene på kortene følger plasstypen (UI-punkt 3): militær viser SM, LPOS og LPS, EASA viser SM, AM og CMM. Begge viser alle fem. */
+const apProf = a => a && (a.mil !== undefined || a.easa !== undefined) ? { mil: !!a.mil, easa: !!a.easa } : { mil: !a || a.type !== 'Sivil', easa: !!a && (a.type === 'Sivil' || a.type === 'Kombinert') };
+const keyFuncs = a => { const p = apProf(a); return KEY_FUNCS.filter(([f]) => f === 'smgr' || (p.mil && ['opsjef', 'lpsjef'].includes(f)) || (p.easa && ['am', 'cmm'].includes(f))); };
+/* (i)-symbolet: forklaringen åpnes med klikk eller trykk, lukkes med Esc eller nytt klikk, og leses av skjermleser (aria-expanded, aria-controls). */
+let INFO_N = 0;
+const infoTip = (label, text) => { const id = 'info-' + (++INFO_N); return `<span class="info-wrap"><button type="button" class="info-btn" data-act="infoToggle" aria-expanded="false" aria-controls="${id}" aria-label="Forklaring: ${esc(label)}">i</button><span id="${id}" class="info-pop" role="note" hidden>${esc(text)}</span></span>`; };
+function infoClose(except) { document.querySelectorAll('.info-btn[aria-expanded="true"]').forEach(b => { if (b === except) return; b.setAttribute('aria-expanded', 'false'); const p = document.getElementById(b.getAttribute('aria-controls')); if (p) p.hidden = true; }); }
 function staffLine(a, compact) {
   const st = (S.staff || {})[a.id] || [];
   const who = f => st.filter(p => (p.funcs || []).includes(f)).map(p => p.name);
   const adm = [];
   /* v76: label over navnet, ingen avkorting – lange navn og lange titler brytes i stedet for å gå ut av kortet. */
   const row = (label, names) => `<div class="text-sm" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);column-gap:12px;align-items:baseline"><span class="text-muted">${esc(label)}</span>${names.length ? `<b class="text-right" style="overflow-wrap:anywhere">${esc(names.join(', '))}</b>` : '<span class="chip tone-warn justify-self-end">Mangler</span>'}</div>`;
-  return `<div class="flex flex-col gap-1">${KEY_FUNCS.map(([f, l, sh]) => row(compact ? sh : l, who(f))).join('')}</div>`;
+  /* Master Admin ser ikke navn, bare om funksjonen er besatt. */
+  if (S.role.canAdmin) return `<div class="flex flex-col gap-1">${keyFuncs(a).map(([f, l, sh]) => `<div class="text-sm flex items-baseline justify-between gap-3"><span class="text-muted">${esc(compact ? sh : l)}</span>${who(f).length ? '<span class="chip tone-ok">Satt</span>' : '<span class="chip tone-warn">Mangler</span>'}</div>`).join('')}</div>`;
+  return `<div class="flex flex-col gap-1">${keyFuncs(a).map(([f, l, sh]) => row(compact ? sh : l, who(f))).join('')}</div>`;
 }
 const setupLine = a => staffLine(a, true);
 function setupSection(a, mc) {
@@ -963,7 +953,7 @@ function viewAirports() {
       ${setupLine(a)}
       ${u.confirmDel === a.id
         ? `<div class="flex flex-wrap items-center gap-2"><span class="text-sm">Arkivere landingsplassen? Den skjules for alle brukere, men SMS og dokumentasjonen beholdes. Du kan gjenopprette den her.</span><button class="btn btn-sm btn-danger-solid" data-act="apArchive" data-id="${a.id}">Ja, arkiver</button><button class="btn btn-sm" data-act="apCancelDel">Avbryt</button></div>`
-        : `<div class="flex flex-wrap gap-1.5"><button class="btn btn-sm" data-act="apEdit" data-id="${a.id}">✏️ Endre</button><button class="btn btn-sm" data-act="apOpen" data-id="${a.id}">Åpne SMS</button><button class="btn btn-sm btn-danger" data-act="apAskDel" data-id="${a.id}">Arkiver</button></div>`}
+        : `<div class="flex flex-wrap gap-1.5"><button class="btn btn-sm" data-act="apEdit" data-id="${a.id}">✏️ Endre</button><button class="btn btn-sm btn-danger" data-act="apAskDel" data-id="${a.id}">Arkiver</button></div>`}
     </article>`).join('') : `<div class="card empty sm:col-span-2 xl:col-span-3"><h3>Ingen landingsplasser</h3><p>Legg til landingsplassene som skal bruke portalen.</p></div>`}
   </section>
   ${arch.length ? `<section class="card min-w-0"><div class="p-4 pb-2"><h2 class="h-display text-xl">Arkiverte landingsplasser</h2><p class="text-sm text-muted">Skjult for alle brukere. SMS og dokumentasjonen er tatt vare på og kommer tilbake ved gjenoppretting.</p></div>
@@ -982,7 +972,7 @@ function pageLabel() {
   return label;
 }
 /* Feil går til Master Admin. Forslag går til lokal administrator på landingsplassen – unntatt når avsenderen selv er lokal administrator eller Master Admin, eller ingen landingsplass er valgt. */
-function fbTarget(kind) { const me = ME() || {}, a = curAirport(); return kind === 'forslag' && a && !['admin', 'mlfm'].includes(me.role) && !isSmUser(me) ? 'sm' : 'master'; }
+function fbTarget(kind) { const me = ME() || {}, a = curAirport(); return kind === 'forslag' && a && !me.role === 'admin' && !isSmUser(me) ? 'sm' : 'master'; }
 function viewFeedbackHandleModal(m) {
   const f = (S.feedback || []).find(x => x.id === m.id) || {};
   return `<div class="modal-back" data-act="closeModal" data-self="1"><div class="modal card p-6 flex flex-col gap-4" role="dialog" aria-modal="true" aria-labelledby="fbhTitle" style="width:min(600px,100%)">
@@ -1051,64 +1041,12 @@ function feedbackCsv() {
   return '﻿' + [...rows, [], [docMark() + ' ' + GRAD_NOTE]].map(r => r.map(csvCell).join(';')).join('\r\n');
 }
 
-/* ===== MLFM: oversendte saker fra landingsplassene, tilsyn og avvik fra MLFM på tvers. MLFM-brukeren og Master Admin. ===== */
-const MLFM_ST = { sendt: ['Ny oversendelse', 'tone-warn'], mottatt: ['Mottatt', 'tone-info'], behandling: ['Under behandling', 'tone-info'], info: ['Venter på landingsplassen', 'tone-warn'], besvart: ['Svar fra landingsplassen', 'tone-warn'], avsluttet: ['Avsluttet', 'tone-ok'] };
-async function loadMlfm() {
-  const u = S.ui.mlfm; if (u.loading) return; u.loading = true;
-  try { u.items = (await Store.mlfmList()).filter(x => x.authority !== 'LT'); u.error = null; } catch (e) { u.error = dbMsg(e); }
-  try { u.sms = (await Api.call('mlfmOverview')).map(r => ({ a: S.data.airports[r.aid] || { id: r.aid, name: r.aid }, revs: r.revs, avvik: r.avvik })).filter(r => S.data.airports[r.a.id]); } catch (e) { u.sms = []; u.error = u.error || dbMsg(e); }
-  u.loading = false; u.at = Date.now(); if (S.view === 'mlfm') renderAll(); else renderRail();
-};
-function viewMlfm() {
-  const u = S.ui.mlfm; if (!u.at || Date.now() - u.at > 20000) setTimeout(loadMlfm, 0);
-  const items = u.items || [], fl = u.filter || 'oppgaver', isM = (ME() || {}).role === 'mlfm' || S.role.canAdmin;
-  const list = items.filter(x => fl === 'alle' || (fl === 'oppgaver' ? ['sendt', 'mottatt', 'besvart', 'behandling'].includes(x.status || 'sendt') : fl === 'venter' ? x.status === 'info' : x.status === 'avsluttet'));
-  const st = x => { const [l, c] = MLFM_ST[x.status || 'sendt'] || [x.status, 'tone-na']; return `<span class="chip ${c}">${esc(l)}</span>`; };
-  const when = t => t ? new Date(t).toLocaleString('nb-NO', { dateStyle: 'short', timeStyle: 'short' }) : '';
-  const cnt = k => items.filter(x => (x.status || 'sendt') === k).length;
-  const tiles = `<section class="grid gap-3 mb-4" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${[['sendt', 'Nye oversendelser'], ['besvart', 'Svar mottatt'], ['behandling', 'Under behandling'], ['info', 'Venter på landingsplassen'], ['avsluttet', 'Avsluttet']].map(([k, l]) => `<div class="card p-3"><div class="text-xs text-muted">${l}</div><div class="h-display text-2xl tabnum">${cnt(k)}</div></div>`).join('')}</section>`;
-  const open = x => x.id !== u.open ? '' : `<tr><td colspan="6" style="background:rgb(var(--surface-2,245 247 250))"><div class="grid gap-3 md:grid-cols-2 p-2">
-      <div><div class="eyebrow mb-1">Hendelsesforløp</div><ul class="text-sm" style="list-style:disc;padding-left:18px">${(x.log || []).map(e => `<li><span class="text-muted tabnum">${esc(when(e.at))}</span> ${esc(e.by || '')}: ${esc(e.what || '')}${e.text ? ` – <i>${esc(e.text)}</i>` : ''}</li>`).join('')}</ul>
-        <div class="flex flex-wrap gap-2 mt-3">${x.html ? `<button class="btn btn-sm" data-act="mlfmDownload" data-id="${esc(x.id)}">Last ned rapporten</button>` : ''}${S.role.canAdmin ? `<button class="btn btn-sm" data-act="hubOpen" data-id="${esc(x.airportId)}">Åpne SMS</button>` : ''}</div></div>
-      ${isM ? `<div><label class="label" for="mlfmNote">Melding til landingsplassen</label><textarea id="mlfmNote" class="textarea" rows="3" data-input="mlfmNote" placeholder="Spørsmål, vurdering eller konklusjon. Følger med i hendelsesforløpet.">${esc(u.note || '')}</textarea>
-        <div class="flex flex-wrap gap-2 mt-2">${(x.status || 'sendt') === 'sendt' || x.status === 'besvart' ? `<button class="btn btn-sm" data-act="mlfmSet" data-id="${esc(x.id)}" data-v="mottatt">Kvitter mottatt</button>` : ''}${x.status !== 'avsluttet' ? `<button class="btn btn-sm" data-act="mlfmSet" data-id="${esc(x.id)}" data-v="behandling">Under behandling</button><button class="btn btn-sm" data-act="mlfmSet" data-id="${esc(x.id)}" data-v="info">Be om mer informasjon</button><button class="btn btn-sm btn-primary" data-act="mlfmSet" data-id="${esc(x.id)}" data-v="avsluttet">Avslutt</button>` : `<button class="btn btn-sm" data-act="mlfmSet" data-id="${esc(x.id)}" data-v="behandling">Gjenåpne</button>`}</div>
-        <p class="text-xs text-muted mt-1">«Be om mer informasjon» og «Avslutt» krever en melding. Safety Manager ser meldingen på saken i SMS.</p></div>` : ''}</div></td></tr>`;
-  const row = x => `<tr class="${x.status === 'avsluttet' ? 'is-muted' : ''}"><td class="whitespace-nowrap tabnum text-sm">${esc(when(x.sentAt))}</td><td class="text-sm font-semibold">${esc(x.airport || '')}</td><td class="text-sm"><span class="font-mono">${esc(x.reportId)}</span><br><span class="text-xs text-muted">${esc(x.kind || '')}${x.severity ? ' · ' + esc(x.severity) : ''}</span></td>
-    <td class="text-sm" style="min-width:220px">${esc(x.title || '')}<div class="text-xs text-muted">${esc(x.note || '')}</div></td><td>${st(x)}<div class="text-xs text-muted mt-1">${esc(((x.log || []).slice(-1)[0] || {}).what || '')}</div></td><td><button class="btn btn-sm" data-act="mlfmOpen" data-id="${esc(x.id)}">${u.open === x.id ? 'Lukk' : 'Åpne'}</button></td></tr>${open(x)}`;
-  const seg = `<div class="seg seg-plain" role="group">${[['oppgaver', 'Oppgaver'], ['venter', 'Venter på landingsplassen'], ['avsluttet', 'Avsluttet'], ['alle', 'Alle']].map(([k, l]) => `<button type="button" aria-pressed="${fl === k}" data-act="mlfmFilter" data-v="${k}">${l}</button>`).join('')}</div>`;
-  const tilsyn = (u.sms || []).flatMap(x => x.revs.map(v => ({ a: x.a, v }))).sort((p, q) => String(q.v.date).localeCompare(String(p.v.date)));
-  const avvik = (u.sms || []).flatMap(x => x.avvik.map(r => ({ a: x.a, r })));
-  return `${head('MLFM', 'Tilsynsoversikt', 'Saker landingsplassene har sendt til MLFM, med status og hendelsesforløp, og tilsyn og avvik fra MLFM på tvers av landingsplassene. Listen hentes på nytt hver gang siden åpnes.', `<div class="flex flex-wrap items-center gap-2">${seg}<button class="btn" data-act="mlfmReload">Oppdater</button></div>`)}
-  ${u.error ? `<div class="card p-4 text-sm mb-4" style="border-color:rgb(var(--bad))">${esc(u.error)}</div>` : ''}${tiles}
-  <section class="card min-w-0 mb-6"><div class="p-4 flex items-center justify-between"><h2 class="h-display text-xl">Oversendte saker</h2><span class="text-xs text-muted">${list.length} av ${items.length}</span></div>
-    ${list.length ? `<div class="tbl-wrap divider"><table class="tbl"><thead><tr><th>Sendt</th><th>Landingsplass</th><th>Sak</th><th>Tittel</th><th>Status</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>` : `<div class="empty"><p>${u.loading && !u.items ? 'Henter …' : 'Ingen saker' + (fl === 'oppgaver' ? ' venter på MLFM' : '') + '.'}</p></div>`}</section>
-  <div class="grid gap-4 lg:grid-cols-2">
-    <section class="card min-w-0"><div class="p-4"><h2 class="h-display text-xl">Tilsyn fra MLFM</h2><p class="text-xs text-muted">Revisjoner av typen «Tilsyn fra MLFM» i landingsplassenes SMS</p></div>
-      ${tilsyn.length ? `<div class="tbl-wrap divider"><table class="tbl"><thead><tr><th>Dato</th><th>Landingsplass</th><th>Tilsyn</th><th>Status</th></tr></thead><tbody>${tilsyn.map(({ a, v }) => `<tr><td class="tabnum text-sm whitespace-nowrap">${esc(fmtDate(v.date))}</td><td class="text-sm">${esc(a.name)}</td><td class="text-sm"><span class="font-mono">${esc(v.id)}</span> ${esc(v.title || v.scope || '')}<div class="text-xs text-muted">${(v.findings || []).length} funn</div></td><td class="text-sm">${esc(v.status || '')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><p>Ingen tilsyn registrert.</p></div>'}</section>
-    <section class="card min-w-0"><div class="p-4"><h2 class="h-display text-xl">Åpne avvik fra MLFM</h2><p class="text-xs text-muted">Saker med kilde «Tilsyn fra militær luftfartsmyndighet» som ikke er lukket</p></div>
-      ${avvik.length ? `<div class="tbl-wrap divider"><table class="tbl"><thead><tr><th>Sak</th><th>Landingsplass</th><th>Tittel</th><th>Steg</th></tr></thead><tbody>${avvik.map(({ a, r }) => `<tr><td class="font-mono text-sm">${esc(r.id)}</td><td class="text-sm">${esc(a.name)}</td><td class="text-sm">${esc(r.title)}</td><td class="text-sm">${esc(r.status)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><p>Ingen åpne avvik.</p></div>'}</section>
-  </div>`;
-}
 /* ===== Sammenligning: alle landingsplassene med nøkkeltall fra SMS, og indikatorene fra siste øyeblikksbilde. ===== */
 async function loadCompare() {
   const u = S.ui.compare; if (u.loading) return; u.loading = true;
   try { u.rows = (await Api.call('compare')).filter(r => S.data.airports[r.aid]).map(r => ({ ...r, a: S.data.airports[r.aid] })); } catch (e) { u.rows = []; Toast.err(dbMsg(e)); }
-  u.loading = false; u.at = Date.now(); if (S.view === 'sammenligning') renderMain();
+  u.loading = false; u.at = Date.now(); if (S.view === 'sammenligning' || (S.view === 'hub' && S.role.canAdmin)) renderMain();
 };
-/* v77: MLFM (og Master Admin) ser rapportene landingsplassene har lagret i ADM: sikkerhetsrapport, ledelsens gjennomgang og årsrapport til MLFM. */
-const REPORT_TYPES_ADM = ['Sikkerhetsrapport', 'Ledelsens gjennomgang', 'Årsrapport til MLFM', 'SMS-rapport'];
-async function loadMlfmReports() {
-  const u = S.ui.mlfmrep || (S.ui.mlfmrep = { rows: null, loading: false, at: 0 }); if (u.loading) return; u.loading = true;
-  try { u.rows = await Api.call('mlfmReports'); } catch (e) { u.rows = []; Toast.err(dbMsg(e)); }
-  u.loading = false; u.at = Date.now(); if (S.view === 'mlfmrapporter') renderMain();
-};
-
-function viewMlfmReports() {
-  const u = S.ui.mlfmrep || (S.ui.mlfmrep = { rows: null, loading: false, at: 0 }); if (!u.at || Date.now() - u.at > 30000) setTimeout(loadMlfmReports, 0);
-  const rows = u.rows || [];
-  return `${head('MLFM', 'Rapporter fra landingsplassene', 'Sikkerhetsrapporter, ledelsens gjennomgang og årsrapporter til MLFM som landingsplassene har lagret i dokumentasjonen. Rapportene lages av systemet fra dataene på landingsplassen.', '<button class="btn" data-act="mlfmRepReload">Oppdater</button>')}
-  <section class="card min-w-0">${rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Landingsplass</th><th>Rapport</th><th>Type</th><th>Dato</th><th>Laget av</th><th></th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.airport)}</td><td class="text-sm">${esc(r.title)}</td><td class="text-sm">${esc(r.type)}</td><td class="tabnum text-sm">${esc(r.date)}</td><td class="text-sm">${esc(r.by)}</td><td>${r.ref ? `<button class="btn btn-sm" data-act="mlfmRepOpen" data-a="${esc(r.aid)}" data-ref="${esc(r.ref)}" data-name="${esc(r.name)}">Åpne</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty"><p>${u.loading || !u.at ? 'Henter …' : 'Ingen rapporter er lagret i ADM ennå. Landingsplassen lagrer dem fra SMS → Rapporter → «Lagre i ADM».'}</p></div>`}</section>`;
-}
 function viewCompare() {
   const u = S.ui.compare; if (!u.at || Date.now() - u.at > 20000) setTimeout(loadCompare, 0);
   const m = (S.data.meta.smsmaster && S.data.meta.smsmaster.ind) || {};
@@ -1116,7 +1054,7 @@ function viewCompare() {
     .map(([k, n, dir, g, y]) => ({ k, n, dir, g: (m[k] || {}).g ?? g, y: (m[k] || {}).y ?? y, on: (m[k] || {}).on !== false })).filter(x => x.on);
   const tone = (d, v) => v == null ? 'na' : d.dir === 'hi' ? (v >= d.g ? 'ok' : v >= d.y ? 'warn' : 'bad') : (v <= d.g ? 'ok' : v <= d.y ? 'warn' : 'bad');
   const rows = u.rows || [];
-  return `${head(isMlfm() ? 'MLFM' : 'Master Admin', 'Sammenligning', 'Alle landingsplassene side om side: nøkkeltall fra sakene nå, og sikkerhetsindikatorene fra siste månedlige øyeblikksbilde i SMS.', '<button class="btn" data-act="compareReload">Oppdater</button>')}
+  return `${head('Master Admin', 'Sammenligning', 'Alle landingsplassene side om side: nøkkeltall fra sakene nå, og sikkerhetsindikatorene fra siste månedlige øyeblikksbilde i SMS.', '<button class="btn" data-act="compareReload">Oppdater</button>')}
   <section class="card min-w-0">${rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Landingsplass</th><th>SMS</th><th>Rapporter 30 d</th><th>Åpne saker</th><th>Tiltak over frist</th><th>ORM til aksept</th><th>Møter forfalt</th>${IND.map(d => `<th>${esc(d.n)}</th>`).join('')}</tr></thead><tbody>
     ${rows.map(r => `<tr><td class="font-semibold">${esc(r.a.name)}${r.a.icao ? ` <span class="font-mono text-xs">${esc(r.a.icao)}</span>` : ''}</td><td>${r.inUse ? '<span class="chip tone-ok">I bruk</span>' : '<span class="chip tone-na">Ikke tatt i bruk</span>'}</td><td class="tabnum">${r.reports30}</td><td class="tabnum">${r.open}</td><td class="tabnum">${r.overdue ? `<span class="chip tone-bad">${r.overdue}</span>` : 0}</td><td class="tabnum">${r.orm}</td><td class="tabnum">${r.meetings ? `<span class="chip tone-bad">${r.meetings}</span>` : 0}</td>
       ${IND.map(d => { const v = r.ind ? r.ind[d.k] : null; return `<td>${v == null ? '<span class="text-muted">—</span>' : `<span class="chip tone-${tone(d, v)}">${v}</span>`}</td>`; }).join('')}</tr>`).join('')}
@@ -1182,7 +1120,8 @@ const UserOrg = {
   depts: {}, loading: false, loaded: false,
   async load(force) {
     if (this.loading) return; if (!force && Object.keys(this.depts).length) return; this.loading = true; const out = {};
-    for (const a of airportList()) { try { const d = await Store.modGet('sms', a.id); out[a.id] = d && Array.isArray(d.depts) ? d.depts : null; } catch { out[a.id] = null; } }
+    /* Master Admin leser ikke SMS-registrene. Avdeling settes av Safety Manager på landingsplassen. */
+    if (!S.role.canAdmin) for (const a of airportList()) { try { const d = await Store.modGet('sms', a.id); out[a.id] = d && Array.isArray(d.depts) ? d.depts : null; } catch { out[a.id] = null; } }
     this.depts = out; this.loaded = true; this.loading = false; if (S.view === 'brukere') renderMain();
   },
   of(uid, aid) { const L = this.depts[aid]; if (!L) return null; const d = L.find(x => (x.members || []).includes(uid) || x.leader === uid || x.deputy === uid); if (!d) return null;
@@ -1205,6 +1144,7 @@ const UserOrg = {
   },
   formBlock(f) {
     if (!f.airportIds.length) return '';
+    if (S.role.canAdmin) return '<p class="text-sm text-muted">Avdeling og roller settes av Safety Manager på landingsplassen.</p>';
     if (!this.loaded) { if (!this.loading) setTimeout(() => this.load(), 0); return '<p class="text-sm text-muted">Henter avdelinger …</p>'; }
     f.org = f.org || {};
     return `<fieldset class="flex flex-col gap-3"><legend class="label">Avdeling og roller</legend>${f.airportIds.map(aid => { const a = S.data.airports[aid] || {}, L = this.depts[aid], o = f.org[aid] || {};
@@ -1404,7 +1344,7 @@ function viewModal() {
   if (m.kind === 'reassign') { const x = (S.ui.users.list || []).find(y => y.id === m.userId) || {}, opts = aid => [...((S.staff || {})[aid] || []).filter(p => p.id !== x.id).map(p => ['u:' + p.id, p.name]), ['f:smgr', 'Safety Manager (funksjonen)'], ['f:opsjef', 'Landingsplassoperativ sjef (funksjonen)'], ['f:lpsjef', 'Landingsplassjef (funksjonen)']];
     return `<div class="modal-back" data-act="closeModal" data-self="1"><div class="modal card p-6 flex flex-col gap-4" role="dialog" aria-modal="true" aria-labelledby="raTitle" style="width:min(720px,100%);max-height:90vh;overflow:auto">
       <h2 class="h-display text-xl" id="raTitle">${esc(x.name || x.username || '')} har åpne oppgaver</h2><p class="text-sm">Velg hvem som overtar dem, før brukeren deaktiveres. Ingen oppgaver skal stå uten eier.</p>
-      ${m.groups.map((g, i) => `<section class="panel p-4 flex flex-col gap-2"><h3 class="font-semibold">${esc(g.name)} · ${g.items.length} åpne</h3><ul class="text-sm list-disc pl-5">${g.items.slice(0, 12).map(t => `<li>${esc(t)}</li>`).join('')}${g.items.length > 12 ? `<li>… og ${g.items.length - 12} til</li>` : ''}</ul>
+      ${m.groups.map((g, i) => `<section class="panel p-4 flex flex-col gap-2"><h3 class="font-semibold">${esc(g.name)} · ${g.count != null ? g.count : g.items.length} åpne</h3><ul class="text-sm list-disc pl-5">${g.items.slice(0, 12).map(t => `<li>${esc(t)}</li>`).join('')}${g.items.length > 12 ? `<li>… og ${g.items.length - 12} til</li>` : ''}</ul>
         <label class="label" for="ra-${i}">Ny eier</label><select id="ra-${i}" class="select" data-bind="ui.modal.groups.${i}.to"><option value="">Velg …</option>${opts(g.aid).map(([v, l]) => `<option value="${esc(v)}" ${g.to === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></section>`).join('')}
       <div class="flex justify-end gap-2"><button class="btn" data-act="closeModal">Avbryt</button><button class="btn btn-primary" data-act="reassignGo">Flytt oppgavene og deaktiver</button></div></div></div>`; }
   return '';
@@ -1448,7 +1388,7 @@ function renderMain() {
   if (!S.loading && S.view === 'smsinnst' && S.role.canAdmin) { if (!SmsHost.src()) { main.innerHTML = '<div class="main-inner"><section class="card empty"><h3>SMS er ikke med i denne versjonen</h3></section></div>'; return; } return SmsHost.mountMaster(main); }
   if (SmsHost.frame) SmsHost.unmount();
   if (S.loading) { main.innerHTML = `<div class="main-inner"><div class="card empty"><h3>${window.LPP_WEB ? 'Kobler til serveren' : 'Kobler til fellesmappen'}</h3><p>Henter data …</p><div class="progress indeterminate mt-4 max-w-xs mx-auto"><span></span></div></div></div>`; return; }
-  const v = { logg: viewLogg, tilbakemeldinger: viewFeedback, sammenligning: viewCompare, mlfm: viewMlfm, mlfmrapporter: viewMlfmReports, hub: viewHub, flyplasser: viewAirports, innstillinger: viewSettings, samsvar: () => (typeof viewSamsvar === 'function' ? viewSamsvar() : viewHub()), adm: viewAds, adminnst: viewAdsSettings, brukere: viewUsers, smsdata: viewSmsSettings, om: viewAbout }[S.view] || viewHub;
+  const v = { logg: viewLogg, tilbakemeldinger: viewFeedback, sammenligning: viewCompare, hub: viewHub, flyplasser: viewAirports, innstillinger: viewSettings, samsvar: () => (typeof viewSamsvar === 'function' ? viewSamsvar() : viewHub()), adm: viewAds, adminnst: viewAdsSettings, brukere: viewUsers, smsdata: viewSmsSettings, om: viewAbout }[S.view] || viewHub;
   const keep = ['.sec-list'].map(q => { const e = main.querySelector(q); return e ? [q, e.scrollTop] : null; }).filter(Boolean);
   const wy = window.scrollY;
   /* Feltet som har fokus, får det tilbake etter tegning, så skriving ikke avbrytes når data kommer inn fra fellesmappen. */
@@ -1470,6 +1410,8 @@ function go(view) { if (location.hash.slice(1) !== view) location.hash = view; e
 /* v.15: en bruker med åpne oppgaver kan ikke deaktiveres før oppgavene har fått ny eier. */
 const Reassign = {
   async collect(user) {
+    /* Master Admin får bare antall per type fra serveren, og serveren flytter oppgavene. */
+    if (S.role.canAdmin) return (await Api.call('userOpenWork', { id: user.id })).map(g => ({ aid: g.aid, name: g.name, items: g.items, count: g.count, to: '' }));
     const ref = 'u:' + user.id, out = [], open = st => !['Fullført', 'Verifisert'].includes(st);
     for (const aid of user.airportIds || []) {
       const m = await Store.modGet('sms', aid); if (!m) continue; const a = S.data.airports[aid] || {}, items = []; /* v.17: lesefeil stopper deaktiveringen */
@@ -1485,6 +1427,7 @@ const Reassign = {
     return out;
   },
   async move(user, aid, to) {
+    if (S.role.canAdmin) return Api.call('userMoveWork', { id: user.id, aid, to });
     const ref = 'u:' + user.id, m = await Store.modGet('sms', aid); if (!m) return; const keys = {}, open = st => !['Fullført', 'Verifisert'].includes(st);
     const put = (k, list, changed) => { if (changed.length) keys[k] = { t: 'arr', id: 'id', up: changed, rm: [], nw: [], order: list.map(x => x.id) }; };
     const fix = (k, fn) => { const list = m[k] || [], ch = []; list.forEach(x => { const y = clone(x); if (fn(y)) ch.push(y); }); put(k, list, ch); };
@@ -1616,17 +1559,6 @@ const Actions = {
     try { await Store.feedbackAdd(f); S.ui.modal = null; renderModal(); Toast.ok(to === 'sm' ? 'Takk! Forslaget er sendt til Safety Manager.' : 'Takk! Tilbakemeldingen er sendt til Master Admin.'); } catch (e) { Toast.err(dbMsg(e)); }
   },
   feedbackFilter(el) { S.ui.feedback.filter = el.dataset.v; renderMain(); },
-  mlfmFilter(el) { S.ui.mlfm.filter = el.dataset.v; renderMain(); },
-  mlfmReload() { S.ui.mlfm.at = 0; loadMlfm(); },
-  mlfmOpen(el) { const u = S.ui.mlfm; u.open = u.open === el.dataset.id ? null : el.dataset.id; u.note = ''; renderMain(); },
-  mlfmDownload(el) { const x = (S.ui.mlfm.items || []).find(y => y.id === el.dataset.id); if (x && x.html) offerDownload(`${fsName(x.file || x.id)}.html`, x.html, 'text/html;charset=utf-8'); },
-  async mlfmSet(el) {
-    const u = S.ui.mlfm, x = (u.items || []).find(y => y.id === el.dataset.id); if (!x) return; const v = el.dataset.v, me = ME() || {}, text = (u.note || '').trim();
-    if ((v === 'info' || v === 'avsluttet') && !text) return Toast.warn('Skriv en melding til landingsplassen først.');
-    const what = { mottatt: 'Mottatt av MLFM', behandling: x.status === 'avsluttet' ? 'Gjenåpnet av MLFM' : 'Under behandling hos MLFM', info: 'MLFM ber om mer informasjon', avsluttet: 'Avsluttet av MLFM' }[v];
-    const entry = { at: nowIso(), by: me.name || me.username || 'MLFM', what, text };
-    try { await Store.mlfmSet(x.id, { status: v, updatedAt: nowIso() }, entry); x.status = v; (x.log = x.log || []).push(entry); u.note = ''; Toast.ok(what + '.'); renderAll(); } catch (e) { Toast.err(dbMsg(e)); }
-  },
   feedbackHandle(el) { const f = (S.feedback || []).find(x => x.id === el.dataset.id); if (!f) return; S.ui.modal = { kind: 'feedbackHandle', id: f.id, answer: f.answer || '' }; renderModal(); setTimeout(() => { const t = $('#fbAnswer'); t && t.focus(); }, 0); },
   async feedbackDecide(el) {
     const m = S.ui.modal; if (!m || m.kind !== 'feedbackHandle') return; const me = ME() || {}, act = el.dataset.v, f = (S.feedback || []).find(x => x.id === m.id); if (!f) return;
@@ -1647,15 +1579,11 @@ const Actions = {
   async apRestore(el) { const a = S.data.airports[el.dataset.id]; if (!a) return; const { archived, archivedBy, ...next } = a;
     try { await Store.put('airports', next); S.data.airports[a.id] = next; ensureAirport(); Toast.ok(`${a.name} er gjenopprettet.`); renderAll(); } catch (e) { Toast.err('Gjenoppretting feilet: ' + dbMsg(e)); } },
   async apDelete(el) { const id = el.dataset.id; try { await Store.del('airports', id); delete S.data.airports[id]; S.ui.airports.confirmDel = null; ensureAirport(); Toast.ok('Flyplassen er slettet.'); renderAll(); } catch (e) { Toast.err('Sletting feilet: ' + dbMsg(e)); } },
-  apOpen(el) { selectAirport(el.dataset.id); go('sms'); },
   async backupNow() { const u = S.ui.settings; try { const n = (await Api.call('backupNow')).name; u.backups = null; u.backupDone = `Kopien ${n} er lagret.`; renderMain(); } catch (e) { Toast.err(dbMsg(e)); } },
-  mlfmRepReload() { (S.ui.mlfmrep || {}).at = 0; loadMlfmReports(); },
-  async mlfmRepOpen(el) { try { const blob = await Store.fileGet(el.dataset.a, el.dataset.ref), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = el.dataset.name || 'rapport.html'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000); } catch (e) { Toast.err(dbMsg(e)); } },
   railToggle(el) { const R = S.ui.rail, g = el.dataset.g; R[g] = el.getAttribute('aria-expanded') !== 'true'; renderRail(); },
   smsGo(el) { const w = SmsHost.win(); if (w && w.LPP_go) w.LPP_go(el.dataset.v); },
   mineOpen(el) { if (!curAirport() || curAirport().id !== el.dataset.id) { selectAirport(el.dataset.id); S.ui.rail.ap = el.dataset.id; S.ui.rail.lp = true; } SmsHost.view = 'oversikt'; const w = SmsHost.win(); if (S.view === 'sms' && w && w.LPP_go) w.LPP_go('oversikt'); else go('sms'); },
   smsMasterGo(el) { SmsHost.mview = el.dataset.v; if (S.view === 'smsinnst' && SmsHost.aid === '__master') { const w = SmsHost.win(); if (w && w.LPP_go) w.LPP_go(el.dataset.v); renderRail(); } else go('smsinnst'); },
-  smsAsk(el) { SmsAdmin.confirm = el.dataset.v; renderMain(); },
   adsNew() { S.ui.ads.form = { type: adsTypes()[0], dept: Ads.manager() ? '' : Ads.leads()[0], owner: Ads.manager() ? 'opsjef' : 'dept', grade: 'ugradert', review: lppDay((365)), v: '1.0', readReq: false, readDepts: [] }; S.ui.ads.file = null; renderMain(); },
   adsCancel() { S.ui.ads.form = null; S.ui.ads.file = null; renderMain(); },
   adsIntroAdd(el) { const f = S.ui.ads.form, k = el.dataset.k; (f.intro = f.intro || []).push({ id: 'in' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: k, title: '', n: { insp: 1, check: 30, drill: 30, req: 12, board: 3 }[k], link: '', dept: k === 'board' ? '' : (f.dept || '') }); renderMain(); },
@@ -1706,9 +1634,7 @@ const Actions = {
   async adsTypesSave() { const types = String(S.ui.adsTypes != null ? S.ui.adsTypes : adsTypes().join('\n')).split('\n').map(x => x.trim()).filter(Boolean); const me = ME();
     const textValidDays = Math.max(1, Math.min(3650, parseInt(S.ui.adsTextDays != null ? S.ui.adsTextDays : adsTextDays(), 10) || 7));
     try { const doc = { id: 'admmaster', types, textValidDays, updatedAt: nowIso(), updatedBy: me ? (me.name || me.username) : '' }; await Store.put('meta', doc); S.data.meta.admmaster = doc; S.ui.adsTypes = null; S.ui.adsTextDays = null; Toast.ok('ADM-innstillingene er lagret.'); renderMain(); } catch (e) { Toast.err('Ikke lagret: ' + dbMsg(e)); } },
-  smsClearCancel() { SmsAdmin.confirm = null; renderMain(); },
-  async smsClearAll() { try { await SmsAdmin.clear(allAirports().map(a => a.id), 'SMS tømt'); } catch (e) { Toast.err('Tømming feilet: ' + dbMsg(e)); } },
-  async smsClearOne(el) { try { await SmsAdmin.clear([el.dataset.id], 'SMS tømt'); } catch (e) { Toast.err('Tømming feilet: ' + dbMsg(e)); } },
+  infoToggle(el) { const p = document.getElementById(el.getAttribute('aria-controls')); if (!p) return; const open = el.getAttribute('aria-expanded') !== 'true'; infoClose(el); el.setAttribute('aria-expanded', String(open)); p.hidden = !open; },
   hubOpen(el) { selectAirport(el.dataset.id); S.ui.rail.ap = el.dataset.id; S.ui.rail.lp = true; const me = ME(); go(el.dataset.to || 'sms'); },
 
   /* Innstillinger */
@@ -1757,7 +1683,6 @@ const Inputs = {
   userRows() { userRowsRefresh(); },
   feedbackText(el) { const b = document.querySelector('[data-act="feedbackSend"]'); if (b) b.disabled = el.value.trim().length < 3; },
   feedbackAnswer(el) { const m = S.ui.modal; if (m && m.kind === 'feedbackHandle') m.answer = el.value; },
-  mlfmNote(el) { S.ui.mlfm.note = el.value; },
   
 };
 
@@ -1786,8 +1711,9 @@ const GateForms = {
   async run(form, fn) { const b = form.querySelector('[type=submit]'); if (b) { if (b.disabled) return; b.disabled = true; b.textContent = 'Vent …'; } try { await fn(); } catch (e) { WebGate.login(dbMsg(e)); } },
 };
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { const b = document.querySelector('.info-btn[aria-expanded="true"]'); if (b) { infoClose(); b.focus(); return; } }
   if (e.key === 'Escape' && S.ui.modal) { S.ui.modal = null; renderModal(); }
 });
-window.addEventListener('hashchange', () => { if (!AUTHUSER) return; const h = location.hash.slice(1); if (ROUTES[h]) { if (!routeOk(h)) { location.hash = isMlfm() ? 'mlfm' : 'hub'; return; } S.view = h; window.scrollTo(0, 0); renderAll(); } });
+window.addEventListener('hashchange', () => { if (!AUTHUSER) return; const h = location.hash.slice(1); if (ROUTES[h]) { if (!routeOk(h)) { location.hash = 'hub'; return; } S.view = h; window.scrollTo(0, 0); renderAll(); } });
 
 /* ---------- 13. Oppstart: web.js starter portalen (WebGate). ---------- */

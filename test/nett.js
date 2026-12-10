@@ -61,9 +61,8 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   pw.sm = await mk('sm@test.no', 'Sara Safety', 'mgmt', [nord], ['smgr']);
   pw.user = await mk('bruker@test.no', 'Bjørn Bruker', 'user', [nord], []);
   pw.reader = await mk('les@test.no', 'Lise Les', 'reader', [nord], []);
-  pw.mlfm = await mk('mlfm@test.no', 'Mona MLFM', 'mlfm', [], []);
   pw.sor = await mk('sor@test.no', 'Sindre Sør', 'user', [sor], []);
-  ok(Object.values(pw).every(x => typeof x === 'string' && x.length >= 12), 'Fem brukere opprettet med midlertidig passord');
+  ok(Object.values(pw).every(x => typeof x === 'string' && x.length >= 12), 'Fire brukere opprettet med midlertidig passord');
   await a.evaluate(() => { S.ui.users.list = null; location.hash = 'brukere'; }); await a.waitForTimeout(2000);
   ok((await a.textContent('#main')).includes('sm@test.no'), 'Brukerlisten viser e-post');
   await a.screenshot({ path: OUT + 'n-admin-brukere.png' });
@@ -75,7 +74,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(guides.every(g => g.includes('kunstig intelligens') && !/fellesmapp|lukket nett|lukkede nett|LPP-data/i.test(g)), 'Alle fire veiledningene er KI-merket og omtaler ikke fellesmappe eller lukket nett');
   ok(guides.every(g => /ugradert/i.test(g)), 'Veiledningene sier at portalen er for ugradert informasjon');
   const seen = [];
-  for (const r of ['hub', 'flyplasser', 'brukere', 'logg', 'tilbakemeldinger', 'innstillinger', 'om', 'mlfm', 'sammenligning', 'mlfmrapporter']) { await a.evaluate(x => { location.hash = x; }, r); await a.waitForTimeout(900); const t = await a.evaluate(() => document.querySelector('#main').innerText + document.querySelector('#rail').innerText); if (/fellesmapp|lukket nett|LPP-data/i.test(t)) seen.push(r); }
+  for (const r of ['hub', 'flyplasser', 'brukere', 'logg', 'tilbakemeldinger', 'innstillinger', 'om', 'sammenligning', 'smsdata']) { await a.evaluate(x => { location.hash = x; }, r); await a.waitForTimeout(900); const t = await a.evaluate(() => document.querySelector('#main').innerText + document.querySelector('#rail').innerText); if (/fellesmapp|lukket nett|LPP-data/i.test(t)) seen.push(r); }
   ok(seen.length === 0, 'Ingen sider for Master Admin omtaler fellesmappe eller lukket nett ' + JSON.stringify(seen));
   ok((await a.evaluate(() => { location.hash = 'om'; return new Promise(r => setTimeout(() => r(document.querySelector('#main').textContent), 800)); })).includes('ugradert informasjon'), 'Om-siden: ugradert, KI og sikkerhet');
   await a.evaluate(() => { location.hash = 'smsinnst'; }); await a.waitForTimeout(3000);
@@ -110,14 +109,23 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   const w = await rd.evaluate(async aid => { try { await Store.smsPatch(aid, { v: 1, keys: { site: { t: 'set', v: 'x' } } }); return 'lagret'; } catch (e) { return e.code; } }, nord);
   ok(w === 'forbidden', 'Lesetilgang kan ikke lagre (' + w + ')');
 
-  // 5 MLFM
-  const ml = await page('MLFM');
-  await first(ml, 'mlfm@test.no', pw.mlfm);
-  ok(await ml.evaluate(() => S.view === 'mlfm'), 'MLFM lander på tilsynsoversikten');
-  await ml.evaluate(() => { location.hash = 'sammenligning'; }); await ml.waitForTimeout(2000);
-  ok(await ml.evaluate(() => (S.ui.compare.rows || []).length === 2), 'MLFM ser sammenligningen for begge militære landingsplasser');
-  const mlSms = await ml.evaluate(async aid => { try { await Store.smsGet(aid); return 'fikk data'; } catch (e) { return e.code; } }, nord);
-  ok(mlSms === 'forbidden', 'MLFM får ikke hele SMS-registeret (' + mlSms + ')');
+  // 5 Master Admin uten innsyn i innhold (UI-punkt 1), og roller etter plasstype (UI-punkt 3)
+  await a.evaluate(() => { S.ui.compare.at = 0; location.hash = 'hub'; renderAll(); }); await a.waitForTimeout(2500);
+  const hubTxt = await a.textContent('#main');
+  ok(!(await a.$('#main [data-act="hubOpen"]')) && !/Åpne SMS/.test(hubTxt), 'Master Admin har ikke «Åpne SMS» på kortene');
+  ok(!/Sara Safety/.test(hubTxt) && /SMS i bruk/.test(hubTxt) && /Åpne saker/.test(hubTxt), 'Kortene viser status og antall, ikke navn ' + hubTxt.slice(0, 600));
+  const ib = await a.$('#main .info-btn');
+  ok(!!ib, 'Kortene har (i)-forklaring');
+  await ib.click();
+  ok(await a.evaluate(() => { const b = document.querySelector('#main .info-btn'); return b.getAttribute('aria-expanded') === 'true' && !document.getElementById(b.getAttribute('aria-controls')).hidden; }), '(i) åpner forklaringen ved klikk');
+  await a.keyboard.press('Escape');
+  ok(await a.evaluate(() => { const b = document.querySelector('#main .info-btn'); return b.getAttribute('aria-expanded') === 'false' && document.getElementById(b.getAttribute('aria-controls')).hidden && document.activeElement === b; }), 'Esc lukker forklaringen og gir fokus tilbake');
+  await a.screenshot({ path: OUT + 'n-admin-kort.png' });
+  const admSms = await a.evaluate(async aid => { try { await Store.smsGet(aid); return 'fikk data'; } catch (e) { return e.code; } }, nord);
+  ok(admSms === 'forbidden', 'Master Admin får ikke lese SMS (' + admSms + ')');
+  ok(await a.evaluate(() => { location.hash = 'sms'; return new Promise(r => setTimeout(() => r(S.view !== 'sms'), 600)); }), 'Master Admin kommer ikke inn i SMS via adressen');
+  const roller = await a.evaluate(() => [keyFuncs({ mil: true, easa: false }), keyFuncs({ mil: false, easa: true }), keyFuncs({ mil: true, easa: true })].map(l => l.map(x => x[2]).join(',')));
+  ok(roller[0] === 'SM,LPOS,LPS' && roller[1] === 'SM,AM,CMM' && roller[2] === 'SM,LPOS,LPS,AM,CMM', 'Rollene på kortene følger plasstypen ' + JSON.stringify(roller));
 
   // 6 Nullstill tofaktor og utlogging
   await a.evaluate(() => { location.hash = 'brukere'; S.ui.users.list = null; renderMain(); }); await a.waitForTimeout(1500);
@@ -186,10 +194,8 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await ds.click('[data-act="samTab"][data-v="lt"]'); await ds.click('[data-act="samLtNew"]'); await ds.fill('#slT', 'Fugletreff'); await ds.fill('#slL', 'LT-2026-1'); await ds.click('[data-act="samLtSave"]'); await ds.waitForTimeout(1500);
   ok((await ds.textContent('#main')).includes('LT-2026-1'), 'Rapport til Luftfartstilsynet registreres');
   await ds.screenshot({ path: OUT + 'n-samsvar.png', fullPage: false });
-  const mlDelta = await ml.evaluate(async () => { const s = await Api.call('start'); return Object.values(s.airports).map(x => x.name); });
-  ok(!mlDelta.includes('Testplass Delta') && mlDelta.includes('Testplass Echo'), 'MLFM ser ikke plass med bare EASA');
-  const mlLt = await ml.evaluate(async () => (await Store.mlfmList()).filter(x => x.authority === 'LT').length);
-  ok(mlLt === 0, 'MLFM ser ikke rapporter til Luftfartstilsynet');
+  const admLt = await a.evaluate(async () => (await Store.b.mlfmList()).length);
+  ok(admLt === 0, 'Master Admin ser ikke rapportene til Luftfartstilsynet');
   ok(!(await sm.evaluate(() => { location.hash = 'sms'; renderRail(); return !!document.querySelector('a[href="#samsvar"]'); })), 'Ingen samsvarsovervåking på militær plass');
   for (const p of [es, ds]) { ok(p.errs.length === 0, `${p.label}: ingen feil i konsollen ${JSON.stringify(p.errs)}`); }
 
@@ -205,6 +211,6 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(await a.evaluate(() => !!INNHOLD && INNHOLD.kravregister.length > 0 && !!document.getElementById('help-admin') && SmsHost.src().length > 100000), 'Innholdet er hentet etter innlogging');
   dm.errs = dm.errs.filter(x => !/401|Du er ikke logget inn/.test(x));
 
-  for (const p of [a, sm, us, rd, ml, dm]) { ok(p.reqs.length === 0, `${p.label}: ingen forespørsler til andre maskiner ${JSON.stringify(p.reqs)}`); ok(p.errs.length === 0, `${p.label}: ingen feil i konsollen ${JSON.stringify(p.errs)}`); }
+  for (const p of [a, sm, us, rd, dm]) { ok(p.reqs.length === 0, `${p.label}: ingen forespørsler til andre maskiner ${JSON.stringify(p.reqs)}`); ok(p.errs.length === 0, `${p.label}: ingen feil i konsollen ${JSON.stringify(p.errs)}`); }
   await b.close(); console.log(fails ? `\n${fails} FEIL` : '\nAlle nettlesertester bestått'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error('KRASJ', e.stack); process.exit(1); });
