@@ -1,5 +1,5 @@
 /* ---------- Nettversjonen ----------
-   Kobler portalen til serveren (api.php) i stedet for fellesmappen. Lastes etter portal.js og bytter ut lagring, innlogging
+   Kobler portalen til serveren (api.php). Lastes etter portal.js og bytter ut lagring, innlogging
    og brukeradministrasjon.
    Nettversjonen har ingen demo. Siden inneholder bare innloggingen; SMS, innhold og veiledninger hentes fra serveren etter innlogging.
    Tilgangen avgjøres på serveren. Det som står her, er bare visning: nettleseren får aldri data fra andre landingsplasser enn brukerens egne.
@@ -180,7 +180,7 @@ const WebGate = {
   }
 };
 
-/* Skjermene for oppstart i nettversjonen. Fellesmappe og «Opprett systemeier» finnes ikke her: første Master Admin lages på serveren. */
+/* Skjermene for oppstart i nettversjonen. Første Master Admin lages på serveren. */
 Gate.enter = function (fresh = true) {
   if (!Klient.ok) { Gate.shell('<p class="text-sm">Henter portalen …</p>'); Klient.hent().then(() => Gate.enter(fresh), e => WebGate.login(dbMsg(e))); return; }
   S.role.canAdmin = AUTHUSER.role === 'admin'; S.role.readOnly = AUTHUSER.role === 'reader' || AUTHUSER.role === 'mlfm';
@@ -485,7 +485,14 @@ ROUTES.samsvar = { group: 'client', label: 'SMS – Samsvarsovervåking' };
 MOD_CLS.samsvar = 'm-sms'; ROUTE_MOD.samsvar = 'sms';
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'Nettversjon 1.0 (testfase)', date: '10.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.1.0 (testfase)', date: '10.12.2026', items: [
+  'Nytt navn og nye logoer: LuBaS-portalen.',
+  'Oppdateringer kjøres uten tap av data: sikkerhetskopi først, nummererte databaseendringer og en vei tilbake.',
+  'Master Admin ser status og antall for landingsplassene, uten navn og uten innsyn i SMS.',
+  'Rollene på kortene følger plasstypen: militær viser SM, LPOS og LPS, EASA viser SM, AM og CMM.',
+  'MLFM har ikke lenger tilgang i portalen. Rapporter til MLFM lastes ned og sendes utenfor portalen.',
+  'Død kode fjernet: den gamle lagringen fra utgaven på Begrenset system, øvingsdata og rester av ACM og AAM.'] },
+  { v: 'LuBaS 1.0.0 (testfase)', date: '10.12.2026', items: [
   'Bygget fra utgaven på Begrenset system (v.19). Den utgaven er uendret.',
   'Data lagres i en database på serveren. Tilgangen avgjøres på serveren, og nettleseren får bare data fra brukerens egne landingsplasser.',
   'Innlogging med e-post, passord og tofaktor (TOTP). Ingen egenregistrering.',

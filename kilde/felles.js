@@ -1,4 +1,4 @@
-/* ===== Felles flettelogikk for portalen, SMS og AAM =====
+/* ===== Felles flettelogikk for portalen og SMS =====
    Endringer lagres som «patch» ({v:1, keys:{nøkkel:{t:'set'|'arr'|'log'|'seq'}}}). diff() lager en patch fra BASE til nåværende data,
    apply() legger en patch oppå et datasett, adopt() tar inn lagret versjon uten å bytte ut uendrede objekter. mergeRec() fletter én post felt for felt
    når to brukere har endret samme post samtidig (bs = posten slik den var før endringen). Bygges inn i alle tre skriptene av build.js. */
@@ -97,7 +97,7 @@ const LppSync = {
     var ev; try { ev = new SubmitEvent('submit', { bubbles: true, cancelable: true }); } catch (x) { ev = new Event('submit', { bubbles: true, cancelable: true }); } f.dispatchEvent(ev);
   });
 })();
-/* v.17: felles dato og klokkeslett i lokal tid for portalen, SMS og AAM. Bruk alltid disse for «i dag», frister og datofelt –
+/* felles dato og klokkeslett i lokal tid for portalen og SMS. Bruk alltid disse for «i dag», frister og datofelt –
    aldri toISOString().slice(0, 10), som gir UTC-dato og bommer med én dag mellom midnatt og kl. 01/02. */
 function lppIso(d) { const x = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return x.toISOString().slice(0, 10); }
 function lppDay(offsetDays) { const d = new Date(); if (offsetDays) d.setDate(d.getDate() + Number(offsetDays)); return lppIso(d); }
@@ -105,7 +105,7 @@ function lppAddDays(iso, n) { const d = new Date(String(iso).slice(0, 10) + 'T12
 function lppTime() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 function lppDateOf(ts) { if (!ts) return ''; const s = String(ts); if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; const d = new Date(s); return isNaN(d) ? s.slice(0, 10) : lppIso(d); }
 function lppStamp() { return lppDay() + 'T' + lppTime(); } /* lokal tid «ÅÅÅÅ-MM-DDTtt:mm» for historikk */
-/* v.18: ikoner. Samme sett i portalen og SMS, tegnet som strek (24×24), så de følger fargen på teksten. */
+/* ikoner. Samme sett i portalen og SMS, tegnet som strek (24×24), så de følger fargen på teksten. */
 const LPP_ICONS = {
   home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',

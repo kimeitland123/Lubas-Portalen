@@ -2,7 +2,7 @@
 <html lang="nb">
 <head>
 <meta charset="utf-8">
-<!-- v.19: Sikkerhetsregel (CSP). Nettleseren nekter filen å kontakte andre maskiner: ingen nettverkskall, ingen eksterne skript, bilder, skrifter eller rammer. -->
+<!-- Sikkerhetsregel (CSP). Nettleseren nekter filen å kontakte andre maskiner: ingen nettverkskall, ingen eksterne skript, bilder, skrifter eller rammer. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src __SCRIPT_HASHES__; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; object-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>window.LPP_WEB = true;</script>
@@ -39,7 +39,6 @@
   --flag-red:186 12 47; --flag-blue:0 32 91; --steel:110 115 120; --aurora:61 220 151;
   /* Modulfarger: fyll, lys flate, tekst, tekst oppå fyll, og varianten på den mørke menyen */
   --m-acm:37 99 201; --m-acm-soft:227 236 251; --m-acm-text:28 78 158; --m-acm-on:255 255 255; --m-acm-nav:108 155 240;
-  --m-aam:15 122 83; --m-aam-soft:221 243 234; --m-aam-text:11 97 66; --m-aam-on:255 255 255; --m-aam-nav:61 220 151;
   --m-sms:14 124 146; --m-sms-soft:220 241 245; --m-sms-text:10 94 111; --m-sms-on:255 255 255; --m-sms-nav:69 198 221;
   --m-adm:201 162 39; --m-adm-soft:250 241 214; --m-adm-text:110 83 4; --m-adm-on:11 22 38; --m-adm-nav:227 188 74;
   --m-ads:107 79 200; --m-ads-soft:236 231 250; --m-ads-text:75 52 150; --m-ads-on:255 255 255; --m-ads-nav:160 139 240;
@@ -56,7 +55,6 @@
     --ok:143 209 158; --bad:255 143 168; --warn:242 193 78; --na:163 174 185;
     --flag-blue:61 111 214;
     --m-acm:108 155 240; --m-acm-soft:21 41 74; --m-acm-text:169 197 247; --m-acm-on:11 22 38;
-    --m-aam:61 220 151; --m-aam-soft:15 51 39; --m-aam-text:141 235 193; --m-aam-on:11 22 38;
     --m-sms:69 198 221; --m-sms-soft:13 48 56; --m-sms-text:155 225 238; --m-sms-on:11 22 38;
     --m-adm:227 188 74; --m-adm-soft:56 44 11; --m-adm-text:240 214 138; --m-adm-on:11 22 38;
     --m-ads:160 139 240; --m-ads-soft:39 29 74; --m-ads-text:201 188 247; --m-ads-on:11 22 38;
@@ -71,7 +69,6 @@
   --ok:143 209 158; --bad:255 143 168; --warn:242 193 78; --na:163 174 185;
   --flag-blue:61 111 214;
   --m-acm:108 155 240; --m-acm-soft:21 41 74; --m-acm-text:169 197 247; --m-acm-on:11 22 38;
-  --m-aam:61 220 151; --m-aam-soft:15 51 39; --m-aam-text:141 235 193; --m-aam-on:11 22 38;
   --m-sms:69 198 221; --m-sms-soft:13 48 56; --m-sms-text:155 225 238; --m-sms-on:11 22 38;
   --m-adm:227 188 74; --m-adm-soft:56 44 11; --m-adm-text:240 214 138; --m-adm-on:11 22 38;
   --m-ads:160 139 240; --m-ads-soft:39 29 74; --m-ads-text:201 188 247; --m-ads-on:11 22 38;
@@ -108,7 +105,6 @@ body{background:rgb(var(--bg));color:rgb(var(--ink));font-family:var(--font-body
 .brand-lg .brand-mark{width:64px;height:64px}.brand-lg .brand-word b{font-size:24px;letter-spacing:1.5px;line-height:26px;color:rgb(var(--ink))}.brand-lg .brand-word span{font-size:14px;letter-spacing:6px;line-height:18px;color:rgb(var(--muted))}
 /* Modulfargen viser hvor du er: fargeprikk i menyen, 4 px stripe øverst på siden og kortet, og modulkoden. Aldri status. */
 .m-acm{--mod:var(--m-acm);--mod-soft:var(--m-acm-soft);--mod-text:var(--m-acm-text);--mod-on:var(--m-acm-on);--mod-nav:var(--m-acm-nav)}
-.m-aam{--mod:var(--m-aam);--mod-soft:var(--m-aam-soft);--mod-text:var(--m-aam-text);--mod-on:var(--m-aam-on);--mod-nav:var(--m-aam-nav)}
 .m-sms{--mod:var(--m-sms);--mod-soft:var(--m-sms-soft);--mod-text:var(--m-sms-text);--mod-on:var(--m-sms-on);--mod-nav:var(--m-sms-nav)}
 .m-adm{--mod:var(--m-adm);--mod-soft:var(--m-adm-soft);--mod-text:var(--m-adm-text);--mod-on:var(--m-adm-on);--mod-nav:var(--m-adm-nav)}
 .m-ads{--mod:var(--m-ads);--mod-soft:var(--m-ads-soft);--mod-text:var(--m-ads-text);--mod-on:var(--m-ads-on);--mod-nav:var(--m-ads-nav)}
@@ -661,7 +657,7 @@ img,video{max-width:100%;height:auto}
 </div>
 <div id="modal-root"></div>
 <!-- Veiledningene («Hjelp»). Kilde: src/help/*.md → node build-help.js → src/help/*.html -->
-<template id="help-bruker"><p>For alle som jobber på landingsplassen. Her rapporterer du det du ser, følger opp det du får ansvar for, og holder kompetansen din oppdatert. Gjelder v.19 (testversjon).</p>
+<template id="help-bruker"><p>For alle som jobber på landingsplassen. Her rapporterer du det du ser, følger opp det du får ansvar for, og holder kompetansen din oppdatert.</p>
 <h2>Portalen på én side</h2>
 <p>LuBaS-portalen er landingsplassens system for sikkerhetsstyring. For deg betyr det tre ting:</p>
 <ul>
@@ -760,7 +756,7 @@ img,video{max-width:100%;height:auto}
 </tr>
 </tbody></table>
 </template>
-<template id="help-leder"><p>For deg som er leder for en avdeling på landingsplassen, og for stedfortrederen din. Du får sakene som gjelder avdelingen din, holder avdelingens kontroller i rute og setter opp folkene dine. Gjelder v.19 (testversjon).</p>
+<template id="help-leder"><p>For deg som er leder for en avdeling på landingsplassen, og for stedfortrederen din. Du får sakene som gjelder avdelingen din, holder avdelingens kontroller i rute og setter opp folkene dine.</p>
 <h2>Hva du gjør som avdelingsleder</h2>
 <p>Du er satt som leder for en avdeling av Safety Manager. Det gir deg disse oppgavene i portalen:</p>
 <ol>
@@ -894,7 +890,7 @@ img,video{max-width:100%;height:auto}
 </tbody></table>
 <p>Alt lagres på serveren med en gang; det finnes ingen lagre-knapp å glemme. Versjonen står nederst i menyen; oppgi den når du melder feil.</p>
 </template>
-<template id="help-sm"><p>For Safety Manager, landingsplassoperativ sjef (LPOS), landingsplassjef (LPS) og brukere med Full SMS-meny. Safety Manager eier styringssystemet på landingsplassen: brukerne, organisasjonen, saksflyten, møtene, revisjonene og rapportene. Gjelder v.19 (testversjon).</p>
+<template id="help-sm"><p>For Safety Manager, landingsplassoperativ sjef (LPOS), landingsplassjef (LPS) og brukere med Full SMS-meny. Safety Manager eier styringssystemet på landingsplassen: brukerne, organisasjonen, saksflyten, møtene, revisjonene og rapportene.</p>
 <h2>Hvem veiledningen gjelder</h2>
 <p>Veiledningen er for dere som ser <strong>hele SMS-menyen</strong>: Safety Manager (SM), landingsplassoperativ sjef (LPOS) og brukere som Safety Manager har gitt <strong>Full SMS-meny</strong>. Landingsplassjefen (LPS) ser bare Min oversikt og har et eget kapittel lenger ned. Vanlige brukere og avdelingsledere har egne veiledninger.</p>
 <table>
@@ -1336,7 +1332,7 @@ img,video{max-width:100%;height:auto}
 <p><strong>Regelverket styrer innholdet.</strong> En militær landingsplass får Luftforsvarets bestemmelser. Den har ingen myndighetsrolle i LuBaS; meldinger til MLFM sendes utenfor portalen. En EASA-sertifisert landingsplass får kravene i forordning (EU) 139/2014, Luftfartstilsynet som myndighet og siden <strong>Samsvarsovervåking</strong>. Har plassen begge, får den begge, og felles punkter får to henvisninger og den strengeste hyppigheten. Krysser du av for EASA på en plass som allerede er i drift, kommer EASA-innholdet som forslag som Safety Manager tar i bruk.</p>
 <p><strong>Ingen demo på nett.</strong> Nettversjonen har ingen demo og ingen øvingsdata. Ingen ser noe av portalen før de har logget inn med passord og tofaktor.</p>
 <h2>SMS og dokumentasjonen</h2>
-<p>Portalen har én modul per landingsplass: <strong>SMS</strong>. Dokumentasjonen (instrukser, prosedyrer, håndbøker, kart og rapporter) er en del av SMS og ligger i SMS-menyen som <strong>Dokumentasjon</strong>. ACM (compliance) og AAM (godkjenning) er tatt ut av portalen fra v.19.</p>
+<p>Portalen har én modul per landingsplass: <strong>SMS</strong>. Dokumentasjonen (instrukser, prosedyrer, håndbøker, kart og rapporter) er en del av SMS og ligger i SMS-menyen som <strong>Dokumentasjon</strong>.</p>
 <p>Under SMS i menyen din ligger innstillingene som gjelder alle landingsplassene, <strong>Data per landingsplass</strong> og <strong>Dokumentasjon</strong> (dokumenttypene og hvor lenge et tekstdokument skrevet i portalen er gyldig).</p>
 <h2>SMS-innstillingene</h2>
 <p>SMS i menyen åpner innstillingene som gjelder alle landingsplassene, i samme rekkefølge som menyen i SMS. <strong>Påkrevd</strong> betyr at noe er i bruk på alle landingsplassene automatisk. <strong>Valgfri</strong> betyr at landingsplassen tar det i bruk selv.</p>
