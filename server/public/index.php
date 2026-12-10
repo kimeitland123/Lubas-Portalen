@@ -1,5 +1,5 @@
 <?php
-/* Landingsplassportalen: siden. Selve portalen (HTML og skript) ligger i lpp-app/portal.html, utenfor den offentlige mappen.
+/* LuBaS-portalen: siden. Selve portalen (HTML og skript) ligger i lpp-app/portal.html, utenfor den offentlige mappen.
    Siden inneholder ingen data. Data hentes fra api.php etter innlogging med passord og tofaktor.
    Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
 declare(strict_types=1);

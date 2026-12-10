@@ -1,5 +1,5 @@
 <?php
-/* Landingsplassportalen, nettversjon: oppstart for public/index.php, public/api.php og cli/.
+/* LuBaS-portalen, nettversjon: oppstart for public/index.php, public/api.php og cli/.
    Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
 declare(strict_types=1);
 define('LPP_APP', __DIR__);

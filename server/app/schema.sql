@@ -1,4 +1,4 @@
--- Landingsplassportalen, nettversjon: databasen.
+-- LuBaS-portalen, nettversjon: databasen.
 -- Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk.
 -- Kjøres av cli/installer.php. Krever MySQL 5.7+ eller MariaDB 10.3+. JSON lagres som tekst (LONGTEXT), ikke som JSON-type,
 -- slik at det virker likt på MySQL og MariaDB, og slik at tomme objekter ({}) ikke blir til lister ([]).

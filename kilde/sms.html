@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src __SCRIPT_HASHES__; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; object-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>SMS – Landingsplassportalen</title>
+<title>SMS – LuBaS-portalen</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style id="sms-utilities">
 /* Grunnoppsett (tilsvarer Tailwind «preflight»), brukt når portalen kjører uten Tailwind-skriptet. */
@@ -295,7 +295,7 @@ dl.meta dd{font-weight:500;overflow-wrap:anywhere}
 @media (min-width:640px){.ctrl-grid{grid-template-columns:minmax(0,2.2fr) minmax(0,1.2fr) repeat(4,minmax(0,1fr)) auto;align-items:center;border:0;padding:0}}
 
 
-/* ===== Landingsplassportalen: SMS vises inne i portalen med portalens designprofil (polarnatt, snøhvit, SMS-cyan som modulfarge) ===== */
+/* ===== LuBaS-portalen: SMS vises inne i portalen med portalens designprofil (polarnatt, snøhvit, SMS-cyan som modulfarge) ===== */
 :root{
   --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#E8ECEF; --line:#D3D9DF; --fg:#0B1626; --muted:#4F5964;
   --accent:#0B1626; --accent-fg:#FFFFFF; --accent-soft:#DCF1F5;
@@ -587,7 +587,7 @@ const LPP_VIEW_ICONS = { oversikt: 'home', kalender: 'calendar', bilde: 'gauge',
 <\/script>
 <\script>
 /* ================= Grunnlag ================= */
-/* SMS kjører inne i Landingsplassportalen. Portalen gir landingsplass, innlogget bruker, rolle og lagring via window.parent.LPP_SMS. */
+/* SMS kjører inne i LuBaS-portalen. Portalen gir landingsplass, innlogget bruker, rolle og lagring via window.parent.LPP_SMS. */
 const BR = (() => { try { return window.parent !== window && window.parent.LPP_SMS ? window.parent.LPP_SMS : null; } catch (e) { return null; } })();
 let CTX = BR ? BR.ctx() : {airportId:'demo', airportName:'Landingsplass', user:{name:'Testbruker', role:'admin', roleLabel:'Master Admin'}, canEdit:true, canManage:true, isAdmin:true};
 const ME = () => `${CTX.user.name || CTX.user.username || 'Ukjent bruker'} (${CTX.user.roleLabel || CTX.user.role})`;
@@ -2069,7 +2069,7 @@ function revPrint(v) {
   printHtml(`Revisjonsrapport ${v.id}`, `<h1>Revisjonsrapport</h1><p>${esc(S.site)} · ${esc(v.id)} · ${esc(v.name)}</p>
     <table><tr><th>Type</th><td>${esc(v.type)}</td></tr><tr><th>Dato</th><td>${fmtD(v.date)}</td></tr><tr><th>Hva revideres</th><td>${esc(revTarget(v))}</td></tr><tr><th>Revisjonsleder</th><td>${esc(personName(v.lead) || v.leadText || '—')}</td></tr><tr><th>Team</th><td>${(v.team || []).map(personName).filter(Boolean).map(esc).join(', ') || '—'}</td></tr><tr><th>Status</th><td>${esc(revStatus(v)[0])}</td></tr></table>
     <h2>Oppsummering</h2><p>${esc(v.summary || '—')}</p><h2>Funn</h2>${rows ? `<table><tr><th>Nr.</th><th>Type</th><th>Funn</th><th>Oppfølging</th></tr>${rows}</table>` : '<p>Ingen funn.</p>'}
-    <p style="margin-top:18pt;font-size:9pt">Utskrevet ${fmtD(today())} fra Landingsplassportalen.</p>`);
+    <p style="margin-top:18pt;font-size:9pt">Utskrevet ${fmtD(today())} fra LuBaS-portalen.</p>`);
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-revnew],[data-revon],[data-revoff],[data-revyear]'); if (!t || !$('#view').contains(t)) return;
@@ -2598,7 +2598,7 @@ function tplDoc(kind) {
   const box = '&#9744;', smN = whoName('f:smgr') || 'Safety Manager', site = esc(S.site || 'landingsplassen');
   const line = (l, h = 28) => `<tr><td class="l">${l}</td><td style="height:${h}px">&nbsp;</td></tr>`;
   const grade = CTX.profile ? `<p class="g">UGRADERT – skriv ikke inn gradert informasjon</p>` : `<p class="g">GRADERING: ______________________ &nbsp; (samme som e-postsystemet skjemaet sendes i)</p>`;
-  const head = (t, s) => `${grade}<h1>${t}</h1><p class="s">${site} · Landingsplassportalen · ${s}</p>`;
+  const head = (t, s) => `${grade}<h1>${t}</h1><p class="s">${site} · LuBaS-portalen · ${s}</p>`;
   const send = `<p class="n"><b>Send skjemaet</b> som vedlegg i e-post til ${esc(smN)} (Safety Manager), ${CTX.profile ? '<b>bare med ugradert informasjon</b>, slik som portalen. Send ikke skjemaet til privat e-post.' : '<b>bare på samme lukkede nett og med samme gradering</b> som portalen. Send aldri skjemaet på et lavere gradert nett eller til privat e-post.'} Det du sender, registreres manuelt i portalen og behandles som en vanlig sak.</p>`;
   let body;
   if (kind === 'report') {
@@ -3966,14 +3966,14 @@ const kiText = () => { try { return [window.parent.LPP_DOC_MARK, window.parent.L
 function printHtml(title, html) {
   if (PRINT_TARGET === 'adm') { PRINT_TARGET = ''; return saveToAdm(title, html); }
   let w = $('#lppPrint'); if (!w) { document.body.insertAdjacentHTML('beforeend', '<div id="lppPrint"></div><style>#lppPrint{display:none}@media print{html,body{background:#fff!important}body>*:not(#lppPrint){display:none!important}#lppPrint{display:block;font:12pt/1.45 var(--f-body);color:#000}#lppPrint h1{font:700 20pt var(--f-display);margin:0 0 4pt;color:#0B1F3F}#lppPrint h2{font:700 13pt var(--f-display);margin:14pt 0 4pt;text-transform:uppercase;color:#0B1F3F}#lppPrint th{background:#E9EEF5}#lppPrint table{border-collapse:collapse;width:100%}#lppPrint td,#lppPrint th{border:1px solid #999;padding:3pt 5pt;text-align:left;vertical-align:top}}</style>'); w = $('#lppPrint'); }
-  const em = (() => { try { return window.parent.LPP_MERKE || ''; } catch (e) { return ''; } })();
-  w.innerHTML = `<div style="display:flex;align-items:center;gap:10pt;border-bottom:2pt solid #0B1626;padding-bottom:8pt;margin-bottom:12pt">${em ? `<img src="${em}" alt="" style="height:40pt;width:40pt">` : ''}<div><div style="font:600 16pt var(--f-display);text-transform:uppercase;letter-spacing:1.5pt;line-height:1;color:#0B1626">Landingsplass</div><div style="font:500 10pt var(--f-display);text-transform:uppercase;letter-spacing:5pt;line-height:1.2;color:#4F5964">Portalen</div><div style="font-size:9pt;color:#4F5964;margin-top:3pt">${esc(S.site || '')}</div></div></div>` + html + kiFoot(); const t = document.title; document.title = title; window.print(); document.title = t;
+  const em = (() => { try { return window.parent.LPP_LOGO || window.parent.LPP_MERKE || ''; } catch (e) { return ''; } })();
+  w.innerHTML = `<div style="display:flex;align-items:center;gap:10pt;border-bottom:2pt solid #0B1626;padding-bottom:8pt;margin-bottom:12pt">${em ? `<img src="${em}" alt="LuBaS" style="height:32pt;width:auto">` : ''}<div><div style="font:600 16pt var(--f-display);text-transform:uppercase;letter-spacing:1.5pt;line-height:1;color:#0B1626">Landingsplass</div><div style="font:500 10pt var(--f-display);text-transform:uppercase;letter-spacing:5pt;line-height:1.2;color:#4F5964">Portalen</div><div style="font-size:9pt;color:#4F5964;margin-top:3pt">${esc(S.site || '')}</div></div></div>` + html + kiFoot(); const t = document.title; document.title = title; window.print(); document.title = t;
 }
 /* Rapporten lagres i dokumentasjonen som et HTML-dokument med typen «SMS-rapport», så den ligger i dokumentasjonen og kan åpnes senere. */
 function docShell(title, html) {
-  const em = (() => { try { return window.parent.LPP_MERKE || ''; } catch (e) { return ''; } })();
+  const em = (() => { try { return window.parent.LPP_LOGO || window.parent.LPP_MERKE || ''; } catch (e) { return ''; } })();
   return `<!doctype html><html lang="nb"><head><meta charset="utf-8"><title>${esc(title)} – ${esc(S.site || '')}</title><style>body{font:12pt/1.45 Barlow,"Public Sans",system-ui,sans-serif;color:#000;max-width:190mm;margin:16mm auto;padding:0 8mm}h1{font:700 20pt "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 4pt;color:#0B1626}h2{font:700 13pt "Barlow Condensed","Arial Narrow",sans-serif;margin:14pt 0 4pt;text-transform:uppercase;color:#0B1626}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:3pt 5pt;text-align:left;vertical-align:top}th{background:#E8ECEF}</style></head><body>
-<div style="display:flex;align-items:center;gap:10pt;border-bottom:2pt solid #0B1626;padding-bottom:8pt;margin-bottom:12pt">${em ? `<img src="${em}" alt="" style="height:40pt;width:40pt">` : ''}<div><div style="font:600 16pt 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:1.5pt;line-height:1;color:#0B1626">Landingsplass</div><div style="font:500 10pt 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:5pt;line-height:1.2;color:#4F5964">Portalen</div><div style="font-size:9pt;color:#4F5964;margin-top:3pt">${esc(S.site || '')}</div></div></div>${html}${kiFoot()}</body></html>`;
+<div style="display:flex;align-items:center;gap:10pt;border-bottom:2pt solid #0B1626;padding-bottom:8pt;margin-bottom:12pt">${em ? `<img src="${em}" alt="LuBaS" style="height:32pt;width:auto">` : ''}<div><div style="font:600 16pt 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:1.5pt;line-height:1;color:#0B1626">Landingsplass</div><div style="font:500 10pt 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:5pt;line-height:1.2;color:#4F5964">Portalen</div><div style="font-size:9pt;color:#4F5964;margin-top:3pt">${esc(S.site || '')}</div></div></div>${html}${kiFoot()}</body></html>`;
 }
 function saveToAdm(title, html) {
   if (!BR || !BR.saveDoc) return toast('Dokumentasjonen er ikke tilgjengelig her.');
@@ -3991,7 +3991,7 @@ function meetingPrint(m) {
     <h2>Vedtak</h2>${(m.decisions || []).length ? `<ol>${m.decisions.map(d => `<li>${esc(d)}</li>`).join('')}</ol>` : '<p>Ingen.</p>'}
     <h2>Oppgaver</h2>${list(m.actions || [], 'Oppgave')}<h2>Mål</h2>${list(m.goals || [], 'Mål')}
     ${m.mr && m.mr.done ? `<h2>Ledelsens gjennomgang av SMS</h2><table>${MR_ITEMS.map(([k, l]) => `<tr><td>${l}</td><td>${esc((m.mr.items?.[k] || {}).v || '—')}</td><td>${esc((m.mr.items?.[k] || {}).n || '')}</td></tr>`).join('')}</table>` : ''}
-    <p style="margin-top:18pt;font-size:9pt">Utskrevet ${fmtD(today())} fra Landingsplassportalen.</p>`);
+    <p style="margin-top:18pt;font-size:9pt">Utskrevet ${fmtD(today())} fra LuBaS-portalen.</p>`);
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-mplan],[data-mplanedit],[data-mreg]'); if (!t || !$('#view').contains(t)) return;

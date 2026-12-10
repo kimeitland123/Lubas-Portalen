@@ -5,8 +5,8 @@
 <!-- v.19: Sikkerhetsregel (CSP). Nettleseren nekter filen å kontakte andre maskiner: ingen nettverkskall, ingen eksterne skript, bilder, skrifter eller rammer. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src __SCRIPT_HASHES__; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; object-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>window.LPP_FOLDER = true;</script>
-<title>Landingsplassportalen</title>
+<script>window.LPP_WEB = true;</script>
+<title>LuBaS-portalen</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 
 <script>
@@ -30,7 +30,7 @@
 /* Layout: mørk navigasjonsskinne til venstre (topplinje på mobil) + arbeidsflate.
    Kravkoder tegnes som flyplassens lokasjonsskilt (gul tekst på svart), regelverk som retningsskilt (svart på gult). */
 :root{
-  /* Designprofil «Landingsplassportalen» (november 2026): polarnatt, snøhvit, F-35-grå, nordlys. Fargene som rgb-tripler. */
+  /* Designprofil «LuBaS-portalen» (november 2026): polarnatt, snøhvit, F-35-grå, nordlys. Fargene som rgb-tripler. */
   --bg:244 246 248; --surface:255 255 255; --surface2:232 236 239; --ink:11 22 38; --muted:79 89 100; --line:211 217 223; --line-strong:141 152 163;
   --primary:11 22 38; --primary-ink:255 255 255; --focus:37 99 201;
   --rail:11 22 38; --rail-ink:232 236 239; --rail-muted:141 152 163; --rail-hi:20 34 53;
@@ -98,6 +98,10 @@ body{background:rgb(var(--bg));color:rgb(var(--ink));font-family:var(--font-body
 .rail-foot b{color:rgb(var(--rail-ink));font-weight:600}
 /* Merke og ordbilde (designprofilen): merket har egen mørk skjoldflate og brukes på lys og mørk bakgrunn */
 .brand-mark{width:40px;height:40px;flex:none}
+.lb-logo{display:block;height:84px;width:auto;max-width:100%}.lb-mork{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .lb-lys{display:none}:root:not([data-theme="light"]) .lb-mork{display:block}}
+:root[data-theme="dark"] .lb-lys{display:none}:root[data-theme="dark"] .lb-mork{display:block}
+.lb-meny{display:block;height:46px;width:auto;margin:2px 0 4px 2px}
 .brand-word b{display:block;font-family:var(--font-display);font-weight:600;font-size:15px;letter-spacing:1px;line-height:16px;color:rgb(var(--rail-ink));text-transform:uppercase}
 .brand-word span{display:block;font-family:var(--font-display);font-weight:500;font-size:11px;letter-spacing:4px;line-height:14px;color:rgb(var(--rail-muted));text-transform:uppercase}
 .flag{display:flex;margin-top:4px}.flag i{display:block;height:3px}.flag i:nth-child(1){width:24px;background:rgb(var(--flag-red))}.flag i:nth-child(2){width:8px;background:#FFFFFF;box-shadow:inset 0 0 0 .5px rgb(var(--line))}.flag i:nth-child(3){width:24px;background:rgb(var(--flag-blue))}
@@ -653,7 +657,7 @@ img,video{max-width:100%;height:auto}
 <!-- Veiledningene («Hjelp»). Kilde: src/help/*.md → node build-help.js → src/help/*.html -->
 <template id="help-bruker"><p>For alle som jobber på landingsplassen. Her rapporterer du det du ser, følger opp det du får ansvar for, og holder kompetansen din oppdatert. Gjelder v.19 (testversjon).</p>
 <h2>Portalen på én side</h2>
-<p>Landingsplassportalen er landingsplassens system for sikkerhetsstyring. For deg betyr det tre ting:</p>
+<p>LuBaS-portalen er landingsplassens system for sikkerhetsstyring. For deg betyr det tre ting:</p>
 <ul>
 <li><strong>Du melder fra.</strong> Ser du noe som kan gå galt, eller noe som gikk galt, rapporterer du det med <strong>Meld hendelse</strong>. Det tar to minutter. Saken går til lederen for avdelingen som har ansvaret, og du får se hva som skjer med den.</li>
 <li><strong>Du får oppgaver.</strong> Tiltak du er ansvarlig for, kontroller rollen din skal gjøre, møteoppgaver og sikkerhetsmeldinger du skal lese, kommer på <strong>Min oversikt</strong>. Der melder du dem fullført.</li>
@@ -1471,4 +1475,4 @@ img,video{max-width:100%;height:auto}
 </tbody></table>
 </template>
 <div class="toasts" id="toasts"></div>
-<noscript><p style="padding:24px">Landingsplassportalen krever JavaScript.</p></noscript>
+<noscript><p style="padding:24px">LuBaS-portalen krever JavaScript.</p></noscript>

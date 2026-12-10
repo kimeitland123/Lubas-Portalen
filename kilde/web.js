@@ -122,13 +122,13 @@ const ServerUsers = {
   resetTotp: id => Api.call('userResetTotp', { id }),
   remove: id => Api.call('userDelete', { id })
 };
-['list', 'create', 'update', 'resetPw', 'remove'].forEach(k => { const folder = UserSvc[k]; UserSvc[k] = (...a) => (webLogin() ? ServerUsers[k] : folder)(...a); });
-refreshStaff = async function () { if (!webLogin()) { if (!FOLDER) return; try { const all = await FolderAuth.all(); S.staff = staffOf(all); S.contacts = smContacts(all); } catch { /* neste gang */ } return; } if (Store.b && Store.b.refresh) return Store.b.refresh(); };
+UserSvc = ServerUsers;
+refreshStaff = async function () { if (Store.b && Store.b.refresh) return Store.b.refresh(); };
 
 /* ---- Innlogging: e-post og passord, så tofaktor (TOTP). Første gang settes tofaktor opp med QR-kode. ---- */
 const WebGate = {
   inside: false,
-  note: () => `<div class="card p-3 text-xs text-muted" style="line-height:1.5">Landingsplassportalen på nett er for ugradert informasjon. Registrer ikke gradert informasjon her. ${esc(VER)}.<br>${esc(KI_MARK)}</div>`,
+  note: () => `<div class="card p-3 text-xs text-muted" style="line-height:1.5">LuBaS-portalen på nett er for ugradert informasjon. Registrer ikke gradert informasjon her. ${esc(VER)}.<br>${esc(KI_MARK)}</div>`,
   login(msg) {
     Gate.shell(`${BRAND(true)}<div><h1 class="h-display text-[30px] mt-1">Logg inn</h1></div>${Gate.err(msg)}
       <form data-submit="webLogin" class="flex flex-col gap-3">
@@ -181,23 +181,12 @@ const WebGate = {
 };
 
 /* Skjermene for oppstart i nettversjonen. Fellesmappe og «Opprett systemeier» finnes ikke her: første Master Admin lages på serveren. */
-const gateShell0 = Gate.shell;
-Gate.shell = function (inner) {
-  if (!webLogin()) return gateShell0(inner);
-  $('#rail').innerHTML = `<div class="rail-inner">${BRAND(false)}<div class="nav-spacer"></div><div class="rail-foot"><div>Landingsplassportalen på nett</div><div class="lpp-version">${esc(VER)}</div></div></div>`;
-  $('#main').className = 'main m-none'; $('#main').innerHTML = `<div class="main-inner"><section class="card p-6 flex flex-col gap-4 max-w-[560px] w-full mx-auto mt-6">${inner}</section></div>`;
-  const f = document.querySelector('#main input'); f && f.focus();
-};
-const gateEnter0 = Gate.enter;
 Gate.enter = function (fresh = true) {
-  if (!webLogin()) return gateEnter0.call(Gate, fresh);
   if (!Klient.ok) { Gate.shell('<p class="text-sm">Henter portalen …</p>'); Klient.hent().then(() => Gate.enter(fresh), e => WebGate.login(dbMsg(e))); return; }
   S.role.canAdmin = AUTHUSER.role === 'admin'; S.role.readOnly = AUTHUSER.role === 'reader' || AUTHUSER.role === 'mlfm';
   if (!routeOk(S.view)) { S.view = isMlfm() ? 'mlfm' : 'hub'; history.replaceState(null, '', '#' + S.view); }
   S.loading = true; S.landPending = fresh; Store.use(ServerBackend()); renderAll();
 };
-const gateFolder0 = Gate.folder;
-Gate.folder = function (msg, remembered) { if (!webLogin()) return gateFolder0.call(Gate, msg, remembered); WebGate.login(msg); };
 
 const webForm = (form, fn) => GateForms.run(form, async () => { try { await fn(); } catch (e) { throw e; } });
 GateForms.webLogin = f => webForm(f, async () => { try { WebGate.route(await Api.call('login', { email: $('#gUser').value, password: $('#gPw').value })); } catch (e) { WebGate.login(dbMsg(e)); } });
@@ -206,9 +195,7 @@ GateForms.webTotp = f => webForm(f, async () => {
   try { WebGate.route(await Api.call('totp', { code })); }
   catch (e) { let st = null; try { st = await Api.status(); } catch { /* vis innlogging */ } if (st && ['totp', 'totp_oppsett'].includes(st.stage)) WebGate.route(st, dbMsg(e)); else WebGate.login(dbMsg(e)); }
 });
-const gateChange0 = GateForms.gateChange;
 GateForms.gateChange = function (f) {
-  if (!webLogin()) return gateChange0.call(GateForms, f);
   return this.run(f, async () => {
     const forced = !WebGate.inside;
     try { const st = await Api.call('changePassword', { current: $('#gCur').value, pw1: $('#gPw1').value, pw2: $('#gPw2').value }); Toast.ok('Passordet er byttet.');
@@ -216,10 +203,9 @@ GateForms.gateChange = function (f) {
     catch (e) { Gate.change(dbMsg(e), forced); }
   });
 };
-const logout0 = Actions.logout, cancel0 = Actions.gateCancel;
-Actions.logout = async function () { if (!webLogin()) return logout0.call(Actions); WebGate.inside = false; try { await Api.call('logout'); } catch { /* lastes på nytt uansett */ } location.hash = ''; location.reload(); };
+Actions.logout = async function () { WebGate.inside = false; try { await Api.call('logout'); } catch { /* lastes på nytt uansett */ } location.hash = ''; location.reload(); };
 Actions.webCancel = async () => { try { await Api.call('logout'); } catch { /* ok */ } WebGate.start(); };
-Actions.gateCancel = function () { if (!webLogin()) return cancel0.call(Actions); Gate.enter(false); };
+Actions.gateCancel = function () { Gate.enter(false); };
 Actions.userResetTotp = async el => {
   const u = S.ui.users, x = (u.list || []).find(y => y.id === el.dataset.id); if (!x) return;
   try { await ServerUsers.resetTotp(x.id); u.list = u.list.map(y => y.id === x.id ? { ...y, totp: false } : y); Toast.ok(`Tofaktor er nullstilt for ${x.name || x.username}. Brukeren setter den opp på nytt ved neste innlogging.`); renderMain(); }
@@ -227,76 +213,7 @@ Actions.userResetTotp = async el => {
 };
 
 /* ---- Sikkerhetskopi: tas på serveren (daglig med cron, og med knappen under) ---- */
-const backupNow0 = AutoBackup.now, backupRun0 = AutoBackup.run;
-AutoBackup.now = function () { return webLogin() ? Api.call('backupNow').then(r => r.name) : backupNow0.call(AutoBackup); };
-AutoBackup.run = function () { return webLogin() ? undefined : backupRun0.call(AutoBackup); };
-const viewSettings0 = viewSettings;
-viewSettings = function () {
-  if (!webLogin()) return viewSettings0();
-  const u = S.ui.settings;
-  if (u.backups == null && !u.backupsLoading) { u.backupsLoading = true; Store.backupList().then(l => { u.backups = l; }).catch(() => { u.backups = []; }).finally(() => { u.backupsLoading = false; if (S.view === 'innstillinger') renderMain(); }); }
-  const list = u.backups || [];
-  return `${head('Master Admin', 'Sikkerhetskopi og lagring', 'Portalen lagrer alt i databasen på serveren. Opplastede filer ligger i en egen mappe utenfor den offentlige delen av nettstedet.', `<span class="chip-plain">${esc(VER)}</span>`)}
-  <section class="grid gap-4 lg:grid-cols-3">
-    <div class="card p-5 flex flex-col gap-3 min-w-0">
-      <h2 class="h-display text-xl">Ta sikkerhetskopi</h2>
-      <p class="text-sm leading-relaxed">Serveren tar en kopi hver natt og beholder de 30 siste. Her kan du ta en ekstra kopi nå. Kopien ligger på serveren, ikke i nettleseren.</p>
-      <div><button class="btn btn-primary" data-act="backupNow">Ta sikkerhetskopi nå</button></div>
-      ${u.backupDone ? `<div class="text-sm" style="color:rgb(var(--ok))">${esc(u.backupDone)}</div>` : ''}
-      <p class="text-xs text-muted">${u.backupsLoading ? 'Henter listen …' : `${list.length} kopier på serveren.${list[0] ? ' Siste: ' + esc(list[0].replace(/^LPP-/, '').replace(/\.json$/, '')) + '.' : ''}`}</p>
-    </div>
-    <div class="card p-5 flex flex-col gap-3 min-w-0">
-      <h2 class="h-display text-xl">Gjenopprett</h2>
-      <p class="text-sm leading-relaxed">Gjenoppretting gjøres på serveren av den som drifter portalen, etter driftsveiledningen. Da kan ingen tilbakestille dataene ved en feil i nettleseren.</p>
-    </div>
-    <div class="card p-5 flex flex-col gap-3 min-w-0" style="border-color:rgb(var(--bad) / .5)">
-      <h2 class="h-display text-xl">Tøm før ny versjon</h2>
-      <p class="text-sm leading-relaxed">Sletter alt som er lagt inn på landingsplassene. Brukere, landingsplasser og innstillinger beholdes. Serveren tar sikkerhetskopi først. Tømming er sperret til den som drifter portalen, slår den på.</p>
-      ${u.clearUser ? `<label class="text-sm">Skriv <b>TØM BRUKERDATA</b> for å bekrefte<input class="input mt-1" data-bind="ui.settings.clearUserTxt" value="${esc(u.clearUserTxt || '')}" autocomplete="off"></label>
-        <div class="flex flex-wrap gap-2"><button class="btn btn-danger-solid" data-act="clearUserGo">Tøm brukerdata nå</button><button class="btn" data-act="clearUserCancel">Avbryt</button></div>`
-        : `<div><button class="btn btn-danger" data-act="clearUserAsk">Tøm brukerdata …</button></div>`}
-      ${u.clearUserDone ? `<div class="text-sm" style="color:rgb(var(--ok))">${esc(u.clearUserDone)}</div>` : ''}
-    </div>
-  </section>
-  <details class="card p-5 mt-4"><summary class="h-display text-xl" style="cursor:pointer">Avansert: eksport og versjoner</summary>
-    <div class="flex flex-col gap-3 mt-3">
-      <p class="text-sm leading-relaxed" style="color:rgb(var(--warn))">${esc(GRAD_NOTE)}</p>
-      <p class="text-sm leading-relaxed"><b>Eksport</b> gir én JSON-fil med landingsplasser, innstillinger, SMS og dokumentregisteret. Brukere, passord og opplastede filer er ikke med.</p>
-      <div class="flex flex-wrap gap-2"><button class="btn" data-act="exportJson">Eksporter alt (JSON)</button></div>
-      ${u.busy ? `<div class="text-sm font-semibold">${esc(u.busy)}</div>` : ''}
-      <h3 class="font-semibold mt-2">${esc(VER)}</h3>
-      ${changelogHtml()}
-    </div>
-  </details>`;
-};
-
 /* ---- MLFM og Master Admin: oversiktene regnes ut på serveren, så nettleseren ikke henter hele registrene ---- */
-const loadMlfm0 = loadMlfm, loadCompare0 = loadCompare, loadMlfmReports0 = loadMlfmReports;
-loadMlfm = async function () {
-  if (!webLogin()) return loadMlfm0();
-  const u = S.ui.mlfm; if (u.loading) return; u.loading = true;
-  try { u.items = (await Store.mlfmList()).filter(x => x.authority !== 'LT'); u.error = null; } catch (e) { u.error = dbMsg(e); }
-  try { u.sms = (await Api.call('mlfmOverview')).map(r => ({ a: S.data.airports[r.aid] || { id: r.aid, name: r.aid }, revs: r.revs, avvik: r.avvik })).filter(r => S.data.airports[r.a.id]); } catch (e) { u.sms = []; u.error = u.error || dbMsg(e); }
-  u.loading = false; u.at = Date.now(); if (S.view === 'mlfm') renderAll(); else renderRail();
-};
-loadCompare = async function () {
-  if (!webLogin()) return loadCompare0();
-  const u = S.ui.compare; if (u.loading) return; u.loading = true;
-  try { u.rows = (await Api.call('compare')).filter(r => S.data.airports[r.aid]).map(r => ({ ...r, a: S.data.airports[r.aid] })); } catch (e) { u.rows = []; Toast.err(dbMsg(e)); }
-  u.loading = false; u.at = Date.now(); if (S.view === 'sammenligning') renderMain();
-};
-loadMlfmReports = async function () {
-  if (!webLogin()) return loadMlfmReports0();
-  const u = S.ui.mlfmrep || (S.ui.mlfmrep = { rows: null, loading: false, at: 0 }); if (u.loading) return; u.loading = true;
-  try { u.rows = await Api.call('mlfmReports'); } catch (e) { u.rows = []; Toast.err(dbMsg(e)); }
-  u.loading = false; u.at = Date.now(); if (S.view === 'mlfmrapporter') renderMain();
-};
-
-/* Logg (Master Admin) fra serveren */
-const FolderLogList0 = FolderLog.list;
-FolderLog.list = function (n) { return webLogin() ? Api.call('logList', { limit: n || 100 }) : FolderLogList0.call(FolderLog, n); };
-const FolderLogAdd0 = FolderLog.add;
-FolderLog.add = function (...a) { return webLogin() ? Promise.resolve() : FolderLogAdd0.apply(FolderLog, a); }; /* serveren logger selv */
 
 /* ---- Regelverksprofil: sentralt innhold per landingsplass ----
    Innholdssettet (innhold.json) har militære punkter, EASA-punkter og felles punkter med to henvisninger.
@@ -579,37 +496,8 @@ const WEB_CHANGELOG = [{ v: 'Nettversjon 1.0 (testfase)', date: '10.12.2026', it
   'Lokal hyppighet i SMS for kontroller og møteforum, bare strengere enn det sentrale kravet.',
   'Daglig sikkerhetskopi på serveren.'] }];
 const changelogHtml = () => WEB_CHANGELOG.map(c => `<div><div class="text-sm font-semibold">${esc(c.v)} · ${esc(c.date)}</div><ul class="text-sm mt-1" style="list-style:disc;padding-left:18px">${c.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
-const viewAbout0 = viewAbout;
-viewAbout = function () {
-  if (!window.LPP_WEB) return viewAbout0();
-  return `${head('Landingsplassportalen', 'Om portalen', '', `<span class="chip-plain">${esc(VER)}</span>`)}
-  <section class="card p-5 flex flex-col gap-3 max-w-[78ch]">
-    <h2 class="h-display text-xl">Laget med kunstig intelligens</h2>
-    <p><b>${esc(KI_MARK)}</b></p>
-    <p class="text-sm leading-relaxed">Koden, tekstene og veiledningene er skrevet med hjelp av en KI-modell. Systemeieren har bestemt hva portalen skal gjøre og kvalitetssikret resultatet. Portalen selv bruker ingen KI-tjeneste.</p>
-    <h2 class="h-display text-xl mt-2">Innhold</h2>
-    <ul class="text-sm leading-relaxed" style="list-style:disc;padding-left:20px">
-      <li>Militært innhold er hentet fra Luftforsvarets bestemmelser og klarert for bruk. EASA-innhold er hentet fra Easy Access Rules for Aerodromes (EU) 139/2014. Hyppigheter fra AMC og GM; der regelverket ikke fastsetter en hyppighet, settes den lokalt.</li>
-      <li>Det som gjelder på en landingsplass, legges inn av Master Admin og Safety Manager.</li>
-      <li>Portalen på nett er for <b>ugradert informasjon</b>. Skriv ikke inn gradert informasjon.</li>
-      <li><b>Rapporter, statistikk og annet som hentes ut</b> er satt sammen av portalen fra det brukerne har registrert. Systemeier kvalitetssikrer portalen, ikke innholdet: det må <b>dokumenteier</b> kvalitetssikre før det brukes. Alt som hentes ut, er merket med dette.</li>
-      <li><b>Informasjon som hentes ut av portalen</b> – utskrifter, rapporter, eksporter og kopier av dokumenter – må den som tar den ut, selv vurdere før den brukes til noe annet. Sammen med annen informasjon kan den bli skjermingsverdig.</li>
-    </ul>
-    <h2 class="h-display text-xl mt-2">Sikkerhet</h2>
-    <ul class="text-sm leading-relaxed" style="list-style:disc;padding-left:20px">
-      <li>Innlogging med e-post, passord og tofaktor. Kontoen låses en stund etter fem feil forsøk. Økten avsluttes etter en time uten aktivitet.</li>
-      <li>Tilgangen avgjøres på serveren. Nettleseren får bare data fra landingsplassene brukeren har tilgang til.</li>
-      <li>Siden har en sikkerhetsregel (Content-Security-Policy) som nettleseren håndhever: den kan bare snakke med sin egen server, og bare skriptene som er bygget inn, kan kjøre. De er låst med kontrollsum (SHA-256).</li>
-      <li>Journal og logg kan ikke endres eller slettes fra portalen.</li>
-      <li>Regelen hindrer ikke at en bruker selv lagrer, skriver ut eller kopierer informasjon. Derfor gjelder påminnelsen over.</li>
-    </ul>
-    <h2 class="h-display text-xl mt-2">Versjon</h2>
-    ${changelogHtml()}
-  </section>`;
-};
-
 /* ---- Oppstart ---- */
-window.addEventListener('hashchange', () => { if (webLogin() && !WebGate.inside) history.replaceState(null, '', location.pathname); });
+window.addEventListener('hashchange', () => { if (!WebGate.inside) history.replaceState(null, '', location.pathname); });
 (function webBoot() {
   const h = location.hash.slice(1); if (ROUTES[h]) S.view = h;
   WebGate.start();

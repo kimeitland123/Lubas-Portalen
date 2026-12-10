@@ -1,5 +1,5 @@
 <?php
-/* Landingsplassportalen: API-inngangen. All logikk ligger i lpp-app utenfor den offentlige mappen.
+/* LuBaS-portalen: API-inngangen. All logikk ligger i lpp-app utenfor den offentlige mappen.
    Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
 declare(strict_types=1);
 /* Stien til programmappen utenfor den offentlige mappen. Endres her hvis mappen ligger et annet sted. */

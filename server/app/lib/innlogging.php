@@ -139,7 +139,7 @@ final class Innlogging {
     $st = Okt::stadium(); $out = ['csrf' => Okt::csrf(), 'stage' => $st ?: 'ute'];
     if ($st === 'totp_oppsett' && Okt::uid()) {
       $u = Brukere::hent((string)Okt::uid()); $k = (string)($_SESSION['ny_totp'] ?? '');
-      if ($u && $k) $out['setup'] = ['secret' => trim(chunk_split($k, 4, ' ')), 'uri' => Totp::uri($k, $u['epost'], (string)Konfig::get('totp_issuer', 'Landingsplassportalen'))];
+      if ($u && $k) $out['setup'] = ['secret' => trim(chunk_split($k, 4, ' ')), 'uri' => Totp::uri($k, $u['epost'], (string)Konfig::get('totp_issuer', 'LuBaS-portalen'))];
     }
     if (in_array($st, ['bytt', 'ok'], true)) { $u = Okt::uid() ? Brukere::hent((string)Okt::uid()) : null; if ($u) $out['user'] = Brukere::pub($u); }
     if ($st === 'ok' && !Okt::bruker()) $out = ['csrf' => Okt::csrf(), 'stage' => 'ute'];

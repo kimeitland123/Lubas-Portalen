@@ -1,6 +1,6 @@
-# Slik legger du Landingsplassportalen ut på eitlandgruppen.no
+# Slik legger du LuBaS-portalen ut på eitlandgruppen.no
 
-Veiledningen gjelder nettversjonen av Landingsplassportalen på et webhotell hos Domeneshop. Portalen havner på `https://eitlandgruppen.no/intern/`.
+Veiledningen gjelder nettversjonen av LuBaS-portalen på et webhotell hos Domeneshop. Portalen havner på `https://eitlandgruppen.no/intern/`.
 
 Du trenger ikke kunne programmering. Følg trinnene i rekkefølge. Det tar omtrent en time første gang.
 

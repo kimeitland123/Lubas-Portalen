@@ -235,7 +235,7 @@ final class Tjenester {
   public static function eksport(): array {
     $t = fn($sql) => Db::rader($sql);
     return ['format' => 'lpp-web-kopi', 'versjon' => 1, 'laget' => naa(),
-      'merknad' => 'Laget av Landingsplassportalen, som er utviklet med KI (Claude). Den som tar ut informasjon, vurderer selv om den sammen med annet blir skjermingsverdig.',
+      'merknad' => 'Laget av LuBaS-portalen, som er utviklet med KI (Claude). Den som tar ut informasjon, vurderer selv om den sammen med annet blir skjermingsverdig.',
       'landingsplasser' => $t('SELECT * FROM landingsplasser'), 'sentralt' => $t('SELECT * FROM sentralt'), 'sms_register' => $t('SELECT * FROM sms_register'),
       'sms_fortrolig' => $t('SELECT * FROM sms_fortrolig'), 'journal' => $t('SELECT * FROM journal'), 'dokumenter' => $t('SELECT * FROM dokumenter'), 'filer' => $t('SELECT * FROM filer'),
       'mlfm_saker' => $t('SELECT * FROM mlfm_saker'), 'delte_meldinger' => $t('SELECT * FROM delte_meldinger'), 'tilbakemeldinger' => $t('SELECT * FROM tilbakemeldinger'),

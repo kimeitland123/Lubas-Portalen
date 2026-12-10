@@ -1,5 +1,5 @@
 <?php
-/* Landingsplassportalen, nettversjon: oppsett. Kopier til config.php i samme mappe (utenfor den offentlige mappen) og fyll inn.
+/* LuBaS-portalen, nettversjon: oppsett. Kopier til config.php i samme mappe (utenfor den offentlige mappen) og fyll inn.
    Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk.
    Legg aldri config.php i den offentlige mappen, i e-post, chat eller versjonskontroll. */
 return [
@@ -20,7 +20,7 @@ return [
   'data_dir' => __DIR__ . '/data',
 
   // Navn som vises i autentiseringsappen.
-  'totp_issuer' => 'Landingsplassportalen',
+  'totp_issuer' => 'LuBaS',
 
   // true på HTTPS (alltid på webhotellet). false bare ved lokal test på http://localhost.
   'secure_cookies' => true,

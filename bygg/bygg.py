@@ -1,4 +1,4 @@
-"""Setter sammen nettversjonen av Landingsplassportalen fra kildefilene.
+"""Setter sammen nettversjonen av LuBaS-portalen fra kildefilene.
 Lager server/app/portal.html (siden) og server/app/portal.csp (sikkerhetsregelen som index.php sender i HTTP-hodet).
 Hvert kjørbare skript får sin SHA-256 i sikkerhetsregelen. Endres ett tegn uten å bygge på nytt, nekter nettleseren å kjøre skriptet.
 Bruk: python3 bygg/bygg.py
@@ -8,13 +8,20 @@ ROT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); K = os.path.j
 r = lambda f: open(os.path.join(K, f), encoding='utf8').read()
 
 hode = r('portal-hode-og-veiledninger.html')
+
+# LuBaS-logoene (SVG i kilde/logo) som data-adresser. Menyen bruker den mørke logoen uten egen bakgrunn.
+def svg(navn, uten_bunn=False):
+  s = re.sub(r'\s+', ' ', r('logo/' + navn)).strip()
+  if uten_bunn: s, n = re.subn(r'<rect x="-6" y="-6"[^>]*/>', '', s, count=1); assert n == 1
+  return 'data:image/svg+xml;base64,' + base64.b64encode(s.encode()).decode()
+LOGO = {'__LOGO_IKON__': svg('lubas-app-ikon.svg'), '__LOGO_LYS__': svg('lubas-logo-lys.svg'), '__LOGO_MORK__': svg('lubas-logo-mork.svg'), '__LOGO_MORK_MENY__': svg('lubas-logo-mork.svg', True)}
+portal_js = r('portal.js')
+for k, v in LOGO.items(): assert portal_js.count(k) == 1, k; portal_js = portal_js.replace(k, v)
 # Nettversjonen: nettleseren får snakke med egen server (api.php), ellers ingenting.
 gammel = "connect-src 'none'"
 assert hode.count(gammel) == 1
 hode = hode.replace(gammel, "connect-src 'self'")
-flagg = '<script>window.LPP_FOLDER = true;</script>'
-assert hode.count(flagg) == 1
-hode = hode.replace(flagg, '<script>window.LPP_FOLDER = true; window.LPP_WEB = true;</script>')
+assert hode.count('<script>window.LPP_WEB = true;</script>') == 1
 
 # Siden som sendes uten innlogging, inneholder bare programkoden og innloggingen.
 # SMS-kildekoden, innholdssettet og veiledningene legges i klient.json, som api.php gir ut først etter innlogging med tofaktor.
@@ -23,7 +30,7 @@ assert set(hjelp) >= {'bruker', 'leder', 'sm', 'admin'}, hjelp.keys()
 hode = re.sub(r'<template id="help-[\w-]+">.*?</template>\n?', '', hode, flags=re.S)
 html = (hode
   + '\n<script>\n' + r('felles.js') + '\n</script>\n'
-  + '<script>\n' + r('portal.js').rstrip('\n') + '\n</script>\n'
+  + '<script>\n' + portal_js.rstrip('\n') + '\n</script>\n'
   + '<script>\n' + r('vendor/qrcode.js').rstrip('\n') + '\n</script>\n'
   + '<script>\n' + r('web.js').rstrip('\n') + '\n</script>\n</body>\n</html>\n')
 

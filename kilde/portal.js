@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   Landingsplassportalen (LPP) v.19 – sikkerhetsstyring (SMS) for landingsplasser, med dokumentasjonen som en del av SMS.
+   LuBaS-portalen – sikkerhetsstyring (SMS) for landingsplasser, med dokumentasjonen som en del av SMS.
    Énfilsversjon for lukket nett: all lagring i fellesmappen brukeren velger. Ingen nettverkskall, ingen KI-tjeneste.
    Utviklet ved bruk av kunstig intelligens (Claude) og kvalitetssikret av systemeier.
    Deler: 1 Util · 2 Faste lister · 4 Lagring (fellesmappe, brukere, innlogging) · SMS-rammen · Visninger · Hendelser · Oppstart
@@ -26,9 +26,8 @@ const TAX = { airportTypes: ['Militær', 'Sivil', 'Kombinert'] };
 /* ---------- 4. Store ----------
    Grensesnitt for en backend: kind, start(onData)->unsub, put, del, putMany, delMany, modGet, modPatch, modWatch, filePut, fileGet
    Samlinger: airports og meta. Modulene (sms, adm) lagres per landingsplass. */
-/* Servermodus finnes ikke i énfilsversjonen; SERVER er alltid null. */
-const SERVER = null; /* serverutgaven finnes ikke i denne filen */
-const HOSTED = false;
+/* Portalen kjører alltid mot serveren (api.php). Lagringen er definert i web.js (ServerBackend). */
+const SERVER = true;
 const COLLS = ['airports', 'meta'];
 
 /* ---------- 4d. SMS: fletting av endringer ----------
@@ -96,116 +95,15 @@ function dbMsg(e) {
   };
   return m[e && e.code] || (e && e.message) || 'Ukjent lagringsfeil.';
 }
-/* ---------- 4c. Fellesmappe (énfilsversjonen på lukket nett) ----------
-   Énfilsversjonen (Landingsplassportalen.html) lagrer alt som JSON-filer i en felles mappe som flere har tilgang til.
-   Nettleseren (Edge/Chrome) får lov til å lese og skrive i mappen via File System Access. Hver post lagres ved å lese filen,
-   endre bare den aktuelle posten og skrive tilbake under en kort lås, slik at samtidige brukere sjelden overskriver hverandre.
-   Filer: airports.json, meta.json, users.json, sms/<landingsplass>.json, adm/<landingsplass>.json, filer/<landingsplass>/…,
-          logg/<år-måned>-<bruker>.json, sikkerhetskopi/… (Mapper med data fra ACM og AAM fra v.18 og eldre blir liggende urørt.) */
-const FOLDER = typeof window !== 'undefined' && window.LPP_FOLDER === true;
+/* ---------- 4c. Innlogget bruker ---------- */
 let AUTHUSER = null;
 /* v.19: antall aktive Master Admin. Under 2 gir varsel om å lage en reserve (glemt passord kan bare nullstilles av en annen Master Admin). */
 let ADMIN_N = 0;
 const reserveWarn = () => S.role.canAdmin && ADMIN_N > 0 && ADMIN_N < 2 ? `<section class="card p-4 mb-4 flex flex-wrap items-center justify-between gap-3" style="border-color:rgb(var(--warn))"><span class="text-sm"><b>Bare én Master Admin.</b> Glemmer du passordet, kan ingen sette et nytt. Opprett en reserve-Master Admin under Brukere og organisasjon, og oppbevar innloggingen etter rutinen for passord på stedet. Se Veiledning → Master Admin → Reserve og glemt passord.</span><a class="btn btn-sm" href="#brukere">Brukere og organisasjon</a></section>` : '';
-/* Minnemappe med samme grensesnitt som File System Access API. v.19: brukes bare av demoen (minnet, ingen lagring). «Bruk uten fellesmappe» er fjernet fra portalen.
-   slik at innlogging, roller, moduler og øvingsdata virker som før. Alt lagres i IndexedDB i denne nettleseren og deles ikke med andre.
-   Går ikke IndexedDB (f.eks. i enkelte innebygde visninger), holdes dataene bare i minnet til siden lukkes. */
-const LocalDir = {
-  db: null, mem: null, persist: true, chain: Promise.resolve(),
-  idb() { return new Promise((ok, fail) => { const r = indexedDB.open('lpp-local-v19', 1) /* v.19: blanke ark, også uten fellesmappe */; r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); }); },
-  async open() {
-    if (this.mem) return this.handle('');
-    this.mem = new Map();
-    try { this.db = await this.idb(); const all = await new Promise((ok, fail) => { const out = [], tx = this.db.transaction('f'), cur = tx.objectStore('f').openCursor(); cur.onsuccess = () => { const c = cur.result; if (c) { out.push([c.key, c.value]); c.continue(); } else ok(out); }; cur.onerror = () => fail(cur.error); });
-      all.forEach(([k, v]) => this.mem.set(k, v)); }
-    catch (e) { this.db = null; this.persist = false; }
-    return this.handle('');
-  },
-  put(p, v) { this.mem.set(p, v); if (!this.db) return; this.chain = this.chain.then(() => new Promise(ok => { try { const tx = this.db.transaction('f', 'readwrite'); tx.objectStore('f').put(v, p); tx.oncomplete = ok; tx.onerror = ok; } catch { ok(); } })); },
-  del(p) { for (const k of [...this.mem.keys()]) if (k === p || k.startsWith(p + '/')) { this.mem.delete(k); if (this.db) this.chain = this.chain.then(() => new Promise(ok => { try { const tx = this.db.transaction('f', 'readwrite'); tx.objectStore('f').delete(k); tx.oncomplete = ok; tx.onerror = ok; } catch { ok(); } })); } },
-  nf() { const e = new Error('Finnes ikke'); e.name = 'NotFoundError'; return e; },
-  handle(path) {
-    const L = this, name = path ? path.split('/').pop() : 'Denne nettleseren';
-    return { kind: 'directory', name, path, local: true,
-      async getDirectoryHandle(n, o = {}) { const p = path ? path + '/' + n : n, v = L.mem.get(p); if (v && v.kind !== 'dir') { const e = new Error('Er en fil'); e.name = 'TypeMismatchError'; throw e; } if (!v) { if (!o.create) throw L.nf(); L.put(p, { kind: 'dir' }); } return L.handle(p); },
-      async getFileHandle(n, o = {}) { const p = path ? path + '/' + n : n, v = L.mem.get(p); if (v && v.kind !== 'file') { const e = new Error('Er en mappe'); e.name = 'TypeMismatchError'; throw e; } if (!v) { if (!o.create) throw L.nf(); L.put(p, { kind: 'file', data: new Uint8Array(0), mtime: Date.now(), type: '' }); } return L.file(p); },
-      async removeEntry(n) { const p = path ? path + '/' + n : n; if (!L.mem.has(p)) throw L.nf(); L.del(p); },
-      async *entries() { const pre = path ? path + '/' : ''; for (const [k, v] of [...L.mem]) { if (!k.startsWith(pre)) continue; const rest = k.slice(pre.length); if (!rest || rest.includes('/')) continue; yield [rest, v.kind === 'dir' ? L.handle(k) : L.file(k)]; } },
-      async queryPermission() { return 'granted'; }, async requestPermission() { return 'granted'; } };
-  },
-  file(p) {
-    const L = this, name = p.split('/').pop();
-    return { kind: 'file', name,
-      async getFile() { const v = L.mem.get(p); if (!v) throw L.nf(); return new File([v.data], name, { type: v.type || 'application/octet-stream', lastModified: v.mtime }); },
-      async createWritable() { const chunks = [];
-        return { async write(d) { chunks.push(d instanceof Blob ? new Uint8Array(await d.arrayBuffer()) : typeof d === 'string' ? new TextEncoder().encode(d) : new Uint8Array(d.buffer ? d.buffer : d)); },
-          async close() { let n = 0; chunks.forEach(c => { n += c.length; }); const out = new Uint8Array(n); let o = 0; chunks.forEach(c => { out.set(c, o); o += c.length; }); const old = L.mem.get(p) || {}; L.put(p, { kind: 'file', data: out, mtime: Math.max(Date.now(), (old.mtime || 0) + 1), type: old.type || '' }); }, async abort() {} }; },
-      async queryPermission() { return 'granted'; }, async requestPermission() { return 'granted'; } };
-  },
-  /* Sikkerhetskopi som én fil: alle data og vedlegg. Kan hentes inn igjen fra innloggingssiden, også på en annen PC. */
-  
-};
-const FS = {
-  root: null, local: false,
-  async dir(path, create) { let d = this.root; for (const p of String(path || '').split('/').filter(Boolean)) d = await d.getDirectoryHandle(p, { create: !!create }); return d; },
-  split(path) { const parts = path.split('/'); const name = parts.pop(); return [parts.join('/'), name]; },
-  async read(path) {
-    const [dp, name] = this.split(path);
-    let f;
-    try { const d = await this.dir(dp, false); f = await (await d.getFileHandle(name)).getFile(); }
-    catch (e) { if (e && (e.name === 'NotFoundError' || e.name === 'TypeMismatchError')) return null; throw e; }
-    const txt = await f.text();
-    try { return { data: txt.trim() ? JSON.parse(txt) : null, mtime: f.lastModified }; }
-    catch { throw { code: 'corrupt', message: `Filen ${path} i fellesmappen er skadet og kan ikke leses.` }; }
-  },
-  async write(path, data) {
-    const [dp, name] = this.split(path); const d = await this.dir(dp, true);
-    const fh = await d.getFileHandle(name, { create: true }), w = await fh.createWritable();
-    await w.write(JSON.stringify(data)); await w.close();
-    try { this.mtimes[path] = (await fh.getFile()).lastModified; } catch { /* ok */ }
-  },
-  async writeText(path, text) { const [dp, name] = this.split(path); const d = await this.dir(dp, true); const fh = await d.getFileHandle(name, { create: true }), w = await fh.createWritable(); await w.write(text); await w.close(); },
-  mtimes: {},
-  async list(dp) { const out = []; try { const d = await this.dir(dp, false); for await (const [n, h] of d.entries()) if (h.kind === 'file' && n.endsWith('.json')) out.push(n); } catch { /* tom mappe */ } return out; },
-  async remove(path) { const [dp, name] = this.split(path); try { const d = await this.dir(dp, false); await d.removeEntry(name); } catch { /* finnes ikke */ } },
-  /* Kort lås per fil: «<fil>.lock» med eier og tid. Gamle låser (over 15 s) regnes som døde.
-     Innenfor samme fane står skrivingene i kø, så de aldri overlapper. */
-  tab: Math.random().toString(36).slice(2) + Date.now().toString(36), queue: {},
-  withLock(path, fn) {
-    const run = () => this.lockRun(path, fn);
-    const p = (this.queue[path] || Promise.resolve()).then(run, run);
-    this.queue[path] = p.catch(() => {});
-    return p;
-  },
-  async lockRun(path, fn) {
-    const lock = path + '.lock', token = this.tab + '-' + Math.random().toString(36).slice(2), t0 = Date.now();
-    for (;;) {
-      const l = await this.read(lock).catch(() => null);
-      if (!l || !l.data || Date.now() - l.data.at > 15000) {
-        await this.write(lock, { by: token, at: Date.now() });
-        await sleep(30);
-        const chk = await this.read(lock).catch(() => null);
-        if (chk && chk.data && chk.data.by === token) break;
-      }
-      if (Date.now() - t0 > 10000) throw { code: 'locked', message: 'Fellesmappen er opptatt. Prøv igjen om litt.' };
-      await sleep(120 + Math.random() * 200);
-    }
-    try { return await fn(); } finally { await this.remove(lock); }
-  },
-  async mutate(path, fn) { return this.withLock(path, async () => { const f = await this.read(path); const m = (f && f.data) || {}; const r = fn(m); await this.write(path, m); return r; }); }
-};
-const fsName = id => String(id).replace(/[^\w.-]/g, '_');
-const FolderLog = {
-  async add(action, coll, docId, detail) {
-    if (!FS.root) return; const u = AUTHUSER, month = nowIso().slice(0, 7);
-    const path = `logg/${month}-${fsName(u ? u.id : 'system')}.json`;
-    try { await FS.mutate(path, m => { const a = m.items || (m.items = []); a.push({ at: nowIso(), userId: u ? u.id : null, userEmail: u ? u.username : null, action, coll: coll || null, docId: docId || null, detail: detail || null }); if (a.length > 5000) a.splice(0, a.length - 5000); }); } catch { /* loggen skal aldri stoppe arbeidet */ }
-  },
-  async list(limit = 100) {
-    const names = (await FS.list('logg')).sort().reverse().slice(0, 40); const all = [];
-    for (const n of names) { const f = await FS.read('logg/' + n).catch(() => null); ((f && f.data && f.data.items) || []).forEach(x => all.push(x)); }
-    return all.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, limit);
-  }
+/* Revisjonsloggen føres på serveren. Nettleseren leser den bare (Master Admin). */
+const AuditLog = {
+  add() { return Promise.resolve(); },
+  list(n) { return Api.call('logList', { limit: n || 100 }); }
 };
 /* Funksjoner (nominerte roller) gis i tillegg til tilgangsrollen. Safety Manager er tilgangsrollen «sm». */
 const FUNC_LABEL = { smgr: 'Safety Manager', lpsjef: 'Landingsplassjef', opsjef: 'Landingsplassoperativ sjef', am: 'Accountable manager', cmm: 'Compliance monitoring manager' };
@@ -243,232 +141,9 @@ function smContacts(users) {
   const out = {}; Object.values(users || {}).filter(u => effFuncs(u).includes('smgr') && !u.disabled).forEach(u => (u.airportIds || []).forEach(a => { (out[a] = out[a] || []).push(u.name || u.username); }));
   return out;
 }
-function FolderBackend() {
-  const cache = { airports: {}, meta: {} }, mt = {}; let onDataCb = null, timer = null;
-  const visibleAirports = m => (!AUTHUSER || AUTHUSER.role === 'admin' || AUTHUSER.role === 'mlfm') ? m : Object.fromEntries(Object.entries(m).filter(([id]) => (AUTHUSER.airportIds || []).includes(id)));
-  async function loadColl(c, force) { const f = await FS.read(c + '.json'); const t = f ? f.mtime : 0; if (!force && mt[c] === t) return false; mt[c] = t; cache[c] = (f && f.data) || {}; return true; }
-  let umt = null;
-  /* Endringer i brukerens rolle eller landingsplasser slår inn uten ny innlogging; deaktivert eller slettet bruker logges ut. */
-  async function refreshMe() {
-    if (!AUTHUSER) return false; const f = await FS.read('users.json'); const t = f ? f.mtime : 0; if (umt === t) return false; const first = umt === null; umt = t;
-    contacts = smContacts((f && f.data) || {}); staff = staffOf((f && f.data) || {}); ADMIN_N = Object.values((f && f.data) || {}).filter(x => x.role === 'admin' && !x.disabled).length;
-    const u = ((f && f.data) || {})[AUTHUSER.id];
-    if (!u || u.disabled) { try { sessionStorage.removeItem('lpp.user'); } catch { /* ok */ } location.reload(); return false; }
-    const before = JSON.stringify([AUTHUSER.role, AUTHUSER.airportIds]); AUTHUSER = { ...AUTHUSER, ...FolderAuth.pub(u) };
-    if (!first && before !== JSON.stringify([AUTHUSER.role, AUTHUSER.airportIds])) { S.role.canAdmin = AUTHUSER.role === 'admin'; S.role.readOnly = AUTHUSER.role === 'reader' || AUTHUSER.role === 'mlfm'; }
-    return true; /* brukerfilen er endret: vis oppdaterte Safety Manager-navn */
-  }
-  let contacts = {}, staff = {};
-  const emit = () => onDataCb && onDataCb({ ...cache, airports: visibleAirports(cache.airports), contacts, staff }, true);
-  async function refresh(force) { let ch = await refreshMe().catch(() => false); for (const c of COLLS) ch = (await loadColl(c, force)) || ch; if (ch || force) emit(); }
-  const adminOnly = () => { if (AUTHUSER && AUTHUSER.role !== 'admin') throw { code: 'forbidden', message: 'Bare Master Admin kan endre dette.' }; };
-  /* Etter egen lagring leses hele filen inn i hurtiglageret, slik at også andres samtidige endringer kommer med. */
-  const after = async c => { const f = await FS.read(c + '.json'); cache[c] = (f && f.data) || {}; mt[c] = f ? f.mtime : 0; emit(); };
-  const putMap = async (c, arr) => { adminOnly(); await FS.mutate(c + '.json', m => arr.forEach(o => { m[o.id] = clone(o); })); await after(c); };
-  const delMap = async (c, ids) => { adminOnly(); await FS.mutate(c + '.json', m => ids.forEach(id => delete m[id])); await after(c); };
-  return {
-    kind: 'folder',
-    start(onData) {
-      onDataCb = onData; refresh(true).catch(e => Toast.err(dbMsg(e)));
-      timer = setInterval(() => { if (document.visibilityState === 'visible') refresh(false).catch(() => {}); }, 8000);
-      return () => clearInterval(timer);
-    },
-    async put(c, o) { await putMap(c, [o]); FolderLog.add('put', c, o.id); },
-    /* Lokal administrator tar modulene i bruk på sin landingsplass (bare feltet mods endres). */
-    async airportMods(aid, mods) {
-      if (AUTHUSER && !(AUTHUSER.role === 'admin' || (isSmUser(AUTHUSER) && (AUTHUSER.airportIds || []).includes(aid)))) throw { code: 'forbidden', message: 'Bare Master Admin og Safety Manager tar moduler i bruk.' };
-      let out = null; await FS.mutate('airports.json', m => { const a = m[aid]; if (!a) throw { code: 'notfound', message: 'Landingsplassen finnes ikke.' }; a.mods = { ...(a.mods || {}), ...mods }; a.updatedAt = nowIso(); out = clone(a); });
-      FolderLog.add('airport.mods', 'airports', aid, mods); await after('airports'); return out;
-    },
-    async del(c, id) { await delMap(c, [id]); FolderLog.add('delete', c, id); },
-    async putMany(c, arr, onProg) { await putMap(c, arr); FolderLog.add('bulk_put', c, null, { count: arr.length }); onProg && onProg(arr.length, arr.length); },
-    async delMany(c, ids, onProg) { await delMap(c, ids); FolderLog.add('delete', c, null, { count: ids.length }); onProg && onProg(ids.length, ids.length); },
-    async filePut(aid, file) { const ref = Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + '-' + fsName(file.name).slice(-80); const d = await FS.dir(`filer/${fsName(aid)}`, true); const fh = await d.getFileHandle(ref, { create: true }); const w = await fh.createWritable(); await w.write(file); await w.close(); return { ref, name: file.name, type: file.type, size: file.size }; },
-    async fileGet(aid, ref) { const d = await FS.dir(`filer/${fsName(aid)}`, false); return (await d.getFileHandle(ref)).getFile(); },
-    async modGet(mod, aid) { const f = await FS.read(`${mod}/${fsName(aid)}.json`); return f && f.data && Object.keys(f.data).length ? f.data : null; },
-    /* Sikkerhetsmelding til en annen landingsplass: bare én ny melding i innboksen, uten krav om tilgang til landingsplassen. */
-    async smsInbox(aid, msg) {
-      if (AUTHUSER && !(AUTHUSER.role === 'admin' || isSmUser(AUTHUSER) || hasFull(AUTHUSER) || (AUTHUSER.funcs || []).some(f => ['smgr', 'lpsjef', 'opsjef'].includes(f)))) throw { code: 'forbidden', message: 'Bare ledelsen kan sende sikkerhetsmeldinger til andre landingsplasser.' };
-      const m0 = { ...msg, by: AUTHUSER ? (AUTHUSER.name || AUTHUSER.username) : '', at: lppStamp(), status: 'Ny' };
-      await FS.mutate(`sms/${fsName(aid)}.json`, m => { const r = SmsMerge.apply(Object.keys(m).length ? m : null, { v: 1, keys: { inbox: { t: 'arr', id: 'id', up: [m0], rm: [], nw: [m0.id], order: [m0.id] } } }); Object.keys(m).forEach(k => delete m[k]); Object.assign(m, r); });
-      FolderLog.add('sms.inbox', 'sms', aid, { id: m0.id, title: m0.title });
-    },
-    async modPatch(mod, aid, p, opts) {
-      /* v.17: Master Admin endrer ikke SMS på landingsplassene, unntatt brukeradministrasjon (flytting av oppgaver) og tømming før ny versjon. */
-      const adminOp = !!(opts && opts.adminOp && AUTHUSER && AUTHUSER.role === 'admin');
-      if (AUTHUSER && !adminOp && !modCanEdit(mod, AUTHUSER.role, AUTHUSER.funcs)) throw { code: 'forbidden', message: 'Du har bare lesetilgang.' };
-      if (AUTHUSER && AUTHUSER.role !== 'admin' && !(AUTHUSER.airportIds || []).includes(aid)) throw { code: 'forbidden', message: 'Du har ikke tilgang til denne landingsplassen.' };
-      let out = null;
-      await FS.mutate(`${mod}/${fsName(aid)}.json`, m => { const r = SmsMerge.apply(Object.keys(m).length ? m : null, p); Object.keys(m).forEach(k => delete m[k]); Object.assign(m, r); out = clone(r); });
-      FolderLog.add(mod + '.patch', mod, aid, { keys: Object.keys(p.keys).slice(0, 12) });
-      return out;
-    },
-    modWatch(mod, aid, cb) {
-      const path = `${mod}/${fsName(aid)}.json`; let last = null;
-      const t = setInterval(async () => {
-        if (document.visibilityState !== 'visible') return;
-        try { const f = await FS.read(path); const mt = f ? f.mtime : 0; if (last === null) { last = mt; return; } if (mt !== last) { last = mt; if (mt !== FS.mtimes[path]) cb(f && f.data); } } catch { /* prøver igjen */ }
-      }, 6000);
-      return () => clearInterval(t);
-    },
-    /* Tilbakemeldinger: alle innloggede kan melde; Master Admin ser og behandler dem. Lagres i tilbakemeldinger.json. */
-    async feedbackList() { if (AUTHUSER && !(AUTHUSER.role === 'admin' || isSmUser(AUTHUSER))) throw { code: 'forbidden', message: 'Bare Master Admin og Safety Manager ser tilbakemeldingene.' }; const f = await FS.read('tilbakemeldinger.json'); const all = ((f && f.data && f.data.items) || []); return !AUTHUSER || AUTHUSER.role === 'admin' ? all : all.filter(x => fbMine(x, AUTHUSER)); },
-    async feedbackAdd(x) { await FS.mutate('tilbakemeldinger.json', m => { const a = m.items || (m.items = []); a.unshift(x); if (a.length > 2000) a.length = 2000; }); FolderLog.add('feedback.add', 'feedback', x.id, { kind: x.kind, page: x.page }); return x; },
-    async feedbackSet(id, patch) { if (AUTHUSER && AUTHUSER.role !== 'admin' && !isSmUser(AUTHUSER)) throw { code: 'forbidden', message: 'Bare Master Admin og Safety Manager behandler tilbakemeldinger.' }; await FS.mutate('tilbakemeldinger.json', m => { const x = (m.items || []).find(y => y.id === id); if (!x) return; if (AUTHUSER && AUTHUSER.role !== 'admin' && !fbMine(x, AUTHUSER)) throw { code: 'forbidden', message: 'Forslaget gjelder ikke din landingsplass.' }; Object.assign(x, patch); }); FolderLog.add('feedback.set', 'feedback', id, { status: patch.status, to: patch.to }); },
-    /* Oversendelser til MLFM. Lagres i mlfm/saker.json; rapporten også som HTML-fil i mlfm/. MLFM og Master Admin ser alle; landingsplassen ser sine egne. */
-    async mlfmList(aid) {
-      const f = await FS.read('mlfm/saker.json'); const all = ((f && f.data && f.data.items) || []);
-      const me = AUTHUSER; if (!me) return aid ? all.filter(x => x.airportId === aid) : all;
-      if (me.role === 'admin' || me.role === 'mlfm') return aid ? all.filter(x => x.airportId === aid) : all;
-      return all.filter(x => (me.airportIds || []).includes(x.airportId) && (!aid || x.airportId === aid));
-    },
-    async mlfmAdd(x) {
-      if (AUTHUSER && !(AUTHUSER.role === 'admin' || isSmUser(AUTHUSER))) throw { code: 'forbidden', message: 'Bare Safety Manager sender saker til MLFM.' };
-      await FS.mutate('mlfm/saker.json', m => { const a = m.items || (m.items = []); a.unshift(x); });
-      if (x.html) { try { await FS.writeText(`mlfm/${fsName(x.file || x.id)}.html`, x.html); } catch { /* json er fasit */ } }
-      FolderLog.add('mlfm.send', 'mlfm', x.id, { reportId: x.reportId, airport: x.airport }); return x;
-    },
-    async mlfmSet(id, patch, entry) {
-      const me = AUTHUSER; const myndighet = !me || me.role === 'admin' || me.role === 'mlfm';
-      await FS.mutate('mlfm/saker.json', m => { const x = (m.items || []).find(y => y.id === id); if (!x) throw { code: 'notfound', message: 'Oversendelsen finnes ikke.' };
-        if (!myndighet && !(me.airportIds || []).includes(x.airportId)) throw { code: 'forbidden', message: 'Oversendelsen gjelder ikke din landingsplass.' };
-        if (!myndighet && patch.status && patch.status !== 'besvart') throw { code: 'forbidden', message: 'Bare MLFM endrer status.' };
-        Object.assign(x, patch); if (entry) (x.log = x.log || []).push(entry); });
-      FolderLog.add('mlfm.set', 'mlfm', id, { status: patch.status });
-    },
-    /* Sikkerhetskopiene i fellesmappen, til gjenoppretting. */
-    async backupList() { return (await FS.list('sikkerhetskopi')).filter(n => /^LPP-.*\.json$/.test(n)).sort().reverse(); },
-    async backupRead(name) { const f = await FS.read('sikkerhetskopi/' + fsName(name)); return f && f.data; }
-  };
-}
-/* Brukere i fellesmappen. Passord lagres som PBKDF2-hash (WebCrypto). NB: Alle med tilgang til mappen kan lese filene,
-   så innloggingen styrer hvem som gjør hva i portalen. Selve tilgangen til dataene styres av mappetilgangen. */
-const FolderAuth = {
-  MIN: 12, MAXFAIL: 5, LOCKMIN: 15,
-  b64: buf => btoa(String.fromCharCode(...new Uint8Array(buf))),
-  ub64: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)),
-  async derive(pw, salt, iter) { const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(pw).normalize('NFKC')), 'PBKDF2', false, ['deriveBits']); return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, key, 256)); },
-  async hash(pw) { const salt = crypto.getRandomValues(new Uint8Array(16)), iter = 310000; return `pbkdf2$${iter}$${this.b64(salt)}$${this.b64(await this.derive(pw, salt, iter))}`; },
-  async verify(pw, stored) {
-    const p = String(stored || '').split('$'); if (p.length !== 4 || p[0] !== 'pbkdf2') { await this.derive(pw, new Uint8Array(16), 310000); return false; }
-    const got = await this.derive(pw, this.ub64(p[2]), Number(p[1])), want = this.ub64(p[3]); if (got.length !== want.length) return false;
-    let diff = 0; for (let i = 0; i < got.length; i++) diff |= got[i] ^ want[i]; return diff === 0;
-  },
-  temp() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(12)); let s = ''; for (let i = 0; i < 12; i++) s += A[b[i] % A.length] + (i % 4 === 3 && i < 11 ? '-' : ''); return s; },
-  problem(pw, username) {
-    const p = String(pw || '');
-    if (p.length < this.MIN) return `Passordet må ha minst ${this.MIN} tegn. En setning med flere ord er både sikker og lett å huske.`;
-    if (username && p.toLowerCase().includes(String(username).toLowerCase())) return 'Passordet kan ikke inneholde brukernavnet.';
-    if (/^(.)\1+$/.test(p)) return 'Passordet kan ikke bestå av ett og samme tegn.';
-    return null;
-  },
-  async all() { const f = await FS.read('users.json'); const m = (f && f.data) || {}; /* v77: brukere med ledelsesfunksjon får tilgangen Landingsplassledelse */ let mig = false; const fix = x => { if (x.role === 'user' && (x.funcs || []).length) { x.role = 'mgmt'; return true; } if (x.role === 'sm') { x.role = 'mgmt'; x.funcs = [...new Set([...(x.funcs || []), 'smgr'])]; x.fv = 1; return true; } return false; }; Object.values(m).forEach(x => { if (fix(x)) mig = true; }); if (mig) await FS.mutate('users.json', mm => { Object.values(mm).forEach(fix); }); return m; },
-  pub: u => u && ({ id: u.id, username: u.username, name: u.name, email: u.email || null, role: u.role, airportIds: u.airportIds || [], funcs: cleanFuncs(u.role, effFuncs(u)), full: u.full || null, createdAt: u.createdAt, lastLogin: u.lastLogin || null, prevLogin: u.prevLogin || null, local: true, mustChange: !!u.mustChange, disabled: !!u.disabled, lockedUntil: u.lockedUntil || 0 }),
-  async login(username, pw) {
-    const un = String(username || '').trim().toLowerCase(); const all = await this.all(); const u = Object.values(all).find(x => x.username === un);
-    if (!u) { await this.verify(pw, null); return { error: 'Feil brukernavn eller passord.' }; }
-    if ((u.lockedUntil || 0) > Date.now()) return { error: 'For mange feil forsøk. Kontoen er midlertidig låst – prøv igjen senere.' };
-    const ok = await this.verify(pw, u.pwHash);
-    if (!ok || u.disabled) {
-      if (!u.disabled) await FS.mutate('users.json', m => { const x = m[u.id]; if (!x) return; x.failed = (x.failed || 0) + 1; if (x.failed >= this.MAXFAIL) { x.lockedUntil = Date.now() + this.LOCKMIN * 60e3; x.failed = 0; } });
-      AUTHUSER = null; await FolderLog.add('login.failed', 'users', u.id, { username: un });
-      return { error: 'Feil brukernavn eller passord.' };
-    }
-    await FS.mutate('users.json', m => { const x = m[u.id]; if (x) { x.failed = 0; x.lockedUntil = 0; x.lastLogin = nowIso(); } });
-    AUTHUSER = this.pub({ ...u, prevLogin: u.lastLogin || null, lastLogin: nowIso() }); /* v.18: forrige innlogging, for «Velkommen tilbake» */ await FolderLog.add('login', null, null, { method: 'fellesmappe' });
-    return { user: AUTHUSER };
-  },
-  async changePassword(current, pw1, pw2) {
-    const all = await this.all(), u = all[AUTHUSER.id]; if (!u) return 'Brukeren finnes ikke lenger.';
-    if (!(await this.verify(current, u.pwHash))) return 'Nåværende passord er feil.';
-    if (pw1 !== pw2) return 'De to nye passordene er ikke like.';
-    const prob = this.problem(pw1, u.username); if (prob) return prob;
-    if (await this.verify(pw1, u.pwHash)) return 'Velg et annet passord enn det du har nå.';
-    const h = await this.hash(pw1);
-    await FS.mutate('users.json', m => { const x = m[u.id]; if (x) { x.pwHash = h; x.mustChange = false; x.pwChanged = nowIso(); } });
-    AUTHUSER = { ...AUTHUSER, mustChange: false }; await FolderLog.add('password.change', 'users', u.id);
-    return null;
-  },
-  /* v.19: ingen innebygd systemeier og ingen passord i filen. Første gang en tom datamappe tas i bruk, oppretter systemeieren
-     sin egen konto (brukernavn, navn og passord) på oppstartssiden. Kontoen blir Master Admin og merkes som systemeier. */
-  async createFirstAdmin(username, name, pw1, pw2) {
-    const un = String(username || '').trim().toLowerCase();
-    if (!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(un)) return 'Brukernavnet må ha 3–40 tegn: a–z, 0–9, punktum, bindestrek eller understrek.';
-    if (pw1 !== pw2) return 'De to passordene er ikke like.';
-    const prob = this.problem(pw1, un); if (prob) return prob;
-    const id = uid('u'), h = await this.hash(pw1);
-    const err = await FS.mutate('users.json', m => { if (Object.keys(m).length) return 'Det finnes allerede brukere i denne mappen. Logg inn i stedet.'; m[id] = { id, username: un, name: String(name || '').trim() || un, role: 'admin', airportIds: [], pwHash: h, mustChange: false, owner: true, createdAt: nowIso(), lastLogin: nowIso() }; return null; });
-    if (err) return err;
-    AUTHUSER = this.pub((await this.all())[id]); await FolderLog.add('user.bootstrap', 'users', id, { username: un });
-    return null;
-  },
-  /* Samme svar som server-API-et, slik at brukersiden er lik i begge versjoner.
-     Master Admin ser alle. Safety Manager ser seg selv og brukerne han kan administrere, og loggen for dem. */
-  meIn(all) { const m = AUTHUSER && all[AUTHUSER.id]; if (!m || m.disabled) throw { code: 'forbidden', message: 'Du er ikke lenger aktiv bruker.' }; return this.pub(m); },
-  target(all, me, id) { const t = all[id]; if (!t) throw { code: 'not_found', message: 'Brukeren finnes ikke.' }; if (!UserScope.manageable(me, t)) throw { code: 'forbidden', message: 'Du kan bare administrere brukere på dine egne landingsplasser.' }; return t; },
-  async adminList() {
-    const all = await this.all(), me = this.meIn(all); UserScope.check(me, 'user', me.role === 'admin' ? [] : me.airportIds);
-    /* v78: ledelsen, de med full SMS-meny og avdelingsledere ser brukerne på sine landingsplasser (avdelingsleder filtreres til egen avdeling i visningen). */
-    const seeAll = me.role === 'admin' || isSmUser(me) || orgAll(me) || isLeader(me);
-    const vis = Object.values(all).filter(x => x.id === me.id || UserScope.manageable(me, x) || (seeAll && x.role !== 'admin' && x.role !== 'mlfm' && (x.airportIds || []).some(a => (me.airportIds || []).includes(a)))), ids = new Set(vis.map(x => x.id));
-    const audit = (await FolderLog.list(me.role === 'admin' ? 100 : 400)).filter(a => me.role === 'admin' || ids.has(a.userId) || ids.has(a.docId)).slice(0, 100);
-    return { users: vis.map(this.pub).sort((a, b) => String(a.name || a.username).localeCompare(String(b.name || b.username), 'nb')), authMode: 'local', minLength: this.MIN, audit };
-  },
-  async adminCreate(b) {
-    const un = String(b.username || '').trim().toLowerCase();
-    if (!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(un)) throw { code: 'invalid', message: 'Brukernavnet må ha 3–40 tegn: a–z, 0–9, punktum, bindestrek eller understrek.' };
-    if (!['admin', 'mgmt', 'user', 'reader', 'mlfm'].includes(b.role)) throw { code: 'invalid', message: 'Ugyldig rolle.' };
-    const airportIds = b.role === 'admin' || b.role === 'mlfm' ? [] : [...new Set(b.airportIds || [])];
-    UserScope.check(this.meIn(await this.all()), b.role, airportIds);
-    const pw = this.temp(), h = await this.hash(pw), id = uid('u');
-    const err = await FS.mutate('users.json', m => { if (Object.values(m).some(x => x.username === un)) return 'Brukernavnet er allerede i bruk.'; m[id] = { id, username: un, name: String(b.name || '').trim() || un, email: String(b.email || '').trim() || null, role: b.role, airportIds, funcs: cleanFuncs(b.role, b.funcs), fv: 1, pwHash: h, mustChange: true, createdAt: nowIso(), createdBy: AUTHUSER.id }; return null; });
-    if (err) throw { code: 'exists', message: err };
-    await FolderLog.add('user.create', 'users', id, { username: un, role: b.role, airportIds });
-    return { user: this.pub((await this.all())[id]), tempPassword: pw };
-  },
-  async adminUpdate(id, b) {
-    const all = await this.all(), me = this.meIn(all), t = this.target(all, me, id);
-    /* v78: «Full SMS-meny» settes av Safety Manager, uten å røre resten av brukeren. */
-    if (b.full !== undefined && b.role === undefined) { if (me.role !== 'admin' && !isSmUser(me)) throw { code: 'forbidden', message: 'Bare Safety Manager gir full SMS-meny.' }; const f = b.full && typeof b.full === 'object' ? { on: !!b.full.on, from: String(b.full.from || ''), to: String(b.full.to || '') } : null; await FS.mutate('users.json', m => { const x = m[id]; if (x) { if (f && f.on) x.full = f; else delete x.full; } }); await FolderLog.add('user.update', 'users', id, { username: t.username, full: f }); return { user: this.pub((await this.all())[id]) }; }
-    if (!['admin', 'mgmt', 'user', 'reader', 'mlfm'].includes(b.role)) throw { code: 'invalid', message: 'Ugyldig rolle.' };
-    const airportIds = b.role === 'admin' || b.role === 'mlfm' ? [] : [...new Set(b.airportIds || [])];
-    /* Lokal administrator kan gi seg selv ledelsesfunksjoner (normalt Safety Manager), men ikke endre egen tilgang eller landingsplasser. */
-    if (me.role !== 'admin' && id === me.id && (b.role !== t.role || JSON.stringify([...airportIds].sort()) !== JSON.stringify([...(t.airportIds || [])].sort()) || b.disabled === true)) throw { code: 'self', message: 'Du kan ikke endre din egen tilgang eller dine landingsplasser. Kontakt Master Admin.' };
-    UserScope.check(me, b.role, airportIds);
-    const admins = Object.values(all).filter(x => x.role === 'admin' && !x.disabled);
-    const disabling = b.disabled === true && !t.disabled;
-    if (t.role === 'admin' && !t.disabled && (b.role !== 'admin' || disabling) && admins.length <= 1) throw { code: 'last_admin', message: 'Kan ikke fjerne eller deaktivere den siste Master Admin.' };
-    if (disabling && id === me.id) throw { code: 'self', message: 'Du kan ikke deaktivere deg selv.' };
-    await FS.mutate('users.json', m => { const x = m[id]; if (!x) return; x.role = b.role; x.airportIds = airportIds; if (Array.isArray(b.funcs) || b.role !== 'mgmt') { x.funcs = cleanFuncs(b.role, b.funcs); x.fv = 1; } if (typeof b.disabled === 'boolean') x.disabled = b.disabled; });
-    await FolderLog.add('user.update', 'users', id, { username: t.username, role: b.role, airportIds, disabled: b.disabled });
-    return { user: this.pub((await this.all())[id]) };
-  },
-  async adminResetPw(id) {
-    const all = await this.all(), me = this.meIn(all); this.target(all, me, id);
-    if (id === me.id) throw { code: 'self', message: 'Bruk «Bytt passord» for å endre ditt eget passord.' };
-    const pw = this.temp(), h = await this.hash(pw);
-    await FS.mutate('users.json', m => { const x = m[id]; if (!x) throw { code: 'not_found', message: 'Brukeren finnes ikke.' }; x.pwHash = h; x.mustChange = true; x.failed = 0; x.lockedUntil = 0; });
-    await FolderLog.add('password.reset', 'users', id);
-    return { tempPassword: pw };
-  },
-  async adminDelete(id) {
-    const all = await this.all(), me = this.meIn(all), t = this.target(all, me, id);
-    if (id === me.id) throw { code: 'self', message: 'Du kan ikke slette deg selv.' };
-    if (t.role === 'admin' && !t.disabled && Object.values(all).filter(x => x.role === 'admin' && !x.disabled).length <= 1) throw { code: 'last_admin', message: 'Kan ikke slette den siste Master Admin.' };
-    await FS.mutate('users.json', m => { delete m[id]; });
-    await FolderLog.add('user.delete', 'users', id, { username: t.username });
-    return { ok: true };
-  }
-};
-/* Brukeradministrasjon: samme grensesnitt mot serveren og mot fellesmappen. */
-const UserSvc = {
-  async list() { return FolderAuth.adminList(); },
-  create: f => FolderAuth.adminCreate(f),
-  update: (id, b) => FolderAuth.adminUpdate(id, b),
-  resetPw: id => FolderAuth.adminResetPw(id),
-  remove: id => FolderAuth.adminDelete(id)
-};
-const ME = () => (SERVER && SERVER.user) || AUTHUSER || null;
+/* Brukeradministrasjonen går mot serveren (ServerUsers i web.js). */
+let UserSvc = null;
+const ME = () => AUTHUSER || null;
 /* Safety Manager administrerer brukere på egne landingsplasser: kan gi rollene Safety Manager, Landingsplassbruker og Lesetilgang,
    og bare tilgang til landingsplasser han selv har. Master Admin administrerer alle. */
 const UserScope = {
@@ -489,121 +164,28 @@ const canUsersFull = () => { const me = ME(); return S.role.canAdmin || (!!me &&
 /* v77: MLFM har egen meny (Tilsynsoversikt, Sammenligning, Rapporter) og ingen adgang til landingsplassene og modulene. */
 const MLFM_ROUTES = ['mlfm', 'sammenligning', 'mlfmrapporter'];
 const isMlfm = () => { const me = ME(); return !!me && me.role === 'mlfm'; };
-const routeOk = id => (!ROUTES[id] || ROUTES[id].group !== 'admin' || S.role.canAdmin || (id === 'brukere' && canUsers()) || (MLFM_ROUTES.includes(id) && mlfmOk())) && !(id === 'motstrid' && FOLDER) && !(MLFM_ROUTES.includes(id) && !mlfmOk()) && !(isMlfm() && !MLFM_ROUTES.includes(id) && id !== 'om');
+const routeOk = id => (!ROUTES[id] || ROUTES[id].group !== 'admin' || S.role.canAdmin || (id === 'brukere' && canUsers()) || (MLFM_ROUTES.includes(id) && mlfmOk())) && !(MLFM_ROUTES.includes(id) && !mlfmOk()) && !(isMlfm() && !MLFM_ROUTES.includes(id) && id !== 'om');
 const mlfmOk = () => { const me = ME(); return !!me && (me.role === 'admin' || me.role === 'mlfm'); };
-/* Husker valgt mappe mellom økter (IndexedDB), så brukeren bare må bekrefte tilgangen neste gang. */
-const FolderHandleStore = {
-  db() { return new Promise((ok, fail) => { const r = indexedDB.open('lpp-folder', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); }); },
-  async get() { try { const d = await this.db(); return await new Promise(ok => { const q = d.transaction('h').objectStore('h').get('root'); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch { return null; } },
-  async set(h) { try { const d = await this.db(); await new Promise(ok => { const t = d.transaction('h', 'readwrite'); t.objectStore('h').put(h, 'root'); t.oncomplete = ok; t.onerror = ok; }); } catch { /* ikke kritisk */ } }
-};
+/* Skjermene før innlogging. Innloggingen (e-post, passord og tofaktor) ligger i WebGate i web.js. */
+const PW_MIN = 12;
 const Gate = {
   shell(inner) {
-    $('#rail').innerHTML = `<div class="rail-inner">${BRAND(false)}<div class="nav-spacer"></div><div class="rail-foot"><div>Fellesmappe${FS.root ? `: <b>${esc(FS.root.name)}</b>` : ''}</div><div class="lpp-version">${esc(VER)}</div></div></div>`;
+    $('#rail').innerHTML = `<div class="rail-inner">${BRAND(false)}<div class="nav-spacer"></div><div class="rail-foot"><div>LuBaS-portalen</div><div class="lpp-version">${esc(VER)}</div></div></div>`;
     $('#main').className = 'main m-none'; $('#main').innerHTML = `<div class="main-inner"><section class="card p-6 flex flex-col gap-4 max-w-[560px] w-full mx-auto mt-6">${inner}</section></div>`;
     const f = document.querySelector('#main input'); f && f.focus();
   },
-  err: m => m ? (m.html ? `<div class="card tone-bad p-3 text-sm self-start" style="max-width:640px;line-height:1.5">${m.html}</div>` : `<div class="chip tone-bad whitespace-normal self-start">${esc(m)}</div>`) : '', /* m.html: forklaring med liste (bare egen tekst, aldri brukerdata) */
-  folder(msg, remembered) {
-    if (remembered !== undefined) Gate.remembered = remembered; else remembered = Gate.remembered;
-    if (remembered === 'local') remembered = null;
-    const ok = typeof window.showDirectoryPicker === 'function';
-    Gate.shell(`${BRAND(true)}<div><h1 class="h-display text-[30px] mt-1">Koble til fellesmappen</h1></div>
-      ${ok ? `<p>Portalen lagrer data i en felles mappe, slik at flere kan jobbe sammen. Velg den felles mappen der portalen skal lagre (for eksempel <span class="font-mono">L:\\Landingsplass\\LPP</span>). Første gang opprettes undermappen <span class="font-mono">LPP-data</span>.</p>
-        ${Gate.err(msg)}
-        <div class="flex flex-wrap gap-2">${remembered ? `<button class="btn btn-primary" data-act="gateReuse">Fortsett med «${esc(remembered.name)}»</button><button class="btn" data-act="gateAsk">Velg en annen mappe</button>` : `<button class="btn btn-primary" data-act="gateAsk">Velg fellesmappe</button>`}</div>
-        <p class="text-xs text-muted">Nettleseren spør om tillatelse til å se og lagre filer i mappen. Svar «Tillat» / «Rediger filer». Velg en egen undermappe, ikke selve Dokumenter, Skrivebord eller brukermappen. Dem gir nettleseren ikke tilgang til.</p>`
-      : `${Gate.why()}${Gate.err(msg)}`}
-      ${Gate.demoCard()}`);
-  },
-  /* v.19: demo med fiktive data, uten innlogging. Ligger bare i minnet og rører ikke fellesmappen. */
-  demoCard() {
-    return ''; /* Nettversjonen har ingen demo. */
-  },
-  /* Forklarer hvorfor fellesmappe ikke er tilgjengelig (krever Edge/Chrome, filen åpnet direkte fra disk eller over https, og ikke inne i en annen side). */
-  why() {
-    const ua = navigator.userAgent || '', chromium = /Chrome\/|Edg\//.test(ua) && !/OPR\/|SamsungBrowser/.test(ua);
-    let framed = false; try { framed = window.top !== window.self; } catch { framed = true; }
-    const proto = location.protocol, where = `<span class="font-mono break-all">${esc(location.href.split('#')[0])}</span>`;
-    const tip = '<p class="text-sm">Slik gjør du: legg <span class="font-mono">Landingsplassportalen.html</span> i fellesmappen (for eksempel <span class="font-mono">L:\\Landingsplass\\LPP</span>), og dobbeltklikk den i Utforsker. Velg <b>Microsoft Edge</b> eller <b>Google Chrome</b> hvis Windows spør hvilket program som skal åpne den. Adressefeltet skal da begynne med <span class="font-mono">file:///</span>.</p>';
-    let why;
-    if (framed) why = `Portalen er åpnet inne i en annen side (for eksempel en forhåndsvisning i SharePoint, Teams, e-post eller et dokumentarkiv). Der stenger nettleseren tilgangen til mapper.`;
-    else if (!chromium) why = `Denne nettleseren støtter ikke lagring i en felles mappe. Det gjør bare <b>Microsoft Edge</b> og <b>Google Chrome</b>.`;
-    else if (!window.isSecureContext) why = `Filen er åpnet fra en nettadresse uten sikker tilkobling (${where}). Nettleseren gir bare mappetilgang når filen åpnes direkte fra disk (<span class="font-mono">file:///</span>) eller over <span class="font-mono">https://</span>.`;
-    else why = `Nettleseren gir ikke tilgang til mapper her (${where}). Det kan være slått av av IT (gruppepolicy for filsystemtilgang i Edge/Chrome).`;
-    return `<p><b>Fellesmappe er ikke tilgjengelig her.</b> ${why}</p>${tip}`;
-  },
-  setup(msg) {
-    Gate.shell(`${BRAND(true)}<div><div class="eyebrow">Første gang</div><h1 class="h-display text-[30px] mt-1">Opprett systemeier</h1></div>
-      <p>Datamappen har ingen brukere ennå. Du som er systemeier, oppretter kontoen din her og lager passordet selv. Passordet lagres bare som en kryptografisk hash i fellesmappen, aldri i portalfilen.</p>
-      <p class="text-sm text-muted">Systemeieren blir Master Admin. Andre brukere legges til etterpå under Master Admin → Brukere og organisasjon.</p>${Gate.err(msg)}
-      <form data-submit="gateSetup" class="flex flex-col gap-3">
-        <div><label class="label" for="gUser">Brukernavn</label><input id="gUser" class="input font-mono" autocomplete="username" autocapitalize="none" spellcheck="false" value="systemeier" required></div>
-        <div><label class="label" for="gName">Navn som vises i portalen</label><input id="gName" class="input" autocomplete="name" value="Systemeier"></div>
-        <div><label class="label" for="gPw1">Passord (minst ${FolderAuth.MIN} tegn)</label><input id="gPw1" class="input" type="password" autocomplete="new-password" required></div>
-        <div><label class="label" for="gPw2">Gjenta passord</label><input id="gPw2" class="input" type="password" autocomplete="new-password" required></div>
-        <div><button class="btn btn-primary" type="submit">Opprett og logg inn</button></div>
-      </form>
-      <div class="card p-3 text-xs text-muted" style="line-height:1.5">${esc(KI_MARK)}</div>`);
-  },
-  login(msg) {
-    Gate.shell(`${BRAND(true)}<div><h1 class="h-display text-[30px] mt-1">Logg inn</h1></div>${Gate.err(msg)}
-      <form data-submit="gateLogin" class="flex flex-col gap-3">
-        <div><label class="label" for="gUser">Brukernavn</label><input id="gUser" class="input font-mono" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
-        <div><label class="label" for="gPw">Passord</label><input id="gPw" class="input" type="password" autocomplete="current-password" required></div>
-        <div class="flex flex-wrap items-center gap-3"><button class="btn btn-primary" type="submit">Logg inn</button><button type="button" class="btn btn-ghost btn-sm" data-act="gateAsk">Bytt fellesmappe</button></div>
-      </form>
-      <p class="text-xs text-muted">Glemt passordet? Kontakt Master Admin, som kan gi deg et nytt midlertidig passord.</p>
-      ${Gate.demoCard()}<div class="card p-3 text-xs text-muted" style="line-height:1.5">Portalen brukes på lukket nett. Alt som registreres her, behandles etter gjeldende bestemmelser for gradert informasjon. ${esc(VER)}.<br>${esc(KI_MARK)}</div>`);
-  },
+  err: m => m ? (m.html ? `<div class="card tone-bad p-3 text-sm self-start" style="max-width:640px;line-height:1.5">${m.html}</div>` : `<div class="chip tone-bad whitespace-normal self-start">${esc(m)}</div>`) : '',
   change(msg, forced) {
     Gate.shell(`<div><div class="eyebrow">${esc(AUTHUSER ? AUTHUSER.name || AUTHUSER.username : '')}</div><h1 class="h-display text-[30px] mt-1">Bytt passord</h1></div>
       ${forced ? '<p>Du har fått et midlertidig passord. Velg ditt eget passord før du fortsetter.</p>' : ''}${Gate.err(msg)}
       <form data-submit="gateChange" class="flex flex-col gap-3">
         <div><label class="label" for="gCur">Nåværende passord</label><input id="gCur" class="input" type="password" autocomplete="current-password" required></div>
-        <div><label class="label" for="gPw1">Nytt passord (minst ${FolderAuth.MIN} tegn)</label><input id="gPw1" class="input" type="password" autocomplete="new-password" required></div>
+        <div><label class="label" for="gPw1">Nytt passord (minst ${PW_MIN} tegn)</label><input id="gPw1" class="input" type="password" autocomplete="new-password" required></div>
         <div><label class="label" for="gPw2">Gjenta nytt passord</label><input id="gPw2" class="input" type="password" autocomplete="new-password" required></div>
         <div class="flex gap-2"><button class="btn btn-primary" type="submit">Lagre nytt passord</button>${forced ? '' : '<button type="button" class="btn" data-act="gateCancel">Avbryt</button>'}</div>
       </form>`);
-  },
-  async useRoot(h) {
-    let root = h;
-    if (h.name !== 'LPP-data') { let has = false; try { await h.getFileHandle('users.json'); has = true; } catch { /* nei */ } if (!has) root = await h.getDirectoryHandle('LPP-data', { create: true }); }
-    await Gate.freshCheck(root, h.name);
-    FS.root = root; FS.local = false; await FolderHandleStore.set(h);
-  },
-  async freshCheck(root, name) {
-    /* v.19 starter på blanke ark: en datamappe som ikke er merket fra v.19 eller nyere (datastart.json), brukes ikke. De gamle dataene blir liggende urørt. */
-    let start = null; try { start = JSON.parse(await (await (await root.getFileHandle('datastart.json')).getFile()).text()); } catch { /* ikke merket */ }
-    if (start && +start.fra >= 19) return;
-    let old = !!start; if (!old) { try { for await (const [n] of root.entries()) { if (n !== '.lpp-skrivetest') { old = true; break; } } } catch { /* tom */ } }
-    if (old) throw Object.assign(new Error(`Mappen «${name}» har data fra en eldre versjon av portalen. Landingsplassportalen v.19 starter på blanke ark og bruker ikke data fra v.18 eller eldre. Lag en ny, tom mappe og velg den. De gamle dataene blir liggende urørt.`), { code: 'oldData' });
-    const w = await (await root.getFileHandle('datastart.json', { create: true })).createWritable(); await w.write(JSON.stringify({ fra: LPP_VERSION, laget: nowIso() })); await w.close();
-  },
-  async afterFolder() {
-    let users;
-    try { users = await FolderAuth.all(); } catch (e) { return Gate.folder(dbMsg(e)); }
-    const sid = (() => { try { return sessionStorage.getItem('lpp.user'); } catch { return null; } })();
-    if (sid && users[sid] && !users[sid].disabled) { AUTHUSER = FolderAuth.pub(users[sid]); return AUTHUSER.mustChange ? Gate.change('', true) : Gate.enter(false); }
-    /* v.19: tom datamappe uten brukere: systemeieren oppretter kontoen sin og lager passordet selv. */
-    if (!Object.keys(users).length) return Gate.setup();
-    return Gate.login();
-  },
-  enter(fresh = true) {
-    try { sessionStorage.setItem('lpp.user', AUTHUSER.id); } catch { /* ok */ }
-    S.role.canAdmin = AUTHUSER.role === 'admin'; S.role.readOnly = AUTHUSER.role === 'reader' || AUTHUSER.role === 'mlfm';
-    if (!routeOk(S.view)) { S.view = isMlfm() ? 'mlfm' : 'hub'; history.replaceState(null, '', '#' + S.view); }
-    S.loading = true; S.landPending = fresh; Store.use(FolderBackend()); renderAll();
-  },
-  async start() {
-    S.loading = false;
-    const h = await FolderHandleStore.get().catch(() => null);
-    if (typeof window.showDirectoryPicker !== 'function') return Gate.folder();
-    if (h) { try { if ((await h.queryPermission({ mode: 'readwrite' })) === 'granted') { await Gate.useRoot(h); return Gate.afterFolder(); } } catch { /* spør på nytt */ } }
-    Gate.folder('', h);
   }
 };
-
 /* ---------- 4e. SMS-modulen ----------
    SMS (sikkerhetsstyring) er en egen app som vises i en innebygd ramme for valgt landingsplass. Den får landingsplass, innlogget bruker,
    rolle og lagring fra portalen gjennom window.LPP_SMS. Kildekoden ligger som tekst i elementet med id «lpp-sms-src»
@@ -620,7 +202,7 @@ const SmsHost = {
     if (this.frame && this.aid === '__master' && main.contains(this.frame)) return;
     this.unmount(); this.aid = '__master'; const host = this;
     window.LPP_SMS = {
-      ctx: () => { const me = ME(); return { masterMode: true, airportId: '', airportName: 'Alle landingsplasser', user: { name: me ? (me.name || me.username) : (HOSTED ? 'Master Admin' : 'Lokal bruker'), username: me ? me.username : '', role: 'admin', roleLabel: 'Master Admin' }, canEdit: true, canManage: true, isAdmin: true }; },
+      ctx: () => { const me = ME(); return { masterMode: true, airportId: '', airportName: 'Alle landingsplasser', user: { name: me ? (me.name || me.username) : 'Master Admin', username: me ? me.username : '', role: 'admin', roleLabel: 'Master Admin' }, canEdit: true, canManage: true, isAdmin: true }; },
       load: () => Promise.resolve(host.master()),
       saveMaster: async m => { const me = ME(), doc = { id: 'smsmaster', ...clone(m), updatedAt: nowIso(), updatedBy: me ? (me.name || me.username) : '' }; await Store.put('meta', doc); S.data.meta.smsmaster = doc; return doc; },
       view: v => { if (host.aid !== '__master') return; if (host.mview !== v) { host.mview = v; renderRail(); } },
@@ -728,7 +310,7 @@ const SmsHost = {
   win() { try { return this.frame && this.frame.contentWindow; } catch { return null; } }
 };
 /* Innlogget bruker og brukerne på landingsplassen, slik SMS får dem. */
-function modUser(role) { const me = ME(); return { full: hasFull(me), id: me ? me.id : '', name: me ? (me.name || me.username) : (HOSTED ? 'Bruker' : 'Lokal bruker'), username: me ? me.username : '', role, roleLabel: [...(['user', 'mgmt'].includes(role) && myFuncs().length ? [] : [ROLE_LABEL[role] || role]), ...myFuncs().map(f => FUNC_LABEL[f])].join(', '), funcs: myFuncs() }; }
+function modUser(role) { const me = ME(); return { full: hasFull(me), id: me ? me.id : '', name: me ? (me.name || me.username) : 'Bruker', username: me ? me.username : '', role, roleLabel: [...(['user', 'mgmt'].includes(role) && myFuncs().length ? [] : [ROLE_LABEL[role] || role]), ...myFuncs().map(f => FUNC_LABEL[f])].join(', '), funcs: myFuncs() }; }
 function modPeople(aid) { return clone((S.staff || {})[aid] || []); }
 const Store = {
   b: null, unsub: null,
@@ -739,7 +321,7 @@ const Store = {
       S.data = { airports: data.airports || {}, meta: data.meta || {} };
       if (data.contacts) S.contacts = data.contacts;
       if (data.staff) S.staff = data.staff;
-      if (complete) { S.loading = false; setTimeout(() => AutoBackup.run(), 4000); } ensureAirport();
+      if (complete) S.loading = false; ensureAirport();
       if (complete && S.landPending) { S.landPending = false; applyLanding(); }
       scheduleRender();
     });
@@ -781,7 +363,7 @@ function applyLanding() {
 /* ---------- 9. Tilstand ---------- */
 const S = {
   contacts: {}, staff: {},
-  view: 'hub', loading: HOSTED, storage: 'local',
+  view: 'hub', loading: false, storage: 'server',
   data: { airports: {}, meta: {} },
   airportId: lsGet('lpp.airport', null),
   role: { canAdmin: true, readOnly: false },
@@ -803,32 +385,6 @@ async function buildExport() {
   for (const a of allAirports()) for (const m of Object.keys(mods)) { try { const d = await Store.modGet(m, a.id); if (d) mods[m].push({ airportId: a.id, data: d }); } catch { /* uten data for denne */ } }
   return { format: 'lpp-export', version: 6, exportedAt: nowIso(), merknad: docMark() + ' ' + GRAD_NOTE, airports: allAirports(), meta: Object.values(S.data.meta), sms: mods.sms, adm: mods.adm };
 }
-/* Daglig sikkerhetskopi i fellesmappen (undermappen «sikkerhetskopi»). Tas av første Master Admin som er innlogget hver dag. De 30 siste beholdes. */
-const AutoBackup = {
-  ran: '', KEEP: 30,
-  /* v77: «Ta sikkerhetskopi» nå – en ekstra kopi med klokkeslett, i tillegg til den daglige. */
-  async now() {
-    if (S.storage !== 'folder' || !FS.root) throw { message: 'Sikkerhetskopi tas bare i fellesmappen.' };
-    const stamp = nowIso().slice(0, 16).replace('T', '-').replace(':', ''); await FS.write(`sikkerhetskopi/LPP-${stamp}.json`, await buildExport());
-    const u = await FS.read('users.json'); if (u && u.data) await FS.write(`sikkerhetskopi/brukere-${stamp}.json`, u.data); return `LPP-${stamp}.json`;
-  },
-  async run() {
-    const day = lppDay(), me = ME();
-    if (S.storage !== 'folder' || !FS.root || !me || me.role !== 'admin' || this.ran === day || S.loading) return;
-    this.ran = day;
-    try {
-      const names = (await FS.list('sikkerhetskopi')).filter(n => /^LPP-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
-      if (!names.includes(`LPP-${day}.json`)) {
-        await FS.write(`sikkerhetskopi/LPP-${day}.json`, await buildExport()); names.push(`LPP-${day}.json`);
-        /* Brukerne (med passord-hash) kopieres for seg, slik at de kan legges tilbake ved å kopiere filen til users.json. */
-        const u = await FS.read('users.json'); if (u && u.data) await FS.write(`sikkerhetskopi/brukere-${day}.json`, u.data);
-      }
-      for (const n of names.sort().slice(0, Math.max(0, names.length - this.KEEP))) { await FS.remove('sikkerhetskopi/' + n); await FS.remove('sikkerhetskopi/' + n.replace('LPP-', 'brukere-')); }
-      S.lastBackup = day;
-    } catch (e) { this.ran = ''; console.warn('Daglig sikkerhetskopi feilet', e); }
-  }
-};
-/* v.00: ingen timer. Daglig sikkerhetskopi tas når Master Admin logger inn (Gate). */
 const allAirports = () => Object.values(S.data.airports).sort((a, b) => String(a.name).localeCompare(String(b.name), 'nb'));
 const airportList = () => Object.values(S.data.airports).filter(a => !a.archived).sort((a, b) => String(a.name).localeCompare(String(b.name), 'nb'));
 const curAirport = () => S.data.airports[S.airportId] || null;
@@ -859,7 +415,7 @@ const ROUTES = {
   hub: { group: 'client', label: 'Landingsplasser' }, mlfm: { group: 'client', label: 'Tilsynsoversikt' }, mlfmrapporter: { group: 'client', label: 'Rapporter fra landingsplassene' },
   sms: { group: 'client', label: 'SMS' }, adm: { group: 'client', label: 'SMS – Dokumentasjon' }
 };
-/* Merket deles med modulene til utskrift (window.LPP_MERKE). Våpenmerket til Luftforsvarets våpenskole er tatt ut av portalen. */
+/* Merket og logoen deles med modulene til utskrift (window.LPP_MERKE, window.LPP_LOGO). */
 window.LPP_MERKE = null; /* settes etter at MERKE er definert */
 /* ---------- Versjon ----------
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
@@ -875,9 +431,9 @@ const GRAD_NOTE = window.LPP_WEB ? 'Portalen er for ugradert informasjon. Den so
 window.LPP_GRAD_NOTE = GRAD_NOTE;
 /* v.19: merking på alt som hentes ut av portalen (rapporter, statistikk, utskrifter, CSV, eksport og maler). Innholdet er registrert av brukerne;
    KI er brukt til å lage portalen som setter det sammen. */
-const DOC_MARK = 'Dette dokumentet er laget ved hjelp av kunstig intelligens: det er satt sammen av Landingsplassportalen, som er utviklet med KI (Claude). Innholdet er registrert av brukerne og må kvalitetssikres av dokumenteier før det brukes.';
+const DOC_MARK = 'Dette dokumentet er laget ved hjelp av kunstig intelligens: det er satt sammen av LuBaS-portalen, som er utviklet med KI (Claude). Innholdet er registrert av brukerne og må kvalitetssikres av dokumenteier før det brukes.';
 /* I demoen merkes alt som hentes ut, også som demo med fiktive data. */
-const docMark = () => (window.LPP_DEMO_ON ? 'DEMO – fiktive data. ' : '') + DOC_MARK;
+const docMark = () => DOC_MARK;
 window.LPP_DOC_MARK = DOC_MARK;
 window.LPP_KI_MARK = KI_MARK;
 const LPP_CHANGELOG = [
@@ -902,9 +458,12 @@ const LPP_CHANGELOG = [
 ];
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
-const MERKE = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 width=%2264%22 height=%2264%22%3E%3Cpath d=%22M8 6H56V34Q56 52 32 60Q8 52 8 34Z%22 fill=%22%230B1626%22 stroke=%22%236E7378%22 stroke-width=%221.5%22/%3E%3Cpath d=%22M12 24Q32 11 52 19%22 fill=%22none%22 stroke=%22%233DDC97%22 stroke-width=%222.5%22 stroke-linecap=%22round%22/%3E%3Cpolygon points=%2232%2C9 33.8%2C13.6 38.5%2C15 33.8%2C16.4 32%2C21 30.2%2C16.4 25.5%2C15 30.2%2C13.6%22 fill=%22%23E8ECEF%22/%3E%3Cpolygon points=%2229.5%2C25 34.5%2C25 44%2C48 20%2C48%22 fill=%22%236E7378%22/%3E%3Cline x1=%2232%22 y1=%2227%22 x2=%2232%22 y2=%2245%22 stroke=%22%23E8ECEF%22 stroke-width=%221.2%22 stroke-dasharray=%223 2.5%22/%3E%3Crect x=%2220%22 y=%2248%22 width=%2224%22 height=%222.5%22 fill=%22%23BA0C2F%22/%3E%3C/svg%3E';
-window.LPP_MERKE = MERKE;
-const BRAND = (lg) => `<div class="brand ${lg ? 'brand-lg' : ''}"><img class="brand-mark" src="${MERKE}" alt=""><div class="brand-word"><b>Landingsplass</b><span>Portalen</span><div class="flag"><i></i><i></i><i></i></div></div></div>`;
+/* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
+const MERKE = '__LOGO_IKON__', LOGO_LYS = '__LOGO_LYS__', LOGO_MORK = '__LOGO_MORK__', LOGO_MORK_MENY = '__LOGO_MORK_MENY__';
+window.LPP_MERKE = MERKE; window.LPP_LOGO = LOGO_LYS;
+/* Den lyse logoen på innloggingen og Om-siden (mørk i mørk modus), den mørke i sidemenyen. */
+const BRAND = (lg) => lg ? `<div class="brand brand-lg"><img class="lb-logo lb-lys" src="${LOGO_LYS}" alt="LuBaS – Luft- og bakke sikkerhetsstyringssystem"><img class="lb-logo lb-mork" src="${LOGO_MORK}" alt="LuBaS – Luft- og bakke sikkerhetsstyringssystem"></div>`
+  : `<div class="brand"><img class="lb-meny" src="${LOGO_MORK_MENY}" alt="LuBaS"></div>`;
 /* Modulens fargeklasse (CSS: .m-acm …). Rutene under Master Admin får modulens farge også. */
 const MOD_CLS = { sms: 'm-sms', adm: 'm-sms' };
 const ROUTE_MOD = { sms: 'sms', smsinnst: 'sms', smsdata: 'sms', adm: 'sms', adminnst: 'sms' };
@@ -991,9 +550,8 @@ function renderRail() {
       if (!['sms', 'adm'].includes(S.view) || !SmsHost.views || !Object.keys(SmsHost.views).length) return '';
       return `<div class="mob-sub" role="navigation" aria-label="Sider i SMS">${Object.entries(SmsHost.views).map(([k, v]) => `<button type="button" class="${S.view === 'sms' && SmsHost.view === k ? 'is-active' : ''}" data-act="smsGo" data-v="${esc(k)}">${esc(v[0])}</button>`).join('')}<button type="button" class="${S.view === 'adm' ? 'is-active' : ''}" data-act="admGo">Dokumentasjon</button></div>`; })()}
     <div class="rail-foot">
-      ${me ? `<div class="flex items-center justify-between gap-2"><span class="min-w-0"><b class="block truncate">${esc(me.name || me.username || me.email)}</b><span>${esc(ROLE_LABEL[me.role] || me.role)}</span>${FOLDER ? ' · <a class="underline" href="#" data-act="gateChangeOpen">Bytt passord</a>' : me.local ? ' · <a class="underline" href="/auth/change-password">Bytt passord</a>' : ''}</span><button type="button" class="btn btn-sm rail-btn" data-act="logout">Logg ut</button></div>` : ''}
-      <div><span class="dot" style="background:rgb(var(${S.storage === 'local' || FS.local ? '--warn' : '--ok'}))"></span>Lagring: <b>${S.loading ? 'kobler til …' : window.LPP_DEMO_ON ? 'Demo – fiktive data, lagres ikke' : FS.local ? 'Bare i denne nettleseren (ikke delt)' : S.storage === 'shared' ? 'Delt database' : S.storage === 'server' ? 'Server' : S.storage === 'folder' ? 'Fellesmappe' + (FS.root ? ' (' + esc(FS.root.name) + ')' : '') : 'Lokal nettleser'}</b>${FS.local && !window.LPP_DEMO_ON ? ` <button class="btn btn-sm" data-act="localDump">Ta sikkerhetskopi</button>${LocalDir.persist ? '' : ' <span class="chip tone-bad">Lagres ikke – forsvinner når siden lukkes</span>'}` : ''}</div>
-      <div class="flex items-center justify-between gap-2"><a href="#om" class="ki-badge" title="Om portalen, KI-merking og sikkerhetsregel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" opacity=".75"/></svg><span>Laget med KI</span></a><span class="lpp-version" title="Versjon av Landingsplassportalen.html">${esc(VER)}</span></div>
+      ${me ? `<div class="flex items-center justify-between gap-2"><span class="min-w-0"><b class="block truncate">${esc(me.name || me.username || me.email)}</b><span>${esc(ROLE_LABEL[me.role] || me.role)}</span> · <a class="underline" href="#" data-act="gateChangeOpen">Bytt passord</a></span><button type="button" class="btn btn-sm rail-btn" data-act="logout">Logg ut</button></div>` : ''}
+      <div class="flex items-center justify-between gap-2"><a href="#om" class="ki-badge" title="Om portalen, KI-merking og sikkerhetsregel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" opacity=".75"/></svg><span>Laget med KI</span></a><span class="lpp-version" title="Versjon av LuBaS-portalen">${esc(VER)}</span></div>
     </div>
   </div>`;
 }
@@ -1001,9 +559,9 @@ function renderRail() {
 /* ===== Flyplasser: oversikt (hver flyplass er en egen modul) ===== */
 function viewHub() {
   const as = airportList();
-  if (!as.length) return `${head('Landingsplassportalen', 'Landingsplasser', '')}${reserveWarn()}<section class="card empty"><h3>${SERVER && !S.role.canAdmin ? 'Ingen landingsplass er tildelt deg' : 'Ingen landingsplasser registrert'}</h3><p>${S.role.canAdmin ? 'Legg til landingsplasser i landingsplassregisteret.' : 'Be en administrator om tilgang.'}</p>${S.role.canAdmin ? '<a class="btn btn-primary mt-4" href="#flyplasser">Til landingsplassregisteret</a>' : ''}</section>`;
+  if (!as.length) return `${head('LuBaS-portalen', 'Landingsplasser', '')}${reserveWarn()}<section class="card empty"><h3>${SERVER && !S.role.canAdmin ? 'Ingen landingsplass er tildelt deg' : 'Ingen landingsplasser registrert'}</h3><p>${S.role.canAdmin ? 'Legg til landingsplasser i landingsplassregisteret.' : 'Be en administrator om tilgang.'}</p>${S.role.canAdmin ? '<a class="btn btn-primary mt-4" href="#flyplasser">Til landingsplassregisteret</a>' : ''}</section>`;
   const fbCard = S.role.canAdmin && Store.b && Store.b.feedbackList ? (() => { if (!S.ui.feedback.at && !S.ui.feedback.loading) setTimeout(loadFeedback, 0); const n = fbWaiting(); return `<a class="card p-4 mb-4 flex items-center justify-between gap-3" href="#tilbakemeldinger" style="text-decoration:none"><span><b>Tilbakemeldinger</b><span class="block text-sm text-muted">${n ? `${n} ${n === 1 ? 'ny melding' : 'nye meldinger'} venter` : 'Ingen nye meldinger'}</span></span><span class="btn btn-sm">Åpne</span></a>`; })() : '';
-  return `${head('Landingsplassportalen', 'Landingsplasser', 'Hver landingsplass har sitt eget SMS med dokumentasjonen. Velg en landingsplass for å åpne den.', S.role.canAdmin ? '<a class="btn" href="#flyplasser">Landingsplassregister</a>' : '')}${reserveWarn()}${fbCard}
+  return `${head('LuBaS-portalen', 'Landingsplasser', 'Hver landingsplass har sitt eget SMS med dokumentasjonen. Velg en landingsplass for å åpne den.', S.role.canAdmin ? '<a class="btn" href="#flyplasser">Landingsplassregister</a>' : '')}${reserveWarn()}${fbCard}
   <section class="hub-grid">${as.map(a => `<article class="card hub-tile">
     <button type="button" class="hub-hit" data-act="hubOpen" data-id="${esc(a.id)}" aria-label="Åpne ${esc(a.name)}"></button>
     <div class="flex items-start justify-between gap-3"><div class="min-w-0"><h2 class="h-display text-2xl leading-tight">${esc(a.name)}</h2><div class="text-sm text-muted mt-0.5">${esc(apProfileLabel(a))}${a.training ? ' · Øving' : ''}</div></div>${a.icao ? `<span class="sign sign-lg">${esc(a.icao)}</span>` : ''}</div>
@@ -1294,12 +852,11 @@ function viewSmsSettings() {
    og gir funksjonene Landingsplassjef, LPOS og Safety Manager under Brukere og organisasjon. */
 const KEY_PEOPLE = [['admin', 'Safety Manager', 'Ansvarlig for styringssystemet. Lager brukerne og setter opp avdelinger, roller og ledelsesfunksjoner på landingsplassen.']];
 function keyPeopleForm(d) {
-  if (!SERVER && !FOLDER) return '';
   const list = (S.ui.users.list || []).filter(x => !x.disabled && x.role !== 'admin' && x.role !== 'mlfm'), kp = d.keyPeople || {};
   return `<fieldset><legend class="label">Safety Manager</legend>
-    <p class="text-xs text-muted mb-2">Landingsplassen trenger bare en Safety Manager for å komme i gang. Safety Manager lager resten av brukerne og gir funksjonene Landingsplassjef og LPOS, og setter opp avdelinger og roller under Brukere og organisasjon. ${FOLDER || S.ui.users.authMode === 'local' ? 'Velg «+ Ny bruker …» for å opprette brukeren her. Den får et midlertidig passord som vises etter lagring.' : 'Med pålogging via Entra ID opprettes brukeren ved første innlogging, og velges her etterpå.'}</p>
-    ${!S.ui.users.list ? '<p class="text-sm text-muted">Henter brukere …</p>' : `<div class="grid gap-3 sm:grid-cols-2">${KEY_PEOPLE.map(([k, l, h]) => `<div><label class="label" for="apKey-${k}">${l}</label><select id="apKey-${k}" class="select" data-change="apKey" data-k="${k}"><option value="">Ingen valgt</option>${FOLDER || S.ui.users.authMode === 'local' ? `<option value="new" ${kp[k] === 'new' ? 'selected' : ''}>+ Ny bruker …</option>` : ''}${list.map(x => `<option value="${esc(x.id)}" ${kp[k] === x.id ? 'selected' : ''}>${esc(x.name || x.username || x.email)}</option>`).join('')}</select>
-      ${kp[k] === 'new' ? `<div class="flex flex-col gap-2 mt-2"><input id="apNewU-${k}" class="input font-mono" placeholder="${UNL()}, f.eks. ola.nordmann${webLogin() ? '@eksempel.no' : ''}" autocomplete="off" autocapitalize="none" spellcheck="false" data-bind="ui.airports.draft.newUsers.${k}.username" value="${esc(((d.newUsers || {})[k] || {}).username || '')}" aria-label="Brukernavn for ny ${l.toLowerCase()}"><input class="input" placeholder="Fullt navn" data-bind="ui.airports.draft.newUsers.${k}.name" value="${esc(((d.newUsers || {})[k] || {}).name || '')}" aria-label="Navn for ny ${l.toLowerCase()}"></div>` : ''}
+    <p class="text-xs text-muted mb-2">Landingsplassen trenger bare en Safety Manager for å komme i gang. Safety Manager lager resten av brukerne og gir funksjonene Landingsplassjef og LPOS, og setter opp avdelinger og roller under Brukere og organisasjon. Velg «+ Ny bruker …» for å opprette brukeren her. Den får et midlertidig passord som vises etter lagring.</p>
+    ${!S.ui.users.list ? '<p class="text-sm text-muted">Henter brukere …</p>' : `<div class="grid gap-3 sm:grid-cols-2">${KEY_PEOPLE.map(([k, l, h]) => `<div><label class="label" for="apKey-${k}">${l}</label><select id="apKey-${k}" class="select" data-change="apKey" data-k="${k}"><option value="">Ingen valgt</option><option value="new" ${kp[k] === 'new' ? 'selected' : ''}>+ Ny bruker …</option>${list.map(x => `<option value="${esc(x.id)}" ${kp[k] === x.id ? 'selected' : ''}>${esc(x.name || x.username || x.email)}</option>`).join('')}</select>
+      ${kp[k] === 'new' ? `<div class="flex flex-col gap-2 mt-2"><input id="apNewU-${k}" class="input font-mono" placeholder="${UNL()}, f.eks. ola.nordmann@eksempel.no" autocomplete="off" autocapitalize="none" spellcheck="false" data-bind="ui.airports.draft.newUsers.${k}.username" value="${esc(((d.newUsers || {})[k] || {}).username || '')}" aria-label="Brukernavn for ny ${l.toLowerCase()}"><input class="input" placeholder="Fullt navn" data-bind="ui.airports.draft.newUsers.${k}.name" value="${esc(((d.newUsers || {})[k] || {}).name || '')}" aria-label="Navn for ny ${l.toLowerCase()}"></div>` : ''}
       ${h ? `<p class="text-xs text-muted mt-1">${h}</p>` : ''}</div>`).join('')}</div>`}
   </fieldset>`;
 }
@@ -1450,7 +1007,7 @@ function helpHtml(k) { const t = document.getElementById('help-' + k); return `<
 function viewHelpModal(m) {
   const g = HELP_GUIDES.find(x => x[0] === m.guide) || HELP_GUIDES[0];
   return `<div class="modal-back" data-act="closeModal" data-self="1"><div class="modal card p-6 flex flex-col gap-3" role="dialog" aria-modal="true" aria-labelledby="helpTitle" style="width:min(900px,100%);max-height:92vh">
-    <div class="flex items-start justify-between gap-3"><div><div class="eyebrow">Veiledning · Landingsplassportalen ${esc(VER)}</div><h2 class="h-display text-2xl" id="helpTitle">${esc(g[1])}</h2></div><span class="flex gap-2"><button class="btn btn-sm" data-act="helpPrint">Skriv ut</button><button class="btn btn-sm btn-ghost" id="helpClose" data-act="closeModal" aria-label="Lukk">✕</button></span></div>
+    <div class="flex items-start justify-between gap-3"><div><div class="eyebrow">Veiledning · LuBaS-portalen ${esc(VER)}</div><h2 class="h-display text-2xl" id="helpTitle">${esc(g[1])}</h2></div><span class="flex gap-2"><button class="btn btn-sm" data-act="helpPrint">Skriv ut</button><button class="btn btn-sm btn-ghost" id="helpClose" data-act="closeModal" aria-label="Lukk">✕</button></span></div>
     <div class="seg seg-plain" role="tablist" aria-label="Veiledninger">${HELP_GUIDES.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === g[0]}" aria-pressed="${k === g[0]}" data-act="helpPick" data-v="${k}">${esc(l.replace('Veiledning for ', '').replace(/^./, c => c.toUpperCase()))}</button>`).join('')}</div>
     <div id="helpBody" class="help-body card p-5" style="overflow:auto;min-height:0">${helpHtml(g[0])}</div>
     <p class="text-xs text-muted">Finner du feil i veiledningen, bruk «Meld feil eller forslag».</p>
@@ -1498,10 +1055,10 @@ function feedbackCsv() {
 const MLFM_ST = { sendt: ['Ny oversendelse', 'tone-warn'], mottatt: ['Mottatt', 'tone-info'], behandling: ['Under behandling', 'tone-info'], info: ['Venter på landingsplassen', 'tone-warn'], besvart: ['Svar fra landingsplassen', 'tone-warn'], avsluttet: ['Avsluttet', 'tone-ok'] };
 async function loadMlfm() {
   const u = S.ui.mlfm; if (u.loading) return; u.loading = true;
-  try { u.items = await Store.mlfmList(); u.error = null; } catch (e) { u.error = dbMsg(e); }
-  const sms = []; for (const a of airportList()) { let d = null; try { d = await Store.modGet('sms', a.id); } catch { d = null; } if (d) sms.push({ a, revs: (d.revs || []).filter(v => v.type === 'Tilsyn fra MLFM'), avvik: (d.reports || []).filter(r => r.source === 'Tilsyn fra militær luftfartsmyndighet' && r.status !== 'Lukket') }); }
-  u.sms = sms; u.loading = false; u.at = Date.now(); if (S.view === 'mlfm') renderAll(); else renderRail();
-}
+  try { u.items = (await Store.mlfmList()).filter(x => x.authority !== 'LT'); u.error = null; } catch (e) { u.error = dbMsg(e); }
+  try { u.sms = (await Api.call('mlfmOverview')).map(r => ({ a: S.data.airports[r.aid] || { id: r.aid, name: r.aid }, revs: r.revs, avvik: r.avvik })).filter(r => S.data.airports[r.a.id]); } catch (e) { u.sms = []; u.error = u.error || dbMsg(e); }
+  u.loading = false; u.at = Date.now(); if (S.view === 'mlfm') renderAll(); else renderRail();
+};
 function viewMlfm() {
   const u = S.ui.mlfm; if (!u.at || Date.now() - u.at > 20000) setTimeout(loadMlfm, 0);
   const items = u.items || [], fl = u.filter || 'oppgaver', isM = (ME() || {}).role === 'mlfm' || S.role.canAdmin;
@@ -1535,26 +1092,17 @@ function viewMlfm() {
 /* ===== Sammenligning: alle landingsplassene med nøkkeltall fra SMS, og indikatorene fra siste øyeblikksbilde. ===== */
 async function loadCompare() {
   const u = S.ui.compare; if (u.loading) return; u.loading = true;
-  const out = [];
-  for (const a of airportList()) {
-    let sms = null; try { sms = await Store.modGet('sms', a.id); } catch { sms = null; }
-    const reps = (sms && sms.reports) || [], open = reps.filter(r => r.status !== 'Lukket'), t = lppDay();
-    const capa = reps.flatMap(r => (r.capa || [])).filter(c => !['Fullført', 'Verifisert'].includes(c.status));
-    const months = Object.keys((sms && sms.indHist) || {}).sort(), last = months.at(-1);
-    out.push({ a, inUse: !!(sms && Object.keys(sms).length), reports30: reps.filter(r => r.type !== 'Forbedringsforslag' && r.date >= lppDay(-(30))).length, open: open.length, overdue: capa.filter(c => c.due && c.due < t).length,
-      orm: ((sms && sms.risks) || []).filter(k => k.status === 'Til akseptanse').length, meetings: ((sms && sms.meetings) || []).filter(m => m.status === 'Planlagt' && m.date < t).length,
-      ind: last ? sms.indHist[last] : null, indAt: last });
-  }
-  u.rows = out; u.loading = false; u.at = Date.now(); if (S.view === 'sammenligning') renderMain();
-}
+  try { u.rows = (await Api.call('compare')).filter(r => S.data.airports[r.aid]).map(r => ({ ...r, a: S.data.airports[r.aid] })); } catch (e) { u.rows = []; Toast.err(dbMsg(e)); }
+  u.loading = false; u.at = Date.now(); if (S.view === 'sammenligning') renderMain();
+};
 /* v77: MLFM (og Master Admin) ser rapportene landingsplassene har lagret i ADM: sikkerhetsrapport, ledelsens gjennomgang og årsrapport til MLFM. */
 const REPORT_TYPES_ADM = ['Sikkerhetsrapport', 'Ledelsens gjennomgang', 'Årsrapport til MLFM', 'SMS-rapport'];
 async function loadMlfmReports() {
-  const u = S.ui.mlfmrep || (S.ui.mlfmrep = { rows: null, loading: false, at: 0 }); if (u.loading) return; u.loading = true; const out = [];
-  for (const a of airportList()) { let d = null; try { d = await Store.modGet('adm', a.id); } catch { d = null; }
-    (Array.isArray((d || {}).docs) ? d.docs : []).filter(x => REPORT_TYPES_ADM.includes(x.type) && !x.archived).forEach(x => { const v = (x.versions || []).at(-1) || {}; out.push({ aid: a.id, airport: a.name, id: x.id, title: x.title, type: x.type === 'SMS-rapport' ? 'Sikkerhetsrapport' : x.type, date: v.date || '', by: v.byName || '', ref: (v.file || {}).ref || '', name: (v.file || {}).name || '' }); }); }
-  u.rows = out.sort((a, b) => String(b.date).localeCompare(String(a.date))); u.loading = false; u.at = Date.now(); if (S.view === 'mlfmrapporter') renderMain();
-}
+  const u = S.ui.mlfmrep || (S.ui.mlfmrep = { rows: null, loading: false, at: 0 }); if (u.loading) return; u.loading = true;
+  try { u.rows = await Api.call('mlfmReports'); } catch (e) { u.rows = []; Toast.err(dbMsg(e)); }
+  u.loading = false; u.at = Date.now(); if (S.view === 'mlfmrapporter') renderMain();
+};
+
 function viewMlfmReports() {
   const u = S.ui.mlfmrep || (S.ui.mlfmrep = { rows: null, loading: false, at: 0 }); if (!u.at || Date.now() - u.at > 30000) setTimeout(loadMlfmReports, 0);
   const rows = u.rows || [];
@@ -1577,49 +1125,42 @@ function viewCompare() {
 
 /* ===== Admin: Innstillinger ===== */
 function viewSettings() {
-  const u = S.ui.settings, folder = S.storage === 'folder';
-  if (folder && u.backups == null && !u.backupsLoading) { u.backupsLoading = true; Store.backupList().then(l => { u.backups = l; }).catch(() => { u.backups = []; }).finally(() => { u.backupsLoading = false; if (S.view === 'innstillinger') renderMain(); }); }
+  const u = S.ui.settings;
+  if (u.backups == null && !u.backupsLoading) { u.backupsLoading = true; Store.backupList().then(l => { u.backups = l; }).catch(() => { u.backups = []; }).finally(() => { u.backupsLoading = false; if (S.view === 'innstillinger') renderMain(); }); }
   const list = u.backups || [];
-  const where = S.storage === 'server' ? 'Server' : S.storage === 'shared' ? 'Delt database' : folder ? 'Fellesmappe' : 'Lokal nettleserlagring';
-  /* v77: tre knapper med forklaring; eksport og import under «Avansert». */
-  return `${head('Master Admin', 'Sikkerhetskopi og lagring', `Portalen lagrer alt som filer i ${folder ? 'fellesmappen (undermappen LPP-data)' : where.toLowerCase()}: brukere, landingsplasser, innstillinger og dataene i modulene. Alle som åpner filen fra samme mappe, jobber i samme data.`, `<span class="chip-plain" title="Versjon av Landingsplassportalen.html">${esc(VER)}</span>`)}
+  return `${head('Master Admin', 'Sikkerhetskopi og lagring', 'Portalen lagrer alt i databasen på serveren. Opplastede filer ligger i en egen mappe utenfor den offentlige delen av nettstedet.', `<span class="chip-plain">${esc(VER)}</span>`)}
   <section class="grid gap-4 lg:grid-cols-3">
     <div class="card p-5 flex flex-col gap-3 min-w-0">
       <h2 class="h-display text-xl">Ta sikkerhetskopi</h2>
-      <p class="text-sm leading-relaxed">Lager en fullstendig kopi av alle data i undermappen <b>sikkerhetskopi</b>, med dato og klokkeslett. ${folder ? 'En daglig kopi tas uansett automatisk første gang en Master Admin logger inn hver dag; de 30 siste beholdes.' : 'Automatisk kopi tas bare i fellesmappen.'} Brukerne (med passord) kopieres for seg til «brukere-…json».</p>
-      <div><button class="btn btn-primary" data-act="backupNow" ${folder ? '' : 'disabled'}>Ta sikkerhetskopi nå</button></div>
+      <p class="text-sm leading-relaxed">Serveren tar en kopi hver natt og beholder de 30 siste. Her kan du ta en ekstra kopi nå. Kopien ligger på serveren, ikke i nettleseren.</p>
+      <div><button class="btn btn-primary" data-act="backupNow">Ta sikkerhetskopi nå</button></div>
       ${u.backupDone ? `<div class="text-sm" style="color:rgb(var(--ok))">${esc(u.backupDone)}</div>` : ''}
-      <p class="text-xs text-muted">Sist daglige kopi: ${S.lastBackup ? esc(S.lastBackup) : 'ikke i dag'}. ${list.length} kopier i mappen.</p>
+      <p class="text-xs text-muted">${u.backupsLoading ? 'Henter listen …' : `${list.length} kopier på serveren.${list[0] ? ' Siste: ' + esc(list[0].replace(/^LPP-/, '').replace(/\.json$/, '')) + '.' : ''}`}</p>
     </div>
     <div class="card p-5 flex flex-col gap-3 min-w-0">
       <h2 class="h-display text-xl">Gjenopprett</h2>
-      <p class="text-sm leading-relaxed">Legger en tidligere kopi tilbake. Alt som er registrert etter kopien, forsvinner. En kopi av dagens data tas først («før gjenoppretting»), så det kan angres. Brukerne røres ikke.</p>
-      ${folder ? (list.length ? `<div class="flex flex-wrap items-center gap-2"><select class="select !w-auto" data-change="backupPick" aria-label="Velg sikkerhetskopi"><option value="">Velg kopi …</option>${list.map(n => `<option value="${esc(n)}" ${u.restore === n ? 'selected' : ''}>${esc(n.replace(/^LPP-/, '').replace(/\.json$/, ''))}</option>`).join('')}</select>
-          ${u.confirmRestore ? `<span class="text-sm">Erstatte alle data med ${esc(u.restore)}?</span><button class="btn btn-sm btn-danger-solid" data-act="backupRestore">Ja, gjenopprett</button><button class="btn btn-sm" data-act="backupCancel">Avbryt</button>` : `<button class="btn" data-act="backupAsk" ${u.restore ? '' : 'disabled'}>Gjenopprett …</button>`}</div>` : `<p class="text-xs text-muted">${u.backupsLoading ? 'Henter …' : 'Ingen sikkerhetskopier i mappen ennå.'}</p>`) : '<p class="text-xs text-muted">Gjenoppretting gjøres fra fellesmappen.</p>'}
-      ${u.restoreDone ? `<div class="text-sm" style="color:rgb(var(--ok))">${esc(u.restoreDone)}</div>` : ''}
+      <p class="text-sm leading-relaxed">Gjenoppretting gjøres på serveren av den som drifter portalen, etter driftsveiledningen. Da kan ingen tilbakestille dataene ved en feil i nettleseren.</p>
     </div>
     <div class="card p-5 flex flex-col gap-3 min-w-0" style="border-color:rgb(var(--bad) / .5)">
       <h2 class="h-display text-xl">Tøm før ny versjon</h2>
-      <p class="text-sm leading-relaxed">Brukes før pilotprosjektet, eller når en ny versjon skal starte med tomme registre. Sletter alt som er lagt inn på landingsplassene: saker, ORM, kontroller med gjennomføringer, møter, revisjoner, sikkerhetsmeldinger, oppgaver, organisasjon og kompetanse.</p>
-      <p class="text-sm leading-relaxed"><b>Beholdes:</b> brukere, landingsplasser og alle innstillinger. Det tas sikkerhetskopi først.</p>
+      <p class="text-sm leading-relaxed">Sletter alt som er lagt inn på landingsplassene. Brukere, landingsplasser og innstillinger beholdes. Serveren tar sikkerhetskopi først. Tømming er sperret til den som drifter portalen, slår den på.</p>
       ${u.clearUser ? `<label class="text-sm">Skriv <b>TØM BRUKERDATA</b> for å bekrefte<input class="input mt-1" data-bind="ui.settings.clearUserTxt" value="${esc(u.clearUserTxt || '')}" autocomplete="off"></label>
         <div class="flex flex-wrap gap-2"><button class="btn btn-danger-solid" data-act="clearUserGo">Tøm brukerdata nå</button><button class="btn" data-act="clearUserCancel">Avbryt</button></div>`
         : `<div><button class="btn btn-danger" data-act="clearUserAsk">Tøm brukerdata …</button></div>`}
       ${u.clearUserDone ? `<div class="text-sm" style="color:rgb(var(--ok))">${esc(u.clearUserDone)}</div>` : ''}
     </div>
   </section>
-  <details class="card p-5 mt-4"><summary class="h-display text-xl" style="cursor:pointer">Avansert: eksport, import og versjoner</summary>
+  <details class="card p-5 mt-4"><summary class="h-display text-xl" style="cursor:pointer">Avansert: eksport og versjoner</summary>
     <div class="flex flex-col gap-3 mt-3">
-      <div class="text-sm">Lagring: <b>${where}</b></div>
-      <p class="text-sm leading-relaxed" style="color:rgb(var(--warn))">${esc(GRAD_NOTE)}</p><p class="text-sm leading-relaxed"><b>Eksport og import</b> er den samme kopien som sikkerhetskopien, men som én fil du velger selv. Brukes når dataene skal flyttes til en annen mappe. Import erstatter alt unntatt brukerne. Opplastede filer i dokumentasjonen (undermappen «filer») er ikke med og må kopieres for seg.</p>
-      <div class="flex flex-wrap gap-2"><button class="btn" data-act="exportJson">Eksporter alt (JSON)</button><label class="btn" for="importJsonIn">Importer JSON</label><input id="importJsonIn" type="file" accept=".json,application/json" class="sr-only" data-change="importJson"></div>
+      <p class="text-sm leading-relaxed" style="color:rgb(var(--warn))">${esc(GRAD_NOTE)}</p>
+      <p class="text-sm leading-relaxed"><b>Eksport</b> gir én JSON-fil med landingsplasser, innstillinger, SMS og dokumentregisteret. Brukere, passord og opplastede filer er ikke med.</p>
+      <div class="flex flex-wrap gap-2"><button class="btn" data-act="exportJson">Eksporter alt (JSON)</button></div>
       ${u.busy ? `<div class="text-sm font-semibold">${esc(u.busy)}</div>` : ''}
       <h3 class="font-semibold mt-2">${esc(VER)}</h3>
-      <p class="text-xs text-muted">Hva som er endret i hver versjon av filen. Lagre hver versjon i en egen mappe på PC-en, ikke bare i fellesmappen.</p>
-      ${LPP_CHANGELOG.map(c => `<details ${c.v === LPP_VERSION ? 'open' : ''}><summary class="text-sm font-semibold">${esc(verLabel(c.v))} · ${esc(c.date)}</summary><ul class="text-sm mt-1" style="list-style:disc;padding-left:18px">${c.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}
+      ${changelogHtml()}
     </div>
   </details>`;
-}
+};
 
 /* ===== Admin: Brukere og organisasjon (kun servermodus) ===== */
 async function loadUsers() {
@@ -1636,7 +1177,7 @@ const AUDIT_LABEL = { login: 'Logget inn', 'login.failed': 'Mislykket innlogging
 /* Funksjoner (nominerte roller) for Safety Manager og landingsplassbrukere. */
 /* Avdeling og roller ligger i SMS-registeret for hver landingsplass (depts). Brukerskjemaet leser dem og skriver medlemskap og roller dit. */
 /* Brukerlisten for modulene (ansvarlig-valg, avdelinger) oppdateres straks etter endringer i brukere (fellesmappe). */
-async function refreshStaff() { if (SERVER && Store.b && Store.b.refresh) return Store.b.refresh(); if (!FOLDER) return; try { const all = await FolderAuth.all(); S.staff = staffOf(all); S.contacts = smContacts(all); } catch { /* hentes ved neste oppdatering */ } }
+async function refreshStaff() { if (Store.b && Store.b.refresh) return Store.b.refresh(); }
 const UserOrg = {
   depts: {}, loading: false, loaded: false,
   async load(force) {
@@ -1716,7 +1257,7 @@ function auditSection(u) {
 }
 function viewLogg() {
   const u = S.ui.users;
-  if ((SERVER || FOLDER) && !u.list && !u.loading && !u.error) setTimeout(loadUsers, 0);
+  if (!u.list && !u.loading && !u.error) setTimeout(loadUsers, 0);
   return `${head('Master Admin', 'Logg', 'Hvem som gjorde hva i portalen: innlogginger, brukere, landingsplasser, innstillinger og endringer i modulene.', '<button class="btn" data-act="usersReload">Oppdater</button>')}${auditSection(u)}`;
 }
 /* Brukere og organisasjon: fire faner. Brukere (opprette én eller flere, tilgang, funksjoner, deaktivere og slette flere), Avdelinger og roller (SMS-registeret
@@ -1726,7 +1267,7 @@ const usersTab = () => S.ui.users.tab || 'brukere';
 /* Landingsplassen fanene Avdelinger og Innstillinger gjelder: lokal administrator har normalt én. */
 function orgAirport() { const u = S.ui.users, as = airportList(); if (u.orgAid && as.some(a => a.id === u.orgAid)) return as.find(a => a.id === u.orgAid); return as[0] || null; }
 function usersHead() {
-  const isAdm = S.role.canAdmin, u = S.ui.users, f = u.form, local = FOLDER || u.authMode === 'local', tab = usersTab(), as = airportList(), ap = orgAirport();
+  const isAdm = S.role.canAdmin, u = S.ui.users, f = u.form, local = true, tab = usersTab(), as = airportList(), ap = orgAirport();
   const lede = isAdm ? 'Brukere, tilgang og ledelsesfunksjoner for alle landingsplasser. Avdelinger, roller og innstillinger settes per landingsplass.'
     : canUsersFull() ? 'Her setter Safety Manager opp organisasjonen: brukere med tilgang og ledelsesfunksjon, avdelinger med ledere, stedfortredere og roller, og innstillingene for landingsplassen.' : orgAll(ME()) ? 'Her oppretter ledelsen brukere og setter opp avdelinger, ledere, stedfortredere og roller. Tilgang, deaktivering og sletting gjøres av Safety Manager.' : 'Her oppretter du brukere i din avdeling, setter stedfortreder og gir rollene i avdelingen. Resten gjøres av Safety Manager.';
   const right = tab === 'brukere' ? `${local && !f && !u.rows ? '<button class="btn btn-primary" data-act="userNew">Ny bruker</button><button class="btn" data-act="userRowsStart">Flere brukere</button>' : ''}<button class="btn" data-act="usersReload">Oppdater</button>`
@@ -1736,9 +1277,8 @@ function usersHead() {
   <div class="seg seg-plain" role="tablist" aria-label="Brukere og organisasjon">${USERS_TABS.filter(([k]) => !(['innst', 'forslag'].includes(k) && !canUsersFull())).map(([k, l]) => `<button type="button" role="tab" aria-pressed="${tab === k}" aria-selected="${tab === k}" data-act="usersTab" data-v="${k}">${l}${k === 'forslag' && fbWaiting() ? ` <span class="nav-count tabnum">${fbWaiting()}</span>` : ''}</button>`).join('')}</div>`;
 }
 /* Nettversjonen: brukeren logger inn med e-post. Demoen og utgaven på Begrenset system bruker brukernavn. */
-const webLogin = () => window.LPP_WEB === true && !window.LPP_DEMO_ON;
-const UNL = () => webLogin() ? 'E-post' : 'Brukernavn';
-const USERNAME_RX = { test: s => webLogin() ? /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(String(s)) && String(s).length <= 190 : /^[a-z0-9][a-z0-9._-]{2,39}$/.test(String(s)) };
+const UNL = () => 'E-post';
+const USERNAME_RX = { test: s => /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(String(s)) && String(s).length <= 190 };
 /* v78: «Full SMS-meny» på brukerraden: settes av Safety Manager, med valgfri fra–til. Gjelder landingsplassbrukere og ledelsen, ikke Master Admin/MLFM/lesetilgang. */
 function fullLine(x) {
   if (!['user', 'mgmt'].includes(x.role)) return '';
@@ -1781,7 +1321,7 @@ function viewUsers() {
   const form = f ? `<section class="card p-5 flex flex-col gap-3 min-w-0">
     <h2 class="h-display text-xl">Ny bruker</h2>
     <div class="grid gap-3 sm:grid-cols-2">
-      <div><label class="label" for="nuUser">${UNL()}</label><input id="nuUser" class="input font-mono" data-bind="ui.users.form.username" value="${esc(f.username)}" placeholder="${webLogin() ? 'f.eks. ola.nordmann@eksempel.no' : 'f.eks. ola.nordmann'}" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+      <div><label class="label" for="nuUser">${UNL()}</label><input id="nuUser" class="input font-mono" data-bind="ui.users.form.username" value="${esc(f.username)}" placeholder="f.eks. ola.nordmann@eksempel.no" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
       <div><label class="label" for="nuName">Navn</label><input id="nuName" class="input" data-bind="ui.users.form.name" value="${esc(f.name)}" placeholder="Ola Nordmann"></div>
     </div>
     <fieldset><legend class="label">Tilgang</legend><div class="grid gap-2 sm:grid-cols-2 ${roles.length > 3 ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}">${roles.filter(k => k !== 'mgmt').map(k => [k, ROLE_LABEL[k]]).map(([k, l]) => `<label class="radio-card"><input type="radio" name="nuRole" value="${k}" data-bind="ui.users.form.role" data-change="userFormRole" ${f.role === k ? 'checked' : ''}><span><span class="font-semibold text-sm">${l}</span><span class="block text-xs text-muted mt-0.5">${ROLE_DESC[k]}</span></span></label>`).join('')}</div></fieldset>
@@ -1845,7 +1385,7 @@ function userRowsProblems(rows, aid) {
     const un = String(r.username || '').trim().toLowerCase(), nm = String(r.name || '').trim(); if (!un && !nm) return;
     if (!nm) out.push(`Rad ${i + 1}: navn mangler.`);
     if (!un) out.push(`Rad ${i + 1}: brukernavn mangler.`);
-    else if (!USERNAME_RX.test(un)) out.push(webLogin() ? `Rad ${i + 1}: «${un}» er ikke en gyldig e-postadresse.` : `Rad ${i + 1}: brukernavnet «${un}» må ha 3–40 tegn: a–z, 0–9, punktum, bindestrek eller understrek.`);
+    else if (!USERNAME_RX.test(un)) out.push(`Rad ${i + 1}: «${un}» er ikke en gyldig e-postadresse.`);
     else if (have.has(un)) out.push(`Rad ${i + 1}: brukernavnet «${un}» er allerede i bruk.`);
     else if (seen.has(un)) out.push(`Rad ${i + 1}: brukernavnet «${un}» står på flere rader.`);
     seen.add(un);
@@ -1873,36 +1413,38 @@ function viewModal() {
 /* ===== Rendering ===== */
 /* v.19: Om portalen – hva den er, KI-merkingen og prinsippene for innhold. Åpen for alle innloggede. */
 function viewAbout() {
-  return `${head('Landingsplassportalen', 'Om portalen', '', `<span class="chip-plain">${esc(VER)}</span>`)}
+  if (!window.LPP_WEB) return viewAbout0();
+  return `${head('LuBaS-portalen', 'Om portalen', '', `<span class="chip-plain">${esc(VER)}</span>`)}
   <section class="card p-5 flex flex-col gap-3 max-w-[78ch]">
     <h2 class="h-display text-xl">Laget med kunstig intelligens</h2>
     <p><b>${esc(KI_MARK)}</b></p>
-    <p class="text-sm leading-relaxed">Koden, tekstene og veiledningene er skrevet med hjelp av en KI-modell. Systemeieren har bestemt hva portalen skal gjøre og kvalitetssikret resultatet. Portalen selv bruker ingen KI-tjeneste: filen kontakter ingen tjenester på internett og leser og skriver bare i fellesmappen du velger.</p>
+    <p class="text-sm leading-relaxed">Koden, tekstene og veiledningene er skrevet med hjelp av en KI-modell. Systemeieren har bestemt hva portalen skal gjøre og kvalitetssikret resultatet. Portalen selv bruker ingen KI-tjeneste.</p>
     <h2 class="h-display text-xl mt-2">Innhold</h2>
     <ul class="text-sm leading-relaxed" style="list-style:disc;padding-left:20px">
-      <li>Portalen leveres med generelle eksempler (roller, kontroller, møteforum, fareliste) fra åpne kilder som ICAO og EASA. De er ment som utgangspunkt.</li>
-      <li>Det som gjelder på en landingsplass – lokale roller, krav, kontroller og dokumenter – legges inn av Master Admin og Safety Manager på det lukkede nettet.</li>
-      <li>Den ekte portalen har ingen øvingsdata.</li>
-      <li>Portalen brukes bare på lukket nett. Ligger den på et gradert nett, er alt som legges inn, gradert på samme nivå.</li>
+      <li>Militært innhold er hentet fra Luftforsvarets bestemmelser og klarert for bruk. EASA-innhold er hentet fra Easy Access Rules for Aerodromes (EU) 139/2014. Hyppigheter fra AMC og GM; der regelverket ikke fastsetter en hyppighet, settes den lokalt.</li>
+      <li>Det som gjelder på en landingsplass, legges inn av Master Admin og Safety Manager.</li>
+      <li>Portalen på nett er for <b>ugradert informasjon</b>. Skriv ikke inn gradert informasjon.</li>
       <li><b>Rapporter, statistikk og annet som hentes ut</b> er satt sammen av portalen fra det brukerne har registrert. Systemeier kvalitetssikrer portalen, ikke innholdet: det må <b>dokumenteier</b> kvalitetssikre før det brukes. Alt som hentes ut, er merket med dette.</li>
-      <li><b>Informasjon som hentes ut av portalen</b> – utskrifter, rapporter, eksporter, sikkerhetskopier og kopier av dokumenter – må den som tar den ut, selv vurdere graderingen av før den brukes til noe annet eller flyttes til et annet nett. At noe kommer fra portalen, sier ikke noe om hvilken gradering det har.</li>
+      <li><b>Informasjon som hentes ut av portalen</b> – utskrifter, rapporter, eksporter og kopier av dokumenter – må den som tar den ut, selv vurdere før den brukes til noe annet. Sammen med annen informasjon kan den bli skjermingsverdig.</li>
     </ul>
-    <h2 class="h-display text-xl mt-2">Sikkerhetsregel (Content-Security-Policy)</h2>
-    <p class="text-sm leading-relaxed">Filen har en innebygd sikkerhetsregel som nettleseren håndhever selv. Regelen gjør at portalen <b>ikke kan kontakte andre maskiner</b>: ingen nettverkskall, ingen skript, bilder, skrifter eller rammer utenfra, og ingen skjemaer som sendes noe sted. Bare skriptene som er bygget inn i filen, kan kjøre. De er låst med en kontrollsum (SHA-256), så skript som blir lagt inn senere, for eksempel gjennom tekst noen limer inn, blir stoppet.</p>
+    <h2 class="h-display text-xl mt-2">Sikkerhet</h2>
     <ul class="text-sm leading-relaxed" style="list-style:disc;padding-left:20px">
-      <li>Portalen leser og skriver bare i fellesmappen som velges ved oppstart. Den kan ikke brukes uten fellesmappe; demoen ligger bare i minnet og lagrer ingenting.</li>
-      <li>Regelen hindrer ikke at en bruker selv lagrer, skriver ut eller kopierer informasjon. Derfor gjelder påminnelsen om gradering over.</li>
-      <li>Regelen gjelder så lenge filen ikke er endret. Kontrollsummen for filen oppgis når en ny versjon leveres, slik at den kan sjekkes.</li>
+      <li>Innlogging med e-post, passord og tofaktor. Kontoen låses en stund etter fem feil forsøk. Økten avsluttes etter en time uten aktivitet.</li>
+      <li>Tilgangen avgjøres på serveren. Nettleseren får bare data fra landingsplassene brukeren har tilgang til.</li>
+      <li>Siden har en sikkerhetsregel (Content-Security-Policy) som nettleseren håndhever: den kan bare snakke med sin egen server, og bare skriptene som er bygget inn, kan kjøre. De er låst med kontrollsum (SHA-256).</li>
+      <li>Journal og logg kan ikke endres eller slettes fra portalen.</li>
+      <li>Regelen hindrer ikke at en bruker selv lagrer, skriver ut eller kopierer informasjon. Derfor gjelder påminnelsen over.</li>
     </ul>
     <h2 class="h-display text-xl mt-2">Versjon</h2>
-    ${LPP_CHANGELOG.map(c => `<div><div class="text-sm font-semibold">${esc(verLabel(c.v))} · ${esc(c.date)}</div><ul class="text-sm mt-1" style="list-style:disc;padding-left:18px">${c.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
+    ${changelogHtml()}
   </section>`;
-}
+};
+
 function renderMain() {
   const main = $('#main');
   main.className = 'main ' + (modClsOf(S.view) || 'm-none');
   if (!S.loading && S.view === 'sms') return SmsHost.mount(main);
-  if (!S.loading && S.view === 'brukere' && ['avd', 'innst'].includes(usersTab()) && (SERVER || FOLDER)) return SmsHost.mountOrg(main, usersTab());
+  if (!S.loading && S.view === 'brukere' && ['avd', 'innst'].includes(usersTab()) ) return SmsHost.mountOrg(main, usersTab());
   if (!S.loading && S.view === 'smsinnst' && S.role.canAdmin) { if (!SmsHost.src()) { main.innerHTML = '<div class="main-inner"><section class="card empty"><h3>SMS er ikke med i denne versjonen</h3></section></div>'; return; } return SmsHost.mountMaster(main); }
   if (SmsHost.frame) SmsHost.unmount();
   if (S.loading) { main.innerHTML = `<div class="main-inner"><div class="card empty"><h3>${window.LPP_WEB ? 'Kobler til serveren' : 'Kobler til fellesmappen'}</h3><p>Henter data …</p><div class="progress indeterminate mt-4 max-w-xs mx-auto"><span></span></div></div></div>`; return; }
@@ -1922,22 +1464,6 @@ function renderAll() { S.pendingRender = false; renderRail(); renderMain(); rend
 
 /* Leser inn en eksport (fra «Importer JSON» eller en sikkerhetskopi). Eksporter fra v.18 og eldre («acm-export») kan leses; kravdatabasen,
    compliance og AAM i dem hoppes over. */
-async function applyExport(d, quiet) {
-    if (!d || !['lpp-export', 'acm-export'].includes(d.format) || !Array.isArray(d.airports)) { if (quiet) throw { message: 'Filen er ikke en eksport fra portalen.' }; return Toast.err('Filen er ikke en eksport fra portalen.'); }
-    const ok = o => o && typeof o.id === 'string' && /^[\w\-~:@+]+$/.test(o.id);
-    const okAid = x => x && typeof x.airportId === 'string' && /^[\w\-~:@+.]+$/.test(x.airportId) && x.data && typeof x.data === 'object';
-    const u = S.ui.settings; u.busy = 'Importerer …'; renderMain();
-    try {
-      await Store.putMany('airports', (d.airports || []).filter(ok)); await Store.putMany('meta', (d.meta || []).filter(ok));
-      const sms = (d.sms || []).filter(x => okAid(x) && Array.isArray(x.data.reports));
-      for (const x of sms) { u.busy = `Importerer SMS for ${(S.data.airports[x.airportId] || {}).name || x.airportId} …`; renderMain(); await Store.modPatch('sms', x.airportId, SmsMerge.full(x.data), { adminOp: true }); }
-      const adm = (d.adm || []).filter(x => okAid(x) && Array.isArray(x.data.docs));
-      for (const x of adm) { u.busy = `Importerer dokumentasjon for ${(S.data.airports[x.airportId] || {}).name || x.airportId} …`; renderMain(); await Store.modPatch('adm', x.airportId, SmsMerge.full(x.data), { adminOp: true }); }
-      (d.airports || []).filter(ok).forEach(x => { S.data.airports[x.id] = x; }); (d.meta || []).filter(ok).forEach(x => { S.data.meta[x.id] = x; });
-      ensureAirport(); if (!quiet) Toast.ok(`Importerte ${(d.airports || []).length} landingsplasser, SMS for ${sms.length} og dokumentasjon for ${adm.length}.`);
-    } catch (e) { if (quiet) throw e; Toast.err('Import feilet: ' + dbMsg(e)); }
-    finally { if (!quiet) { u.busy = null; renderAll(); } }
-}
 /* ---------- 11. Actions ---------- */
 function go(view) { if (location.hash.slice(1) !== view) location.hash = view; else { S.view = view; renderAll(); } }
 
@@ -1974,19 +1500,6 @@ const Reassign = {
   }
 };
 const Actions = {
-  /* v.19: gjenoppretting og «Avdelinger og roller» lå under Changes og virket ikke fra knappene (data-act). Flyttet hit. */
-  backupAsk() { S.ui.settings.confirmRestore = true; renderMain(); },
-  backupCancel() { S.ui.settings.confirmRestore = false; renderMain(); },
-  async backupRestore() {
-    const u = S.ui.settings, name = u.restore; if (!name) return; u.confirmRestore = false; u.busy = 'Tar kopi av dagens data …'; renderMain();
-    try {
-      const stamp = nowIso().slice(0, 16).replace(/[:T]/g, '-'); await FS.write(`sikkerhetskopi/LPP-${stamp}-for-gjenoppretting.json`, await buildExport());
-      const d = await Store.backupRead(name); if (!d) throw { message: 'Kopien ble ikke funnet.' };
-      u.busy = `Gjenoppretter fra ${name} …`; renderMain(); await applyExport(d, true); u.backups = null;
-      Toast.ok(`Gjenopprettet fra ${name}. En kopi av dataene slik de var, ligger i sikkerhetskopi-mappen.`);
-    } catch (e) { Toast.err('Gjenoppretting feilet: ' + dbMsg(e)); }
-    finally { u.busy = null; renderAll(); }
-  },
   openOrg(el) { S.ui.users.tab = 'avd'; S.ui.users.orgAid = el.dataset.id; go('brukere'); },
   async userToggle(el) {
     const u = S.ui.users, x = u.list.find(y => y.id === el.dataset.id);
@@ -1997,35 +1510,10 @@ const Actions = {
   async reassignGo() { const m = S.ui.modal, x = (S.ui.users.list || []).find(y => y.id === m.userId); if (!x) return;
     m.groups.forEach((g, i) => { const v = (document.getElementById('ra-' + i) || {}).value; if (v) g.to = v; });
     if (m.groups.some(g => !g.to)) return Toast.warn('Velg ny eier for hver landingsplass.');
-    try { for (const g of m.groups) await Reassign.move(x, g.aid, g.to); FolderLog.add('user.reassign', 'users', x.id, { to: m.groups.map(g => g.to) }); S.ui.modal = null; renderModal(); Toast.ok('Oppgavene har fått ny eier.'); await Actions.userToggle({ dataset: { id: x.id, moved: '1' } }); }
+    try { for (const g of m.groups) await Reassign.move(x, g.aid, g.to); AuditLog.add('user.reassign', 'users', x.id, { to: m.groups.map(g => g.to) }); S.ui.modal = null; renderModal(); Toast.ok('Oppgavene har fått ny eier.'); await Actions.userToggle({ dataset: { id: x.id, moved: '1' } }); }
     catch (e) { Toast.err('Kunne ikke flytte oppgavene: ' + dbMsg(e)); } },
-  /* Fellesmappe (énfilsversjonen) */
-  gateAsk() { return Actions.gatePick(); }, /* v.17: ingen mappekode. Tilgangen styres av samarbeidsrommet og innloggingen i portalen. */
-  async gatePick() {
-    /* v.04: fellesmappen velges bare ved oppstart av Master Admin eller Safety Manager, med kode. */
-    Gate.askCode = false; Gate.codeErr = false;
-    const diag = e => ` [${e && e.name || 'Feil'}${e && e.message ? ': ' + e.message : ''} · ${location.protocol} · ${(navigator.userAgent.match(/(Edg|Chrome|Firefox|Version)\/[\d.]+/) || [''])[0]}]`;
-    let h;
-    try { h = await window.showDirectoryPicker({ id: 'lpp', mode: 'readwrite' }); }
-    catch (e) {
-      if (e && e.name === 'AbortError') return Gate.folder({ html: `<b>Ingen mappe ble koblet til.</b> Det er tre vanlige årsaker:<ol class="list-decimal ml-5 mt-1 flex flex-col gap-1"><li><b>Mappen er beskyttet.</b> Chrome og Edge gir ikke tilgang til selve <b>Dokumenter</b>, <b>Skrivebord</b>, brukermappen eller roten av en disk (meldingen «inneholder systemfiler»). Lag en egen undermappe, for eksempel <span class="font-mono">Dokumenter\\Landingsplassportalen-data</span>, og velg den.</li><li><b>Du svarte nei eller lukket spørsmålet</b> «Rediger filer?»/«Tillat» som kommer etter mappevalget. Prøv igjen og svar ja.</li><li><b>IT har slått av skrivetilgang</b> til filer i Edge/Chrome (gruppepolicy). Da kommer det ikke noe spørsmål. Kontakt IT.</li></ol><div class="text-xs text-muted mt-1">${esc(diag(e))}</div>` });
-      return Gate.folder((e && e.name === 'SecurityError' ? 'Nettleseren nektet tilgang til mapper. Er portalen åpnet inne i en annen side, eller har IT slått av filsystemtilgang (gruppepolicy i Edge/Chrome)? Åpne filen direkte fra fellesmappen.' : dbMsg(e)) + diag(e));
-    }
-    Gate.shell(`<div><div class="eyebrow">Landingsplassportalen</div><h1 class="h-display text-[30px] mt-1">Kobler til «${esc(h.name)}» …</h1></div><p class="text-sm text-muted" id="gSlow">Sjekker tilgang til mappen.</p>`);
-    const slow = setTimeout(() => { const el = document.getElementById('gSlow'); if (el) el.innerHTML = 'Dette tar uvanlig lang tid. Svarer ikke nettverksstasjonen, eller venter nettleseren på at du svarer på et spørsmål om tilgang? <button class="btn btn-sm" data-act="gatePick">Prøv igjen</button>'; }, 10000);
-    try {
-      let perm = await h.queryPermission({ mode: 'readwrite' });
-      if (perm !== 'granted') perm = await h.requestPermission({ mode: 'readwrite' });
-      if (perm !== 'granted') { clearTimeout(slow); return Gate.folder(`Nettleseren fikk ikke lov til å lagre i «${h.name}» (svar: ${perm}). Velg mappen på nytt og svar «Rediger filer»/«Tillat». Kommer det ikke noe spørsmål, har IT trolig slått av skrivetilgang (gruppepolicy i Edge/Chrome).`); }
-      await Gate.useRoot(h);
-      await FS.root.getFileHandle('.lpp-skrivetest', { create: true }).then(fh => fh.createWritable()).then(w => w.write('ok').then(() => w.close())).then(() => FS.root.removeEntry('.lpp-skrivetest')).catch(e => { throw Object.assign(new Error(`Kan ikke lagre filer i «${h.name}». Har du skrivetilgang til mappen på nettverket?`), { name: e && e.name }); });
-      clearTimeout(slow); await Gate.afterFolder();
-    } catch (e) { clearTimeout(slow); Gate.folder(dbMsg(e) + diag({ name: e && e.name })); }
-  },
-  async gateReuse() { try { const h = await FolderHandleStore.get(); if (!h || h === 'local') return Gate.folder(); if ((await h.requestPermission({ mode: 'readwrite' })) !== 'granted') return Gate.folder('Portalen fikk ikke tilgang til mappen. Prøv igjen og svar «Tillat».', h); await Gate.useRoot(h); await Gate.afterFolder(); } catch (e) { Gate.folder(dbMsg(e)); } },
   gateCancel() { Gate.enter(); },
   gateChangeOpen() { Store.unsub && Store.unsub(); Store.unsub = null; Gate.change('', false); },
-  async logout() { try { sessionStorage.removeItem('lpp.user'); } catch { /* ok */ } FolderLog.add('logout'); setTimeout(() => location.reload(), 150); },
   usersReload() { S.ui.users.list = null; S.ui.users.error = null; UserOrg.depts = {}; UserOrg.loaded = false; renderMain(); },
   usersTab(el) { S.ui.users.tab = el.dataset.v; if (el.dataset.v === 'avd' || el.dataset.v === 'innst') { UserOrg.depts = {}; UserOrg.loaded = false; } renderAll(); },
   userPickNone() { S.ui.users.picked = []; S.ui.users.confirmBulk = false; renderMain(); },
@@ -2096,7 +1584,7 @@ const Actions = {
     try { const j = await UserSvc.update(id, d); await refreshStaff(); u.list = u.list.map(x => x.id === id ? j.user : x); delete u.drafts[id]; Toast.ok(`${j.user.name || j.user.email} er oppdatert.`); renderMain(); }
     catch (e) { Toast.err(dbMsg(e)); }
   },
-  apNew() { S.ui.airports.editing = 'new'; S.ui.airports.draft = { name: '', icao: '', mil: true, easa: false, certNo: '', codeNumber: '', lessComplex: false, lessComplexRef: '', keyPeople: {}, newUsers: {} }; if ((SERVER || FOLDER) && !S.ui.users.list && !S.ui.users.loading) loadUsers().then(() => S.view === 'flyplasser' && renderMain()); renderMain(); const n = $('#apName'); n && n.focus(); },
+  apNew() { S.ui.airports.editing = 'new'; S.ui.airports.draft = { name: '', icao: '', mil: true, easa: false, certNo: '', codeNumber: '', lessComplex: false, lessComplexRef: '', keyPeople: {}, newUsers: {} }; if (!S.ui.users.list && !S.ui.users.loading) loadUsers().then(() => S.view === 'flyplasser' && renderMain()); renderMain(); const n = $('#apName'); n && n.focus(); },
   apEdit(el) { if (el.dataset.go && S.view !== 'flyplasser') { location.hash = 'flyplasser'; } const a = S.data.airports[el.dataset.id]; S.ui.airports.editing = a.id; const pr = a.mil !== undefined || a.easa !== undefined ? { mil: !!a.mil, easa: !!a.easa } : { mil: (a.type || 'Militær') !== 'Sivil', easa: a.type === 'Sivil' || a.type === 'Kombinert' }; S.ui.airports.draft = { name: a.name, icao: a.icao || '', ...pr, certNo: a.certNo || '', codeNumber: a.codeNumber || '', lessComplex: !!a.lessComplex, lessComplexRef: a.lessComplexRef || '' }; renderMain(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   apSecretsClose() { S.ui.airports.secrets = null; renderMain(); },
   apCancel() { S.ui.airports.editing = null; S.ui.airports.draft = null; renderMain(); },
@@ -2110,7 +1598,7 @@ const Actions = {
     if (d.easa) Object.assign(a, { certNo: String(d.certNo || '').trim(), codeNumber: +d.codeNumber || null, lessComplex: !!d.lessComplex, lessComplexRef: d.lessComplex ? String(d.lessComplexRef || '').trim() : '' }); else { delete a.certNo; delete a.codeNumber; delete a.lessComplex; delete a.lessComplexRef; }
     if (d.easa && !prev.easa && u.editing !== 'new') a.easaAuto = false; else if (d.easa && u.editing === 'new') a.easaAuto = true;
     const isNew = u.editing === 'new', kp = d.keyPeople || {}, nu = d.newUsers || {};
-    for (const [k, l] of KEY_PEOPLE) if (isNew && kp[k] === 'new') { const x = nu[k] || {}; if (!USERNAME_RX.test(String(x.username || '').trim().toLowerCase())) return Toast.warn(webLogin() ? `Skriv e-postadressen til ny ${l.toLowerCase()}.` : `Skriv brukernavn for ny ${l.toLowerCase()} (minst 3 tegn: bokstaver, tall, punktum, bindestrek).`); if (!String(x.name || '').trim()) return Toast.warn(`Skriv navnet på ny ${l.toLowerCase()}.`); }
+    for (const [k, l] of KEY_PEOPLE) if (isNew && kp[k] === 'new') { const x = nu[k] || {}; if (!USERNAME_RX.test(String(x.username || '').trim().toLowerCase())) return Toast.warn(`Skriv e-postadressen til ny ${l.toLowerCase()}.`); if (!String(x.name || '').trim()) return Toast.warn(`Skriv navnet på ny ${l.toLowerCase()}.`); }
     try { await Store.put('airports', a); S.data.airports[id] = a; u.editing = null; u.draft = null; ensureAirport(); Toast.ok(`${a.name} lagret.`); renderAll(); }
     catch (e) { return Toast.err('Lagring feilet: ' + dbMsg(e)); }
     if (isNew) await applyKeyPeople(id, kp, nu);
@@ -2118,7 +1606,7 @@ const Actions = {
   helpOpen(el) { S.ui.modal = { kind: 'help', guide: (el && el.dataset.v) || helpGuide() }; renderModal(); setTimeout(() => { const h = $('#helpBody'); if (!h) return; const lps = S.ui.modal.guide === 'sm' && isLps(ME()) && !isSmUser(ME()) ? [...h.querySelectorAll('h2')].find(x => /Landingsplassjef/.test(x.textContent)) : null; (lps || h).scrollIntoView({ block: 'start' }); const c = $('#helpClose'); c && c.focus(); }, 0); },
   helpPick(el) { Actions.helpOpen(el); },
   helpPrint() { const m = S.ui.modal; if (!m || m.kind !== 'help') return; const g = HELP_GUIDES.find(x => x[0] === m.guide); const w = window.open('', '_blank'); if (!w) { Toast.err('Nettleseren blokkerte utskriftsvinduet.'); return; }
-    w.document.write(`<!doctype html><html lang="nb"><head><meta charset="utf-8"><title>${esc(g[1])}</title><style>body{font-family:Segoe UI,Arial,sans-serif;font-size:11pt;line-height:1.45;max-width:820px;margin:24px auto;padding:0 16px;color:#0B1626}h1{font-size:20pt;border-bottom:2px solid #0B1626;padding-bottom:6px}h2{font-size:14pt;margin-top:18pt}h3{font-size:12pt}table{border-collapse:collapse;width:100%;font-size:10pt;margin:8px 0}th,td{border:1px solid #c9d0d8;padding:4px 6px;vertical-align:top;text-align:left}th{background:#e8ecef}code{background:#eef1f4;padding:0 3px}.help-fig{font-size:9pt;color:#4f5964;font-style:italic}@media print{body{margin:0}}</style></head><body><h1>${esc(g[1])}</h1><p><i>Landingsplassportalen ${esc(VER)}</i></p>${helpHtml(m.guide)}<p class="help-fig">${esc(docMark())} ${esc(GRAD_NOTE)}</p></body></html>`);
+    w.document.write(`<!doctype html><html lang="nb"><head><meta charset="utf-8"><title>${esc(g[1])}</title><style>body{font-family:Segoe UI,Arial,sans-serif;font-size:11pt;line-height:1.45;max-width:820px;margin:24px auto;padding:0 16px;color:#0B1626}h1{font-size:20pt;border-bottom:2px solid #0B1626;padding-bottom:6px}h2{font-size:14pt;margin-top:18pt}h3{font-size:12pt}table{border-collapse:collapse;width:100%;font-size:10pt;margin:8px 0}th,td{border:1px solid #c9d0d8;padding:4px 6px;vertical-align:top;text-align:left}th{background:#e8ecef}code{background:#eef1f4;padding:0 3px}.help-fig{font-size:9pt;color:#4f5964;font-style:italic}@media print{body{margin:0}}</style></head><body><h1>${esc(g[1])}</h1><p><i>LuBaS-portalen ${esc(VER)}</i></p>${helpHtml(m.guide)}<p class="help-fig">${esc(docMark())} ${esc(GRAD_NOTE)}</p></body></html>`);
     w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 300); },
   feedbackOpen() { S.ui.modal = { kind: 'feedback', draft: { kind: 'feil', text: '' } }; renderModal(); setTimeout(() => { const t = $('#fbText'); t && t.focus(); }, 0); },
   async feedbackSend() {
@@ -2160,7 +1648,7 @@ const Actions = {
     try { await Store.put('airports', next); S.data.airports[a.id] = next; ensureAirport(); Toast.ok(`${a.name} er gjenopprettet.`); renderAll(); } catch (e) { Toast.err('Gjenoppretting feilet: ' + dbMsg(e)); } },
   async apDelete(el) { const id = el.dataset.id; try { await Store.del('airports', id); delete S.data.airports[id]; S.ui.airports.confirmDel = null; ensureAirport(); Toast.ok('Flyplassen er slettet.'); renderAll(); } catch (e) { Toast.err('Sletting feilet: ' + dbMsg(e)); } },
   apOpen(el) { selectAirport(el.dataset.id); go('sms'); },
-  async backupNow() { const u = S.ui.settings; try { const n = await AutoBackup.now(); u.backups = null; u.backupDone = `Kopien ${n} er lagret.`; renderMain(); } catch (e) { Toast.err(dbMsg(e)); } },
+  async backupNow() { const u = S.ui.settings; try { const n = (await Api.call('backupNow')).name; u.backups = null; u.backupDone = `Kopien ${n} er lagret.`; renderMain(); } catch (e) { Toast.err(dbMsg(e)); } },
   mlfmRepReload() { (S.ui.mlfmrep || {}).at = 0; loadMlfmReports(); },
   async mlfmRepOpen(el) { try { const blob = await Store.fileGet(el.dataset.a, el.dataset.ref), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = el.dataset.name || 'rapport.html'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000); } catch (e) { Toast.err(dbMsg(e)); } },
   railToggle(el) { const R = S.ui.rail, g = el.dataset.g; R[g] = el.getAttribute('aria-expanded') !== 'true'; renderRail(); },
@@ -2261,12 +1749,6 @@ const Changes = {
   userRowsChk() { userRowsRefresh(); },
   orgAid(el) { S.ui.users.orgAid = el.value; renderAll(); },
   apKey(el) { const d = S.ui.airports.draft, k = el.dataset.k; (d.keyPeople = d.keyPeople || {})[k] = el.value; if (el.value === 'new') { d.newUsers = d.newUsers || {}; d.newUsers[k] = d.newUsers[k] || { username: '', name: '' }; } renderMain(); const i = $('#apNewU-' + k); i && i.focus(); },
-  async importJson(el) {
-    const f = el.files && el.files[0]; el.value = ''; if (!f) return;
-    let d; try { d = JSON.parse(await f.text()); } catch { return Toast.err('Filen er ikke gyldig JSON.'); }
-    return applyExport(d);
-  },
-  backupPick(el) { S.ui.settings.restore = el.value; renderMain(); },
   selectAirport(el) { selectAirport(el.value); renderAll(); }
 };
 const Inputs = {
@@ -2301,20 +1783,11 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => { const k = e.target.dataset.submit; if (k && GateForms[k]) { e.preventDefault(); GateForms[k](e.target); } });
 /* Skjemaene på innloggingssidene i fellesmappeversjonen. Knappen sperres mens passordet sjekkes. */
 const GateForms = {
-  async run(form, fn) { const b = form.querySelector('[type=submit]'); if (b) { if (b.disabled) return; b.disabled = true; b.textContent = 'Vent …'; } try { await fn(); } catch (e) { Gate.folder(dbMsg(e)); } },
-  gateLogin(f) { return this.run(f, async () => { const r = await FolderAuth.login($('#gUser').value, $('#gPw').value); if (r.error) return Gate.login(r.error); return r.user.mustChange ? Gate.change('', true) : Gate.enter(); }); },
-  gateSetup(f) { return this.run(f, async () => { const err = await FolderAuth.createFirstAdmin($('#gUser').value, $('#gName').value, $('#gPw1').value, $('#gPw2').value); if (err) return Gate.setup(err); Gate.enter(); }); },
-  gateChange(f) { return this.run(f, async () => { const forced = !!(AUTHUSER && AUTHUSER.mustChange); const err = await FolderAuth.changePassword($('#gCur').value, $('#gPw1').value, $('#gPw2').value); if (err) return Gate.change(err, forced); Toast.ok('Passordet er byttet.'); Gate.enter(); }); }
+  async run(form, fn) { const b = form.querySelector('[type=submit]'); if (b) { if (b.disabled) return; b.disabled = true; b.textContent = 'Vent …'; } try { await fn(); } catch (e) { WebGate.login(dbMsg(e)); } },
 };
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.ui.modal) { S.ui.modal = null; renderModal(); }
 });
-window.addEventListener('hashchange', () => { if (FOLDER && !AUTHUSER) return; const h = location.hash.slice(1); if (ROUTES[h]) { if (!routeOk(h)) { location.hash = isMlfm() ? 'mlfm' : 'hub'; return; } S.view = h; window.scrollTo(0, 0); renderAll(); } });
+window.addEventListener('hashchange', () => { if (!AUTHUSER) return; const h = location.hash.slice(1); if (ROUTES[h]) { if (!routeOk(h)) { location.hash = isMlfm() ? 'mlfm' : 'hub'; return; } S.view = h; window.scrollTo(0, 0); renderAll(); } });
 
-/* ---------- 13. Oppstart ---------- */
-/* Énfilsversjonen på lukket nett: alt lagres i fellesmappen brukeren velger. Ingen server, ingen annen lagring. */
-function boot() {
-  const h = location.hash.slice(1); if (ROUTES[h]) S.view = h;
-  Gate.start().catch(e => Gate.folder(dbMsg(e)));
-}
-if (!window.LPP_WEB) boot(); /* nettversjonen starter fra web.js */
+/* ---------- 13. Oppstart: web.js starter portalen (WebGate). ---------- */

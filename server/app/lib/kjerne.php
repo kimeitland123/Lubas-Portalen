@@ -1,5 +1,5 @@
 <?php
-/* Landingsplassportalen, nettversjon: felles hjelpere (database, JSON, feil, logg).
+/* LuBaS-portalen, nettversjon: felles hjelpere (database, JSON, feil, logg).
    Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
 declare(strict_types=1);
 
