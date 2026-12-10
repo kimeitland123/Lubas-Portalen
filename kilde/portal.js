@@ -249,7 +249,7 @@ const SmsHost = {
         if (!modOn('adm')) return [];
         await Ads.load(aid); if (Ads.aid !== aid) return [];
         return Ads.docs().filter(d => !d.archived).map(d => { const v = Ads.cur(d), rd = d.readReq ? Ads.readers(d) : [];
-          return { id: d.id, title: d.title, type: d.type, v: v ? v.v : '', review: d.review || '', grade: d.grade || 'ugradert', readReq: !!d.readReq, read: rd.filter(p => Ads.hasRead(d, p.id)).length, readers: rd.length }; });
+          return { id: d.id, title: d.title, type: d.type, v: v ? v.v : '', review: d.review || '', readReq: !!d.readReq, read: rd.filter(p => Ads.hasRead(d, p.id)).length, readers: rd.length }; });
       },
       download: (name, data, mime) => offerDownload(name, data, mime),
       /* Oppgaver fra portalen (forslag til Safety Manager) til Min oversikt i SMS, og hopp til en side i portalen */
@@ -267,7 +267,7 @@ const SmsHost = {
         const file = new File([html], fsName(title).slice(0, 60) + '.html', { type: 'text/html' }), fr = await Store.filePut(aid, file);
         const old = Ads.docs().find(d => (d.type === type || d.type === 'SMS-rapport') && d.title === title && !d.archived);
         if (old) { const d = clone(old); d.versions = [...(d.versions || []), { id: 'v' + Date.now().toString(36), v: String((d.versions || []).length + 1), date: lppDay(), note: 'Laget på nytt fra SMS', by, byName, file: fr }]; d.updatedAt = nowIso(); await Ads.save(d); return { updated: true, id: d.id }; }
-        const d = { id: 'doc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title, type, dept: '', owner: 'smgr', grade: 'ugradert', review: '', readReq: false, readDepts: [], reads: {}, createdAt: nowIso(), updatedAt: nowIso(), versions: [{ id: 'v' + Date.now().toString(36), v: '1', date: lppDay(), note: 'Laget fra SMS', by, byName, file: fr }] };
+        const d = { id: 'doc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title, type, dept: '', owner: 'smgr', review: '', readReq: false, readDepts: [], reads: {}, createdAt: nowIso(), updatedAt: nowIso(), versions: [{ id: 'v' + Date.now().toString(36), v: '1', date: lppDay(), note: 'Laget fra SMS', by, byName, file: fr }] };
         await Ads.save(d); return { updated: false, id: d.id };
       },
       /* Fra SMS til Brukere og organisasjon (organisasjonen settes opp der) */
@@ -400,7 +400,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.1.2 (testfase)';
+const VER = 'LuBaS 1.1.3 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -554,7 +554,7 @@ function airportTasks(a, mc) {
 }
 /* ===== Dokumentasjon (tidligere ADM) – en del av SMS =====
    Landingsplassens egne dokumenter (meta i modulen «ads» per landingsplass, filene i lagringen). Hvert dokument har type, avdeling, ansvarlig,
-   gradering, revisjonsdato og versjoner. «Lest og forstått» kan kreves for hele landingsplassen eller valgte avdelinger.
+   revisjonsdato og versjoner. «Lest og forstått» kan kreves for hele landingsplassen eller valgte avdelinger.
    Endres av lokal administrator, LPOS, Safety Manager (og stedfortrederne deres) og lederne for avdelingene (egne dokumenter). Alle kan lese. */
 const adsToday = () => lppDay();
 const ADS_TYPES = ['Flyplasshåndbok', 'Standing Orders Flying (SOF)', 'Prosedyre', 'Instruks', 'Håndbok', 'Beredskapsplan', 'Kart', 'Sikkerhetsrapport', 'Ledelsens gjennomgang', 'Årsrapport til MLFM', 'SMS-rapport', 'Godkjenning (MLFM)', 'Tilsynsrapport', 'Annet'];
@@ -649,7 +649,6 @@ const Ads = {
   },
   async open(doc, v) { try { const blob = await Store.fileGet(this.aid, v.file.ref), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = v.file.name || 'dokument'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); } catch (e) { Toast.err('Filen kunne ikke åpnes: ' + dbMsg(e)); } }
 };
-const gradeChip = g => g === 'begrenset' ? '<span class="chip tone-bad">BEGRENSET</span>' : '<span class="chip tone-ok">UGRADERT</span>';
 const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' kB';
 function viewAds() {
   const a = curAirport(); if (!a) return `${head('SMS', 'Dokumentasjon', '')}<section class="card empty"><p>Velg en landingsplass.</p></section>`;
@@ -657,14 +656,14 @@ function viewAds() {
   const u = S.ui.ads = S.ui.ads || { q: '', type: '', dept: '', open: null, form: null, confirm: null };
   const q = (u.q || '').toLowerCase(), stF = u.st || '', sortK = u.sort || 'tittel';
   const docs = Ads.docs().filter(d => Ads.visible(d) && (!u.type || d.type === u.type) && (!u.dept || (u.dept === '-' ? !d.dept : d.dept === u.dept)) && (!q || [d.title, d.type, Ads.deptName(d.dept), (Ads.cur(d) || {}).v, (Ads.cur(d) || {}).text, ...(Ads.pending(d) && (Ads.canEdit(d) || Ads.canApprove(d)) ? [Ads.pending(d).v, Ads.pending(d).text] : [])].join(' ').toLowerCase().includes(q))
-    && (!stF || (stF === 'les' ? Ads.mustRead(d) : stF === 'rev' ? (Ads.reviewTone(d)[0] !== 'ok' && !!d.review) : stF === 'tekst' ? !!(Ads.cur(d) || {}).text : stF === 'begrenset' ? d.grade === 'begrenset' : true)))
+    && (!stF || (stF === 'les' ? Ads.mustRead(d) : stF === 'rev' ? (Ads.reviewTone(d)[0] !== 'ok' && !!d.review) : stF === 'tekst' ? !!(Ads.cur(d) || {}).text : true)))
     .sort((a, b) => sortK === 'rev' ? String(a.review || '9').localeCompare(String(b.review || '9')) : sortK === 'ny' ? String((Ads.cur(b) || {}).date || '').localeCompare(String((Ads.cur(a) || {}).date || '')) : sortK === 'type' ? (a.type.localeCompare(b.type, 'nb') || a.title.localeCompare(b.title, 'nb')) : a.title.localeCompare(b.title, 'nb'));
   const toRead = Ads.docs().filter(d => Ads.mustRead(d)), toRev = Ads.docs().filter(d => Ads.canEdit(d) && Ads.cur(d) && Ads.reviewTone(d)[0] !== 'ok' && d.review), toAppr = Ads.docs().filter(d => Ads.pending(d) && Ads.canApprove(d));
   const row = d => { const v = Ads.cur(d), pv = Ads.pending(d), lastRej = [...(d.versions || [])].reverse().find(x => x.status === 'Avvist'), rt = Ads.reviewTone(d), rd = d.readReq ? Ads.readers(d) : [], nRead = rd.filter(p => Ads.hasRead(d, p.id)).length, open = u.open === d.id;
     return `<article class="card p-4 flex flex-col gap-2 min-w-0" id="ads-${esc(d.id)}">
       <div class="flex flex-wrap items-start justify-between gap-2"><div class="min-w-0"><button type="button" class="text-left font-semibold text-[15px]" data-act="adsToggle" data-id="${esc(d.id)}" aria-expanded="${open}">${esc(d.title)}</button>
         <div class="text-xs text-muted mt-0.5">${esc(d.type)} · ${esc(Ads.deptName(d.dept) || 'Hele landingsplassen')} · Ansvarlig: ${esc(ADS_OWN[d.owner] || '–')}${v ? ` · Versjon ${esc(v.v)} (${fmtDate(v.date)})` : ''}</div></div>
-        <div class="flex flex-wrap items-center gap-1.5">${pv && (Ads.canEdit(d) || Ads.canApprove(d)) ? `<span class="chip tone-warn">Til godkjenning: ${esc(pv.v)}</span>` : ''}${!v ? '<span class="chip tone-na">Ikke godkjent ennå</span>' : ''}${d.archived ? `<span class="chip tone-bad">Trukket tilbake ${fmtDate(String(d.archivedAt || '').slice(0, 10))}</span>` : ''}${window.LPP_WEB ? '' : gradeChip(d.grade)}${v && v.text ? '<span class="chip tone-info" title="Skrevet i portalen – gyldig til revisjonsdatoen">Tekst</span>' : ''}<span class="chip tone-${rt[0]}">${esc(rt[1])}</span>${d.readReq ? `<span class="chip ${nRead === rd.length ? 'tone-ok' : 'tone-warn'}">Lest: ${nRead} av ${rd.length}</span>` : ''}${v ? `<button class="btn btn-sm" data-act="adsOpen" data-id="${esc(d.id)}">Åpne</button>` : ''}</div></div>
+        <div class="flex flex-wrap items-center gap-1.5">${pv && (Ads.canEdit(d) || Ads.canApprove(d)) ? `<span class="chip tone-warn">Til godkjenning: ${esc(pv.v)}</span>` : ''}${!v ? '<span class="chip tone-na">Ikke godkjent ennå</span>' : ''}${d.archived ? `<span class="chip tone-bad">Trukket tilbake ${fmtDate(String(d.archivedAt || '').slice(0, 10))}</span>` : ''}${v && v.text ? '<span class="chip tone-info" title="Skrevet i portalen – gyldig til revisjonsdatoen">Tekst</span>' : ''}<span class="chip tone-${rt[0]}">${esc(rt[1])}</span>${d.readReq ? `<span class="chip ${nRead === rd.length ? 'tone-ok' : 'tone-warn'}">Lest: ${nRead} av ${rd.length}</span>` : ''}${v ? `<button class="btn btn-sm" data-act="adsOpen" data-id="${esc(d.id)}">Åpne</button>` : ''}</div></div>
       ${Ads.mustRead(d) ? `<div class="flex flex-wrap items-center gap-2 text-sm"><span class="chip tone-warn">Du må lese denne versjonen</span><button class="btn btn-sm btn-primary" data-act="adsRead" data-id="${esc(d.id)}">Jeg har lest og forstått</button></div>` : ''}
       ${pv && (Ads.canEdit(d) || Ads.canApprove(d)) ? `<div class="card p-3 flex flex-col gap-2 text-sm" style="border-color:rgb(var(--warn))" data-pending="${esc(d.id)}"><div class="flex flex-wrap items-center gap-2"><b>Versjon ${esc(pv.v)} venter på godkjenning</b><span class="text-muted">lastet opp ${fmtDate(pv.date)} av ${esc(pv.byName || '')}${pv.note ? ' · ' + esc(pv.note) : ''} · godkjennes av ${esc(Ads.approverName(d))}</span><button class="btn btn-sm" data-act="adsOpenV" data-id="${esc(d.id)}" data-v="${esc(pv.id)}">Åpne</button></div>
         ${Ads.canApprove(d) ? (u.rej === d.id ? `<div class="flex flex-wrap items-center gap-2"><input class="input !w-auto flex-1" data-bind="ui.ads.rejNote" placeholder="Hvorfor avvises versjonen?" aria-label="Grunn for avvisning"><button class="btn btn-sm btn-danger-solid" data-act="adsReject" data-id="${esc(d.id)}">Avvis</button><button class="btn btn-sm" data-act="adsRejectNo">Avbryt</button></div>` : `<div class="flex flex-wrap gap-2"><button class="btn btn-sm btn-primary" data-act="adsApprove" data-id="${esc(d.id)}">Godkjenn versjon ${esc(pv.v)}</button><button class="btn btn-sm" data-act="adsRejectAsk" data-id="${esc(d.id)}">Avvis</button></div>`) : ''}</div>` : ''}
@@ -683,7 +682,7 @@ function viewAds() {
   ${toRev.length ? `<section class="card p-4 mb-4"><h2 class="h-display text-lg">Til revisjon</h2><div class="flex flex-wrap gap-2 mt-2">${toRev.map(d => `<button class="btn btn-sm" data-act="adsJump" data-id="${esc(d.id)}">${esc(d.title)} · ${esc(Ads.reviewTone(d)[1])}</button>`).join('')}</div></section>` : ''}
   <section class="card p-3 mb-3"><div class="grid gap-2 sm:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_1fr]"><input class="input" type="search" placeholder="Søk i tittel, type, avdeling, versjon og tekst …" data-bind="ui.ads.q" data-input="adsFilter" value="${esc(u.q || '')}" aria-label="Søk i dokumenter">
     <select class="select" data-bind="ui.ads.type" data-change="adsFilter" aria-label="Type"><option value="">Alle typer</option>${adsTypes().map(t => `<option ${u.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
-    <select class="select" data-bind="ui.ads.st" data-change="adsFilter" aria-label="Status"><option value="">Alle</option>${[['les', 'Må leses av meg'], ['rev', 'Til revisjon'], ['tekst', 'Skrevet i portalen'], ['begrenset', 'BEGRENSET']].map(([k, l]) => `<option value="${k}" ${stF === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <select class="select" data-bind="ui.ads.st" data-change="adsFilter" aria-label="Status"><option value="">Alle</option>${[['les', 'Må leses av meg'], ['rev', 'Til revisjon'], ['tekst', 'Skrevet i portalen']].map(([k, l]) => `<option value="${k}" ${stF === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
     <select class="select" data-bind="ui.ads.sort" data-change="adsFilter" aria-label="Sortering">${[['tittel', 'Sorter: tittel'], ['type', 'Sorter: type'], ['rev', 'Sorter: revisjonsdato'], ['ny', 'Sorter: nyeste versjon']].map(([k, l]) => `<option value="${k}" ${sortK === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
     <select class="select w-auto" data-bind="ui.ads.dept" data-change="adsFilter" aria-label="Avdeling"><option value="">Alle avdelinger</option><option value="-" ${u.dept === '-' ? 'selected' : ''}>Hele landingsplassen</option>${Ads.depts().map(d => `<option value="${esc(d.id)}" ${u.dept === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div><p class="text-xs text-muted mt-2">Viser ${docs.length} av ${Ads.docs().length} dokumenter.</p></section>
   <section class="flex flex-col gap-2">${docs.map(row).join('') || `<div class="card empty"><p>${Ads.docs().length ? 'Ingen dokumenter matcher filteret.' : 'Ingen dokumenter ennå.' + (Ads.canNew() ? ' Start med flyplasshåndboken og Standing Orders Flying.' : '')}</p></div>`}</section>`;
@@ -751,7 +750,7 @@ function adsForm(f) {
       <div><label class="label" for="adD">Avdeling</label><select id="adD" class="select" data-bind="ui.ads.form.dept">${Ads.manager() ? `<option value="" ${!f.dept ? 'selected' : ''}>Hele landingsplassen</option>` : ''}${own.map(d => `<option value="${esc(d.id)}" ${f.dept === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>
       <div><label class="label" for="adO">Ansvarlig for revisjon</label><select id="adO" class="select" data-bind="ui.ads.form.owner">${Object.entries(ADS_OWN).map(([k, l]) => `<option value="${k}" ${f.owner === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div><label class="label" for="adR">Neste revisjon</label><input id="adR" type="date" class="input" data-bind="ui.ads.form.review" value="${esc(f.review || '')}" ${f.src === 'text' ? 'disabled title="Settes automatisk for tekstdokumenter"' : ''}>${f.src === 'text' ? `<p class="text-xs text-muted mt-1">Tekstdokument: settes til ${adsTextDays()} dager fram.</p>` : ''}</div></div>
-    <fieldset ${window.LPP_WEB ? 'hidden' : ''}><legend class="label">Gradering</legend><div class="flex gap-4"><label class="flex items-center gap-2"><input type="radio" name="adG" value="ugradert" data-bind="ui.ads.form.grade" ${f.grade !== 'begrenset' ? 'checked' : ''}>${gradeChip('ugradert')}</label><label class="flex items-center gap-2"><input type="radio" name="adG" value="begrenset" data-bind="ui.ads.form.grade" ${f.grade === 'begrenset' ? 'checked' : ''}>${gradeChip('begrenset')}</label></div></fieldset>
+    
     ${isNew ? `<div class="grid gap-3 sm:grid-cols-[1fr_2fr]"><div><label class="label" for="adV">Versjon</label><input id="adV" class="input" data-bind="ui.ads.form.v" value="${esc(f.v || '1.0')}"></div><div>${adsSrcBlock(f)}</div></div>` : ''}
     ${f.type === 'Prosedyre' ? adsIntroBlock(f) : ''}
     <label class="flex items-center gap-2"><input type="checkbox" data-bind="ui.ads.form.readReq" data-change="adsFilter" ${f.readReq ? 'checked' : ''}><span>Krever «lest og forstått»</span></label>
@@ -1534,7 +1533,7 @@ const Actions = {
   smsGo(el) { const w = SmsHost.win(); if (w && w.LPP_go) w.LPP_go(el.dataset.v); },
   mineOpen(el) { if (!curAirport() || curAirport().id !== el.dataset.id) { selectAirport(el.dataset.id); S.ui.rail.ap = el.dataset.id; S.ui.rail.lp = true; } SmsHost.view = 'oversikt'; const w = SmsHost.win(); if (S.view === 'sms' && w && w.LPP_go) w.LPP_go('oversikt'); else go('sms'); },
   smsMasterGo(el) { SmsHost.mview = el.dataset.v; if (S.view === 'smsinnst' && SmsHost.aid === '__master') { const w = SmsHost.win(); if (w && w.LPP_go) w.LPP_go(el.dataset.v); renderRail(); } else go('smsinnst'); },
-  adsNew() { S.ui.ads.form = { type: adsTypes()[0], dept: Ads.manager() ? '' : Ads.leads()[0], owner: Ads.manager() ? 'opsjef' : 'dept', grade: 'ugradert', review: lppDay((365)), v: '1.0', readReq: false, readDepts: [] }; S.ui.ads.file = null; renderMain(); },
+  adsNew() { S.ui.ads.form = { type: adsTypes()[0], dept: Ads.manager() ? '' : Ads.leads()[0], owner: Ads.manager() ? 'opsjef' : 'dept', review: lppDay((365)), v: '1.0', readReq: false, readDepts: [] }; S.ui.ads.file = null; renderMain(); },
   adsCancel() { S.ui.ads.form = null; S.ui.ads.file = null; renderMain(); },
   adsIntroAdd(el) { const f = S.ui.ads.form, k = el.dataset.k; (f.intro = f.intro || []).push({ id: 'in' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: k, title: '', n: { insp: 1, check: 30, drill: 30, req: 12, board: 3 }[k], link: '', dept: k === 'board' ? '' : (f.dept || '') }); renderMain(); },
   adsIntroDel(el) { S.ui.ads.form.intro.splice(+el.dataset.i, 1); renderMain(); },
@@ -1550,7 +1549,7 @@ const Actions = {
   adsToggle(el) { S.ui.ads.open = S.ui.ads.open === el.dataset.id ? null : el.dataset.id; renderMain(); },
   adsJump(el) { S.ui.ads.open = el.dataset.id; renderMain(); const n = document.getElementById('ads-' + el.dataset.id); if (n) n.scrollIntoView({ block: 'center' }); },
   adsReadDept(el) { const f = S.ui.ads.form, v = el.dataset.v; f.readDepts = (f.readDepts || []).includes(v) ? f.readDepts.filter(x => x !== v) : [...(f.readDepts || []), v]; renderMain(); },
-  adsEdit(el) { const d = Ads.docs().find(x => x.id === el.dataset.id); S.ui.ads.form = { id: d.id, title: d.title, type: d.type, dept: d.dept, owner: d.owner, grade: d.grade, review: d.review, readReq: !!d.readReq, readDepts: [...(d.readDepts || [])], intro: clone(d.intro || []) }; renderMain(); window.scrollTo({ top: 0 }); },
+  adsEdit(el) { const d = Ads.docs().find(x => x.id === el.dataset.id); S.ui.ads.form = { id: d.id, title: d.title, type: d.type, dept: d.dept, owner: d.owner, review: d.review, readReq: !!d.readReq, readDepts: [...(d.readDepts || [])], intro: clone(d.intro || []) }; renderMain(); window.scrollTo({ top: 0 }); },
   adsNewVer(el) { const d = Ads.docs().find(x => x.id === el.dataset.id), v = Ads.cur(d); const n = v ? String(v.v).replace(/(\d+)(?!.*\d)/, m => String(+m + 1)) : '1.0'; S.ui.ads.form = { id: d.id, mode: 'ver', v: n, review: d.review, note: '' }; S.ui.ads.file = null; renderMain(); window.scrollTo({ top: 0 }); },
   async adsSave() {
     const f = S.ui.ads.form, file = S.ui.ads.file, me = ME(), by = me ? me.id : '', byName = me ? (me.name || me.username) : '';
@@ -1564,12 +1563,12 @@ const Actions = {
         S.ui.ads.form = null; S.ui.ads.file = null; S.ui.ads.open = d.id; await Ads.save(d, ok ? `Ny versjon av ${d.title} er lastet opp og gjelder nå.` : `Ny versjon av ${d.title} er sendt til godkjenning (${Ads.approverName(d)}).`); return ok ? Ads.introApply(d) : null; }
       if (!String(f.title || '').trim()) return Toast.err('Skriv en tittel.');
       if (!f.id) { if (!isText && !file) return Toast.err('Velg filen som skal lastes opp.'); const fr = isText ? null : await Store.filePut(Ads.aid, file);
-        const d = { id: 'doc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: f.title.trim(), type: f.type, dept: f.dept || '', owner: f.owner, grade: f.grade || 'ugradert', review: f.review || '', readReq: !!f.readReq, readDepts: f.readReq ? f.readDepts || [] : [], reads: {}, createdAt: nowIso(), updatedAt: nowIso(), ...(f.type === 'Prosedyre' && (f.intro || []).length ? { intro: clone(f.intro) } : {}),
+        const d = { id: 'doc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: f.title.trim(), type: f.type, dept: f.dept || '', owner: f.owner, review: f.review || '', readReq: !!f.readReq, readDepts: f.readReq ? f.readDepts || [] : [], reads: {}, createdAt: nowIso(), updatedAt: nowIso(), ...(f.type === 'Prosedyre' && (f.intro || []).length ? { intro: clone(f.intro) } : {}),
           versions: [{ id: 'v' + Date.now().toString(36), v: f.v || '1.0', date: adsToday(), note: 'Første versjon', by, byName, ...(isText ? { text } : { file: fr }) }] };
         if (isText) d.review = textReview();
         const ok = adsStamp(d, d.versions[0], me);
         S.ui.ads.form = null; S.ui.ads.file = null; await Ads.save(d, !ok ? `${d.title} er sendt til godkjenning (${Ads.approverName(d)}).` : isText ? `${d.title} er lagret. Gyldig til ${fmtDate(d.review)}.` : `${d.title} er lastet opp.`); return ok ? Ads.introApply(d) : null; }
-      const d = clone(Ads.docs().find(x => x.id === f.id)); Object.assign(d, { title: f.title.trim(), type: f.type, dept: f.dept || '', owner: f.owner, grade: f.grade || 'ugradert', review: f.review || '', readReq: !!f.readReq, readDepts: f.readReq ? f.readDepts || [] : [], updatedAt: nowIso(), ...(f.type === 'Prosedyre' ? { intro: clone(f.intro || []) } : {}) });
+      const d = clone(Ads.docs().find(x => x.id === f.id)); Object.assign(d, { title: f.title.trim(), type: f.type, dept: f.dept || '', owner: f.owner, review: f.review || '', readReq: !!f.readReq, readDepts: f.readReq ? f.readDepts || [] : [], updatedAt: nowIso(), ...(f.type === 'Prosedyre' ? { intro: clone(f.intro || []) } : {}) });
       S.ui.ads.form = null; await Ads.save(d, 'Dokumentet er lagret.'); return Ads.introApply(d);
     } catch (e) { Toast.err('Ikke lagret: ' + dbMsg(e)); }
   },

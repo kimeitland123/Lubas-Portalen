@@ -2003,7 +2003,7 @@ function revForm(defId, v) {
   const tv = d.target.kind === 'sms' ? 'sms' : d.target.kind + ':' + d.target.id;
   openModal(isNew ? (def ? `Planlegg: ${esc(def.name)}` : 'Planlegg enkeltstående revisjon') : `Endre ${v.id}`, `<form id="rvForm" class="grid gap-4 sm:grid-cols-2">
     ${fld('Navn', inp('name', d.name, 'text', `required ${def ? 'disabled' : ''}`), def ? 'Fast revisjon fra innstillingene' : '', 'sm:col-span-2')}
-    ${fld('Type', sel('type', AUDIT_TYPES, d.type, def ? 'disabled' : ''), d.type === 'Tilsyn fra MLFM' || !def ? 'Avvik fra tilsyn kan ikke lukkes før lukkedato fra MLFM er registrert' : '')}
+    ${fld('Type', sel('type', AUDIT_TYPES, d.type, def ? 'disabled' : ''), d.type === 'Tilsyn fra MLFM' || !def ? 'Avvik fra tilsyn kan ikke lukkes før lukkedato fra myndigheten er registrert' : '')}
     ${fld('Dato', inp('date', d.date, 'date', 'required'))}
     ${fld('Hva revideres', sel('target', [['sms', 'Hele SMS'], ...S.depts.filter(x => !x.mgmt).map(x => ['dept:' + x.id, 'Avdeling: ' + x.name]), ...atmAreas().map(a => ['area:' + a[0], 'ATM-område: ' + a[1]])], tv), 'Avvik går til avdelingen som revideres', 'sm:col-span-2')}
     ${fld('Revisjonsleder', whoSel('lead', d.lead ? 'u:' + d.lead : '', 'required', 'u'))}
@@ -2035,7 +2035,7 @@ function showRev(id) {
       ${v.summary ? `<p>${esc(v.summary)}</p>` : ''}${v.status === 'Gjennomført' && st[1] === 'warn' ? '<p class="text-xs muted">Revisjonen er gjennomført, men ikke ferdig: funn kan legges til og oppsummeringen endres til alle avvikssakene er lukket i saksflyten.</p>' : ''}</div>
     <section class="sec"><h3>Funn</h3>${(v.findings || []).map(fRow).join('') || '<p class="muted text-sm">Ingen funn registrert.</p>'}
       ${can ? `<form id="rfForm" class="grid gap-2 sm:grid-cols-[auto_minmax(0,2fr)] items-end">
-        ${fld('Type', sel('fKind', [['Avvik', mlfm ? 'Avvik fra MLFM (blir sak)' : 'Avvik (blir sak)'], ['Observasjon', 'Observasjon']], 'Avvik'))}${fld('Funn', inp('fText', '', 'text', 'required'))}
+        ${fld('Type', sel('fKind', [['Avvik', mlfm ? 'Avvik fra myndigheten (blir sak)' : 'Avvik (blir sak)'], ['Observasjon', 'Observasjon']], 'Avvik'))}${fld('Funn', inp('fText', '', 'text', 'required'))}
         <div class="sm:col-span-2 grid gap-2 sm:grid-cols-3 items-end" id="rfAvvik">${fld('Avdeling for saken', sel('fDept', [['', 'Ingen (landingsplassoperativ sjef)'], ...S.depts.filter(x => !x.mgmt).map(x => [x.id, x.name])], revDeptFor(v)))}${fld('ATM-område', sel('fArea', [['', 'Velg …'], ...atmAreas().map(a => [a[0], a[1]])], v.target && v.target.kind === 'area' ? v.target.id : 'other'))}${fld('Alvorlighet', sel('fSev', 'ABCDE'.split('').map(k => [k, `${k} – ${SL(k)}`]), 'C'))}</div>
         <div class="sm:col-span-2 grid gap-2 sm:grid-cols-2 items-end" id="rfObs" hidden>${fld('Oppgave til (valgfritt)', whoSel('fOwner', ''))}${fld('Frist', inp('fDue', addDays(today(), 60), 'date'))}</div>
         <div><button class="btn btn-primary">Legg til funn</button></div></form>` : ''}</section>
@@ -2062,7 +2062,7 @@ function showRev(id) {
     }});
 }
 function revPrint(v) {
-  const rows = (v.findings || []).map((f, i) => { const r = revFindRep(f); return `<tr><td>${i + 1}</td><td>${f.kind}</td><td>${esc(f.text)}</td><td>${f.kind === 'Avvik' ? (r ? `${r.id} · ${esc(r.status)}${r.mlaClosed ? ' · lukket av MLFM ' + fmtD(r.mlaClosed) : ''}` : '—') : f.owner ? `${whoText(f.owner)}, frist ${fmtD(f.due)} · ${f.done ? 'utført' : 'åpen'}` : '—'}</td></tr>`; }).join('');
+  const rows = (v.findings || []).map((f, i) => { const r = revFindRep(f); return `<tr><td>${i + 1}</td><td>${f.kind}</td><td>${esc(f.text)}</td><td>${f.kind === 'Avvik' ? (r ? `${r.id} · ${esc(r.status)}${r.mlaClosed ? ' · lukket av myndigheten ' + fmtD(r.mlaClosed) : ''}` : '—') : f.owner ? `${whoText(f.owner)}, frist ${fmtD(f.due)} · ${f.done ? 'utført' : 'åpen'}` : '—'}</td></tr>`; }).join('');
   printHtml(`Revisjonsrapport ${v.id}`, `<h1>Revisjonsrapport</h1><p>${esc(S.site)} · ${esc(v.id)} · ${esc(v.name)}</p>
     <table><tr><th>Type</th><td>${esc(v.type)}</td></tr><tr><th>Dato</th><td>${fmtD(v.date)}</td></tr><tr><th>Hva revideres</th><td>${esc(revTarget(v))}</td></tr><tr><th>Revisjonsleder</th><td>${esc(personName(v.lead) || v.leadText || '—')}</td></tr><tr><th>Team</th><td>${(v.team || []).map(personName).filter(Boolean).map(esc).join(', ') || '—'}</td></tr><tr><th>Status</th><td>${esc(revStatus(v)[0])}</td></tr></table>
     <h2>Oppsummering</h2><p>${esc(v.summary || '—')}</p><h2>Funn</h2>${rows ? `<table><tr><th>Nr.</th><th>Type</th><th>Funn</th><th>Oppfølging</th></tr>${rows}</table>` : '<p>Ingen funn.</p>'}
@@ -2215,17 +2215,17 @@ const CHANGE_KINDS = [['utforming', 'Utforming'], ['org', 'Organisering'], ['hin
 function viewChangeReports() {
   const list = (S.changes || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date))), ed = (P.adm || P.sm || P.lps || P.op) && CTX.canEdit;
   return `<div class="flex flex-wrap items-center justify-between gap-2 mb-4"><span class="text-sm muted">${list.length} endringsmeldinger</span>${ed ? '<button type="button" class="btn btn-primary" data-new="change">+ Ny endringsmelding</button>' : ''}</div>
-    <section class="panel"><div>${list.map(c => `<button type="button" class="row" data-open="change:${esc(c.id)}"><span class="stripe" style="background:var(--${c.status === 'Sendt til MLFM' ? 'ok' : c.status === 'Godkjent' ? 'ok' : 'warn'})"></span><span class="min-w-0 flex-1"><span class="title block">${esc(c.id)} · ${esc(c.title || CHANGE_KINDS.filter(([k]) => (c.kinds || {})[k]).map(([, l]) => l).join(', ') || 'Endring')}</span><span class="text-xs muted">${fmtD(c.date)} · søker ${esc(c.applicant || '')}${c.ormId ? ' · ORM ' + esc(c.ormId) : ''}</span></span>${pill(c.status || 'Utkast', c.status === 'Utkast' ? 'warn' : 'ok', 'nodot')}</button>`).join('') || '<p class="panel-body muted">Ingen endringsmeldinger ennå.</p>'}</div></section>`;
+    <section class="panel"><div>${list.map(c => `<button type="button" class="row" data-open="change:${esc(c.id)}"><span class="stripe" style="background:var(--${chSent(c.status) ? 'ok' : c.status === 'Godkjent' ? 'ok' : 'warn'})"></span><span class="min-w-0 flex-1"><span class="title block">${esc(c.id)} · ${esc(c.title || CHANGE_KINDS.filter(([k]) => (c.kinds || {})[k]).map(([, l]) => l).join(', ') || 'Endring')}</span><span class="text-xs muted">${fmtD(c.date)} · søker ${esc(c.applicant || '')}${c.ormId ? ' · ORM ' + esc(c.ormId) : ''}</span></span>${pill(c.status || 'Utkast', c.status === 'Utkast' ? 'warn' : 'ok', 'nodot')}</button>`).join('') || '<p class="panel-body muted">Ingen endringsmeldinger ennå.</p>'}</div></section>`;
 }
 function changeForm(c) {
   MODAL_OK = true; const isNew = !c, ed = (P.adm || P.sm || P.lps || P.op) && CTX.canEdit, dis = ed ? '' : 'disabled';
   const d = c || {id:nextId('END'), title:'', applicant:MY_NAME || ME(), date:today(), approvalDate:'', icao:CTX.icao || '', kinds:{}, kindText:{}, desc:'', ormId:'', status:'Utkast'};
-  openModal(isNew ? 'Ny endringsmelding til MLFM' : `${d.id} · Rapport om endring`, `<form id="chForm" class="grid gap-4 sm:grid-cols-2">
+  openModal(isNew ? 'Ny endringsmelding (BL 3911 B)' : `${d.id} · Rapport om endring`, `<form id="chForm" class="grid gap-4 sm:grid-cols-2">
       <div class="notice sm:col-span-2">Endring i utforming, organisering, hinderfrihet eller tjenester med betydning for godkjenning skal fremlegges militær luftfartsmyndighet (MLFM) før endringen ønskes foretatt. Signert risikoanalyse gjennomføres og vedlegges.</div>
       ${fld('Kort tittel på endringen', inp('title', d.title, 'text', `required ${dis}`), '', 'sm:col-span-2')}
       ${fld('Navn og avdeling på søker', inp('applicant', d.applicant, 'text', `required ${dis}`))}${fld('Navn på landingsplass', `<input class="inp" value="${esc(S.site)}" disabled>`)}
       ${fld('Dato for søknad', inp('date', d.date, 'date', `required ${dis}`))}${fld('Dato for gjeldende godkjenning', inp('approvalDate', d.approvalDate, 'date', dis))}${fld('ICAO-kode', inp('icao', d.icao, 'text', dis))}
-      ${fld('Status', sel('status', ['Utkast', 'Sendt til MLFM', 'Godkjent', 'Avslått'], d.status, dis))}
+      ${fld('Status', sel('status', ['Utkast', CH_SENT, 'Godkjent', 'Avslått'], chSent(d.status) ? CH_SENT : d.status, dis))}
       <div class="sm:col-span-2"><div class="fld-l mb-1">Hva gjelder endringen</div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Hva</th><th>Kryss av</th><th>Kort om endringen</th></tr></thead><tbody>
         ${CHANGE_KINDS.map(([k, l]) => `<tr><td>${l}</td><td><input type="checkbox" name="k:${k}" ${(d.kinds || {})[k] ? 'checked' : ''} ${dis} aria-label="${l}"></td><td><input class="inp" name="t:${k}" value="${esc((d.kindText || {})[k] || '')}" ${dis} aria-label="Kort om ${l}"></td></tr>`).join('')}</tbody></table></div></div>
       ${fld('Beskriv endringen', txt('desc', d.desc, 6, `${dis} placeholder="Søker skal redegjøre for endringen, inkludert fordeler og utfordringer med endringen og hvordan det vil påvirke landingsplassen."`), '', 'sm:col-span-2')}
@@ -2238,7 +2238,7 @@ function changeForm(c) {
         const data = {title:o.title.trim(), applicant:o.applicant.trim(), date:o.date, approvalDate:o.approvalDate, icao:o.icao.trim(), status:o.status, kinds, kindText, desc:o.desc.trim(), ormId:o.ormId};
         const tgt = isNew ? {...d, step:'Registrert', mlaNeeded:true, createdBy:U.id || '', createdAt:today()} : c, was = tgt.status;
         Object.assign(tgt, data); if (data.status !== 'Utkast' && !tgt.sentAt) tgt.sentAt = today();
-        if (isNew) { (S.changes = S.changes || []).push(tgt); chFlow(tgt, 'Registrert med endringsmelding'); } else if (was !== data.status) chFlow(tgt, 'Endringsmelding til MLFM: ' + data.status);
+        if (isNew) { (S.changes = S.changes || []).push(tgt); chFlow(tgt, 'Registrert med endringsmelding'); } else if (was !== data.status) chFlow(tgt, 'Endringsmelding: ' + data.status);
         save(`Endringsmelding ${d.id} lagret`, d.id); if (isNew) closeModal(); else showChange(tgt.id); render(); });
       $('#chDel', b)?.addEventListener('click', e => { if (!arm(e.currentTarget)) return; S.changes = (S.changes || []).filter(x => x !== c); save('Endringsmelding slettet', c.id); closeModal(); render(); });
       $('#chPrint', b)?.addEventListener('click', () => printChange(c));
@@ -2266,7 +2266,7 @@ function printTilsyn(a, b) {
     <h2>4 Møter</h2>${tbl(['Møte', 'Dato', 'Status', 'Vedtak', 'Oppgaver'], S.meetings.filter(m => inP(m.date, a, b)).map(m => [`${m.id} ${esc(boardBy(m.board).name)}`, fmtD(m.date), esc(m.status), (m.decisions || []).map(esc).join('<br>'), (m.actions || []).length]))}
     <h2>5 Revisjoner</h2>${tbl(['Revisjon', 'Type', 'Dato', 'Hva revideres', 'Funn', 'Status'], (S.revs || []).filter(v => inP(v.date, a, b)).map(v => [`${v.id} ${esc(v.name)}`, esc(v.type), fmtD(v.date), esc(revTarget(v)), (v.findings || []).length, esc(revStatus(v)[0])]))}
     <h2>6 Kompetanse</h2>${tbl(['Person', 'Roller', 'Krav oppfylt', 'Status'], comp)}
-    <h2>7 Gjeldende dokumenter</h2>${DOCLIST ? tbl(['Dokument', 'Type', 'Versjon', 'Revideres', ...(CTX.profile ? [] : ['Gradering']), 'Lest og forstått'], DOCLIST.map(d => [esc(d.title), esc(d.type), esc(d.v || ''), fmtD(d.review), ...(CTX.profile ? [] : [esc((d.grade || 'ugradert').toUpperCase())]), d.readReq ? `${d.read}/${d.readers}` : '—'])) : '<p>Dokumentlisten fra dokumentasjonen er ikke tilgjengelig.</p>'}`);
+    <h2>7 Gjeldende dokumenter</h2>${DOCLIST ? tbl(['Dokument', 'Type', 'Versjon', 'Revideres', 'Lest og forstått'], DOCLIST.map(d => [esc(d.title), esc(d.type), esc(d.v || ''), fmtD(d.review), d.readReq ? `${d.read}/${d.readers}` : '—'])) : '<p>Dokumentlisten fra dokumentasjonen er ikke tilgjengelig.</p>'}`);
 }
 /* Min oversikt er den eneste siden for alle utenom Safety Manager og LPOS. Derfor ligger kompetanse og lenker til sikkerhetsbilde og rapporter her. */
 function myCompPanel() {
@@ -2906,8 +2906,8 @@ function showReport(id) {
     ${flowPanel(r)}
     ${`<section class="sec"><h3>${isProposal ? 'Forbedringsforslag' : 'Avviksprosess ' + ref('LPB 3.9')}</h3>${reportTrack(r)}
       ${!isProposal && r.capa.length && r.capa.some(c => c.status !== 'Verifisert') ? `<p class="text-sm muted">Avviket kan lukkes når alle tiltak har status Verifisert. ${r.capa.filter(c => c.status === 'Verifisert').length} av ${r.capa.length} er verifisert.</p>` : ''}
-      ${r.source === MLFM_SRC ? `<div class="notice">Avviket kommer fra militær luftfartsmyndighet. Saken kan ikke lukkes før lukkedato fra MLFM er registrert.</div>
-        <form id="mlaForm" class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] items-end">${fld('Lukket av MLFM', inp('mlaClosed', r.mlaClosed || '', 'date'))}${fld('Referanse', inp('mlaRef', r.mlaRef || '', 'text', 'placeholder="Brev eller e-post fra MLFM"'))}<button class="btn btn-sm">Lagre</button></form>` : ''}</section>`}
+      ${r.source === MLFM_SRC ? `<div class="notice">Avviket kommer fra militær luftfartsmyndighet. Saken kan ikke lukkes før lukkedato fra myndigheten er registrert.</div>
+        <form id="mlaForm" class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] items-end">${fld('Lukket av myndigheten', inp('mlaClosed', r.mlaClosed || '', 'date'))}${fld('Referanse', inp('mlaRef', r.mlaRef || '', 'text', 'placeholder="Brev eller e-post fra myndigheten"'))}<button class="btn btn-sm">Lagre</button></form>` : ''}</section>`}
     ${!isProposal && (r.significant || P.sm) ? `<section class="sec" data-perm="handle">
       <h3>Betydelig sikkerhetsmessig betydning ${ref('AATMP-01 0106 k')}</h3>
       ${P.sm ? `<label class="check"><input type="checkbox" id="sigBox" ${r.significant ? 'checked' : ''}><span>Saken har betydelig sikkerhetsmessig betydning <span class="text-xs muted">(${r.sigSet === undefined ? 'satt automatisk ut fra alvorlighet A eller B' : 'satt av Safety Manager'})</span></span></label>` : ''}
@@ -2981,7 +2981,7 @@ function showReport(id) {
     $$('[data-flow]', b).forEach(x => x.addEventListener('click', () => flowAct(r, x.dataset.flow, b)));
     if ($('#resOut', b)) $('#f-resP', b).dispatchEvent(new Event('change', {bubbles:true}));
     $('#f-rStatus', b)?.addEventListener('change', e => { const err = closeBlock(r, e.target.value); if (err) { e.target.value = r.status; toast(err); return; } r.status = e.target.value; save('Status endret til ' + r.status, r.id); showReport(id); render(); });
-    $('#mlaForm', b)?.addEventListener('submit', e => { e.preventDefault(); r.mlaClosed = $('#f-mlaClosed', b).value; r.mlaRef = $('#f-mlaRef', b).value.trim(); save('Lukking fra MLFM registrert', r.id); showReport(id); render(); });
+    $('#mlaForm', b)?.addEventListener('submit', e => { e.preventDefault(); r.mlaClosed = $('#f-mlaClosed', b).value; r.mlaRef = $('#f-mlaRef', b).value.trim(); save('Lukking fra myndigheten registrert', r.id); showReport(id); render(); });
     $('#invForm', b)?.addEventListener('submit', e => { e.preventDefault();
       r.inv = {...(r.inv || {}), lead:$('#f-invLead', b).value, chainDate:$('#f-invChainDate', b).value, findings:$('#f-invFindings', b).value.trim()};
       save('Granskning lagret', r.id); showReport(id); render(); });
@@ -3018,7 +3018,7 @@ function closeBlock(r, v) {
   if (r.significant && !invOk(r)) return 'Saken har betydelig sikkerhetsmessig betydning. Registrer granskningsleder, funn og dato rapportert i kommandolinjen før saken lukkes.';
   const nv = r.capa.filter(c => c.status !== 'Verifisert');
   if (nv.length) return `Avviket kan ikke lukkes før alle tiltak er verifisert (LPB 3.9 e). ${nv.length} tiltak gjenstår.`;
-  if (r.source === 'Tilsyn fra militær luftfartsmyndighet' && !r.mlaClosed) return 'Avvik fra militær luftfartsmyndighet lukkes av myndigheten. Registrer lukkedato fra MLFM først.';
+  if (r.source === 'Tilsyn fra militær luftfartsmyndighet' && !r.mlaClosed) return 'Avvik fra militær luftfartsmyndighet lukkes av myndigheten. Registrer lukkedato fra myndigheten først.';
   return '';
 }
 function reportTrack(r) {
@@ -3250,7 +3250,7 @@ function srmForm(k, prefill = {}) {
       ${fld('Årsak til ORM', sel('trigger', SRM_TRIGGERS, d.trigger))}
       ${fld('ORM utført av (arbeidsgruppe)', `<span class="flex flex-wrap gap-x-4 gap-y-1">${[...(CTX.people || []).map(p => ['u:' + p.id, p.name]), ...(d.sqep || []).filter(v => !isRef(v)).map(v => [v, v + ' (ikke koblet)'])].map(([v, l]) => `<label class="check"><input type="checkbox" name="sqep" value="${esc(v)}" ${(d.sqep || []).includes(v) ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('') || '<span class="muted">Ingen brukere.</span>'}</span>`, 'Velg brukerne. ORM skal gjennomføres av mer enn én person med erfaring og kompetanse i aktiviteten (3.1).', 'sm:col-span-2')}
       ${fld('Neste revurdering', inp('reviewDate', d.reviewDate, 'date'))}
-      ${fld('Endringskategori', sel('changeCat', CHANGE_CATS, d.changeCat), 'Endringer av godkjenningsgrunnlaget meldes også til MLFM')}
+      ${fld('Endringskategori', sel('changeCat', CHANGE_CATS, d.changeCat), 'Endringer av godkjenningsgrunnlaget meldes også til myndigheten')}
       ${fld('Fagområde', sel('discipline', DISCIPLINES, d.discipline))}${fld('Type', sel('srmType', SRM_TYPES, d.srmType))}</div></details>
       <details class="sm:col-span-2"><summary class="text-sm font-semibold" style="cursor:pointer">Utfyllende beskrivelse (valgfritt)</summary>
         <div class="grid gap-4 sm:grid-cols-2 mt-3">
@@ -4350,14 +4350,18 @@ document.addEventListener('click', e => {
 });
 
 /* ================= Endringer – endringsstyring fra registrert til evaluert =================
-   Alle endringer på landingsplassen samles her: endringsmeldinger til MLFM (BL 3911 B) og egne endringer.
-   Flyten: Registrert → Risikovurdert (ORM akseptert) → Til godkjenning → Godkjent (internt) → Innført (krever svar fra MLFM når den skal meldes) → Evaluert.
+   Alle endringer på landingsplassen samles her: endringsmeldinger (BL 3911 B) og egne endringer.
+   Flyten: Registrert → Risikovurdert (ORM akseptert) → Til godkjenning → Godkjent (internt) → Innført (krever svar fra myndigheten når den skal meldes) → Evaluert.
    Den ansvarlige får neste steg som oppgave på Min oversikt; godkjenningen ligger hos landingsplassjefen. */
 const CH_STEPS = ['Registrert', 'Risikovurdert', 'Til godkjenning', 'Godkjent', 'Innført', 'Evaluert'];
 const CH_TONE = {Registrert:'info', Risikovurdert:'accent', 'Til godkjenning':'warn', Godkjent:'accent', 'Innført':'ok', Evaluert:'ok', Avvist:'muted'};
 const CH_EVAL_DAYS = 90;
 const chStep = c => c.step || 'Registrert';
 const chMla = c => c.mlaNeeded !== false;
+/* Status for endringsmeldingen. Eldre data kan ha «Sendt til MLFM»; den leses som «Sendt til myndigheten». */
+const CH_SENT = 'Sendt til myndigheten';
+const chSent = st => st === CH_SENT || st === 'Sendt til MLFM';
+const chStText = st => chSent(st) ? CH_SENT : (st || 'Utkast');
 const chOrm = c => c.ormId ? (S.risks || []).find(k => k.id === c.ormId) : null;
 const chLive = c => !['Evaluert', 'Avvist'].includes(chStep(c));
 const canChApprove = () => !!(CTX.canEdit && (P.lps || P.op || P.adm));
@@ -4370,8 +4374,8 @@ function chNext(c) {
   if (st === 'Risikovurdert') return {to:'Til godkjenning', label:'Send til godkjenning', ok:true, text:'Risikovurderingen er klar. Send endringen til godkjenning hos landingsplassjefen.', who:c.owner};
   if (st === 'Til godkjenning') return {to:'Godkjent', label:'Godkjenn endringen', ok:canChApprove(), approve:true, text:'Venter på godkjenning hos landingsplassjefen (eller LPOS / Safety Manager).', who:'f:lpsjef'};
   if (st === 'Godkjent') { const need = chMla(c) && c.status !== 'Godkjent';
-    return need ? {ok:false, text:c.status === 'Avslått' ? 'MLFM har avslått endringen. Avvis den, eller send en ny endringsmelding.' : `Endringen skal meldes MLFM og være godkjent der før den innføres (endringsmelding: ${c.status || 'Utkast'}).`, mla:true, who:c.owner, due:c.plannedDate}
-      : {to:'Innført', label:'Registrer at endringen er innført', ok:true, text:chMla(c) ? 'MLFM har godkjent. Endringen kan innføres.' : 'Endringen skal ikke meldes MLFM og kan innføres.', who:c.owner, due:c.plannedDate}; }
+    return need ? {ok:false, text:c.status === 'Avslått' ? 'Myndigheten har avslått endringen. Avvis den, eller send en ny endringsmelding.' : `Endringen skal meldes myndigheten og være godkjent der før den innføres (endringsmelding: ${c.status || 'Utkast'}).`, mla:true, who:c.owner, due:c.plannedDate}
+      : {to:'Innført', label:'Registrer at endringen er innført', ok:true, text:chMla(c) ? 'Myndigheten har godkjent. Endringen kan innføres.' : 'Endringen skal ikke meldes myndigheten og kan innføres.', who:c.owner, due:c.plannedDate}; }
   if (st === 'Innført') return {to:'Evaluert', label:'Evaluer endringen', ok:true, text:`Evaluer om endringen virket som planlagt, og om risikovurderingen holdt. Frist ${fmtD(chEvalDue(c))}.`, who:c.owner, due:chEvalDue(c)};
   return null;
 }
@@ -4382,7 +4386,7 @@ function viewChanges() {
   const list = all.filter(c => f === 'alle' || (f === 'aktive' ? chLive(c) : !chLive(c)));
   const n = s => all.filter(c => chStep(c) === s).length;
   return pageHead('Sikkerhetsstyring · ' + esc(S.site), 'Endringer', CTX.canEdit ? '<button class="btn btn-primary" data-new="chg">+ Ny endring</button>' : '',
-    'Alle endringer i utforming, organisering, hinderfrihet, tjenester og flytyper: fra de registreres til de er risikovurdert, godkjent, meldt MLFM, innført og evaluert. Endringsmeldinger til MLFM ligger også her.') +
+    'Alle endringer i utforming, organisering, hinderfrihet, tjenester og flytyper: fra de registreres til de er risikovurdert, godkjent, meldt myndigheten, innført og evaluert. Endringsmeldingene (BL 3911 B) ligger også her.') +
   `<div class="ch-steps mb-4">${CH_STEPS.map(s => `<span class="ch-step"><b>${n(s)}</b><span>${s}</span></span>`).join('<span class="ch-arrow">›</span>')}</div>` +
   tabs('chf', [['aktive', 'Pågår'], ['arkiv', 'Evaluert og avvist'], ['alle', 'Alle']]) +
   `<section class="panel" id="chList">${list.length ? list.map(chRow).join('') : '<p class="panel-body muted">Ingen endringer her.</p>'}</section>`;
@@ -4390,7 +4394,7 @@ function viewChanges() {
 function chRow(c) {
   const nx = chLive(c) ? chNext(c) : null, st = chStep(c), late = nx && nx.due && nx.due < today();
   return `<button type="button" class="row" data-open="change:${esc(c.id)}"><span class="stripe" style="background:var(--${late ? 'crit' : CH_TONE[st] === 'warn' ? 'warn' : st === 'Avvist' ? 'line' : 'accent'})"></span>
-    <span class="min-w-0 flex-1 flex flex-col gap-1"><span class="flex flex-wrap items-center gap-2"><span class="code">${esc(c.id)}</span>${pill(st, CH_TONE[st] || 'muted', 'nodot')}${chMla(c) ? pill('MLFM: ' + (c.status || 'Utkast'), c.status === 'Godkjent' ? 'ok' : c.status === 'Avslått' ? 'crit' : 'muted', 'nodot') : ''}${late ? pill('Over frist', 'crit') : ''}</span>
+    <span class="min-w-0 flex-1 flex flex-col gap-1"><span class="flex flex-wrap items-center gap-2"><span class="code">${esc(c.id)}</span>${pill(st, CH_TONE[st] || 'muted', 'nodot')}${chMla(c) ? pill('Myndigheten: ' + chStText(c.status), c.status === 'Godkjent' ? 'ok' : c.status === 'Avslått' ? 'crit' : 'muted', 'nodot') : ''}${late ? pill('Over frist', 'crit') : ''}</span>
     <span class="title">${esc(c.title || '(uten tittel)')}</span><span class="text-xs muted">${c.owner ? 'Ansvarlig: ' + esc(whoName(c.owner)) + ' · ' : ''}${nx ? esc(nx.text) : st === 'Evaluert' ? 'Evaluert ' + fmtD((c.evaluation || {}).at) : 'Avvist'}</span></span></button>`;
 }
 function showChange(id) {
@@ -4404,7 +4408,7 @@ function showChange(id) {
     <h3 class="text-2xl font-bold" style="font-family:var(--f-display)">${esc(c.title || '(uten tittel)')}</h3>
     <dl class="meta"><div><dt>Ansvarlig</dt><dd>${whoHtml(c.owner)}</dd></div><div><dt>Planlagt innført</dt><dd>${c.plannedDate ? fmtD(c.plannedDate) : '—'}</dd></div>
       <div><dt>Gjelder</dt><dd>${esc(kinds.join(', ') || '—')}</dd></div>
-      <div><dt>Melding til MLFM</dt><dd>${chMla(c) ? `${pill(c.status || 'Utkast', c.status === 'Godkjent' ? 'ok' : c.status === 'Avslått' ? 'crit' : 'muted', 'nodot')}${c.sentAt ? ' sendt ' + fmtD(c.sentAt) : ''}` : 'Skal ikke meldes'}</dd></div>
+      <div><dt>Melding til myndigheten</dt><dd>${chMla(c) ? `${pill(chStText(c.status), c.status === 'Godkjent' ? 'ok' : c.status === 'Avslått' ? 'crit' : 'muted', 'nodot')}${c.sentAt ? ' sendt ' + fmtD(c.sentAt) : ''}` : 'Skal ikke meldes'}</dd></div>
       <div><dt>Risikovurdering</dt><dd>${o ? `${chipOpen('risk', o.id)} ${pill(o.status, RK_TONE[o.status] || 'muted', 'nodot')}` : '<span class="muted">Ikke koblet</span>'}</dd></div>
       ${c.fromAam ? `<div><dt>Kilde</dt><dd>Godkjenning (eldre data)${c.kindText && c.kindText.utforming ? ' · ' + esc(c.kindText.utforming) : ''}</dd></div>` : ''}</dl>
     ${c.desc ? `<p class="text-sm" style="white-space:pre-wrap">${esc(c.desc)}</p>` : ''}
@@ -4475,7 +4479,7 @@ async function chForm(c) {
     ${fld('Beskrivelse', txt('desc', d.desc, 3, 'placeholder="Hva, hvorfor, når og hvem det påvirker."'), '', 'sm:col-span-2')}
     <div class="fld sm:col-span-2"><span class="fld-l">Gjelder</span><div class="flex flex-wrap gap-x-4 gap-y-1">${CHANGE_KINDS.map(([k, l]) => `<label class="check"><input type="checkbox" name="k:${k}" ${(d.kinds || {})[k] ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
     ${fld('Ansvarlig', whoSel('owner', d.owner, 'required'))}${fld('Planlagt innført', inp('plannedDate', d.plannedDate, 'date'))}
-    <label class="check sm:col-span-2"><input type="checkbox" name="mlaNeeded" ${d.mlaNeeded !== false ? 'checked' : ''}><span><b>Skal meldes MLFM</b> – endringen påvirker godkjenningsgrunnlaget (utforming, organisering, hinderfrihet, tjenester eller flytyper)</span></label>
+    <label class="check sm:col-span-2"><input type="checkbox" name="mlaNeeded" ${d.mlaNeeded !== false ? 'checked' : ''}><span><b>Skal meldes myndigheten</b> – endringen påvirker godkjenningsgrunnlaget (utforming, organisering, hinderfrihet, tjenester eller flytyper)</span></label>
     ${fld('Risikovurdering (ORM)', sel('ormId', [['', 'Ingen ennå – lages fra endringen'], ...(S.risks || []).filter(k => k.status !== 'Avsluttet').map(k => [k.id, `${k.id} ${k.title} (${k.status})`])], d.ormId), '', 'sm:col-span-2')}
     <div class="fld sm:col-span-2"><span class="fld-l">Arbeid som hører til</span><div class="flex flex-col gap-1" style="max-height:120px;overflow:auto">${(S.works || []).filter(w => !['Avvist'].includes(w.status)).map(w => `<label class="check"><input type="checkbox" name="workIds" value="${esc(w.id)}" ${(d.workIds || []).includes(w.id) ? 'checked' : ''}><span><span class="code">${esc(w.id)}</span> ${esc(w.title)}</span></label>`).join('') || '<span class="muted text-sm">Ingen arbeid registrert.</span>'}</div></div>
     <div class="fld sm:col-span-2"><span class="fld-l">Dokumenter i dokumentasjonen som må revideres</span><div class="flex flex-col gap-1" style="max-height:140px;overflow:auto">${adm.map(x => `<label class="check"><input type="checkbox" name="docs" value="${esc(x.id)}" data-title="${esc(x.title)}" ${hasDoc(x.id) ? 'checked' : ''}><span>${esc(x.title)} <span class="muted text-xs">${esc(x.type || '')}</span></span></label>`).join('') || '<span class="muted text-sm">Ingen dokumenter i dokumentasjonen.</span>'}</div></div>

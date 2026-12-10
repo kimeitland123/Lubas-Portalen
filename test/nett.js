@@ -92,6 +92,8 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   // Skriver til SMS via broen og leser tilbake
   const saved = await sm.evaluate(async aid => { const r = await Store.smsPatch(aid, { v: 1, keys: { site: { t: 'set', v: 'Testplass Nord' } } }); const d = await Store.smsGet(aid); return d && d.site; }, nord);
   ok(saved === 'Testplass Nord', 'Safety Manager lagrer i SMS på serveren');
+  ok(await fr.evaluate(() => chStText('Sendt til MLFM') === 'Sendt til myndigheten' && chSent('Sendt til myndigheten') && chStText('') === 'Utkast'), 'Eldre status «Sendt til MLFM» leses som «Sendt til myndigheten»');
+  ok(await sm.evaluate(() => !/Gradering|BEGRENSET|UGRADERT/.test(document.body.innerText)), 'Ingen gradering på sidene');
   const other = await sm.evaluate(async aid => { try { await Store.smsGet(aid); return 'fikk data'; } catch (e) { return e.code; } }, sor);
   ok(other === 'forbidden', 'Safety Manager får ikke lese SMS på en annen landingsplass (' + other + ')');
 
