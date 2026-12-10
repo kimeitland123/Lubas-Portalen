@@ -1,6 +1,5 @@
 <?php
-/* LuBaS-portalen: API-inngangen. All logikk ligger i lpp-app utenfor den offentlige mappen.
-   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+/* LuBaS-portalen: API-inngangen. All logikk ligger i lpp-app utenfor den offentlige mappen. */
 declare(strict_types=1);
 /* Stien til programmappen utenfor den offentlige mappen. Endres her hvis mappen ligger et annet sted. */
 require (getenv('LPP_APP_DIR') ?: __DIR__ . '/../../lpp-app') . '/bootstrap.php';

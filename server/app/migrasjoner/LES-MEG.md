@@ -1,7 +1,5 @@
 # Migrasjoner
 
-*Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk.*
-
 Hver endring i databasen er en nummerert fil her: `NNN-kort-navn.sql`. Versjon 1 er `schema.sql`.
 
 - Serveren kjører filene som mangler, i rekkefølge, første gang noen bruker portalen etter en oppdatering. Hver fil kjøres én gang. Tabellen `skjemaversjon` viser hva som er kjørt.

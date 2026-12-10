@@ -1,6 +1,5 @@
 <?php
-/* Første oppsett: tabeller, utløsere, datamappe og første Master Admin. Brukes av cli/installer.php, cli/opprett-master-admin.php og public/oppsett.php.
-   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+/* Første oppsett: tabeller, utløsere, datamappe og første Master Admin. Brukes av cli/installer.php, cli/opprett-master-admin.php og public/oppsett.php. */
 declare(strict_types=1);
 
 final class Oppsett {

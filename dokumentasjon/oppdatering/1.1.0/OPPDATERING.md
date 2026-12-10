@@ -1,7 +1,5 @@
 # Oppdater til LuBaS 1.1.0
 
-*Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk.*
-
 Dette tar rundt 10 minutter. Portalen kan være i bruk mens du laster opp.
 
 **Ikke rør** `config.php`, `oppsett.php`, `.htaccess` eller mappen `data`. De er ikke med i pakken.

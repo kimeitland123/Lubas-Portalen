@@ -1,6 +1,6 @@
 #!/bin/bash
 # Tester oppdatering uten tap av data (prosjektgrunnlaget 7a): migrasjoner med versjon, sikkerhetskopi først,
-# vedlikeholdssvar, stopp når kopien feiler, og vei tilbake. Laget med KI (Claude).
+# vedlikeholdssvar, stopp når kopien feiler, og vei tilbake.
 D="$(cd "$(dirname "$0")" && pwd)"; R="$D/.."; F=0; DB=lpp_migr; PORT=8097; APP="$R/server/app"
 ok() { if [ "$1" = 0 ]; then echo "  OK  $2"; else echo "  FEIL $2"; F=$((F+1)); fi; }
 q() { mariadb -uroot -N $DB -e "$1"; }

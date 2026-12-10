@@ -2,7 +2,7 @@
 # Lager opplastingspakken: to mapper som lastes opp til webhotellet med WinSCP.
 #   lpp-app/   → hjemmemappen på webhotellet, ved siden av www (ikke offentlig)
 #   intern/    → inn i www (blir https://eitlandgruppen.no/intern/)
-# Bruk: bygg/pakk.sh [utmappe]   Laget med KI (Claude).
+# Bruk: bygg/pakk.sh [utmappe]
 set -e
 R="$(cd "$(dirname "$0")/.." && pwd)"; UT="${1:-$R/ut/opplasting}"
 python3 "$R/bygg/bygg.py"

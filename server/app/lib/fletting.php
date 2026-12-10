@@ -1,7 +1,6 @@
 <?php
 /* Fletting av endringer (patch) i SMS-registeret og dokumentasjonen. Samme regler som SmsMerge.apply og mergeRec i utgaven på Begrenset system,
-   flyttet til serveren. En endring: {v:1, keys:{nøkkel:{t:'set'|'arr'|'log'|'seq', …}}}. Objekter er stdClass, lister er array.
-   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+   flyttet til serveren. En endring: {v:1, keys:{nøkkel:{t:'set'|'arr'|'log'|'seq', …}}}. Objekter er stdClass, lister er array. */
 declare(strict_types=1);
 
 final class Fletting {

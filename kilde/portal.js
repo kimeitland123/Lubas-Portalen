@@ -1,8 +1,7 @@
 'use strict';
 /* =====================================================================
    LuBaS-portalen – sikkerhetsstyring (SMS) for landingsplasser, med dokumentasjonen som en del av SMS.
-   Nettversjonen: data lagres på serveren (kilde/web.js og server/app). Ingen KI-tjeneste.
-   Utviklet ved bruk av kunstig intelligens (Claude) og kvalitetssikret av Eitland Gruppen.
+   Nettversjonen: data lagres på serveren (kilde/web.js og server/app). 
    Deler: 1 Util · 2 Faste lister · 4 Lagring (server, brukere, innlogging) · SMS-rammen · Visninger · Hendelser · Oppstart
    ===================================================================== */
 
@@ -402,17 +401,9 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.1.0 (testfase)';
-/* Merking etter KI-policyen. Står på innloggingen, oppstarten, Om-siden, i bunnen av menyen, på utskrifter og i veiledningene. */
-const KI_MARK = 'Utviklet ved bruk av kunstig intelligens (Claude) og kvalitetssikret av Eitland Gruppen.';
+const VER = 'LuBaS 1.1.1 (testfase)';
 const GRAD_NOTE = window.LPP_WEB ? 'Portalen er for ugradert informasjon. Den som tar ut informasjon, vurderer selv om den sammen med annet blir skjermingsverdig.' : 'Den som tar ut informasjon fra portalen, vurderer selv graderingen før den brukes til noe annet.';
 window.LPP_GRAD_NOTE = GRAD_NOTE;
-/* merking på alt som hentes ut av portalen (rapporter, statistikk, utskrifter, CSV, eksport og maler). Innholdet er registrert av brukerne;
-   KI er brukt til å lage portalen som setter det sammen. */
-const DOC_MARK = 'Dette dokumentet er laget ved hjelp av kunstig intelligens: det er satt sammen av LuBaS-portalen, som er utviklet med KI (Claude). Innholdet er registrert av brukerne og må kvalitetssikres av dokumenteier før det brukes.';
-const docMark = () => DOC_MARK;
-window.LPP_DOC_MARK = DOC_MARK;
-window.LPP_KI_MARK = KI_MARK;
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -504,7 +495,7 @@ function renderRail() {
       return `<div class="mob-sub" role="navigation" aria-label="Sider i SMS">${Object.entries(SmsHost.views).map(([k, v]) => `<button type="button" class="${S.view === 'sms' && SmsHost.view === k ? 'is-active' : ''}" data-act="smsGo" data-v="${esc(k)}">${esc(v[0])}</button>`).join('')}<button type="button" class="${S.view === 'adm' ? 'is-active' : ''}" data-act="admGo">Dokumentasjon</button></div>`; })()}
     <div class="rail-foot">
       ${me ? `<div class="flex items-center justify-between gap-2"><span class="min-w-0"><b class="block truncate">${esc(me.name || me.username || me.email)}</b><span>${esc(ROLE_LABEL[me.role] || me.role)}</span> · <a class="underline" href="#" data-act="gateChangeOpen">Bytt passord</a></span><button type="button" class="btn btn-sm rail-btn" data-act="logout">Logg ut</button></div>` : ''}
-      <div class="flex items-center justify-between gap-2"><a href="#om" class="ki-badge" title="Om portalen, KI-merking og sikkerhetsregel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" opacity=".75"/></svg><span>Laget med KI</span></a><span class="lpp-version" title="Versjon av LuBaS-portalen">${esc(VER)}</span></div>
+      <div class="flex items-center justify-between gap-2"><a href="#om" class="text-xs" style="color:inherit">Om portalen</a><span class="lpp-version" title="Versjon av LuBaS-portalen">${esc(VER)}</span></div>
     </div>
   </div>`;
 }
@@ -965,8 +956,7 @@ function helpGuide() {
   if (isLeader(me)) return 'leder';
   return 'bruker';
 }
-/* hver veiledning starter med KI-merkingen, både på skjermen og på utskriften. */
-function helpHtml(k) { const t = document.getElementById('help-' + k); return `<p class="help-fig" style="font-style:normal">${esc(KI_MARK)}</p>` + (t ? t.innerHTML : '<p>Veiledningen mangler i denne filen.</p>'); }
+function helpHtml(k) { const t = document.getElementById('help-' + k); return (t ? t.innerHTML : '<p>Veiledningen mangler i denne filen.</p>'); }
 function viewHelpModal(m) {
   const g = HELP_GUIDES.find(x => x[0] === m.guide) || HELP_GUIDES[0];
   return `<div class="modal-back" data-act="closeModal" data-self="1"><div class="modal card p-6 flex flex-col gap-3" role="dialog" aria-modal="true" aria-labelledby="helpTitle" style="width:min(900px,100%);max-height:92vh">
@@ -1011,7 +1001,7 @@ function viewFeedback(local) {
 const csvCell = v => { const t = String(v ?? '').replace(/"/g, '""'); return /[";\n\r]/.test(t) ? `"${t}"` : t; };
 function feedbackCsv() {
   const rows = [['Tid', 'Type', 'Status', 'Melding', 'Side', 'Landingsplass', 'Fra', 'Tilgang', 'Versjon', 'Via Safety Manager', 'Begrunnelse/svar']].concat((S.feedback || []).map(f => [new Date(f.at).toLocaleString('nb-NO'), f.kind, f.status || 'ny', f.text, f.page, f.airport, f.by, f.role, f.version, f.forwardedBy || '', f.forwardNote || f.answer || '']));
-  return '﻿' + [...rows, [], [docMark() + ' ' + GRAD_NOTE]].map(r => r.map(csvCell).join(';')).join('\r\n');
+  return '﻿' + [...rows, [], [GRAD_NOTE]].map(r => r.map(csvCell).join(';')).join('\r\n');
 }
 
 /* ===== Sammenligning: alle landingsplassene med nøkkeltall fra SMS, og indikatorene fra siste øyeblikksbilde. ===== */
@@ -1324,20 +1314,16 @@ function viewModal() {
 }
 
 /* ===== Rendering ===== */
-/* Om portalen – hva den er, KI-merkingen og prinsippene for innhold. Åpen for alle innloggede. */
+/* Om portalen – hva den er og prinsippene for innhold. Åpen for alle innloggede. */
 function viewAbout() {
   if (!window.LPP_WEB) return viewAbout0();
   return `${head('LuBaS-portalen', 'Om portalen', '', `<span class="chip-plain">${esc(VER)}</span>`)}
   <section class="card p-5 flex flex-col gap-3 max-w-[78ch]">
-    <h2 class="h-display text-xl">Laget med kunstig intelligens</h2>
-    <p><b>${esc(KI_MARK)}</b></p>
-    <p class="text-sm leading-relaxed">Koden, tekstene og veiledningene er skrevet med hjelp av en KI-modell. Systemeieren har bestemt hva portalen skal gjøre og kvalitetssikret resultatet. Portalen selv bruker ingen KI-tjeneste.</p>
-    <h2 class="h-display text-xl mt-2">Innhold</h2>
+    <h2 class="h-display text-xl">Innhold</h2>
     <ul class="text-sm leading-relaxed" style="list-style:disc;padding-left:20px">
       <li>Militært innhold er hentet fra Luftforsvarets bestemmelser og klarert for bruk. EASA-innhold er hentet fra Easy Access Rules for Aerodromes (EU) 139/2014. Hyppigheter fra AMC og GM; der regelverket ikke fastsetter en hyppighet, settes den lokalt.</li>
       <li>Det som gjelder på en landingsplass, legges inn av Master Admin og Safety Manager.</li>
       <li>Portalen på nett er for <b>ugradert informasjon</b>. Skriv ikke inn gradert informasjon.</li>
-      <li><b>Rapporter, statistikk og annet som hentes ut</b> er satt sammen av portalen fra det brukerne har registrert. Systemeier kvalitetssikrer portalen, ikke innholdet: det må <b>dokumenteier</b> kvalitetssikre før det brukes. Alt som hentes ut, er merket med dette.</li>
       <li><b>Informasjon som hentes ut av portalen</b> – utskrifter, rapporter, eksporter og kopier av dokumenter – må den som tar den ut, selv vurdere før den brukes til noe annet. Sammen med annen informasjon kan den bli skjermingsverdig.</li>
     </ul>
     <h2 class="h-display text-xl mt-2">Sikkerhet</h2>
@@ -1367,7 +1353,7 @@ function renderMain() {
   /* Feltet som har fokus, får det tilbake etter tegning, så skriving ikke avbrytes når data kommer inn fra serveren. */
   const ae = document.activeElement, fk = ae && main.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) ? (ae.dataset.bind ? `[data-bind="${ae.dataset.bind}"]` : ae.id ? '#' + CSS.escape(ae.id) : '') : '';
   const sel = fk && ae.tagName !== 'SELECT' && ae.type !== 'date' ? [ae.selectionStart, ae.selectionEnd] : null;
-  main.innerHTML = `<div class="main-inner">${v()}<p class="ki-print">${esc(docMark())} ${esc(GRAD_NOTE)}</p></div>`;
+  main.innerHTML = `<div class="main-inner">${v()}<p class="grad-print">${esc(GRAD_NOTE)}</p></div>`;
   keep.forEach(([q, t]) => { const e = main.querySelector(q); if (e) e.scrollTop = t; });
   if (fk) { const e = main.querySelector(fk); if (e) { try { e.focus({ preventScroll: true }); if (sel && e.setSelectionRange) e.setSelectionRange(sel[0], sel[1]); } catch { /* ok */ } } }
   if (window.scrollY !== wy) window.scrollTo(0, wy);
@@ -1520,7 +1506,7 @@ const Actions = {
   helpOpen(el) { S.ui.modal = { kind: 'help', guide: (el && el.dataset.v) || helpGuide() }; renderModal(); setTimeout(() => { const h = $('#helpBody'); if (!h) return; const lps = S.ui.modal.guide === 'sm' && isLps(ME()) && !isSmUser(ME()) ? [...h.querySelectorAll('h2')].find(x => /Landingsplassjef/.test(x.textContent)) : null; (lps || h).scrollIntoView({ block: 'start' }); const c = $('#helpClose'); c && c.focus(); }, 0); },
   helpPick(el) { Actions.helpOpen(el); },
   helpPrint() { const m = S.ui.modal; if (!m || m.kind !== 'help') return; const g = HELP_GUIDES.find(x => x[0] === m.guide); const w = window.open('', '_blank'); if (!w) { Toast.err('Nettleseren blokkerte utskriftsvinduet.'); return; }
-    w.document.write(`<!doctype html><html lang="nb"><head><meta charset="utf-8"><title>${esc(g[1])}</title><style>body{font-family:Segoe UI,Arial,sans-serif;font-size:11pt;line-height:1.45;max-width:820px;margin:24px auto;padding:0 16px;color:#0B1626}h1{font-size:20pt;border-bottom:2px solid #0B1626;padding-bottom:6px}h2{font-size:14pt;margin-top:18pt}h3{font-size:12pt}table{border-collapse:collapse;width:100%;font-size:10pt;margin:8px 0}th,td{border:1px solid #c9d0d8;padding:4px 6px;vertical-align:top;text-align:left}th{background:#e8ecef}code{background:#eef1f4;padding:0 3px}.help-fig{font-size:9pt;color:#4f5964;font-style:italic}@media print{body{margin:0}}</style></head><body><h1>${esc(g[1])}</h1><p><i>LuBaS-portalen ${esc(VER)}</i></p>${helpHtml(m.guide)}<p class="help-fig">${esc(docMark())} ${esc(GRAD_NOTE)}</p></body></html>`);
+    w.document.write(`<!doctype html><html lang="nb"><head><meta charset="utf-8"><title>${esc(g[1])}</title><style>body{font-family:Segoe UI,Arial,sans-serif;font-size:11pt;line-height:1.45;max-width:820px;margin:24px auto;padding:0 16px;color:#0B1626}h1{font-size:20pt;border-bottom:2px solid #0B1626;padding-bottom:6px}h2{font-size:14pt;margin-top:18pt}h3{font-size:12pt}table{border-collapse:collapse;width:100%;font-size:10pt;margin:8px 0}th,td{border:1px solid #c9d0d8;padding:4px 6px;vertical-align:top;text-align:left}th{background:#e8ecef}code{background:#eef1f4;padding:0 3px}.help-fig{font-size:9pt;color:#4f5964;font-style:italic}@media print{body{margin:0}}</style></head><body><h1>${esc(g[1])}</h1><p><i>LuBaS-portalen ${esc(VER)}</i></p>${helpHtml(m.guide)}<p class="help-fig">${esc(GRAD_NOTE)}</p></body></html>`);
     w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 300); },
   feedbackOpen() { S.ui.modal = { kind: 'feedback', draft: { kind: 'feil', text: '' } }; renderModal(); setTimeout(() => { const t = $('#fbText'); t && t.focus(); }, 0); },
   async feedbackSend() {

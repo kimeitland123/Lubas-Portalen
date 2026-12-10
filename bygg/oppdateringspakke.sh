@@ -4,7 +4,6 @@
 #   tilbake/  de samme filene fra forrige versjon (veien tilbake)
 # config.php, oppsett.php, .htaccess og mappen data er aldri med. Data røres ikke.
 # Bruk: bygg/oppdateringspakke.sh VERSJON FORRIGE   (for eksempel 1.1.0 v1.0.0, eller en commit)
-# Laget med KI (Claude).
 set -e
 R="$(cd "$(dirname "$0")/.." && pwd)"
 VER="${1:?Oppgi versjon, for eksempel 1.1.0}"; FORRIGE="${2:?Oppgi forrige versjon (tagg eller commit)}"

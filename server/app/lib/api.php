@@ -1,7 +1,6 @@
 <?php
 /* API-et: én inngang (public/api.php). Nettleseren sender {f, a} som JSON med CSRF-nøkkelen i hodet X-LPP-CSRF.
-   Før innlogging og tofaktor er bare status, login, totp, changePassword og logout åpne. Alt annet krever fullført innlogging.
-   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+   Før innlogging og tofaktor er bare status, login, totp, changePassword og logout åpne. Alt annet krever fullført innlogging. */
 declare(strict_types=1);
 
 final class Api {

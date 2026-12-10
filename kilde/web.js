@@ -2,8 +2,7 @@
    Kobler portalen til serveren (api.php). Lastes etter portal.js og bytter ut lagring, innlogging
    og brukeradministrasjon.
    Nettversjonen har ingen demo. Siden inneholder bare innloggingen; SMS, innhold og veiledninger hentes fra serveren etter innlogging.
-   Tilgangen avgjøres på serveren. Det som står her, er bare visning: nettleseren får aldri data fra andre landingsplasser enn brukerens egne.
-   Utviklet ved bruk av kunstig intelligens (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+   Tilgangen avgjøres på serveren. Det som står her, er bare visning: nettleseren får aldri data fra andre landingsplasser enn brukerens egne. */
 
 /* ---- API ---- */
 const Api = {
@@ -128,7 +127,7 @@ refreshStaff = async function () { if (Store.b && Store.b.refresh) return Store.
 /* ---- Innlogging: e-post og passord, så tofaktor (TOTP). Første gang settes tofaktor opp med QR-kode. ---- */
 const WebGate = {
   inside: false,
-  note: () => `<div class="card p-3 text-xs text-muted" style="line-height:1.5">LuBaS-portalen på nett er for ugradert informasjon. Registrer ikke gradert informasjon her. ${esc(VER)}.<br>${esc(KI_MARK)}</div>`,
+  note: () => `<div class="card p-3 text-xs text-muted" style="line-height:1.5">LuBaS-portalen på nett er for ugradert informasjon. Registrer ikke gradert informasjon her. ${esc(VER)}.</div>`,
   login(msg) {
     Gate.shell(`${BRAND(true)}<div><h1 class="h-display text-[30px] mt-1">Logg inn</h1></div>${Gate.err(msg)}
       <form data-submit="webLogin" class="flex flex-col gap-3">
@@ -485,7 +484,10 @@ ROUTES.samsvar = { group: 'client', label: 'SMS – Samsvarsovervåking' };
 MOD_CLS.samsvar = 'm-sms'; ROUTE_MOD.samsvar = 'sms';
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.1.0 (testfase)', date: '10.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.1.1 (testfase)', date: '10.12.2026', items: [
+  'All merking som laget med KI er fjernet, også teksten om kvalitetssikring på utskrifter og eksport. Påminnelsen om gradering står fortsatt.',
+  'Menyen for Master Admin: underpunktet under SMS heter Innstillinger.'] },
+  { v: 'LuBaS 1.1.0 (testfase)', date: '10.12.2026', items: [
   'Nytt navn og nye logoer: LuBaS-portalen.',
   'Oppdateringer kjøres uten tap av data: sikkerhetskopi først, nummererte databaseendringer og en vei tilbake.',
   'Master Admin ser status og antall for landingsplassene, uten navn og uten innsyn i SMS.',

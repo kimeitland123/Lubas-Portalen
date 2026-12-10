@@ -2,8 +2,7 @@
 /* Brukeradministrasjon på serveren. Samme regler som i utgaven på Begrenset system (FolderAuth.admin*, UserScope):
    Master Admin administrerer alle. Safety Manager administrerer brukere på egne landingsplasser. Ledelsen, Full SMS-meny og avdelingsledere
    kan opprette brukere, men ikke endre tilgang, deaktivere eller slette. Ingen egenregistrering.
-   Nye brukere får et midlertidig passord som vises én gang for den som oppretter dem, og setter opp tofaktor ved første innlogging.
-   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+   Nye brukere får et midlertidig passord som vises én gang for den som oppretter dem, og setter opp tofaktor ved første innlogging. */
 declare(strict_types=1);
 
 final class Brukeradmin {

@@ -1,14 +1,13 @@
 <?php
 /* LuBaS-portalen: første oppsett i nettleseren, for webhotell uten skall.
    Virker bare når config.php har en oppsettnøkkel (minst 20 tegn), databasen ikke har brukere, og oppsettet ikke er gjort før.
-   Lager tabellene og første Master Admin, viser det midlertidige passordet én gang, og sperrer seg selv. Slett filen etterpå.
-   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+   Lager tabellene og første Master Admin, viser det midlertidige passordet én gang, og sperrer seg selv. Slett filen etterpå. */
 declare(strict_types=1);
 require (getenv('LPP_APP_DIR') ?: __DIR__ . '/../../lpp-app') . '/bootstrap.php';
 header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-store'); header('X-Robots-Tag: noindex, nofollow');
 header('Referrer-Policy: no-referrer'); header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
 $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
-$side = function (string $innhold) { echo '<!doctype html><html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Oppsett – LuBaS-portalen</title><style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;line-height:1.5;color:#0b1626}input{display:block;width:100%;padding:8px;margin:4px 0 12px;font:inherit;box-sizing:border-box}button{padding:10px 16px;font:inherit;background:#0b1626;color:#fff;border:0;border-radius:6px;cursor:pointer}.feil{background:#fde8e8;padding:10px;border-radius:6px}.ok{background:#e6f6ee;padding:10px;border-radius:6px}code{font-size:1.2em;letter-spacing:.05em}small{color:#555}</style></head><body><h1>Oppsett av LuBaS-portalen</h1>' . $innhold . '<p><small>Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk.</small></p></body></html>'; exit; };
+$side = function (string $innhold) { echo '<!doctype html><html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Oppsett – LuBaS-portalen</title><style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;line-height:1.5;color:#0b1626}input{display:block;width:100%;padding:8px;margin:4px 0 12px;font:inherit;box-sizing:border-box}button{padding:10px 16px;font:inherit;background:#0b1626;color:#fff;border:0;border-radius:6px;cursor:pointer}.feil{background:#fde8e8;padding:10px;border-radius:6px}.ok{background:#e6f6ee;padding:10px;border-radius:6px}code{font-size:1.2em;letter-spacing:.05em}small{color:#555}</style></head><body><h1>Oppsett av LuBaS-portalen</h1>' . $innhold . '<p><small></small></p></body></html>'; exit; };
 $nokkel = (string)Konfig::get('oppsett_nokkel', '');
 if (is_file(Oppsett::laasefil()) || Oppsett::harBrukere()) $side('<p class="ok">Oppsettet er allerede gjort. Slett filen <b>oppsett.php</b> fra webhotellet, og fjern oppsettnøkkelen fra config.php.</p>');
 if (strlen($nokkel) < 20) $side('<p class="feil">Oppsettet er sperret. Legg inn <b>oppsett_nokkel</b> i config.php (minst 20 tegn) for å bruke denne siden.</p>');

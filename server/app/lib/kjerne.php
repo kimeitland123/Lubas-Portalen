@@ -1,6 +1,5 @@
 <?php
-/* LuBaS-portalen, nettversjon: felles hjelpere (database, JSON, feil, logg).
-   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+/* LuBaS-portalen, nettversjon: felles hjelpere (database, JSON, feil, logg). */
 declare(strict_types=1);
 
 final class Feil extends Exception {

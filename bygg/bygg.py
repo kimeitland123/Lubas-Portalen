@@ -1,8 +1,7 @@
 """Setter sammen nettversjonen av LuBaS-portalen fra kildefilene.
 Lager server/app/portal.html (siden) og server/app/portal.csp (sikkerhetsregelen som index.php sender i HTTP-hodet).
 Hvert kjørbare skript får sin SHA-256 i sikkerhetsregelen. Endres ett tegn uten å bygge på nytt, nekter nettleseren å kjøre skriptet.
-Bruk: python3 bygg/bygg.py
-Utviklet ved bruk av kunstig intelligens (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk."""
+Bruk: python3 bygg/bygg.py"""
 import re, hashlib, base64, os, json
 ROT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); K = os.path.join(ROT, 'kilde'); UT = os.path.join(ROT, 'server', 'app')
 r = lambda f: open(os.path.join(K, f), encoding='utf8').read()
@@ -48,5 +47,9 @@ json.dump(klient, open(os.path.join(UT, 'klient.json'), 'w', encoding='utf8'), e
 assert '__SCRIPT_HASHES__' not in klient['sms']
 for ord_ in ('id="lpp-sms-src"', 'id="lpp-innhold"', '<template id="help-', 'demoStart', 'Fjellheim', 'TRAINING_USERS'):
   assert ord_ not in html, 'Siden uten innlogging inneholder ' + ord_
+# Ingen merking som laget med KI (Liam 10.12.2026).
+alt = html + json.dumps(klient, ensure_ascii=False)
+for ord_ in ('Laget med KI', 'kunstig intelligens', 'KI_MARK', 'DOC_MARK'):
+  assert ord_ not in alt, 'Bygget inneholder ' + ord_
 print('portal.html', len(html.encode()), 'byte, sha256', hashlib.sha256(html.encode()).hexdigest())
 print('portal.csp ', len(hasher), 'skript-hasher')

@@ -1,7 +1,6 @@
 <?php
 /* Nattlig sikkerhetskopi, kjøres av cron. Lager en JSON-kopi av databasen og en tar.gz av fillageret i data/sikkerhetskopi,
-   og beholder de 30 siste av hver. Bruk (crontab): 15 2 * * * php /sti/til/lpp-app/cli/sikkerhetskopi.php
-   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+   og beholder de 30 siste av hver. Bruk (crontab): 15 2 * * * php /sti/til/lpp-app/cli/sikkerhetskopi.php */
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') exit(1);
 require dirname(__DIR__) . '/bootstrap.php';

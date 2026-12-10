@@ -1,6 +1,6 @@
 <?php
 /* LuBaS-portalen, nettversjon: oppsett. Kopier til config.php i samme mappe (utenfor den offentlige mappen) og fyll inn.
-   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk.
+
    Legg aldri config.php i den offentlige mappen, i e-post, chat eller versjonskontroll. */
 return [
   // Databasen. Brukernavn og passord står bare her, i config.php på serveren.

@@ -1,6 +1,5 @@
 /* Sammenligner flettingen i PHP (server/app/lib/fletting.php) med flettingen i JavaScript (SmsMerge i portal.js og mergeRec i felles.js)
-   på tilfeldige registre og samtidige endringer. Begge skal gi nøyaktig samme resultat, siden nettleseren og serveren må være enige.
-   Laget med KI (Claude). */
+   på tilfeldige registre og samtidige endringer. Begge skal gi nøyaktig samme resultat, siden nettleseren og serveren må være enige. */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const R = process.argv[2];
 const felles = fs.readFileSync(path.join(R, 'kilde/felles.js'), 'utf8').split('/* v.11b')[0];

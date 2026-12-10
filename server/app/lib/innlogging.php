@@ -1,7 +1,6 @@
 <?php
 /* Innlogging: e-post og passord, så tofaktor (TOTP) for alle roller. Ingen data gis før tofaktor er fullført.
-   Økten ligger i PHP-økten (filer i data_dir/okter, utenfor den offentlige mappen). Informasjonskapselen er Secure, HttpOnly og SameSite=Strict.
-   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+   Økten ligger i PHP-økten (filer i data_dir/okter, utenfor den offentlige mappen). Informasjonskapselen er Secure, HttpOnly og SameSite=Strict. */
 declare(strict_types=1);
 
 final class Okt {

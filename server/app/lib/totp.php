@@ -1,6 +1,5 @@
 <?php
-/* Tofaktor med autentiseringsapp: TOTP etter RFC 6238 (HMAC-SHA1, 30 sekunder, 6 siffer), med base32-nøkkel etter RFC 4648.
-   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+/* Tofaktor med autentiseringsapp: TOTP etter RFC 6238 (HMAC-SHA1, 30 sekunder, 6 siffer), med base32-nøkkel etter RFC 4648. */
 declare(strict_types=1);
 
 final class Totp {

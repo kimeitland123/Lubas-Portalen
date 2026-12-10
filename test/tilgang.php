@@ -1,7 +1,6 @@
 <?php
 /* Tilgangstester direkte mot PHP-laget, rolle for rolle, utenom brukerflaten.
-   Kjøres av test/kjor-tester.sh mot en tom testdatabase. Argument: e-post og midlertidig passord for første Master Admin.
-   Laget med KI (Claude). */
+   Kjøres av test/kjor-tester.sh mot en tom testdatabase. Argument: e-post og midlertidig passord for første Master Admin. */
 declare(strict_types=1);
 require __DIR__ . '/klient.php';
 [$_, $adminEpost, $adminPw] = $argv;

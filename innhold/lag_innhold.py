@@ -5,12 +5,11 @@
   - rollekombinasjonene (fanen «Rollekombinasjoner», til godkjenning)
 Ut: kilde/innhold.json (bygges inn i portalen) og server/app/innhold/rollekombinasjoner.json (brukes av PHP-laget).
 Bruk: python3 innhold/lag_innhold.py <mappe med CSV-filene>
-Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk."""
+"""
 import csv, json, os, re, subprocess, sys
 
 ROT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV = sys.argv[1] if len(sys.argv) > 1 else '/mnt/project-files'
-MERK = 'Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk.'
 
 
 def les(navn, hopp):
@@ -138,12 +137,12 @@ for i, r in enumerate(les('LPP-web-rollekombinasjoner', 2)):
     if not a or not b: continue  # «Revisor» og «samme rolle hos annen operatør» sjekkes per revisjon og per avtale, ikke per tildeling
     komb.append({'id': 'rk%02d' % (i + 1), 'a': a, 'b': b, 'regel': REGEL.get(r['Regel'], 'vilkar'), 'tekst': r['Vilkår og merknad'], 'henvisning': r['Henvisning'], 'grunnlag': r['Grunnlag'], 'status': 'Godkjent av systemeier 10.12.2026'})
 
-ut = {'merknad': MERK + ' Militært innhold fra Luftforsvarets bestemmelser (klarert av Luftforsvaret 10.12.2026). EASA-innhold fra ' + EAR + ', godkjent av systemeier 10.12.2026.',
+ut = {'merknad': 'Militært innhold fra Luftforsvarets bestemmelser (klarert av Luftforsvaret 10.12.2026). EASA-innhold fra ' + EAR + ', godkjent av systemeier 10.12.2026.',
       'versjon': '2026-12-10', 'roles': innhold['roles'], 'boards': innhold['boards'], 'checks': innhold['checks'], 'hazLib': innhold['hazLib'], 'airsideEasa': airside_krav, 'kravregister': krav,
       'rollekombinasjoner': komb}
 open(os.path.join(ROT, 'kilde', 'innhold.json'), 'w', encoding='utf8').write(json.dumps(ut, ensure_ascii=False, indent=1))
 os.makedirs(os.path.join(ROT, 'server', 'app', 'innhold'), exist_ok=True)
-open(os.path.join(ROT, 'server', 'app', 'innhold', 'rollekombinasjoner.json'), 'w', encoding='utf8').write(json.dumps({'merknad': MERK + ' Reglene er godkjent av systemeier 10.12.2026.', 'regler': komb}, ensure_ascii=False, indent=1))
+open(os.path.join(ROT, 'server', 'app', 'innhold', 'rollekombinasjoner.json'), 'w', encoding='utf8').write(json.dumps({'merknad': 'Reglene er godkjent av systemeier 10.12.2026.', 'regler': komb}, ensure_ascii=False, indent=1))
 tell = lambda k, rv: sum(1 for x in innhold[k] if x['regelverk'] == rv)
 print('Roller: %d militære, %d felles, %d EASA' % (tell('roles', ['mil']), tell('roles', ['mil', 'easa']), tell('roles', ['easa'])))
 print('Kontroller: %d militære, %d felles, %d EASA' % (tell('checks', ['mil']), tell('checks', ['mil', 'easa']), tell('checks', ['easa'])))

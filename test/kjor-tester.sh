@@ -1,7 +1,6 @@
 #!/bin/bash
 # Kjører testene for nettversjonen mot en tom lokal testdatabase (MariaDB/MySQL) og PHPs innebygde webserver.
 # Krever: php (8.2+) med pdo_mysql og curl, mariadb-klient, node. Bruk: test/kjor-tester.sh
-# Laget med KI (Claude).
 set -u
 D="$(cd "$(dirname "$0")" && pwd)"; R="$D/.."; RC=0
 DB="${LPP_TEST_DB:-lpp_test}"

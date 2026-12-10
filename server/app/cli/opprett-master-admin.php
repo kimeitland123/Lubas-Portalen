@@ -1,8 +1,7 @@
 <?php
 /* Legger inn en Master Admin fra skallet: php cli/opprett-master-admin.php epost@eksempel.no "Fullt navn"
    Skriver ut et midlertidig passord. Det byttes ved første innlogging, og tofaktor settes opp samtidig.
-   Ellers lages første Master Admin med public/oppsett.php, som sperrer seg selv etterpå. Ingen egenregistrering.
-   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+   Ellers lages første Master Admin med public/oppsett.php, som sperrer seg selv etterpå. Ingen egenregistrering. */
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') exit(1);
 require dirname(__DIR__) . '/bootstrap.php';

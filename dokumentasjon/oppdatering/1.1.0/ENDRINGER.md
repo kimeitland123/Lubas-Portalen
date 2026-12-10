@@ -1,7 +1,5 @@
 # LuBaS 1.1.0 (testfase) – endringer
 
-*Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk.*
-
 Dato: 10.12.2026. Forrige versjon: 1.0.0 (nettversjonen med PHP 8.3, uten demo).
 
 ## Nytt og endret

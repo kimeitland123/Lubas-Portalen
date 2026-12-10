@@ -1,6 +1,5 @@
 <?php
-/* Testklient for API-et: én informasjonskapsel per bruker, CSRF-nøkkel, innlogging med tofaktor (koden regnes ut fra nøkkelen i testen).
-   Laget med KI (Claude). */
+/* Testklient for API-et: én informasjonskapsel per bruker, CSRF-nøkkel, innlogging med tofaktor (koden regnes ut fra nøkkelen i testen). */
 declare(strict_types=1);
 require_once __DIR__ . '/../server/app/lib/kjerne.php';
 require_once __DIR__ . '/../server/app/lib/totp.php';

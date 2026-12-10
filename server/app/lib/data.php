@@ -1,6 +1,5 @@
 <?php
-/* Landingsplasser, sentrale innstillinger og registrene per landingsplass (SMS, dokumentasjon, samsvar).
-   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+/* Landingsplasser, sentrale innstillinger og registrene per landingsplass (SMS, dokumentasjon, samsvar). */
 declare(strict_types=1);
 
 final class Landingsplasser {

@@ -1,7 +1,6 @@
 <?php
 /* SMS-registeret på serveren: hvem som får endre hvilke deler, fortrolige felt (anonym rapportør og rettferdig kultur),
-   journalen som ikke kan endres, og visningen hver bruker får.
-   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+   journalen som ikke kan endres, og visningen hver bruker får. */
 declare(strict_types=1);
 
 final class Sms {

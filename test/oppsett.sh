@@ -1,5 +1,5 @@
 #!/bin/bash
-# Tester oppsett.php (første oppsett i nettleseren) mot en tom testdatabase. Laget med KI (Claude).
+# Tester oppsett.php (første oppsett i nettleseren) mot en tom testdatabase.
 D="$(cd "$(dirname "$0")" && pwd)"; R="$D/.."; F=0; DB=lpp_oppsett; PORT=8098
 ok() { if [ "$1" = 0 ]; then echo "  OK  $2"; else echo "  FEIL $2"; F=$((F+1)); fi; }
 mariadb -uroot -e "DROP DATABASE IF EXISTS $DB; CREATE DATABASE $DB CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; GRANT ALL ON $DB.* TO 'lpp'@'localhost';"

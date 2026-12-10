@@ -2514,7 +2514,7 @@ function reportsCsv(list) {
   const head = ['Saksnr', 'Type', 'Tittel', 'ATM-område', 'Dato', 'Klokkeslett', 'Sted', 'Rapportør', 'Alvorlighet', 'Avdeling', 'Status', 'Årsak', 'Tiltak (ansvarlig, frist, status)', 'Restrisiko', 'Lukket', 'Lukket av', 'Merknad ved lukking', 'Betydelig'];
   const rows = list.map(r => [r.id, r.type, r.title, AREA(r.area), r.date, r.time, r.location || (r.pos ? `Kart (${Math.round(r.pos.x * 100)} %, ${Math.round(r.pos.y * 100)} %)` : ''), repName(r), r.severity, deptName(r.dept) || (isProp(r) ? '' : 'LPOS'), r.status, r.cause,
     (r.capa || []).map(c => `${c.action} (${whoName(c.owner)}, ${fmtD(c.due)}, ${c.status})`).join(' | '), resLevel(r) ? `${clsName(resLevel(r))} (${r.res.p}${r.res.s})` : '', r.status === 'Lukket' ? closedAt(r) : '', r.closedBy || '', r.closeNote || '', r.significant ? 'Ja' : '']);
-  return '\ufeff' + [head, ...rows, [], [kiText()]].map(r => r.map(cell).join(';')).join('\r\n');
+  return '\ufeff' + [head, ...rows, [], [gradText()]].map(r => r.map(cell).join(';')).join('\r\n');
 }
 document.addEventListener('click', e => {
   if (e.target.id !== 'rfCsv') return;
@@ -2619,7 +2619,7 @@ function tplDoc(kind) {
   }
   const css = `body{font-family:Arial,sans-serif;font-size:10.5pt;color:#0B1626}h1{font-size:16pt;margin:4pt 0}h2{font-size:12pt;margin:12pt 0 4pt}.g{font-weight:bold;border:1px solid #0B1626;padding:4pt;text-align:center}
     .s{color:#4f5964;font-size:9pt}.n{border:1px solid #b45309;padding:6pt;background:#fff7ed}.c{line-height:1.6}.m{color:#4f5964}table{border-collapse:collapse;width:100%}td,th{border:1px solid #9aa4ae;padding:4pt;vertical-align:top;text-align:left}td.l{width:34%;background:#eef1f4}`;
-  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${kind === 'report' ? 'Rapporteringsmal' : 'Kontrollmal'}</title><style>${css}</style></head><body>${body}${send}${grade}${kiFoot()}</body></html>`;
+  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${kind === 'report' ? 'Rapporteringsmal' : 'Kontrollmal'}</title><style>${css}</style></head><body>${body}${send}${grade}${gradFoot()}</body></html>`;
 }
 function tplDownload(kind) {
   const name = `${kind === 'report' ? 'Rapporteringsmal' : 'Kontrollmal'}-${String(S.site || 'landingsplass').replace(/[^\wæøåÆØÅ-]+/g, '_')}.doc`, html = tplDoc(kind), type = 'application/msword';
@@ -3907,26 +3907,26 @@ function regForm(m) {
 }
 /* Utskrift av referatet. */
 let PRINT_TARGET = ''; /* '' = skriv ut, 'adm' = lagre som dokument i dokumentasjonen (type SMS-rapport) */
-/* merking etter KI-policyen og påminnelse om gradering, nederst på alle utskrifter og rapporter. Teksten kommer fra portalen. */
-function kiFoot() {
-  let k = '', g = ''; try { k = window.parent.LPP_DOC_MARK || ''; g = window.parent.LPP_GRAD_NOTE || ''; } catch (e) { /* uten portalen */ }
-  return k || g ? `<p style="margin-top:16pt;border-top:1pt solid #999;padding-top:6pt;font-size:8.5pt;color:#444">${esc(k)} ${esc(g)}</p>` : '';
+/* Påminnelse om gradering nederst på alle utskrifter og rapporter. Teksten kommer fra portalen. */
+function gradFoot() {
+  let g = ''; try { g = window.parent.LPP_GRAD_NOTE || ''; } catch (e) { /* uten portalen */ }
+  return g ? `<p style="margin-top:16pt;border-top:1pt solid #999;padding-top:6pt;font-size:8.5pt;color:#444">${esc(g)}</p>` : '';
 }
-const kiText = () => { try { return [window.parent.LPP_DOC_MARK, window.parent.LPP_GRAD_NOTE].filter(Boolean).join(' '); } catch (e) { return ''; } };
-/* Også når siden skrives ut fra nettleseren (Ctrl+P), står merkingen nederst. */
-(() => { const add = () => { if (document.getElementById('kiPrint') || !kiText()) return; document.body.insertAdjacentHTML('beforeend', `<div id="kiPrint" class="ki-print-sms">${esc(kiText())}</div><style>.ki-print-sms{display:none}@media print{.ki-print-sms{display:block;margin-top:14pt;border-top:1pt solid #999;padding-top:6pt;font-size:8.5pt;color:#444}}</style>`); };
+const gradText = () => { try { return window.parent.LPP_GRAD_NOTE || ''; } catch (e) { return ''; } };
+/* Også når siden skrives ut fra nettleseren (Ctrl+P), står påminnelsen nederst. */
+(() => { const add = () => { if (document.getElementById('gradPrint') || !gradText()) return; document.body.insertAdjacentHTML('beforeend', `<div id="gradPrint" class="grad-print-sms">${esc(gradText())}</div><style>.grad-print-sms{display:none}@media print{.grad-print-sms{display:block;margin-top:14pt;border-top:1pt solid #999;padding-top:6pt;font-size:8.5pt;color:#444}}</style>`); };
   if (document.body) add(); else document.addEventListener('DOMContentLoaded', add); })();
 function printHtml(title, html) {
   if (PRINT_TARGET === 'adm') { PRINT_TARGET = ''; return saveToAdm(title, html); }
   let w = $('#lppPrint'); if (!w) { document.body.insertAdjacentHTML('beforeend', '<div id="lppPrint"></div><style>#lppPrint{display:none}@media print{html,body{background:#fff!important}body>*:not(#lppPrint){display:none!important}#lppPrint{display:block;font:12pt/1.45 var(--f-body);color:#000}#lppPrint h1{font:700 20pt var(--f-display);margin:0 0 4pt;color:#0B1F3F}#lppPrint h2{font:700 13pt var(--f-display);margin:14pt 0 4pt;text-transform:uppercase;color:#0B1F3F}#lppPrint th{background:#E9EEF5}#lppPrint table{border-collapse:collapse;width:100%}#lppPrint td,#lppPrint th{border:1px solid #999;padding:3pt 5pt;text-align:left;vertical-align:top}}</style>'); w = $('#lppPrint'); }
   const em = (() => { try { return window.parent.LPP_LOGO || window.parent.LPP_MERKE || ''; } catch (e) { return ''; } })();
-  w.innerHTML = `<div style="display:flex;align-items:center;gap:10pt;border-bottom:2pt solid #0B1626;padding-bottom:8pt;margin-bottom:12pt">${em ? `<img src="${em}" alt="LuBaS" style="height:32pt;width:auto">` : ''}<div><div style="font:600 16pt var(--f-display);text-transform:uppercase;letter-spacing:1.5pt;line-height:1;color:#0B1626">Landingsplass</div><div style="font:500 10pt var(--f-display);text-transform:uppercase;letter-spacing:5pt;line-height:1.2;color:#4F5964">Portalen</div><div style="font-size:9pt;color:#4F5964;margin-top:3pt">${esc(S.site || '')}</div></div></div>` + html + kiFoot(); const t = document.title; document.title = title; window.print(); document.title = t;
+  w.innerHTML = `<div style="display:flex;align-items:center;gap:10pt;border-bottom:2pt solid #0B1626;padding-bottom:8pt;margin-bottom:12pt">${em ? `<img src="${em}" alt="LuBaS" style="height:32pt;width:auto">` : ''}<div><div style="font:600 16pt var(--f-display);text-transform:uppercase;letter-spacing:1.5pt;line-height:1;color:#0B1626">Landingsplass</div><div style="font:500 10pt var(--f-display);text-transform:uppercase;letter-spacing:5pt;line-height:1.2;color:#4F5964">Portalen</div><div style="font-size:9pt;color:#4F5964;margin-top:3pt">${esc(S.site || '')}</div></div></div>` + html + gradFoot(); const t = document.title; document.title = title; window.print(); document.title = t;
 }
 /* Rapporten lagres i dokumentasjonen som et HTML-dokument med typen «SMS-rapport», så den ligger i dokumentasjonen og kan åpnes senere. */
 function docShell(title, html) {
   const em = (() => { try { return window.parent.LPP_LOGO || window.parent.LPP_MERKE || ''; } catch (e) { return ''; } })();
   return `<!doctype html><html lang="nb"><head><meta charset="utf-8"><title>${esc(title)} – ${esc(S.site || '')}</title><style>body{font:12pt/1.45 Barlow,"Public Sans",system-ui,sans-serif;color:#000;max-width:190mm;margin:16mm auto;padding:0 8mm}h1{font:700 20pt "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 4pt;color:#0B1626}h2{font:700 13pt "Barlow Condensed","Arial Narrow",sans-serif;margin:14pt 0 4pt;text-transform:uppercase;color:#0B1626}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:3pt 5pt;text-align:left;vertical-align:top}th{background:#E8ECEF}</style></head><body>
-<div style="display:flex;align-items:center;gap:10pt;border-bottom:2pt solid #0B1626;padding-bottom:8pt;margin-bottom:12pt">${em ? `<img src="${em}" alt="LuBaS" style="height:32pt;width:auto">` : ''}<div><div style="font:600 16pt 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:1.5pt;line-height:1;color:#0B1626">Landingsplass</div><div style="font:500 10pt 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:5pt;line-height:1.2;color:#4F5964">Portalen</div><div style="font-size:9pt;color:#4F5964;margin-top:3pt">${esc(S.site || '')}</div></div></div>${html}${kiFoot()}</body></html>`;
+<div style="display:flex;align-items:center;gap:10pt;border-bottom:2pt solid #0B1626;padding-bottom:8pt;margin-bottom:12pt">${em ? `<img src="${em}" alt="LuBaS" style="height:32pt;width:auto">` : ''}<div><div style="font:600 16pt 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:1.5pt;line-height:1;color:#0B1626">Landingsplass</div><div style="font:500 10pt 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:5pt;line-height:1.2;color:#4F5964">Portalen</div><div style="font-size:9pt;color:#4F5964;margin-top:3pt">${esc(S.site || '')}</div></div></div>${html}${gradFoot()}</body></html>`;
 }
 function saveToAdm(title, html) {
   if (!BR || !BR.saveDoc) return toast('Dokumentasjonen er ikke tilgjengelig her.');

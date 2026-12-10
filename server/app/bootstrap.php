@@ -1,6 +1,5 @@
 <?php
-/* LuBaS-portalen, nettversjon: oppstart for public/index.php, public/api.php og cli/.
-   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+/* LuBaS-portalen, nettversjon: oppstart for public/index.php, public/api.php og cli/. */
 declare(strict_types=1);
 define('LPP_APP', __DIR__);
 date_default_timezone_set('UTC');

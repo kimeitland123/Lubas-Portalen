@@ -2,8 +2,7 @@
 /* Sammenslåtte roller på EASA-sertifiserte landingsplasser. Reglene står i innhold/rollekombinasjoner.json (fra fanen «Rollekombinasjoner»).
    MERK: fanen er til godkjenning hos systemeier. Reglene brukes, men må godkjennes før drift.
    «Ikke tillatt» stoppes. «Bare mindre kompleks plass» stoppes uten merket «mindre kompleks organisasjon». «Tillatt med vilkår» lagres,
-   logges og vises på siden Samsvar til den som har ansvaret bekrefter vilkåret.
-   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+   logges og vises på siden Samsvar til den som har ansvaret bekrefter vilkåret. */
 declare(strict_types=1);
 
 final class Rollekombinasjoner {

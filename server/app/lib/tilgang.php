@@ -1,7 +1,6 @@
 <?php
 /* Tilgang: hvem som får lese og skrive hva. All lesing og skriving i API-et går gjennom funksjonene her.
-   Reglene er de samme som i utgaven på Begrenset system (v.19: modCanEdit, UserScope, isSmUser), men sjekkes på serveren.
-   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+   Reglene er de samme som i utgaven på Begrenset system (v.19: modCanEdit, UserScope, isSmUser), men sjekkes på serveren. */
 declare(strict_types=1);
 
 final class Brukere {

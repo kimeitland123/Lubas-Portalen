@@ -4,7 +4,7 @@ Veiledningen gjelder nettversjonen av LuBaS-portalen på et webhotell hos Domene
 
 Du trenger ikke kunne programmering. Følg trinnene i rekkefølge. Det tar omtrent en time første gang.
 
-> Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk.
+>
 > Portalen på nett er for ugradert informasjon.
 
 ---

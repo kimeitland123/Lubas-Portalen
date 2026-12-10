@@ -1,4 +1,4 @@
-# LuBaS-portalen: regler for webserveren (Apache). Laget med KI (Claude).
+# LuBaS-portalen: regler for webserveren (Apache).
 Options -Indexes
 DirectoryIndex index.php
 <IfModule mod_rewrite.c>

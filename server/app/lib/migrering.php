@@ -1,8 +1,7 @@
 <?php
 /* Migrasjoner med versjon (prosjektgrunnlaget 7a): nummererte SQL-filer i migrasjoner/, kjørt én gang og i rekkefølge.
    Før første fil tas en full sikkerhetskopi av databasen og filene. Feiler kopien, kjøres ingenting.
-   Mens migrasjonen går, står vedlikeholdsflagget, og API-et svarer 503 «Oppdateres, prøv igjen om litt».
-   Laget med KI (Claude). Dokumenteier kvalitetssikrer innholdet før det tas i bruk. */
+   Mens migrasjonen går, står vedlikeholdsflagget, og API-et svarer 503 «Oppdateres, prøv igjen om litt». */
 declare(strict_types=1);
 
 final class Migrering {
