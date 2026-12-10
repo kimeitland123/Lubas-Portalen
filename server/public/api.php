@@ -15,6 +15,8 @@ header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 function svar(int $kode, array $data): never { http_response_code($kode); echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit; }
 try {
   if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') svar(405, ['ok' => false, 'code' => 'method', 'message' => 'Bare POST.']);
+  /* Oppdatering uten tap av data: kjører nye migrasjoner (med sikkerhetskopi først), eller svarer 503 mens de går. */
+  Migrering::sikre();
   Okt::start();
   $f = (string)($_GET['f'] ?? '');
   /* «status» gir CSRF-nøkkelen og er åpen. Alt annet krever nøkkelen i hodet X-LPP-CSRF. */

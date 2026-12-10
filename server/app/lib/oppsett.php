@@ -17,6 +17,8 @@ final class Oppsett {
     }
     $ut[] = $ok ? 'Utløserne som sperrer endring av journal og logg er på plass.' : 'Utløserne kunne ikke lages (databasebrukeren mangler trolig TRIGGER-rettighet). PHP-laget sperrer likevel endring av journal og logg.';
     Db::q('INSERT IGNORE INTO skjemaversjon (versjon, laget) VALUES (1, ?)', [naa()]);
+    /* Ny database: migrasjonene kjøres uten sikkerhetskopi, for det er ingen data å ta vare på. Finnes det brukere, tas kopien først. */
+    foreach (Migrering::kjor(self::harBrukere()) as $l) $ut[] = $l;
     foreach (['', '/okter', '/filer', '/sikkerhetskopi'] as $d) { $p = Konfig::get('data_dir') . $d; if (!is_dir($p)) mkdir($p, 0700, true); }
     file_put_contents(Konfig::get('data_dir') . '/.htaccess', "Require all denied\n");
     $ut[] = 'Datamappen er klar.';

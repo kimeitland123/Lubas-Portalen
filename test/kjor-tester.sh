@@ -28,5 +28,6 @@ if [ -n "${LPP_NETTLESER:-}" ]; then
   NODE_PATH="$(npm root -g)" node "$D/nett.js" systemeier@test.no "$PW" || RC=1
 fi
 echo; echo "== 4 Første oppsett i nettleseren"; bash "$D/oppsett.sh" || RC=1
+echo; echo "== 5 Oppdatering uten tap av data (migrasjoner)"; bash "$D/migrasjoner.sh" || RC=1
 ls /tmp/lpp-data/sikkerhetskopi/ 2>/dev/null | grep -q daglig && echo "  OK  daglig kopi tatt ved første innlogging" || { echo "  FEIL daglig kopi mangler"; RC=1; }
 exit $RC

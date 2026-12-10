@@ -18,9 +18,21 @@ const Api = {
     } catch { throw { code: 'unavailable', message: 'Får ikke kontakt med serveren. Sjekk nettforbindelsen og prøv igjen.' }; }
     return res;
   },
+  /* Mens serveren oppdaterer databasen (svar 503 «maintenance»), venter kallet og sender det samme på nytt. Ingenting som er under arbeid, går tapt. */
+  vent(on) {
+    let el = document.getElementById('lpp-oppdateres');
+    if (on && !el) { el = document.createElement('div'); el.id = 'lpp-oppdateres'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:9999;background:#1F2328;color:#fff;padding:10px 16px;border-radius:8px;font:14px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)'; el.textContent = 'Portalen oppdateres. Det du holder på med, sendes straks den er tilbake.'; document.body.appendChild(el); }
+    if (!on && el) el.remove();
+  },
   async call(f, a) {
-    const res = await this.raw(f, a);
-    let j = null; try { j = await res.json(); } catch { throw { code: 'unavailable', message: 'Serveren svarte ikke som ventet. Prøv igjen.' }; }
+    let res, j = null;
+    for (let forsok = 0; ; forsok++) {
+      res = await this.raw(f, a);
+      j = null; try { j = await res.json(); } catch { throw { code: 'unavailable', message: 'Serveren svarte ikke som ventet. Prøv igjen.' }; }
+      if (j.ok || j.code !== 'maintenance' || forsok >= 60) break;
+      this.vent(true); await new Promise(r => setTimeout(r, Math.min(10, Number(res.headers.get('Retry-After')) || 5) * 1000));
+    }
+    this.vent(false);
     if (!j.ok) {
       if (j.code === 'auth' && this.onAuthLost && !['login', 'totp', 'changePassword', 'status'].includes(f)) this.onAuthLost();
       throw { code: j.code || 'error', message: j.message || 'Noe gikk galt.' };
