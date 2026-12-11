@@ -2,6 +2,8 @@
 
 Kravregisteret leses fra fanen «BSL-kravregister» (LPP-web-bsl-kravregister.csv) fra 1.4.0.
 Kildetekst: /mnt/project-files/BSL-kilder/. Bare filer merket «ordrett» er forskriftstekst.
+Hele kravregisteret er kontrollert mot ordrett tekst 11.12.2026 og godkjent av systemeier.
+Hyppighet: bare frister som står i forskriften er faste. Ellers «Settes lokalt», med veiledningens forslag som hjelpetekst (Liam 11.12.2026).
 """
 E44 = 'BSL E 4-4 (FOR-2006-05-12-545)'
 
@@ -10,8 +12,7 @@ VENT = ' (venter på kildetekst)'
 
 
 def bsl_innhold(innhold):
-    """Legger BSL-varianten inn i innholdssettet. Bare BSL E 4-4 er kontrollert mot ordrett tekst.
-    Roller fra andre forskrifter får navn og henvisning, men ingen plikter før kildeteksten er på plass."""
+    """Legger BSL-varianten inn i innholdssettet. Rollene og kontrollene er kontrollert mot ordrett tekst."""
     idx = {k: {x.get('id'): x for x in innhold[k]} for k in ('roles', 'checks')}
 
     def legg(k, id_, var):
@@ -24,8 +25,10 @@ def bsl_innhold(innhold):
         'note': 'Skal være akseptert av Luftfartstilsynet. Bør være samme person som kvalitetssjefen. I små organisasjoner skal det etableres uavhengige tilleggsordninger.'})
     # Ansvarlig leder er en egen rolle, atskilt fra flyplassjefen (beslutning 11.12.2026). BSL E 4-1 § 4 (1) d og vedlegg 2 pkt. 5.1.1.
     legg('roles', 'c-am', {'title': 'Ansvarlig leder', 'ref': 'BSL E 4-1 § 4 (1) d, vedlegg 2 pkt. 5.1.1; BSL A 1-1 § 3 pkt. 3.1 b', 'kilde': 'BSL E 4-1',
-        'duties': ['Underskriver søknaden om godkjenning av flyplassjefen (BSL E 4-1 § 4 (1) d)', 'Står i dokumentasjonen av flyplassens ledelse (vedlegg 2 pkt. 5.1.1)'],
-        'note': 'Egen rolle, atskilt fra flyplassjefen. Definert i BSL A 1-1 § 3 pkt. 3.1 b. Den ordrette teksten i A 1-1 mangler.'})
+        'duties': ['Har overordnet ansvar for at all operativ og teknisk aktivitet kan finansieres og gjennomføres etter myndighetskravene og egne krav (BSL A 1-1 § 3 pkt. 3.1 b)',
+                   'Har det overordnede ansvaret for kvalitetsledelse og kvalitetssystemet (BSL A 1-1 § 4 pkt. 4.2)',
+                   'Underskriver søknaden om godkjenning av flyplassjefen (BSL E 4-1 § 4 (1) d)', 'Står i dokumentasjonen av flyplassens ledelse (vedlegg 2 pkt. 5.1.1)'],
+        'note': 'Egen rolle, atskilt fra flyplassjefen. Definert i BSL A 1-1 § 3 pkt. 3.1 b. Har det overordnede ansvaret for kvalitetsledelse og kvalitetssystemet (A 1-1 § 4 pkt. 4.2).'})
     # BSL E 4-2 § 4 og BSL E 4-3 § 4, ordrett tekst i BSL-kilder/ (1.13.0).
     legg('roles', 'c-lpt', {'ref': 'BSL E 4-2 § 4 (2)', 'kilde': 'BSL E 4-2 (FOR-2004-04-27-670)',
         'duties': ['Leder plasstjenesten, som drifter og vedlikeholder ferdselsområdet, sikkerhetsområdene, hinderfriheten, skilt og merking (§ 4 (1))',
@@ -42,7 +45,7 @@ def bsl_innhold(innhold):
         'note': 'Underlagt flyplassjefen. På store plasser har lederen daglig tjeneste på plassen (BSL E 4-4 § 4 (2)).'})
     legg('roles', 'c-url', {'ref': 'BSL E 4-4 § 4 (3), § 5 (3)', 'duties': ['Organiserer og leder utrykningsstyrken',
         'Leder slokke- og redningsarbeidet på skadestedet til politiet eller brannvesenet eventuelt overtar'],
-        'note': 'Kreves der det er utrykningsstyrke (store plasser). Stedfortreder skal være utpekt til enhver tid.'})
+        'note': 'Kreves der plassen har utrykningsstyrke. Store plasser skal ha det (BSL E 4-4 § 16 (2)). Kommer i tillegg til førerne av utrykningskjøretøyene. Stedfortreder skal være utpekt til enhver tid.'})
     base = {'deputy': '', 'reportsTo': '', 'directAccess': False, 'boards': [], 'skillCheck': False, 'reqs': [], 'source': 'sentral', 'regelverk': ['bsl'], 'klarert': 'ja'}
     # BSL E 4-1 § 4 (1) a–c, ordrett tekst i BSL-kilder/BSL-E-4-1-FOR-2003-06-27-935-ordrett.txt
     innhold['roles'].append(dict(base, id='c-fpsjef', key='fpsjef', title='Flyplassjef', ref='BSL E 4-1 § 4 (1)', kilde='BSL E 4-1', henvisning='BSL E 4-1 § 4 (1)',

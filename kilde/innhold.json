@@ -390,7 +390,7 @@
    "directAccess": false,
    "boards": [],
    "skillCheck": false,
-   "note": "Kreves der det er utrykningsstyrke (store plasser). Stedfortreder skal være utpekt til enhver tid.",
+   "note": "Kreves der plassen har utrykningsstyrke. Store plasser skal ha det (BSL E 4-4 § 16 (2)). Kommer i tillegg til førerne av utrykningskjøretøyene. Stedfortreder skal være utpekt til enhver tid.",
    "id": "c-url",
    "key": "url",
    "title": "Utrykningsleder",
@@ -412,7 +412,7 @@
      "Organiserer og leder utrykningsstyrken",
      "Leder slokke- og redningsarbeidet på skadestedet til politiet eller brannvesenet eventuelt overtar"
     ],
-    "note": "Kreves der det er utrykningsstyrke (store plasser). Stedfortreder skal være utpekt til enhver tid.",
+    "note": "Kreves der plassen har utrykningsstyrke. Store plasser skal ha det (BSL E 4-4 § 16 (2)). Kommer i tillegg til førerne av utrykningskjøretøyene. Stedfortreder skal være utpekt til enhver tid.",
     "kilde": "BSL E 4-4"
    }
   },
@@ -568,10 +568,12 @@
     "ref": "BSL E 4-1 § 4 (1) d, vedlegg 2 pkt. 5.1.1; BSL A 1-1 § 3 pkt. 3.1 b",
     "kilde": "BSL E 4-1",
     "duties": [
+     "Har overordnet ansvar for at all operativ og teknisk aktivitet kan finansieres og gjennomføres etter myndighetskravene og egne krav (BSL A 1-1 § 3 pkt. 3.1 b)",
+     "Har det overordnede ansvaret for kvalitetsledelse og kvalitetssystemet (BSL A 1-1 § 4 pkt. 4.2)",
      "Underskriver søknaden om godkjenning av flyplassjefen (BSL E 4-1 § 4 (1) d)",
      "Står i dokumentasjonen av flyplassens ledelse (vedlegg 2 pkt. 5.1.1)"
     ],
-    "note": "Egen rolle, atskilt fra flyplassjefen. Definert i BSL A 1-1 § 3 pkt. 3.1 b. Den ordrette teksten i A 1-1 mangler."
+    "note": "Egen rolle, atskilt fra flyplassjefen. Definert i BSL A 1-1 § 3 pkt. 3.1 b. Har det overordnede ansvaret for kvalitetsledelse og kvalitetssystemet (A 1-1 § 4 pkt. 4.2)."
    }
   },
   {
@@ -5235,7 +5237,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5251,24 +5253,25 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
    "id": "bsl:e44-p4-3",
    "regelverk": "bsl",
    "punkt": "BSL E 4-4 § 4 (3)",
-   "tittel": "Utrykningsstyrken ledes av en utrykningsleder, med utpekt stedfortreder til enhver tid.",
+   "tittel": "Utrykningsstyrken ledes av en utrykningsleder, i tillegg til førerne av utrykningskjøretøyene. En stedfortreder er utpekt til enhver tid.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Organisasjon",
    "dekning": "Støttet",
    "vilkar": [
-    "tog"
+    "tog",
+    "stor"
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
-   "merknad": "Rettet 11.12.2026: gjelder alle plasser, ikke bare store."
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
+   "merknad": "Gjelder der plassen har utrykningsstyrke. Det kreves på store plasser (§ 16 (2)) (Liam 11.12.2026)."
   },
   {
    "id": "bsl:e44-p5-1",
@@ -5283,7 +5286,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5299,7 +5302,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5315,7 +5318,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5332,7 +5335,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5348,7 +5351,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5364,7 +5367,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5380,7 +5383,7 @@
    ],
    "easaRef": "ADR.OPS.B.005",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5396,7 +5399,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5412,7 +5415,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5428,7 +5431,7 @@
    ],
    "easaRef": "ADR.OPS.B.005",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5444,7 +5447,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5461,7 +5464,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5479,7 +5482,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5496,7 +5499,7 @@
    ],
    "easaRef": "AMC2 ADR.OPS.B.010(a)(2)",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5513,7 +5516,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5530,7 +5533,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5546,7 +5549,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5562,7 +5565,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Ett punkt med to henvisninger. Samme krav står i begge forskriftene."
   },
   {
@@ -5579,8 +5582,24 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
+  },
+  {
+   "id": "bsl:e44-p9-5",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 9 (5)",
+   "tittel": "System for forebyggende vedlikehold av utrykningskjøretøyene og øvrig slokke- og redningsutstyr, så utstyret alltid er i god stand og innsatstiden kan holdes.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Kontroller",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
+   "merknad": "Lagt til 11.12.2026: manglet i registeret."
   },
   {
    "id": "bsl:e44-p10-1",
@@ -5596,7 +5615,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5613,8 +5632,59 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
+  },
+  {
+   "id": "bsl:e44-p10-4",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 10 (4)",
+   "tittel": "Skumkonsentrat nok til minst det dobbelte av tilgjengelig vannmengde. Er vannmengden begrenset, finnes ekstra vann for rask etterfylling.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Kontroller",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog",
+    "stor"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
+   "merknad": "Lagt til 11.12.2026: manglet i registeret."
+  },
+  {
+   "id": "bsl:e44-p10-5",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 10 (5)",
+   "tittel": "Stor flyplass: reservebeholdning på 200 % av primær- og sekundærslokkemidlene på kjøretøyene, lagret for rask etterfylling. Økes hvis etterfylling av reserven tar lang tid.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Kontroller",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog",
+    "stor",
+    "fly"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
+   "merknad": "Lagt til 11.12.2026: manglet i registeret."
+  },
+  {
+   "id": "bsl:e44-p10-6",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 10 (6)",
+   "tittel": "System for lagring og kontroll av slokkemidlene.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Kontroller",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
+   "merknad": "Lagt til 11.12.2026: manglet i registeret."
   },
   {
    "id": "bsl:e44-p11-1",
@@ -5631,7 +5701,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5649,7 +5719,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5667,8 +5737,24 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
+  },
+  {
+   "id": "bsl:e44-p11-4",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 11 (4)",
+   "tittel": "Oppstillingsplass uten eget slokkeutstyr: innsatstid høyst 60 sekunder. Det samme gjelder ved tanking med passasjerer om bord.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Kontroller",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
+   "merknad": "Lagt til 11.12.2026: manglet i registeret."
   },
   {
    "id": "bsl:e44-p12",
@@ -5684,7 +5770,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5700,7 +5786,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5717,7 +5803,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5734,7 +5820,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5750,7 +5836,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Rettet 11.12.2026: brann i drivstoff under trykk lagt til."
   },
   {
@@ -5767,7 +5853,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5784,7 +5870,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5800,7 +5886,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5816,7 +5902,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5832,7 +5918,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5846,7 +5932,7 @@
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5860,7 +5946,7 @@
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Avgjør om plassen trenger konsesjon. Plasser innenfor 1 km med samme operatør regnes som én."
   },
   {
@@ -5876,7 +5962,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5892,7 +5978,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Gjelder bare helikopterplass på bygning. LuBaS har ikke eget felt for det."
   },
   {
@@ -5906,7 +5992,7 @@
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5920,7 +6006,7 @@
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5934,7 +6020,7 @@
    "vilkar": [],
    "easaRef": "ADR.OR.B.040",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5948,7 +6034,7 @@
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5962,7 +6048,7 @@
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -5976,13 +6062,13 @@
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Avgjør feltet «Godkjenning» i landingsplassregisteret."
   },
   {
    "id": "bsl:e12-5",
    "regelverk": "bsl",
-   "punkt": "BSL E 1-2 pkt. 5; retningslinjer pkt. 4.1–4.2",
+   "punkt": "BSL E 1-2 pkt. 5; retningslinjer pkt. 3.1 og 4.1–4.2",
    "tittel": "Søknad sendes i god tid før plassen tas i bruk eller godkjenningen utløper. Retningslinjene: senest 6 måneder før for IFR, luftrutetrafikk eller luftfartøy over 5700 kg eller med 10 eller flere passasjerseter, ellers senest 3 måneder før. Plassen brukes bare mens godkjenningen er gyldig.",
    "kilde": "BSL E 1-2 (FOR-2001-10-30-1231)",
    "modul": "Landingsplassregister",
@@ -5992,13 +6078,13 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
-   "merknad": "Fristene står i retningslinjene, ikke i selve forskriften."
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
+   "merknad": "Fristene står i retningslinjene, ikke i selve forskriften. Rettet 11.12.2026: fristen for første søknad står i retningslinjene pkt. 3.1."
   },
   {
    "id": "bsl:e12-r3",
    "regelverk": "bsl",
-   "punkt": "BSL E 1-2 retningslinjer pkt. 3",
+   "punkt": "BSL E 1-2 retningslinjer pkt. 3.3 b–c",
    "tittel": "Søknaden angir avvik fra kravene til utforming og forslag til kompenserende tiltak.",
    "kilde": "BSL E 1-2 (FOR-2001-10-30-1231)",
    "modul": "Avvik fra krav",
@@ -6008,7 +6094,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Retningslinje, ikke forskriftskrav."
   },
   {
@@ -6024,7 +6110,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6040,7 +6126,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6056,7 +6142,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6073,7 +6159,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6089,7 +6175,7 @@
    ],
    "easaRef": "ADR.OPS.B.015",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6101,12 +6187,14 @@
    "modul": "Kontroller",
    "dekning": "Ikke vurdert",
    "vilkar": [
-    "tog"
+    "tog",
+    "ats",
+    "rute"
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
-   "merknad": "LuBaS har ikke felt for lufttrafikktjeneste og rutetrafikk."
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
+   "merknad": "Rettet 11.12.2026: vilkår for lufttrafikktjeneste og luftrutetrafikk lagt til."
   },
   {
    "id": "bsl:e42-p7-1",
@@ -6121,7 +6209,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6139,7 +6227,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6155,7 +6243,7 @@
    ],
    "easaRef": "ADR.OPS.C.010",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6172,7 +6260,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6189,7 +6277,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6205,7 +6293,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6221,7 +6309,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6237,7 +6325,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6253,7 +6341,7 @@
    ],
    "easaRef": "ADR.OPS.B.070",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6269,14 +6357,14 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
    "id": "bsl:e42-p17-18",
    "regelverk": "bsl",
    "punkt": "BSL E 4-2 § 17–18 og vedlegg 2",
-   "tittel": "Stengt rullebane merkes med kryss når stengingen varer over 24 timer, høyst 300 m mellom kryssene. Plasstjenesten har materiell til minst to kryss. Stengt taksebane merkes med gule kryss. Lys på stengte deler er av. Permanent stengt: merking fjernes.",
+   "tittel": "Rullebane stengt over 24 timer, eller kortere når fartøysjefene ikke kan varsles på annen måte: hvite kryss (røde eller gule på snø) i hver ende, høyst 300 m mellom. Plasstjenesten har materiell til minst to kryss. Taksebane som er permanent stengt, eller kortere når fartøysjefene ikke kan varsles: gule kryss i hver ende. Lys på stengte deler er av, unntatt under vedlikehold. Permanent stengt: merking fjernes eller skjules. Krysses den stengte delen av en bane som brukes i mørke, merkes adkomsten med lys som for ubrukbare områder.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller og status",
    "dekning": "Ikke vurdert",
@@ -6285,8 +6373,8 @@
    ],
    "easaRef": "ADR.OPS.B.071",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
-   "merknad": ""
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
+   "merknad": "Rettet 11.12.2026: fargene, kortere stenging og lys ved adkomst lagt til."
   },
   {
    "id": "bsl:e42-p19",
@@ -6301,7 +6389,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6317,7 +6405,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6334,7 +6422,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6351,7 +6439,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6369,7 +6457,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6387,7 +6475,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6404,7 +6492,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6417,12 +6505,14 @@
    "dekning": "Ikke vurdert",
    "vilkar": [
     "tog",
-    "lys"
+    "lys",
+    "ats",
+    "rute"
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
-   "merknad": "LuBaS har ikke felt for lufttrafikktjeneste og rutetrafikk."
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
+   "merknad": "Rettet 11.12.2026: vilkår for lufttrafikktjeneste og luftrutetrafikk lagt til."
   },
   {
    "id": "bsl:e43-p6-4",
@@ -6438,7 +6528,7 @@
    ],
    "easaRef": "ADR.OPS.B.075",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6455,7 +6545,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6472,7 +6562,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6489,7 +6579,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6506,7 +6596,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6523,7 +6613,7 @@
    ],
    "easaRef": "ADR.OPS.C.015",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6541,7 +6631,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6559,8 +6649,24 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
+  },
+  {
+   "id": "bsl:e32-p1-2-5",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-2 § 1-2 (5)",
+   "tittel": "Innehaveren varsler Luftfartstilsynet så tidlig som mulig om planer for nye flyplasser og utvidelser.",
+   "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
+   "modul": "Endringer",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e32"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
+   "merknad": "Lagt til 11.12.2026: manglet i registeret."
   },
   {
    "id": "bsl:e32-k2",
@@ -6575,7 +6681,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6591,7 +6697,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6607,7 +6713,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6623,7 +6729,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6639,7 +6745,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6655,7 +6761,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6671,7 +6777,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6687,7 +6793,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6703,7 +6809,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6719,7 +6825,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6735,7 +6841,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6751,7 +6857,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6767,7 +6873,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6783,7 +6889,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6799,7 +6905,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6815,7 +6921,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6831,7 +6937,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -6847,7 +6953,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6863,7 +6969,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6879,7 +6985,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6895,7 +7001,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6911,7 +7017,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6927,7 +7033,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6943,7 +7049,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6959,7 +7065,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6975,7 +7081,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -6991,7 +7097,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -7007,7 +7113,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -7023,7 +7129,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -7039,7 +7145,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -7055,7 +7161,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -7071,7 +7177,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -7087,7 +7193,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -7103,7 +7209,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -7119,7 +7225,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -7135,7 +7241,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -7151,7 +7257,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -7167,7 +7273,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -7183,7 +7289,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -7199,7 +7305,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -7215,7 +7321,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
   },
   {
@@ -7231,7 +7337,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Ett punkt med fire henvisninger. Samme krav i alle utformingsforskriftene."
   },
   {
@@ -7247,7 +7353,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7263,7 +7369,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7279,7 +7385,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7296,7 +7402,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "«Ansvarlig leder» er definert i BSL A 1-1 § 3 pkt. 3.1 b, se bsl:a11-p3. Kontrollert mot ordrett tekst 11.12.2026."
   },
   {
@@ -7312,7 +7418,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7328,7 +7434,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7344,7 +7450,7 @@
    ],
    "easaRef": "ADR.OR.B.040",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Teksten står både i § 4 og § 6 i Lovdata. Ett punkt."
   },
   {
@@ -7360,7 +7466,7 @@
    ],
    "easaRef": "ADR.OPS.A.057",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7377,7 +7483,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7393,7 +7499,7 @@
    ],
    "easaRef": "ADR.OPS.B.100",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7410,7 +7516,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "A 1-1 gjelder operatører av flyplasser til allmenn bruk (A 1-1 § 2)."
   },
   {
@@ -7427,7 +7533,7 @@
    ],
    "easaRef": "ADR.OR.D.005",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Gjelder operatør med kvalitetssystem etter BSL A 1-1."
   },
   {
@@ -7444,7 +7550,7 @@
    ],
    "easaRef": "ADR.OR.D.027",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7460,7 +7566,7 @@
    ],
    "easaRef": "ADR.OR.E.005",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7476,7 +7582,7 @@
    ],
    "easaRef": "ADR.OR.D.015",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7492,7 +7598,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7508,7 +7614,7 @@
    ],
    "easaRef": "ADR.OPS.B.027",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7524,7 +7630,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7540,7 +7646,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7557,7 +7663,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7574,7 +7680,7 @@
    ],
    "easaRef": "ADR.OPS.B.045",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7590,14 +7696,14 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
    "id": "bsl:e41-p6-8",
    "regelverk": "bsl",
    "punkt": "BSL E 4-1 § 6 (8)",
-   "tittel": "Kjøretøy på manøvreringsområdet har radio med lufttrafikktjenesten der den finnes, og batteridrevet lykt.",
+   "tittel": "Kjøretøy på manøvreringsområdet har batteridrevet lykt eller annen lysanordning i tilfelle lysanlegget svikter. Plass med lufttrafikktjeneste: kjøretøyene har radio for toveis forbindelse med den, hvis ikke annet er avtalt.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Kontroller",
    "dekning": "Ikke vurdert",
@@ -7606,7 +7712,7 @@
    ],
    "easaRef": "ADR.OPS.B.026",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7622,7 +7728,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7639,7 +7745,7 @@
    ],
    "easaRef": "ADR.OPS.B.011",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7655,14 +7761,14 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
    "id": "bsl:e41-p8",
    "regelverk": "bsl",
    "punkt": "BSL E 4-1 § 8",
-   "tittel": "Merking av hinder: permanente etter utformingskravene, bevegelige med gul blinkende lykt eller flagg, midlertidige med farge eller flagg høyst 15 m fra hverandre.",
+   "tittel": "Merking av hinder. Permanente: etter utformingskravene i godkjenningsvilkårene. Bevegelige: farge, flagg eller varsellykt. Brukes plassen i mørke, har de blinkende gul varsellykt både i dagslys og mørke (utrykningskjøretøy kan bruke blå). Flagg er kvadratiske, minst 0,6 m. Midlertidige faste: farge, flagg eller hinderlys. Brukes plassen i mørke, har de fast rødt hinderlys. Flagg rundt hinderet, høyst 15 m mellom.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Kontroller",
    "dekning": "Ikke vurdert",
@@ -7671,8 +7777,8 @@
    ],
    "easaRef": "ADR.OPS.B.080",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
-   "merknad": ""
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
+   "merknad": "Rettet 11.12.2026: flagg og lys skilt mellom bevegelige og midlertidige faste hinder, som i § 8."
   },
   {
    "id": "bsl:e41-p9",
@@ -7687,14 +7793,14 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
    "id": "bsl:e41-p10",
    "regelverk": "bsl",
    "punkt": "BSL E 4-1 § 10",
-   "tittel": "Tiltak mot fugler og dyr: data samles inn og rapporteres, tiltak gjennomføres, og lufttrafikktjenesten holdes underrettet.",
+   "tittel": "Tiltak mot fugler og dyr. Stor flyplass: data om fugler og dyr samles inn og sendes dit Luftfartstilsynet bestemmer. Der konflikt kan forekomme: tiltak mot fugler på plassen og i inn- og utflygingsområdene, og mot dyr på avsperret område. Der det er lufttrafikktjeneste: tiltakene gjøres i samarbeid med den, og den holdes underrettet.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Kontroller og saker",
    "dekning": "Ikke vurdert",
@@ -7703,8 +7809,8 @@
    ],
    "easaRef": "ADR.OPS.B.020",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
-   "merknad": ""
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
+   "merknad": "Rettet 11.12.2026: datainnsamlingen gjelder bare stor flyplass."
   },
   {
    "id": "bsl:a11-p2",
@@ -7719,7 +7825,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026)."
   },
   {
@@ -7735,14 +7841,14 @@
    ],
    "easaRef": "ADR.OR.D.015(a)",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Ansvarlig leder svarer til accountable manager i EASA. A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026)."
   },
   {
    "id": "bsl:a11-p4-1",
    "regelverk": "bsl",
    "punkt": "BSL A 1-1 § 4 pkt. 4.1, 4.3 og 4.4",
-   "tittel": "Kvalitetssystem basert på en anerkjent standard, som sikrer at alle myndighetskrav og egne krav oppfylles. Minst: kvalitetspolitikk, mål, prosedyrer, ressurs- og opplæringsbehov, ansvar, revisjonsplan, dokumentasjonssystem, avviksbehandling og korrigerende tiltak, og oppdatering. Tilpasset oppgaver, størrelse og kompleksitet.",
+   "tittel": "Kvalitetssystem basert på en anerkjent standard, som sikrer at alle myndighetskrav og egne krav oppfylles. Minst: kvalitetspolitikk, mål, prosedyrer, ressurs- og opplæringsbehov, ansvar, revisjonsplan, verifikasjon og aksept av fastsatt standard, dokumentasjonssystem, avviksbehandling og korrigerende tiltak, og oppdatering. Tilpasset oppgaver, størrelse og kompleksitet.",
    "kilde": "BSL A 1-1 (FOR-2001-01-05-11)",
    "modul": "Hele SMS",
    "dekning": "Ikke vurdert",
@@ -7751,7 +7857,7 @@
    ],
    "easaRef": "ADR.OR.D.005",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026)."
   },
   {
@@ -7767,7 +7873,7 @@
    ],
    "easaRef": "ADR.OR.D.005(b)(11)",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026)."
   },
   {
@@ -7783,7 +7889,7 @@
    ],
    "easaRef": "ADR.OR.E.005",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026)."
   },
   {
@@ -7799,7 +7905,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026)."
   },
   {
@@ -7815,14 +7921,14 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
    "id": "bsl:a19-p4",
    "regelverk": "bsl",
    "punkt": "Sikkerhetsstyring § 4 og § 16 (1); BSL A 1-1 § 4 pkt. 4.10",
-   "tittel": "Flysikkerhet har høyeste prioritet. Systemet for sikkerhetsstyring og kvalitetssystemet, og senere endringer, aksepteres av Luftfartstilsynet.",
+   "tittel": "Flysikkerhet har høyeste prioritet. Systemet for sikkerhetsstyring bør være en del av kvalitetssystemet, og det går klart fram hvilke deler som gjelder flysikkerheten. Systemet, kvalitetssystemet og senere endringer aksepteres av Luftfartstilsynet.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9); BSL A 1-1 (FOR-2001-01-05-11)",
    "modul": "Dokumentasjon",
    "dekning": "Ikke vurdert",
@@ -7831,8 +7937,8 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
-   "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1)."
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
+   "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1). Rettet 11.12.2026: § 4 (2) lagt til."
   },
   {
    "id": "bsl:a19-p5-1",
@@ -7847,7 +7953,7 @@
    ],
    "easaRef": "ADR.OR.D.005(b)(2)",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7863,7 +7969,7 @@
    ],
    "easaRef": "ADR.OR.D.005(b)(1)",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7879,7 +7985,7 @@
    ],
    "easaRef": "ADR.OR.D.005(b)(5)",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7895,7 +8001,7 @@
    ],
    "easaRef": "ADR.OR.D.010",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7911,7 +8017,7 @@
    ],
    "easaRef": "ADR.OR.D.005(b)(3)",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7927,7 +8033,7 @@
    ],
    "easaRef": "ADR.OR.D.005(b)(4)",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7943,7 +8049,7 @@
    ],
    "easaRef": "ADR.OR.D.017",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7959,7 +8065,7 @@
    ],
    "easaRef": "ADR.OR.D.005(b)(10)",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7975,7 +8081,7 @@
    ],
    "easaRef": "ADR.OR.D.030",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -7991,7 +8097,7 @@
    ],
    "easaRef": "ADR.OR.D.005(b)(11)",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -8007,7 +8113,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -8023,7 +8129,7 @@
    ],
    "easaRef": "ADR.OR.D.015(c)",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1)."
   },
   {
@@ -8039,7 +8145,7 @@
    ],
    "easaRef": "AMC1 ADR.OR.D.015(c)",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1)."
   },
   {
@@ -8055,7 +8161,7 @@
    ],
    "easaRef": "ADR.OR.D.017",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -8071,7 +8177,7 @@
    ],
    "easaRef": "AMC1 ADR.OR.D.015(c)",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -8087,7 +8193,7 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -8103,7 +8209,7 @@
    ],
    "easaRef": "ADR.OR.D.030",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -8119,7 +8225,7 @@
    ],
    "easaRef": "ADR.OR.D.005(b)(6)",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -8135,7 +8241,7 @@
    ],
    "easaRef": "ADR.OR.D.005(b)(11)",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1)."
   },
   {
@@ -8151,7 +8257,7 @@
    ],
    "easaRef": "ADR.OR.D.005(b)(5)",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -8167,7 +8273,7 @@
    ],
    "easaRef": "ADR.OR.D.035",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -8183,7 +8289,7 @@
    ],
    "easaRef": "ADR.OR.D.005(b)(9)",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -8199,7 +8305,7 @@
    ],
    "easaRef": "ADR.OR.D.005(b)(7)",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1)."
   },
   {
@@ -8215,14 +8321,14 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
    "id": "bsl:a19-p17",
    "regelverk": "bsl",
    "punkt": "Sikkerhetsstyring § 17; BSL A 1-1 § 6",
-   "tittel": "Luftfartstilsynet kan tilbakekalle aksepten av systemet, sikkerhetsstyringsfunksjonen, ansvarlig leder eller kvalitetssjefen.",
+   "tittel": "Luftfartstilsynet kan tilbakekalle aksepten av systemet for sikkerhetsstyring og av personen med sikkerhetsstyringsfunksjonen (§ 17), og av ansvarlig leder og kvalitetssjefen (A 1-1 § 6).",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9); BSL A 1-1 (FOR-2001-01-05-11)",
    "modul": "–",
    "dekning": "Utenfor portalen",
@@ -8231,8 +8337,8 @@
    ],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
-   "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1)."
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
+   "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1). Rettet 11.12.2026: fordelt på de to forskriftene."
   },
   {
    "id": "bsl:disp",
@@ -8245,7 +8351,7 @@
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Tolv dispensasjonsparagrafer slått sammen til ett punkt (Liam 11.12.2026). Utformingsforskriftene krever at fysisk utbedring er vurdert."
   },
   {
@@ -8273,7 +8379,7 @@
    "vilkar": [],
    "easaRef": "ADR.OR.C.030",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Utfyller (EU) 376/2014."
   },
   {
@@ -8287,7 +8393,7 @@
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Varslingsplan i flyplasshåndboken."
   },
   {
@@ -8301,7 +8407,7 @@
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -8315,7 +8421,7 @@
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": ""
   },
   {
@@ -8329,7 +8435,7 @@
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
-   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
    "merknad": "Gjelder offshore helikopterdekk (BSL D 5-1), som holdes utenfor foreløpig."
   }
  ],
