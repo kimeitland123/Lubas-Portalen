@@ -15,6 +15,7 @@ cp -r "$R/server/public/app" "$UT/intern/"
 cp "$R/dokumentasjon/OPPLASTING.md" "$UT/LES-MEG-FØRST-OPPLASTING.md" 2>/dev/null || true
 cp "$R/dokumentasjon/RESTART.md" "$UT/LES-MEG-FØRST-RESTART.md"
 cp "$R/dokumentasjon/PILOTTEST.md" "$UT/TESTLISTE-PILOT.md"
+cp "$R/dokumentasjon/EPOST-OPPSETT.md" "$UT/EPOST-OPPSETT.md"
 # Nettsiden eitlandgruppen.no (ligger ikke i kildekoden): NETTSIDE=/sti/til/utpakket/nettside bygg/pakk.sh
 if [ -n "${NETTSIDE:-}" ]; then mkdir -p "$UT/nettside"; cp -r "$NETTSIDE"/. "$UT/nettside/"; rm -rf "$UT/nettside/intern"; fi
 ( cd "$UT" && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt )
