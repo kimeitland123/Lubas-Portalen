@@ -1,8 +1,14 @@
 # Testliste for første pilot
 
+Dette er et kort utdrag. Den fullstendige sjekklisten ligger her: https://claude.ai/artifact/AuR1iGpLvfyU6NUN4patFz
+
 Kryss av etter hvert. Skriv ned det som ikke virker, med plass, rolle og hva du trykket på. Bruk gjerne skjermbilder.
 
-Lag disse før du starter: to landingsplasser (én **militær** og én **helikopterplass** med nasjonal godkjenning), og en testbruker for hver rolle du vil prøve.
+Lag disse før du starter: tre landingsplasser og en testbruker for hver rolle du vil prøve.
+
+- **Alfa:** militær, plasstype Helikopterplass. Brukes til Heli-utgaven.
+- **Bravo:** EASA, flyplass.
+- **Charlie:** både militær og EASA.
 
 ## 1. Innlogging og adresser
 
@@ -18,7 +24,7 @@ Lag disse før du starter: to landingsplasser (én **militær** og én **helikop
 - [ ] Legg til og ta ut et medlem rett på avdelingen.
 - [ ] Flytt et fagområde til en annen avdeling, for eksempel Drivstoff til Elektro. En ny sak i det fagområdet går til Elektro.
 - [ ] Det står «Fagområde», ikke «Område».
-- [ ] Bremsesystem (RAG) vises på den militære plassen, ikke på helikopterplassen.
+- [ ] Bremsesystem (RAG) vises på Alfa og Charlie, ikke på Bravo.
 - [ ] Koble en kontroll til en avdeling. Avdelingen ser den på startsiden.
 
 ## 3. Hendelseskategori (ICAO)
@@ -29,8 +35,8 @@ Lag disse før du starter: to landingsplasser (én **militær** og én **helikop
 
 ## 4. Roller per profil
 
-- [ ] Militær plass: Safety Manager og LPS. Ingen LPOS, ingen ansvarlig leder og ingen leder for samsvarsovervåking.
-- [ ] EASA-plass (hvis du lager en): Safety Manager, ansvarlig leder og leder for samsvarsovervåking.
+- [ ] Alfa (militær): Safety Manager og landingsplassjef. Ingen LPOS, ingen ansvarlig leder og ingen leder for samsvarsovervåking.
+- [ ] Bravo (EASA): Safety Manager, ansvarlig leder og leder for samsvarsovervåking.
 - [ ] Tilgangsnivåene heter Ledelse og Bruker.
 - [ ] Som Master Admin ser du rollene merket med regelverk.
 - [ ] Leder plasstjeneste og Leder elektrotjeneste har plikter.
@@ -53,7 +59,7 @@ Lag disse før du starter: to landingsplasser (én **militær** og én **helikop
 
 ## 7. Heli-utgaven (`eitlandgruppen.no/intern/heli/`)
 
-- [ ] Appen åpner på helikopterplassen med merket «Heli».
+- [ ] Appen åpner på Alfa med merket «Heli».
 - [ ] **Start vakten**. Vakten står i journalen i portalen. **Avslutt vakten**.
 - [ ] **Sett status** til «I drift med restriksjoner» med årsak. Portalen viser samme status.
 - [ ] Legg inn en sektor under **Mer** → **Sektorer**. Den vises i kompasset.
