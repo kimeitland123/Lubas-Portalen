@@ -15,21 +15,12 @@ ROT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV = sys.argv[1] if len(sys.argv) > 1 else '/mnt/project-files'
 
 
-# 1.13.0: militære ord og forkortelser i regnearket gjøres nøytrale (Liam 11.12.2026). Regnearket bør rettes tilsvarende.
-NOYTRAL = [('Wildlife manager', 'Ansvarlig for viltforebygging'), ('med kommandolinje og', 'med ansvarsforhold og'),
-           ('kan LPS og accountable manager', 'kan landingsplassjef og accountable manager'), ('når LPS er accountable manager', 'når landingsplassjefen er accountable manager'),
-           ('v.19 bygger på BR-bestemmelsen', '')]
-def noytral(v):
-    for a, b in NOYTRAL: v = v.replace(a, b)
-    return v
-
-
 def les(navn, hopp):
     for f in os.listdir(CSV):
         if f.startswith(navn) and f.endswith('.csv'):
             rader = list(csv.reader(open(os.path.join(CSV, f), encoding='utf-8-sig')))[hopp:]
             hode = rader[0]
-            return [{k: noytral(v) for k, v in zip(hode, r)} for r in rader[1:] if any(x.strip() for x in r)]
+            return [dict(zip(hode, r)) for r in rader[1:] if any(x.strip() for x in r)]
     raise SystemExit('Fant ikke ' + navn)
 
 
