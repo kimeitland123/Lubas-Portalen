@@ -14,7 +14,8 @@ final class Epost {
     return 'noreply@' . preg_replace('/^www\./', '', explode(':', $host)[0]);
   }
   /* Sender én e-post. Gir true når serveren tok imot den. Kaster aldri: feilen logges, og arbeidet fortsetter. */
-  public static function send(string $til, string $emne, string $tekst): bool {
+  /* $vedlegg: ['navn' => filnavn, 'fil' => sti]. Brukes bare for den krypterte kopien (1.18.0). */
+  public static function send(string $til, string $emne, string $tekst, ?array $vedlegg = null): bool {
     if (!filter_var($til, FILTER_VALIDATE_EMAIL) || preg_match('/[\r\n]/', $til . $emne)) return false;
     if (getenv('LPP_EPOST_AV')) return true;
     $fra = self::avsender(); $navn = (string)Konfig::get('smtp_from_name', 'LuBaS');
@@ -23,6 +24,14 @@ final class Epost {
       'Message-ID' => '<' . bin2hex(random_bytes(12)) . '@' . substr(strrchr($fra, '@'), 1) . '>', 'MIME-Version' => '1.0',
       'Content-Type' => 'text/plain; charset=UTF-8', 'Content-Transfer-Encoding' => 'base64', 'Auto-Submitted' => 'auto-generated'];
     $kropp = rtrim(chunk_split(base64_encode($tekst), 76, "\r\n"));
+    if ($vedlegg !== null) {
+      $navnV = preg_replace('/[^A-Za-z0-9._-]/', '', (string)$vedlegg['navn']) ?: 'vedlegg.bin';
+      $grense = 'lubas-' . bin2hex(random_bytes(12));
+      $hode['Content-Type'] = "multipart/mixed; boundary=\"$grense\""; unset($hode['Content-Transfer-Encoding']);
+      $kropp = "--$grense\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n$kropp\r\n"
+        . "--$grense\r\nContent-Type: application/octet-stream; name=\"$navnV\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"$navnV\"\r\n\r\n"
+        . rtrim(chunk_split(base64_encode((string)file_get_contents((string)$vedlegg['fil'])), 76, "\r\n")) . "\r\n--$grense--";
+    }
     if (!self::smtp()) {
       $h = ''; foreach ($hode as $k => $v) if (!in_array($k, ['To', 'Subject'], true)) $h .= "$k: $v\r\n";
       return @mail($til, $emneK, $kropp, rtrim($h));
@@ -118,16 +127,26 @@ final class Invitasjon {
    Den private nøkkelen ligger bare hos eieren, ikke på webhotellet. Serveren kan altså lage kopien, men ikke lese den.
    Kopien lastes opp til en S3-kompatibel lagring utenfor webhotellet når offsite_* står i config.php. */
 final class Fjernkopi {
-  public static function paa(): bool { return trim((string)Konfig::get('backup_public_key', '')) !== ''; }
+  /* Den offentlige nøkkelen står i config.php, eller er laget med knappen «Lag kopinøkkel» i portalen (1.18.0). config.php går foran. */
+  public static function offentlig(): string {
+    $k = trim((string)Konfig::get('backup_public_key', '')); if ($k !== '') return $k;
+    $d = Sentralt::hent('kopinokkel'); return $d !== null ? (string)felt($d, 'pub', '') : '';
+  }
+  public static function paa(): bool { return self::offentlig() !== ''; }
   public static function krypter(string $fil): string {
     if (!function_exists('sodium_crypto_box_seal')) throw new RuntimeException('PHP mangler libsodium. Spør Domeneshop.');
-    $pk = base64_decode((string)Konfig::get('backup_public_key'), true);
-    if ($pk === false || strlen($pk) !== SODIUM_CRYPTO_BOX_PUBLICKEYBYTES) throw new RuntimeException('backup_public_key i config.php er ugyldig.');
+    $pk = base64_decode(self::offentlig(), true);
+    if ($pk === false || strlen($pk) !== SODIUM_CRYPTO_BOX_PUBLICKEYBYTES) throw new RuntimeException('Kopinøkkelen er ugyldig. Lag en ny under Sikkerhetskopi og lagring.');
     /* Filen deles i biter på 1 MB. Hver bit forsegles for seg: [4 byte lengde][forseglet bit]. */
     $inn = fopen($fil, 'rb'); $ut = fopen("$fil.lubas", 'wb'); fwrite($ut, "LUBASKOPI1\n");
     while (!feof($inn)) { $b = fread($inn, 1048576); if ($b === '' || $b === false) break; $c = sodium_crypto_box_seal($b, $pk); fwrite($ut, pack('N', strlen($c)) . $c); }
     fclose($inn); fclose($ut);
     return "$fil.lubas";
+  }
+  /* Leser nøkkelfilen: første linje er nøkkelen. Resten er forklaring. */
+  public static function lesNokkelfil(string $innhold): ?string {
+    $par = base64_decode(trim((string)strtok($innhold, "\n")), true);
+    return ($par !== false && strlen($par) === SODIUM_CRYPTO_BOX_KEYPAIRBYTES) ? $par : null;
   }
   public static function dekrypter(string $fil, string $nokkelpar, string $ut): void {
     $inn = fopen($fil, 'rb'); if (fgets($inn) !== "LUBASKOPI1\n") throw new RuntimeException('Filen er ikke en kryptert LuBaS-kopi.');
@@ -152,6 +171,126 @@ final class Fjernkopi {
     $svar = curl_exec($ch); $kode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch); fclose($fh);
     if ($kode < 200 || $kode >= 300) throw new RuntimeException("Opplastingen feilet ($kode): " . substr((string)$svar, 0, 200));
     return 'lastet opp';
+  }
+}
+
+/* Kopien utenfor webhotellet (1.18.0). Lages én gang i døgnet: første gang noen bruker portalen, eller av cli/sikkerhetskopi.php hvis cron er satt opp.
+   Pakken har hele databasen (alle tabeller og kolonner, også passord-hasher, tofaktornøkler og loggen), fillageret, nøklene og loggens anker.
+   Den pakkes, krypteres med den offentlige nøkkelen og sendes som vedlegg på e-post til adressen Master Admin har valgt.
+   Er offsite_* satt i config.php, lastes den også opp dit. Ukrypterte mellomfiler slettes. De tre siste krypterte kopiene beholdes på serveren.
+   Serveren kan lage kopien, men ikke lese den: den private nøkkelen finnes bare i nøkkelfilen hos eieren. */
+final class Nattkopi {
+  const BEHOLD = 3;
+  public static function mottaker(): string {
+    $d = Sentralt::hent('kopioppsett'); $e = $d !== null ? trim((string)felt($d, 'epost', '')) : '';
+    if ($e === '') $e = trim((string)Konfig::get('kopi_varsel_epost', ''));
+    return filter_var($e, FILTER_VALIDATE_EMAIL) ? $e : '';
+  }
+  private static function maksEpost(): int { return max(1, (int)Konfig::get('kopi_epost_maks_mb', 15)) * 1048576; }
+  /* Kalles når noen åpner portalen. Gjør ingenting hvis dagens kopi er laget, eller hvis et forsøk feilet for under seks timer siden. */
+  public static function hvisTid(): void {
+    if (!Fjernkopi::paa()) return;
+    $s = Sentralt::hent('kopistatus'); $sist = $s !== null ? (string)felt($s, 'at', '') : '';
+    if ($sist !== '') {
+      if (felt($s, 'ok') && substr($sist, 0, 10) === gmdate('Y-m-d')) return;
+      if (!felt($s, 'ok') && strtotime($sist) > time() - 6 * 3600) return;
+    }
+    $las = fopen(Tjenester::kopimappe() . '/.nattkopi.las', 'c'); if (!$las || !flock($las, LOCK_EX | LOCK_NB)) return;
+    try { self::kjor(); } finally { flock($las, LOCK_UN); fclose($las); }
+  }
+  public static function kjor(): array {
+    $dir = Tjenester::kopimappe(); $stamp = gmdate('Ymd-His'); $mellom = [];
+    try {
+      $full = Migrering::fullKopi('ekstern'); $mellom[] = "$dir/$full";
+      $filer = "$dir/filer-" . substr($full, 4, -5) . '.tar.gz'; if (is_file($filer)) $mellom[] = $filer;
+      $anker = Logg::anker();
+      $pakke = "$dir/LUBAS-$stamp.tar"; @unlink($pakke); @unlink("$pakke.gz"); $mellom[] = $pakke; $mellom[] = "$pakke.gz";
+      $p = new PharData($pakke); $p->addFile("$dir/$full", "database/$full");
+      if (is_file($filer)) $p->addFile($filer, basename($filer));
+      foreach (glob(Konfig::get('data_dir') . '/nokler/*') ?: [] as $n) if (is_file($n)) $p->addFile($n, 'nokler/' . basename($n));
+      $p->addFromString('logganker.json', J($anker)); $p->addFromString('LES-MEG.txt', self::lesMeg());
+      $p->compress(Phar::GZ); unset($p);
+      $kryptert = Fjernkopi::krypter("$pakke.gz");
+      foreach ($mellom as $m) @unlink($m); $mellom = [];
+      $storrelse = (int)filesize($kryptert);
+      $lev = [];
+      $s3 = Fjernkopi::lastOpp($kryptert); if ($s3 === 'lastet opp') $lev[] = 'lastet opp';
+      $til = self::mottaker(); $epost = 'ingen adresse';
+      if ($til !== '') {
+        if ($storrelse > self::maksEpost()) $epost = 'for stor';
+        else $epost = Epost::send($til, 'LuBaS: kopi og kontrollsum for loggen', self::tekst($anker, true), ['navn' => basename($kryptert), 'fil' => $kryptert]) ? 'sendt' : 'feilet';
+        if ($epost === 'sendt') $lev[] = 'sendt på e-post';
+      }
+      $l = glob("$dir/LUBAS-*.lubas") ?: []; sort($l); foreach (array_slice($l, 0, max(0, count($l) - self::BEHOLD)) as $gml) unlink($gml);
+      $ok = $lev !== [];
+      $ut = ['ok' => $ok, 'at' => naa(), 'fil' => basename($kryptert), 'status' => $ok ? implode(' og ', $lev) : 'ikke sendt ut', 'epost' => $epost, 'storrelse' => $storrelse, 'anker' => $anker];
+      if (!$ok) $ut['feil'] = $til === '' ? 'Ingen e-postadresse for kopien er valgt.' : ($epost === 'for stor' ? 'Kopien er for stor for e-post (' . round($storrelse / 1048576, 1) . ' MB).' : 'E-posten med kopien ble ikke sendt.');
+      self::lagre($ut); Logg::skriv($ok ? 'kopi.ekstern' : 'kopi.ekstern.feil', 'kopi', basename($kryptert), ['status' => $ut['status'], 'epost' => $epost, 'anker' => $anker['nr']], null);
+      if (!$ok && $til !== '') self::varsleFeil($til, $ut['feil'] . ($epost === 'for stor' ? ' Den ligger kryptert på serveren. Sett opp lagring utenfor webhotellet, se KOPI-UTENFOR.md.' : ''), $anker);
+      return $ut;
+    } catch (Throwable $e) {
+      foreach ($mellom as $m) @unlink($m);
+      $ut = ['ok' => false, 'at' => naa(), 'feil' => mb_substr($e->getMessage(), 0, 300)];
+      self::lagre($ut); Logg::skriv('kopi.ekstern.feil', 'kopi', null, ['feil' => $ut['feil']], null);
+      $til = self::mottaker(); if ($til !== '') self::varsleFeil($til, $ut['feil'], null);
+      return $ut;
+    }
+  }
+  private static function lagre(array $s): void { Db::q('INSERT INTO sentralt (id, doc, updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE doc=VALUES(doc), updated_at=VALUES(updated_at)', ['kopistatus', J($s), naa()]); }
+  private static function tekst(?array $a, bool $vedlegg): string {
+    $t = $vedlegg ? "Vedlagt er dagens krypterte kopi av LuBaS. Den kan bare åpnes med kopinøkkelen (nøkkelfilen) du lagret da du laget nøkkelen.\n\nDu trenger ikke gjøre noe med e-posten. La den ligge i innboksen.\n\n" : '';
+    if ($a !== null && $a['nr'] > 0) $t .= "Kontrollsum for loggen:\nLinje: {$a['nr']}\nKontrollsum: {$a['hash']}\nTid (UTC): {$a['at']}\n\nVil du kontrollere at loggen ikke er endret i ettertid, skriver du linjen og kontrollsummen inn under «Kopi utenfor webhotellet» hos Master Admin.\n\n";
+    return $t . "Denne e-posten kan ikke besvares.";
+  }
+  private static function varsleFeil(string $til, string $feil, ?array $a): void {
+    try { Epost::send($til, 'LuBaS: kopien utenfor webhotellet feilet', "Dagens kopi utenfor webhotellet ble ikke sendt.\n\nÅrsak: $feil\n\nPortalen prøver igjen om seks timer, neste gang noen bruker den.\n\n" . self::tekst($a, false)); }
+    catch (Throwable $e) { error_log('LPP kopivarsel: ' . $e->getMessage()); }
+  }
+  private static function lesMeg(): string {
+    return "Kopi av LuBaS\n\ndatabase/: hele databasen som JSON. Legges tilbake med cli/gjenopprett.php.\nfiler-*.tar.gz: opplastede filer.\nnokler/: nøklene fra data-mappen.\nlogganker.json: siste linje i loggen med kontrollsum.\n\nSe dokumentasjon/KOPI-UTENFOR.md.\n";
+  }
+  public static function status(array $me): array {
+    Tilgang::krevAdmin($me); $n = Sentralt::hent('kopinokkel');
+    return ['paa' => Fjernkopi::paa(), 'iConfig' => trim((string)Konfig::get('backup_public_key', '')) !== '', 'nokkelLaget' => $n !== null ? felt($n, 'laget') : null,
+      'epost' => self::mottaker(), 'ekstern' => trim((string)Konfig::get('offsite_endpoint', '')) !== '', 'smtp' => Epost::smtp() || (bool)getenv('LPP_EPOST_AV'), 'siste' => Sentralt::hent('kopistatus')];
+  }
+  private static function passord(array $me, string $pw): void {
+    if ((int)$me['locked_until'] > ms()) feil('locked', 'For mange feil forsøk. Vent litt og prøv igjen.', 429);
+    if (!Innlogging::riktig($pw, $me['pw_hash'])) { Innlogging::feilForsok($me); Logg::skriv('kopi.passordfeil', 'kopi', null, null, $me); feil('invalid', 'Passordet er feil.'); }
+  }
+  /* Master Admin velger hvor kopien skal sendes. Krever passord, så en overtatt økt ikke kan sende kopiene et annet sted. */
+  public static function settEpost(array $me, string $pw, string $epost): array {
+    Tilgang::krevAdmin($me); self::passord($me, $pw);
+    $e = mb_strtolower(trim($epost));
+    if (!filter_var($e, FILTER_VALIDATE_EMAIL) || mb_strlen($e) > 190) feil('invalid', 'Skriv en gyldig e-postadresse.');
+    $gml = self::mottaker();
+    Db::q('INSERT INTO sentralt (id, doc, updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE doc=VALUES(doc), updated_at=VALUES(updated_at)', ['kopioppsett', J(['id' => 'kopioppsett', 'epost' => $e, 'av' => $me['id'], 'at' => naa()]), naa()]);
+    Logg::skriv('kopi.epost', 'kopi', null, ['fra' => $gml, 'til' => $e], $me);
+    if ($gml !== '' && $gml !== $e) Epost::send($gml, 'LuBaS: kopien sendes til en ny adresse', "Kopien av LuBaS sendes fra nå til $e.\n\nVar ikke dette deg, ta kontakt med systemeier med en gang.\n\nDenne e-posten kan ikke besvares.");
+    return self::status($me);
+  }
+  /* Lager nøkkelparet på serveren og gir det til Master Admin én gang, som en fil. Serveren lagrer bare den offentlige delen.
+     Den private delen skrives aldri til disk eller database på webhotellet. */
+  public static function lagNokkel(array $me, string $pw): array {
+    Tilgang::krevAdmin($me); self::passord($me, $pw);
+    if (trim((string)Konfig::get('backup_public_key', '')) !== '') feil('invalid', 'Kopinøkkelen står i config.php og kan ikke byttes her.', 409);
+    if (!function_exists('sodium_crypto_box_keypair')) feil('unavailable', 'PHP mangler libsodium. Spør Domeneshop.', 503);
+    $par = sodium_crypto_box_keypair(); $pub = base64_encode(sodium_crypto_box_publickey($par)); $hadde = Sentralt::hent('kopinokkel') !== null;
+    Db::q('INSERT INTO sentralt (id, doc, updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE doc=VALUES(doc), updated_at=VALUES(updated_at)', ['kopinokkel', J(['id' => 'kopinokkel', 'pub' => $pub, 'laget' => naa(), 'av' => $me['id']]), naa()]);
+    Logg::skriv('kopi.nokkel', 'kopi', null, ['ny' => $hadde, 'fingeravtrykk' => substr(hash('sha256', $pub), 0, 16)], $me);
+    $fil = base64_encode($par) . "\n\n# Kopinøkkel for LuBaS, laget " . gmdate('d.m.Y H:i') . " UTC.\n# Med denne filen kan de krypterte kopiene åpnes. Uten den kan ingen åpne dem, heller ikke vi.\n# Ta vare på filen to steder, for eksempel på PC-en og på en minnepinne. Ikke send den på e-post og ikke legg den på webhotellet.\n";
+    sodium_memzero($par);
+    return ['fil' => $fil, 'navn' => 'lubas-kopinokkel-' . gmdate('Ymd') . '.txt', 'status' => self::status($me)];
+  }
+  /* «Send kopi nå»: lager og sender kopien med en gang, for å se at alt virker. */
+  public static function sendNaa(array $me): array {
+    Tilgang::krevAdmin($me);
+    if (!Fjernkopi::paa()) feil('invalid', 'Lag kopinøkkelen først.', 409);
+    if (self::mottaker() === '' && trim((string)Konfig::get('offsite_endpoint', '')) === '') feil('invalid', 'Velg en e-postadresse for kopien først.', 409);
+    $las = fopen(Tjenester::kopimappe() . '/.nattkopi.las', 'c'); if (!$las || !flock($las, LOCK_EX | LOCK_NB)) feil('busy', 'En kopi lages akkurat nå. Prøv igjen om litt.', 409);
+    try { $r = self::kjor(); } finally { flock($las, LOCK_UN); fclose($las); }
+    Logg::skriv('kopi.manuell', 'kopi', null, ['ok' => $r['ok']], $me);
+    return self::status($me);
   }
 }
 

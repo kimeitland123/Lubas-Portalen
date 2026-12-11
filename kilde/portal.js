@@ -407,6 +407,36 @@ const Toast = {
   show(msg, tone = 'info', ms = 4500) { const el = document.createElement('div'); el.className = 'toast tone-' + tone; el.setAttribute('role', tone === 'bad' ? 'alert' : 'status'); el.textContent = msg; $('#toasts').appendChild(el); setTimeout(() => el.remove(), ms); },
   ok(m) { this.show(m, 'ok'); }, warn(m) { this.show(m, 'warn', 7000); }, err(m) { this.show(m, 'bad', 9000); }
 };
+/* 1.18.0: kopien utenfor webhotellet. Tre steg for Master Admin: e-postadresse, kopinøkkel, test. */
+function kopiKort(u) {
+  if (u.copy == null && !u.copyLoading) { u.copyLoading = true; Api.call('copyStatus').then(r => { u.copy = r; }).catch(() => { u.copy = { feil: true }; }).finally(() => { u.copyLoading = false; if (S.view === 'innstillinger') renderMain(); }); }
+  const c = u.copy; if (!c) return '<p class="text-xs text-muted">Henter status …</p>';
+  if (c.feil) return '<p class="text-sm">Statusen kunne ikke hentes. Last siden på nytt.</p>';
+  const s = c.siste, ok = t => `<span style="color:rgb(var(--ok))">✓</span> ${t}`, ikke = t => `<span class="text-muted">○</span> ${t}`;
+  const sist = !s ? 'Ingen kopi er laget ennå.' : s.ok ? `Siste kopi: ${esc(fmtTid(s.at))}, ${esc(s.status)}.` : `Siste forsøk feilet ${esc(fmtTid(s.at))}: ${esc(s.feil || '')}`;
+  return `<ol class="text-sm flex flex-col gap-1" style="list-style:none;padding:0;margin:0">
+      <li>${c.epost ? ok('E-post: <b>' + esc(c.epost) + '</b>') : ikke('Velg e-postadresse for kopien')}</li>
+      <li>${c.paa ? ok(c.iConfig ? 'Kopinøkkel står i config.php' : 'Kopinøkkel laget ' + esc(fmtTid(c.nokkelLaget))) : ikke('Lag kopinøkkel og lagre filen')}</li>
+      <li>${s && s.ok ? ok('Kopien er sendt') : ikke('Send en kopi for å teste')}</li></ol>
+    ${c.smtp ? '' : '<p class="text-sm" style="color:rgb(var(--bad))">E-post er ikke satt opp på serveren ennå. Kopien kan ikke sendes før det er gjort.</p>'}
+    <p class="text-xs text-muted">${sist}</p>
+    <div class="grid gap-2 sm:grid-cols-2">
+      <label class="text-sm">E-postadresse for kopien<input class="input mt-1" type="email" data-bind="ui.settings.copyMail" value="${esc(u.copyMail ?? c.epost ?? '')}" autocomplete="off"></label>
+      <label class="text-sm">Ditt passord (for å bekrefte)<input class="input mt-1" type="password" data-bind="ui.settings.copyPw" value="${esc(u.copyPw || '')}" autocomplete="current-password"></label>
+    </div>
+    <div class="flex flex-wrap gap-2"><button class="btn" data-act="copyMail">Lagre e-postadresse</button>${c.iConfig ? '' : `<button class="btn ${c.paa ? '' : 'btn-primary'}" data-act="copyKey">${c.paa ? 'Lag ny kopinøkkel' : 'Lag kopinøkkel'}</button>`}<button class="btn" data-act="copyNow"${c.paa && c.epost ? '' : ' disabled'}>Send kopi nå</button></div>
+    ${c.paa && !c.iConfig ? '<p class="text-xs text-muted">Lager du en ny kopinøkkel, trenger du fortsatt den gamle filen for å åpne kopier som er sendt før.</p>' : ''}
+    ${u.copyKeyDone ? `<div class="text-sm" style="color:rgb(var(--ok))">${esc(u.copyKeyDone)}</div>` : ''}
+    ${u.copyRes ? `<div class="text-sm" style="color:rgb(var(--${u.copyRes.ok ? 'ok' : 'bad'}))">${esc(u.copyRes.txt)}</div>` : ''}
+    <details class="text-sm"><summary>Kontroller loggen mot en e-post</summary>
+      <p class="text-xs text-muted mt-1">Hver e-post med kopien har en linje og en kontrollsum for loggen. Skriv dem inn for å se at loggen ikke er endret i ettertid.</p>
+      <div class="grid gap-2 sm:grid-cols-3 mt-1"><label class="text-sm">Linje<input class="input mt-1" inputmode="numeric" data-bind="ui.settings.ankNr" value="${esc(u.ankNr || '')}" autocomplete="off"></label>
+      <label class="text-sm sm:col-span-2">Kontrollsum<input class="input mt-1" data-bind="ui.settings.ankHash" value="${esc(u.ankHash || '')}" autocomplete="off"></label></div>
+      <div class="mt-2"><button class="btn" data-act="logAnchor">Kontroller kontrollsum</button></div>
+      ${u.ankRes ? `<div class="text-sm mt-1" style="color:rgb(var(--${u.ankRes.ok ? 'ok' : 'bad'}))">${esc(u.ankRes.txt)}</div>` : ''}
+    </details>`;
+}
+const fmtTid = iso => iso ? new Date(iso).toLocaleString('nb-NO', { dateStyle: 'short', timeStyle: 'short' }) : '—';
 async function offerDownload(filename, data, mime) {
   const url = URL.createObjectURL(new Blob([data], { type: mime })); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
@@ -423,7 +453,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.17.0 (testfase)';
+const VER = 'LuBaS 1.18.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -1303,6 +1333,11 @@ function viewSettings() {
       ${u.mailRes ? `<div class="text-sm" style="color:rgb(var(--${u.mailRes.ok ? 'ok' : 'bad'}))">${esc(u.mailRes.txt)}</div>` : ''}
       ${u.logRes ? `<div class="text-sm" style="color:rgb(var(--${u.logRes.ok ? 'ok' : 'bad'}))">${esc(u.logRes.txt)}</div>` : ''}
     </div>
+    <div class="card p-5 flex flex-col gap-3 min-w-0 lg:col-span-2" id="copyCard">
+      <h2 class="h-display text-xl">Kopi utenfor webhotellet</h2>
+      <p class="text-sm leading-relaxed">Én gang i døgnet sendes en kryptert kopi av hele portalen på e-post. Velg en adresse som ikke ligger hos Domeneshop, for eksempel Gmail. Kopien kan bare åpnes med kopinøkkelen, som bare du har.</p>
+      ${kopiKort(u)}
+    </div>
     <div class="card p-5 flex flex-col gap-3 min-w-0" id="logoCard">
       <h2 class="h-display text-xl">Logo</h2>
       <p class="text-sm leading-relaxed">Logoen står i menyen, på innloggingen, som fanikon, i veiledningene og på utskrifter og rapporter. Bruk PNG, høyst 500 kB og 2000 × 2000 piksler.</p>
@@ -1954,6 +1989,17 @@ const Actions = {
   async logVerify() { const u = S.ui.settings; try { const r = await Api.call('logVerify');
     u.logRes = r.ok ? { ok: true, txt: `Loggen er hel. ${r.linjer} linjer er sjekket${r.fra ? ' fra ' + r.fra : ''}.` } : { ok: false, txt: `Loggen er brutt ved linje ${r.brudd ? r.brudd.nr : "?"}${r.brudd && r.brudd.at ? " (" + r.brudd.at + ")" : ""}. Noen kan ha endret eller slettet linjer i databasen. Ta kontakt med systemeier.` }; }
     catch (e) { u.logRes = { ok: false, txt: dbMsg(e) }; } renderMain(); },
+  async copyMail() { const u = S.ui.settings; try { u.copy = await Api.call('copyMail', { email: u.copyMail ?? (u.copy && u.copy.epost) ?? '', password: u.copyPw || '' }); u.copyPw = ''; u.copyMail = null; u.copyRes = { ok: true, txt: 'E-postadressen er lagret.' }; } catch (e) { u.copyRes = { ok: false, txt: dbMsg(e) }; } renderMain(); },
+  async copyKey() { const u = S.ui.settings;
+    try { const r = await Api.call('copyKey', { password: u.copyPw || '' }); u.copyPw = ''; u.copy = r.status; await offerDownload(r.navn, r.fil, 'text/plain');
+      u.copyKeyDone = `Kopinøkkelen er lastet ned som ${r.navn}. Lagre filen på PC-en og på en minnepinne. Uten filen kan ingen åpne kopiene, og den kan ikke lastes ned igjen.`; u.copyRes = null; }
+    catch (e) { u.copyRes = { ok: false, txt: dbMsg(e) }; } renderMain(); },
+  async copyNow(el) { const u = S.ui.settings; el.disabled = true; el.textContent = 'Lager kopien …';
+    try { u.copy = await Api.call('copyNow'); const s = u.copy.siste || {}; u.copyRes = s.ok ? { ok: true, txt: `Kopien er ${s.status}. Sjekk innboksen til ${u.copy.epost}.` } : { ok: false, txt: s.feil || 'Kopien ble ikke sendt.' }; }
+    catch (e) { u.copyRes = { ok: false, txt: dbMsg(e) }; } renderMain(); },
+  async logAnchor() { const u = S.ui.settings; try { const r = await Api.call('logAnchor', { nr: Number(u.ankNr || 0), hash: String(u.ankHash || '').trim() });
+    u.ankRes = !r.funnet ? { ok: false, txt: 'Linjen finnes ikke i loggen lenger. Loggen kan være endret. Ta kontakt med systemeier.' } : !r.lik ? { ok: false, txt: 'Kontrollsummen stemmer ikke. Sjekk at du skrev den riktig. Stemmer den med e-posten, kan loggen være endret. Ta kontakt med systemeier.' } : r.kjede && r.kjede.ok ? { ok: true, txt: 'Kontrollsummen stemmer, og loggen er hel.' } : { ok: false, txt: 'Kontrollsummen stemmer, men loggen er brutt senere. Ta kontakt med systemeier.' }; }
+    catch (e) { u.ankRes = { ok: false, txt: dbMsg(e) }; } renderMain(); },
   async backupNow() { const u = S.ui.settings; try { const n = (await Api.call('backupNow')).name; u.backups = null; u.backupDone = `Kopien ${n} er lagret.`; renderMain(); } catch (e) { Toast.err(dbMsg(e)); } },
   railToggle(el) { const R = S.ui.rail, g = el.dataset.g; R[g] = el.getAttribute('aria-expanded') !== 'true'; renderRail(); },
   smsGo(el) { const w = SmsHost.win(); if (w && w.LPP_go) w.LPP_go(el.dataset.v); },
