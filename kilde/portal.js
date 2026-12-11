@@ -106,12 +106,12 @@ const AuditLog = {
   list(n) { return Api.call('logList', { limit: n || 100 }); }
 };
 /* Funksjoner (nominerte roller) gis i tillegg til tilgangsrollen. Safety Manager er tilgangsrollen «sm». */
-const FUNC_LABEL = { smgr: 'Safety Manager', lpsjef: 'Landingsplassjef', am: 'Ansvarlig leder (accountable manager)', cmm: 'Leder for samsvarsovervåking (CMM)', opadm: 'Administrator for operatøren' };
-/* Accountable manager og compliance monitoring manager finnes bare på EASA-sertifiserte landingsplasser. */
+const FUNC_LABEL = { smgr: 'Safety Manager', lpsjef: 'Landingsplassjef', am: 'Ansvarlig leder (Accountable Manager)', cmm: 'Leder for samsvarsovervåking (Compliance Monitoring Manager)', opadm: 'Administrator for operatøren' };
+/* Ansvarlig leder og leder for samsvarsovervåking finnes bare på EASA-sertifiserte landingsplasser. */
 const EASA_FUNCS = ['am', 'cmm'];
 const anyEasa = () => Object.values(S.data.airports || {}).some(a => apProf(a).easa);
 const anyBsl = () => Object.values(S.data.airports || {}).some(a => apProf(a).bsl);
-/* BSL-plass: flyplassjef bruker funksjonen landingsplassjef, og ansvarlig leder bruker accountable manager (samme funksjon, norsk navn). */
+/* BSL-plass: flyplassjef bruker funksjonen landingsplassjef, og ansvarlig leder bruker samme funksjon som på EASA-plass. */
 /* Funksjonene på én plass følger plassens profil (punkt 3): militær har landingsplassjef, EASA ansvarlig leder og CMM, BSL flyplassjef og ansvarlig leder.
    Safety Manager finnes overalt. En funksjon personen allerede har, vises alltid, så den kan tas bort. */
 const funcEntriesAt = (sel, aid) => { const a = (S.data.airports || {})[aid]; if (!a) return funcEntries(sel); const p = apProf(a), has = k => (sel || []).includes(k);
@@ -923,7 +923,7 @@ function setupSteps(a, sms) {
   return steps;
 }
 /* Ledelsen på landingsplassen: Safety Manager og Landingsplassjef (pluss lokal administrator), med «Mangler» der ingen er satt. */
-const KEY_FUNCS = [['smgr', 'Safety Manager', 'SM'], ['lpsjef', 'Landingsplassjef', 'Landingsplassjef'], ['am', 'Ansvarlig leder (accountable manager)', 'AM'], ['cmm', 'Leder for samsvarsovervåking (CMM)', 'CMM']];
+const KEY_FUNCS = [['smgr', 'Safety Manager', 'SM'], ['lpsjef', 'Landingsplassjef', 'Landingsplassjef'], ['am', 'Ansvarlig leder (Accountable Manager)', 'AM'], ['cmm', 'Leder for samsvarsovervåking (Compliance Monitoring Manager)', 'CMM']];
 /* Rollene på kortene følger plasstypen (UI-punkt 3): militær viser Safety Manager og landingsplassjef, EASA viser Safety Manager, ansvarlig leder og CMM. Begge viser alle fire. */
 /* Profilen kommer fra regelverkssettet (profileOf i web.js). Ingen plass betyr militær, som før. */
 const apProf = a => profileOf(a || {});
