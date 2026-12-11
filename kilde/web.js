@@ -535,10 +535,40 @@ const Sam = {
   stamp() { const me = ME() || {}; return { by: me.name || me.username || '', at: lppStamp() }; },
   person(id) { const l = (S.staff || {})[this.aid] || []; const p = l.find(x => x.id === id); return p ? p.name : id; }
 };
+/* 1.21.0: bevis per krav. Hvert krav kan kobles til dokumenter, kontroller, risikovurderinger, møter og revisjoner.
+   Bare type og id lagres i samsvar. Navnet hentes fra det brukeren selv har tilgang til, så samsvarsoversikten aldri viser
+   titler fra dokumenter eller saker brukeren ikke kan åpne. Serveren sjekker formatet (Tjenester::sjekkBevis). */
+const BEVIS_T = { doc: 'Dokument', check: 'Kontroll', risk: 'Risikovurdering', meeting: 'Møte', rev: 'Revisjon' };
+const Bevis = {
+  aid: null, docs: null, sms: null, loading: false,
+  async load(aid, force) {
+    if (this.loading || (!force && this.aid === aid && this.sms)) return; this.loading = true; if (this.aid !== aid) { this.docs = null; this.sms = null; } this.aid = aid;
+    let docs = [], sms = {};
+    try { if (modOn('adm')) { await Ads.load(aid); if (Ads.aid === aid) docs = Ads.docs(); } } catch { docs = []; }
+    try { if (modOn('sms')) sms = (await Store.smsGet(aid)) || {}; } catch { sms = {}; }
+    if (this.aid !== aid) { this.loading = false; return; }
+    this.docs = docs; this.sms = sms; this.loading = false;
+    if (S.view === 'samsvar') { renderMain(); if (S.ui.modal && S.ui.modal.kind === 'bevis') renderModal(); }
+  },
+  /* alle poster av en type, med navn og en kort forklaring. alle=true tar med arkiverte dokumenter (for visning av koblinger). */
+  list(t, alle) {
+    const m = this.sms || {}, arr = k => Array.isArray(m[k]) ? m[k] : [];
+    if (t === 'doc') return (this.docs || []).filter(d => alle || !d.archived).map(d => { const v = Ads.cur(d); return { id: d.id, title: d.title || d.id, sub: [d.type, v ? 'versjon ' + v.v : 'ingen godkjent versjon', d.archived ? 'arkivert' : ''].filter(Boolean).join(' · ') }; });
+    if (t === 'check') return arr('checks').filter(c => alle || c.active !== false).map(c => { const last = (c.records || []).map(r => r.date || '').sort().at(-1); return { id: c.id, title: c.title || c.id, sub: (c.debrief ? 'Øvelse' : 'Kontroll') + (last ? ' · sist utført ' + last : ' · ikke utført ennå') }; });
+    if (t === 'risk') return arr('risks').map(k => ({ id: k.id, title: `${k.id} ${k.title || ''}`.trim(), sub: k.status || '' }));
+    if (t === 'meeting') return arr('meetings').map(x => ({ id: x.id, title: `${x.id} · ${x.date || ''}`, sub: x.status || '' }));
+    if (t === 'rev') return arr('revs').map(v => ({ id: v.id, title: `${v.id} ${v.name || ''}`.trim(), sub: [v.type, v.status, v.date].filter(Boolean).join(' · ') }));
+    return [];
+  },
+  find(b) { return this.list(b.t, true).find(x => x.id === b.id) || null; },
+  label(b) { const x = this.find(b); return x ? `${BEVIS_T[b.t]}: ${x.title}` : this.sms ? `${BEVIS_T[b.t] || 'Bevis'}: ikke tilgjengelig` : `${BEVIS_T[b.t] || 'Bevis'}: henter …`; },
+  of(kravId) { const v = Sam.arr('vurd').find(y => y.id === kravId); return v && Array.isArray(v.bevis) ? v.bevis : []; }
+};
 function viewSamsvar() {
   const a = curAirport();
   if (!a) return viewHub();
   if (Sam.aid !== a.id || (!Sam.data && !Sam.loading && !Sam.err)) Sam.load(a.id);
+  if (Bevis.aid !== a.id && !Bevis.loading) Bevis.load(a.id);
   const u = Sam.ui, ed = Sam.canEdit(), p = profileOf(a);
   const vis = SAM_TABS.filter(([k]) => (k !== 'roller' || p.easa || p.mil) && (k !== 'lt' || p.civ));
   if (!vis.some(([k]) => k === u.tab)) u.tab = 'krav';
@@ -557,19 +587,20 @@ function samKrav(ed) {
   if (u.reg && !regs.includes(u.reg)) u.reg = '';
   const all = samKravAlle(a).filter(k => !u.reg || k.regelverk === u.reg);
   const cnt = st => all.filter(k => ((V.get(k.id) || {}).status || '') === st).length;
-  const rows = all.filter(k => (!u.st || ((V.get(k.id) || {}).status || '') === u.st) && (!q || [k.punkt, k.tittel, k.portal, k.modul, k.kilde].join(' ').toLowerCase().includes(q)));
+  const utenBevis = k => { const v = V.get(k.id) || {}; return v.status === 'ok' && !(Array.isArray(v.bevis) && v.bevis.length); };
+  const rows = all.filter(k => (!u.st || ((V.get(k.id) || {}).status || '') === u.st) && (!u.ub || utenBevis(k)) && (!q || [k.punkt, k.tittel, k.portal, k.modul, k.kilde].join(' ').toLowerCase().includes(q)));
   const regBtns = regs.length > 1 ? `<div class="flex flex-wrap gap-2" role="group" aria-label="Regelverk"><button type="button" class="ctog" aria-pressed="${!u.reg}" data-act="samReg" data-v="">Alle</button>${regs.map(r => `<button type="button" class="ctog" aria-pressed="${u.reg === r}" data-act="samReg" data-v="${r}">${esc(SAM_REG[r].label)} <b class="tabnum">${samKravAlle(a).filter(k => k.regelverk === r).length}</b></button>`).join('')}</div>` : '';
   const avChip = k => { const L = avvikFor(k.id); if (!L.length) return ''; const x = L[0]; return avvikUtlopt(x) ? `<div class="mt-1">${chipT('Avvik utløpt ' + x.to, 'bad')}</div>` : `<div class="mt-1">${chipT('Avvik godkjent' + (x.to ? ' til ' + x.to : ''), 'ok')}</div>`; };
-  const sum = `<div class="flex flex-wrap gap-2">${Object.entries(SAM_ST).map(([k, [l, t]]) => `<button type="button" class="ctog" aria-pressed="${u.st === k && u.stOn ? 'true' : 'false'}" data-act="samFilter" data-v="${k}">${esc(l)} <b class="tabnum">${cnt(k)}</b></button>`).join('')}</div>`;
+  const sum = `<div class="flex flex-wrap gap-2">${Object.entries(SAM_ST).map(([k, [l, t]]) => `<button type="button" class="ctog" aria-pressed="${u.st === k && u.stOn ? 'true' : 'false'}" data-act="samFilter" data-v="${k}">${esc(l)} <b class="tabnum">${cnt(k)}</b></button>`).join('')}<button type="button" class="ctog" aria-pressed="${u.ub ? 'true' : 'false'}" data-act="samUtenBevis" title="Krav vurdert som samsvar, men uten koblet bevis">Samsvar uten bevis <b class="tabnum">${all.filter(utenBevis).length}</b></button></div>`;
   return `<section class="card p-5 flex flex-col gap-3 min-w-0">
-    <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="h-display text-xl">Kravregister (${all.length} punkter)</h2><input class="input !w-auto" style="min-width:260px" placeholder="Søk på punkt eller tekst" data-bind="ui.samq" data-input="samSearch" value="${esc(u.q)}" aria-label="Søk i kravregisteret"></div>
+    <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="h-display text-xl">Kravregister (${all.length} punkter)</h2><div class="flex flex-wrap gap-2"><button type="button" class="btn btn-sm" data-act="samRapport">Skriv ut revisjonsrapport</button><button type="button" class="btn btn-sm" data-act="samRapportLast">Last ned revisjonsrapport</button></div><input class="input !w-auto" style="min-width:260px" placeholder="Søk på punkt eller tekst" data-bind="ui.samq" data-input="samSearch" value="${esc(u.q)}" aria-label="Søk i kravregisteret"></div>
     ${regBtns}${sum}
     <p class="text-xs text-muted">«Dekning i portalen» viser hva portalen støtter. Vurderingen gjelder landingsplassen. ${(u.reg ? [u.reg] : regs).map(r => esc(SAM_REG[r].kilde)).join(' ')} Kontroller teksten i kilden før vurderingen brukes.</p>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Punkt</th><th>Krav</th><th>Dekning i portalen</th><th>Vurdering</th><th>Dokumentasjon og merknad</th></tr></thead><tbody>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Punkt</th><th>Krav</th><th>Dekning i portalen</th><th>Vurdering</th><th>Bevis og merknad</th></tr></thead><tbody>
     ${rows.map(k => { const v = V.get(k.id) || {}; return `<tr><td class="font-mono text-xs" style="white-space:nowrap">${regs.length > 1 ? `<span class="chip">${esc(SAM_REG[k.regelverk].label)}</span> ` : ''}${esc(k.punkt)}${easaPaa && k.easaRef ? `<div class="text-muted" title="Samme punkt i EASA">EASA: ${esc(k.easaRef)}</div>` : ''}${k.bslRef ? `<div class="text-muted">${esc(k.bslRef)}</div>` : ''}</td><td style="min-width:200px">${esc(k.tittel)}${k.ordrett ? `<details class="text-xs mt-1"><summary class="text-muted" style="cursor:pointer">Ordrett tekst</summary><p class="mt-1" style="white-space:pre-wrap">${esc(k.ordrett)}</p></details>` : ''}${k.gjelderFra ? `<div class="text-xs text-muted">Gjelder fra ${esc(k.gjelderFra)}</div>` : ''}${k.venter ? `<div class="mt-1">${chipT('Venter på kildetekst', 'warn')}</div>` : ''}${avChip(k)}</td>
       <td class="text-xs" style="min-width:160px">${esc(k.dekning)}${k.modul && k.modul !== '–' ? ` · ${esc(k.modul)}` : ''}</td>
       <td>${ed ? `<select class="select !w-auto text-sm" data-change="samSt" data-id="${esc(k.id)}" aria-label="Vurdering ${esc(k.punkt)}">${Object.entries(SAM_ST).map(([s, [l]]) => `<option value="${s}" ${(v.status || '') === s ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : chipT(...SAM_ST[v.status || ''])}${v.at ? `<div class="text-xs text-muted mt-1">${esc(v.by || '')} ${esc(String(v.at).slice(0, 10))}</div>` : ''}</td>
-      <td style="min-width:220px">${ed ? `<input class="input text-sm" data-change="samNote" data-id="${esc(k.id)}" value="${esc(v.note || '')}" placeholder="Hvor det er dokumentert" aria-label="Merknad ${esc(k.punkt)}">` : esc(v.note || '')}</td></tr>`; }).join('') || '<tr><td colspan="5" class="text-muted">Ingen punkter.</td></tr>'}
+      <td style="min-width:240px">${bevisChips(k, v, ed)}${ed ? `<input class="input text-sm mt-1" data-change="samNote" data-id="${esc(k.id)}" value="${esc(v.note || '')}" placeholder="Merknad" aria-label="Merknad ${esc(k.punkt)}">` : v.note ? `<div class="text-sm mt-1">${esc(v.note)}</div>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="5" class="text-muted">Ingen punkter.</td></tr>'}
     </tbody></table></div></section>${samKravTidligere(a, V, regs)}`;
 }
 /* Vurderinger mot punkter som ikke finnes i dagens register (fra før 1.4.0). De slettes aldri og vises bare til lesing. */
@@ -583,6 +614,49 @@ function samKravTidligere(a, V, regs) {
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Punkt</th><th>Krav</th><th>Vurdering</th><th>Merknad</th></tr></thead><tbody>
     ${L.map(({ v, k }) => `<tr><td class="font-mono text-xs">${esc(k.punkt)}</td><td>${esc(k.tittel)}</td><td>${chipT(...(SAM_ST[v.status || ''] || [v.status, '']))}</td><td class="text-sm">${esc(v.note || '')}</td></tr>`).join('')}
     </tbody></table></div></section>`;
+}
+/* Bevis i raden: knapper som åpner dokumentet eller posten i SMS. Ledelsen kan koble til og fjerne. */
+function bevisChips(k, v, ed) {
+  const L = Array.isArray(v.bevis) ? v.bevis : [];
+  const chips = L.map(b => `<span class="chip" style="display:inline-flex;align-items:center;gap:4px;max-width:100%"><button type="button" class="underline text-left" style="background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit" data-act="bevisOpen" data-t="${esc(b.t)}" data-id="${esc(b.id)}">${esc(Bevis.label(b))}</button>${ed ? `<button type="button" style="background:none;border:0;padding:0 2px;cursor:pointer;font:inherit;color:inherit" data-act="bevisRm" data-krav="${esc(k.id)}" data-t="${esc(b.t)}" data-id="${esc(b.id)}" aria-label="Fjern koblingen til ${esc(Bevis.label(b))}" title="Fjern koblingen">✕</button>` : ''}</span>`).join(' ');
+  return `<div class="flex flex-wrap gap-1 items-center">${chips}${ed ? `<button type="button" class="btn btn-sm" data-act="bevisPick" data-id="${esc(k.id)}">Koble bevis</button>` : L.length ? '' : '<span class="text-xs text-muted">Ingen bevis koblet</span>'}</div>`;
+}
+function viewBevisModal(m) {
+  const k = samKravAlle(curAirport()).find(x => x.id === m.krav) || { punkt: m.krav, tittel: '' }, har = new Set(Bevis.of(m.krav).map(b => b.t + ':' + b.id)), q = (m.q || '').trim().toLowerCase();
+  const L = Bevis.list(m.t).filter(x => !q || (x.title + ' ' + x.sub + ' ' + x.id).toLowerCase().includes(q));
+  const tom = { doc: 'Ingen dokumenter i dokumentasjonen.', check: 'Ingen kontroller i SMS.', risk: 'Ingen risikovurderinger i SMS.', meeting: 'Ingen møter i SMS.', rev: 'Ingen revisjoner i SMS.' };
+  return `<div class="modal-back" data-act="closeModal" data-self="1"><div class="modal card p-6 flex flex-col gap-3" role="dialog" aria-modal="true" aria-labelledby="bvTitle" style="width:min(760px,100%);max-height:90vh">
+    <div class="flex items-start justify-between gap-3"><div><h2 class="h-display text-xl" id="bvTitle">Koble bevis til ${esc(k.punkt)}</h2><p class="text-sm text-muted">${esc(k.tittel || '')}</p></div><button type="button" class="btn btn-sm btn-ghost" data-act="closeModal" aria-label="Lukk">✕</button></div>
+    <div class="seg seg-plain" role="tablist" aria-label="Type bevis">${Object.entries(BEVIS_T).map(([t, l]) => `<button type="button" role="tab" aria-pressed="${m.t === t}" aria-selected="${m.t === t}" data-act="bevisT" data-v="${t}">${l}</button>`).join('')}</div>
+    <input class="input" type="search" placeholder="Søk i navn og nummer" data-input="bevisQ" value="${esc(m.q || '')}" aria-label="Søk etter bevis">
+    <div class="panel" style="overflow:auto;min-height:120px">${!Bevis.sms ? '<p class="panel-body muted">Henter …</p>' : L.length ? L.map(x => { const on = har.has(m.t + ':' + x.id); return `<div class="row" style="cursor:default"><span class="min-w-0 flex-1"><span class="title block">${esc(x.title)}</span><span class="text-xs muted">${esc(x.sub)}</span></span>${on ? '<span class="chip tone-ok">Koblet</span>' : `<button type="button" class="btn btn-sm" data-act="bevisAdd" data-id="${esc(x.id)}">Koble til</button>`}</div>`; }).join('') : `<p class="panel-body muted">${q ? 'Ingen treff.' : tom[m.t]}</p>`}</div>
+    <div class="flex justify-end"><button type="button" class="btn btn-primary" data-act="closeModal">Lukk vinduet</button></div></div></div>`;
+}
+const viewModal0 = viewModal;
+viewModal = function () { const m = S.ui.modal; if (m && m.kind === 'bevis') return viewBevisModal(m); return viewModal0(); };
+/* Revisjonsrapport (1.21.0): hele kravregisteret med vurdering, bevis og merknad, og åpne funn, avvik fra krav og saker i SMS. Klar til utskrift. */
+function samRapportHtml() {
+  const a = curAirport(), regs = samRegs(a), V = new Map(Sam.arr('vurd').map(x => [x.id, x])), me = ME() || {}, dag = lppDay();
+  const krav = samKravAlle(a), kravNavn = id => { const k = krav.find(y => y.id === id) || kravTidligere(id); return k ? k.punkt : id; };
+  const st = v => (SAM_ST[(v || {}).status || ''] || SAM_ST[''])[0];
+  const sum = regs.map(r => { const L = krav.filter(k => k.regelverk === r); return `<tr><td>${esc(SAM_REG[r].label)}</td><td>${L.length}</td>${Object.keys(SAM_ST).map(s => `<td>${L.filter(k => ((V.get(k.id) || {}).status || '') === s).length}</td>`).join('')}<td>${L.filter(k => { const v = V.get(k.id) || {}; return v.status === 'ok' && !(v.bevis || []).length; }).length}</td></tr>`; }).join('');
+  const tab = r => { const L = krav.filter(k => k.regelverk === r); return `<h2>${esc(SAM_REG[r].label)}: kravregister (${L.length} punkter)</h2><p style="font-size:9pt;color:#4F5964">${esc(SAM_REG[r].kilde)}</p><table><tr><th style="width:16%">Punkt</th><th>Krav</th><th style="width:12%">Vurdering</th><th style="width:28%">Bevis og merknad</th></tr>${L.map(k => { const v = V.get(k.id) || {}, B = Array.isArray(v.bevis) ? v.bevis : [], av = avvikFor(k.id);
+    return `<tr><td>${esc(k.punkt)}</td><td>${esc(k.tittel)}${av.length ? `<br><i>${av.map(x => avvikUtlopt(x) ? 'Avvik utløpt ' + esc(x.to) : 'Avvik godkjent' + (x.to ? ' til ' + esc(x.to) : '')).join('; ')}</i>` : ''}</td><td>${esc(st(v))}${v.at ? `<br><span style="font-size:8pt;color:#4F5964">${esc(v.by || '')} ${esc(String(v.at).slice(0, 10))}</span>` : ''}</td><td>${B.map(b => esc(Bevis.label(b))).join('<br>')}${v.note ? `${B.length ? '<br>' : ''}<i>${esc(v.note)}</i>` : ''}${!B.length && !v.note ? '–' : ''}</td></tr>`; }).join('')}</table>`; };
+  const funn = Sam.arr('funn').filter(x => x.status !== 'Lukket');
+  const avvik = Sam.arr('avvik').filter(x => !['Lukket', 'Trukket', 'Avslått'].includes(x.status));
+  const m = Bevis.sms || {}, saker = (Array.isArray(m.reports) ? m.reports : []).filter(r => r.status !== 'Lukket');
+  const apneTiltak = r => (r.capa || []).filter(c => !['Fullført', 'Verifisert'].includes(c.status)).length;
+  const risk = (Array.isArray(m.risks) ? m.risks : []).filter(k => !['Avsluttet', 'Avvist'].includes(k.status));
+  const em = window.LPP_LOGO || window.LPP_MERKE || '';
+  const body = `<div style="display:flex;align-items:center;gap:10pt;border-bottom:2pt solid #0B1626;padding-bottom:8pt;margin-bottom:12pt">${em ? `<img src="${em}" alt="LuBaS" style="height:32pt;width:auto">` : ''}<div><div style="font:600 16pt 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:1.5pt;line-height:1;color:#0B1626">Landingsplass</div><div style="font:500 10pt 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:5pt;line-height:1.2;color:#4F5964">Portalen</div></div></div>
+    <h1>Revisjonsrapport: samsvarsovervåking</h1><p>${esc(a.name)}${a.icao ? ' (' + esc(a.icao) + ')' : ''} · ${esc(regs.map(r => SAM_REG[r].label).join(' og '))} · ${esc(dag)} · laget av ${esc(me.name || me.username || '')}</p>
+    <h2>Sammendrag</h2><table><tr><th>Regelverk</th><th>Punkter</th>${Object.values(SAM_ST).map(([l]) => `<th>${esc(l)}</th>`).join('')}<th>Samsvar uten bevis</th></tr>${sum}</table>
+    <h2>Åpne funn (${funn.length})</h2>${funn.length ? `<table><tr><th>Funn</th><th>Krav</th><th>Type</th><th>Status</th><th>Frist</th></tr>${funn.map(x => `<tr><td>${esc(x.title || '')}${x.note ? `<br><i>${esc(x.note)}</i>` : ''}</td><td>${esc(kravNavn(x.punkt))}</td><td>${esc(x.level || '')}</td><td>${esc(x.status || '')}</td><td>${esc(x.due || '–')}</td></tr>`).join('')}</table>` : '<p>Ingen.</p>'}
+    <h2>Avvik fra krav (${avvik.length})</h2>${avvik.length ? `<table><tr><th>Avvik</th><th>Type og hjemmel</th><th>Krav</th><th>Status</th><th>Gyldig til</th></tr>${avvik.map(x => `<tr><td>${esc(x.title || '')}</td><td>${esc([x.type, x.hjemmel].filter(Boolean).join(' · '))}</td><td>${esc((x.krav || []).map(kravNavn).join(', '))}</td><td>${esc(avvikUtlopt(x) ? 'Utløpt' : x.status || '')}</td><td>${esc(x.to || '–')}</td></tr>`).join('')}</table>` : '<p>Ingen.</p>'}
+    <h2>Åpne saker i SMS (${saker.length})</h2>${saker.length ? `<table><tr><th>Sak</th><th>Status</th><th>Åpne tiltak</th></tr>${saker.map(r => `<tr><td>${esc(r.id)} ${esc(r.title || '')}</td><td>${esc(r.status || '')}</td><td>${apneTiltak(r)}</td></tr>`).join('')}</table>` : `<p>${Bevis.sms ? 'Ingen.' : 'SMS er ikke tilgjengelig.'}</p>`}
+    <h2>Åpne risikovurderinger (${risk.length})</h2>${risk.length ? `<table><tr><th>Risikovurdering</th><th>Status</th></tr>${risk.map(k => `<tr><td>${esc(k.id)} ${esc(k.title || '')}</td><td>${esc(k.status || '')}</td></tr>`).join('')}</table>` : `<p>${Bevis.sms ? 'Ingen.' : 'SMS er ikke tilgjengelig.'}</p>`}
+    ${regs.map(tab).join('')}`;
+  return `<!doctype html><html lang="nb"><head><meta charset="utf-8"><title>Revisjonsrapport ${esc(a.name)} ${esc(dag)}</title><style>body{font:10.5pt/1.4 Barlow,"Public Sans",system-ui,sans-serif;color:#000;max-width:190mm;margin:12mm auto;padding:0 8mm}h1{font:700 20pt "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 4pt;color:#0B1626}h2{font:700 13pt "Barlow Condensed","Arial Narrow",sans-serif;margin:14pt 0 4pt;text-transform:uppercase;color:#0B1626}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:3pt 5pt;text-align:left;vertical-align:top}th{background:#E8ECF2}tr{page-break-inside:avoid}@page{margin:12mm}</style></head><body>${body}</body></html>`;
 }
 const FUNN_ST = ['Åpen', 'Tiltak planlagt', 'Lukket'];
 function samFunn(ed) {
@@ -709,6 +783,35 @@ function samLt(ed) {
     </tbody></table></div></section>`;
 }
 Object.assign(Actions, {
+  samUtenBevis() { Sam.ui.ub = !Sam.ui.ub; renderMain(); },
+  bevisPick(el) { if (!Sam.canEdit()) return; S.ui.modal = { kind: 'bevis', krav: el.dataset.id, t: 'doc', q: '' }; renderModal(); Bevis.load(Sam.aid, true); },
+  bevisT(el) { const m = S.ui.modal; if (!m || m.kind !== 'bevis') return; m.t = el.dataset.v; m.q = ''; renderModal(); },
+  async bevisAdd(el) {
+    const m = S.ui.modal; if (!m || m.kind !== 'bevis' || !Sam.canEdit()) return;
+    const L = Sam.arr('vurd'), i = L.findIndex(y => y.id === m.krav), x = { ...(i >= 0 ? L[i] : { id: m.krav, status: '' }) };
+    const B = Array.isArray(x.bevis) ? [...x.bevis] : []; if (B.some(b => b.t === m.t && b.id === el.dataset.id)) return;
+    if (B.length >= 50) return Toast.warn('Et krav kan ha høyst 50 bevis.');
+    B.push({ t: m.t, id: el.dataset.id }); Object.assign(x, { bevis: B }, Sam.stamp()); if (i >= 0) L[i] = x; else L.push(x);
+    await Sam.save('Beviset er koblet til kravet.'); renderModal();
+  },
+  async bevisRm(el) {
+    if (!Sam.canEdit()) return; const L = Sam.arr('vurd'), i = L.findIndex(y => y.id === el.dataset.krav); if (i < 0) return;
+    const x = { ...L[i], bevis: (L[i].bevis || []).filter(b => !(b.t === el.dataset.t && b.id === el.dataset.id)), ...Sam.stamp() }; L[i] = x;
+    await Sam.save('Koblingen er fjernet.');
+  },
+  bevisOpen(el) {
+    const t = el.dataset.t, id = el.dataset.id;
+    if (!Bevis.find({ t, id })) return Toast.warn('Beviset finnes ikke lenger, eller du har ikke tilgang til det.');
+    if (t === 'doc') { S.ui.ads = S.ui.ads || { q: '', type: '', dept: '', open: null, form: null, confirm: null }; S.ui.ads.open = id; return go('adm'); }
+    SmsHost.pendingOpen = t + ':' + id; go('sms');
+  },
+  samRapport() {
+    const html = samRapportHtml(), f = document.createElement('iframe');
+    f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } finally { setTimeout(() => f.remove(), 60000); } };
+    document.body.appendChild(f); f.srcdoc = html;
+  },
+  samRapportLast() { const a = curAirport(); offerDownload(fsName(`Revisjonsrapport ${a.name} ${lppDay()}`) + '.html', samRapportHtml(), 'text/html'); },
   samTab(el) { Sam.ui.tab = el.dataset.v; Sam.ui.form = null; renderMain(); },
   samFilter(el) { const v = el.dataset.v; if (Sam.ui.stOn && Sam.ui.st === v) { Sam.ui.stOn = false; Sam.ui.st = ''; } else { Sam.ui.stOn = true; Sam.ui.st = v; } renderMain(); },
   samFormCancel() { Sam.ui.form = null; renderMain(); },
@@ -755,6 +858,7 @@ Object.assign(Changes, {
   samAvvikType(el) { const f = Sam.ui.form; if (!f) return; const t = avvikTyper(curAirport()).find(x => x.reg + '|' + x.type === el.value); f.typeKey = el.value; if (t) f.hjemmel = t.hjemmel; renderMain(); },
   samAvvikKrav(el) { const f = Sam.ui.form; if (f) f.krav = [...el.selectedOptions].map(o => o.value); }
 });
+Inputs.bevisQ = el => { const m = S.ui.modal; if (!m || m.kind !== 'bevis') return; m.q = el.value; const pos = el.selectionStart; renderModal(); const t = document.querySelector('[data-input="bevisQ"]'); if (t) { t.focus(); t.setSelectionRange(pos, pos); } };
 Inputs.samSearch = el => { Sam.ui.q = el.value; const pos = el.selectionStart; renderMain(); const t = document.querySelector('[data-input="samSearch"]'); if (t) { t.focus(); t.setSelectionRange(pos, pos); } };
 MODULES.push({ id: 'samsvar', short: 'SMS', name: 'SMS – Samsvarsovervåking', status: 'aktiv', inSms: true, desc: 'Samsvarsovervåking med kravregister for hvert regelverk plassen har, og avvik fra krav.' });
 ROUTES.samsvar = { group: 'client', label: 'SMS – Samsvarsovervåking' };
@@ -791,7 +895,11 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.20.0 (testfase)', date: '11.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.21.0 (testfase)', date: '11.12.2026', items: [
+  'Bevis per krav i samsvarsoversikten: koble dokumenter, kontroller, risikovurderinger, møter og revisjoner til kravet. Trykk på beviset for å åpne det.',
+  'Filteret «Samsvar uten bevis» viser krav som er vurdert som samsvar, men mangler bevis.',
+  'Revisjonsrapport per landingsplass: alle krav med vurdering, bevis og merknad, og åpne funn, avvik fra krav, saker og risikovurderinger. Skriv ut eller last ned.'
+] }, { v: 'LuBaS 1.20.0 (testfase)', date: '11.12.2026', items: [
   'BSL-kravregisteret: 159 av 199 punkter viser nå den ordrette teksten fra forskriften under «Ordrett tekst». Punkter som gjelder hele kapitler eller vedlegg, viser henvisningen.',
   'Rollekombinasjonen «Safety Manager har ikke ansvar innenfor drift» (forskriften § 6) er godkjent av systemeier.'
 ] }, { v: 'LuBaS 1.19.0 (testfase)', date: '11.12.2026', items: [

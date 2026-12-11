@@ -1241,6 +1241,16 @@ function renderNav() {
 function go(v) { if (!VIEWS[v] && !(ALLOW_HIDDEN.includes(v) && !CTX.masterMode && !CTX.orgMode && (P.lead || P.seeAll))) v = VIEWS.oversikt ? 'oversikt' : 'bilde'; view = v; if (!S) return; renderNav(); render(); window.scrollTo(0, 0); }
 window.addEventListener('hashchange', () => go(location.hash.slice(1)));
 window.LPP_go = go;
+/* 1.21.0: åpne en post fra portalen (bevis i samsvarsovervåkingen). ref er «type:id». Finnes ikke posten, eller er den skjult for brukeren, vises en melding. */
+function LPP_open(ref) {
+  const i = String(ref || '').indexOf(':'); if (i < 1 || !S) return;
+  const kind = ref.slice(0, i), id = ref.slice(i + 1);
+  const L = {report:S.reports, risk:S.risks, meeting:S.meetings, rev:S.revs, check:S.checks}[kind], x = (L || []).find(y => y.id === id);
+  if (!x) { toast('Posten finnes ikke, eller du har ikke tilgang til den.'); return; }
+  if (kind === 'check') return checkForm(x);
+  return ({report:showReport, risk:showRisk, meeting:showMeeting, rev:showRev})[kind](id);
+}
+window.LPP_open = LPP_open;
 function pageHead(eyebrow, title, actions = '', lead = '') {
   return `<header class="flex flex-wrap items-end justify-between gap-4 mb-6">
     <div class="min-w-0 flex flex-col gap-1">
@@ -5196,6 +5206,7 @@ async function boot() {
   if (!d) { if (!BR) { S = emptyFor(); BASE = JSON.parse(JSON.stringify(S)); renderNav(); render(); } else startScreen(); return; }
   S = JSON.parse(JSON.stringify(d)); applyMaster(S, CTX.master); ensureDepts(S); BASE = JSON.parse(JSON.stringify(d)); eskSweep();
   renderNav(); render();
+  { const po = BR && BR.takeOpen ? BR.takeOpen() : null; if (po) LPP_open(po); }
   if (JSON.stringify(S) !== JSON.stringify(d) && CTX.canEdit) save(); /* lagre endringer fra master-innstillingene */
   BR && BR.subscribe && BR.subscribe(remoteUpdate);
 }

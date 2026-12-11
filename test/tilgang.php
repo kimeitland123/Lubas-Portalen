@@ -372,6 +372,15 @@ echo "== Samsvarsovervåking for alle regelverk\n";
 T::tillatt($smA, 'modPatch', ['mod' => 'samsvar', 'aid' => 'lp-a', 'patch' => $patch(['avvik' => ['t' => 'set', 'v' => [['id' => 'avvik-1', 'reg' => 'mil', 'type' => 'Dispensasjon', 'krav' => ['mil:c-lbr'], 'status' => 'Utkast', 'risk' => 'ORM-1', 'title' => 'Test']]]])], 'Safety Manager på militær plass registrerer avvik fra krav');
 $uA2 = new Klient('uA2'); $uA2->loggInn('bruker2.a@test.no', $ny('bruker2.a@test.no', 'Bent Alfa', 'user', ['lp-a'])->tempPassword);
 T::nektet($uA2, 'modPatch', ['mod' => 'samsvar', 'aid' => 'lp-a', 'patch' => $patch(['vurd' => ['t' => 'set', 'v' => []]])], 'vanlig bruker endrer ikke samsvarsovervåkingen');
+echo "== Bevis i samsvarsovervåkingen (1.21.0)\n";
+$bev = fn($b) => $patch(['vurd' => ['t' => 'set', 'v' => [['id' => 'mil:p4', 'status' => 'ok', 'bevis' => $b]]]]);
+T::tillatt($smA, 'modPatch', ['mod' => 'samsvar', 'aid' => 'lp-a', 'patch' => $bev([['t' => 'doc', 'id' => 'doc-abc123'], ['t' => 'risk', 'id' => 'ORM-1']])], 'Safety Manager kobler dokument og risikovurdering til et krav');
+T::nektet($smA, 'modPatch', ['mod' => 'samsvar', 'aid' => 'lp-a', 'patch' => $bev([['t' => 'fil', 'id' => 'x']])], 'ukjent type bevis avvises', 400);
+T::nektet($smA, 'modPatch', ['mod' => 'samsvar', 'aid' => 'lp-a', 'patch' => $bev([['t' => 'doc', 'id' => 'doc-1', 'title' => 'Hemmelig utkast']])], 'bevis kan ikke bære titler (bare type og nummer)', 400);
+T::nektet($smA, 'modPatch', ['mod' => 'samsvar', 'aid' => 'lp-a', 'patch' => $bev([['t' => 'doc', 'id' => '<script>']])], 'bevis med ugyldig nummer avvises', 400);
+T::nektet($smA, 'modPatch', ['mod' => 'samsvar', 'aid' => 'lp-a', 'patch' => $bev(array_fill(0, 51, ['t' => 'doc', 'id' => 'doc-1']))], 'høyst 50 bevis per krav', 400);
+$sv = $smA->kall('modGet', ['mod' => 'samsvar', 'aid' => 'lp-a'])->data;
+T::sjekk(($sv->vurd[0]->bevis[1]->id ?? '') === 'ORM-1' && !empty($sv->avvik), 'beviset er lagret, og avvikene fra krav er urørt');
 
 echo "== Tilgang på serveren: lesing (1.17.0)\n";
 $ider = fn($k, $aid = 'lp-a') => array_map(fn($r) => $r->id, $k->kall('modGet', ['mod' => 'sms', 'aid' => $aid])->data->reports ?? []);
