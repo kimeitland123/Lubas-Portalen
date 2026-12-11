@@ -128,11 +128,12 @@ refreshStaff = async function () { if (Store.b && Store.b.refresh) return Store.
 const WebGate = {
   inside: false,
   note: () => `<div class="card p-3 text-xs text-muted" style="line-height:1.5">${esc(VER)}</div>`,
-  login(msg) {
+  /* epost: det brukeren skrev sist. Det står igjen i feltet etter en feil, så bare passordet må skrives på nytt. */
+  login(msg, epost = '') {
     Gate.shell(`${BRAND(true)}<div><h1 class="h-display text-[30px] mt-1">Logg inn</h1></div>${Gate.err(msg)}
       <form data-submit="webLogin" class="flex flex-col gap-3">
-        <div><label class="label" for="gUser">E-post</label><input id="gUser" class="input" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
-        <div><label class="label" for="gPw">Passord</label><input id="gPw" class="input" type="password" autocomplete="current-password" required></div>
+        <div><label class="label" for="gUser">E-post</label><input id="gUser" class="input" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(epost)}" required></div>
+        ${Gate.pw('gPw', 'Passord', 'current-password')}
         <div><button class="btn btn-primary" type="submit">Logg inn</button></div>
       </form>
       <p class="text-xs text-muted">Glemt passordet eller mistet telefonen med autentiseringsappen? Kontakt Safety Manager eller Master Admin. De kan gi deg et nytt midlertidig passord eller nullstille tofaktor.</p>
@@ -189,8 +190,8 @@ const WebGate = {
     Gate.shell(`${BRAND(true)}<div><div class="eyebrow">${esc(inv.email || '')}</div><h1 class="h-display text-[30px] mt-1">Lag passord</h1></div>
       <p>Velkommen${inv.name ? ', ' + esc(inv.name) : ''}. Velg passordet ditt. Etterpå setter du opp tofaktor med en app på telefonen.</p>${Gate.err(msg)}
       <form data-submit="webInvite" class="flex flex-col gap-3">
-        <div><label class="label" for="gPw1">Nytt passord (minst ${PW_MIN} tegn)</label><input id="gPw1" class="input" type="password" autocomplete="new-password" required></div>
-        <div><label class="label" for="gPw2">Gjenta passordet</label><input id="gPw2" class="input" type="password" autocomplete="new-password" required></div>
+        ${Gate.pw('gPw1', 'Nytt passord (minst ' + PW_MIN + ' tegn)', 'new-password')}
+        ${Gate.pw('gPw2', 'Gjenta passordet', 'new-password')}
         <div class="flex gap-2"><button class="btn btn-primary" type="submit">Lagre passord</button></div>
       </form>`);
   }
@@ -209,7 +210,28 @@ Gate.enter = function (fresh = true) {
 };
 
 const webForm = (form, fn) => GateForms.run(form, async () => { try { await fn(); } catch (e) { throw e; } });
-GateForms.webLogin = f => webForm(f, async () => { try { WebGate.route(await Api.call('login', { email: $('#gUser').value, password: $('#gPw').value })); } catch (e) { WebGate.login(dbMsg(e)); } });
+GateForms.webLogin = f => webForm(f, async () => {
+  const epost = $('#gUser').value.trim();
+  try { WebGate.route(await Api.call('login', { email: epost, password: $('#gPw').value })); }
+  catch (e) { WebGate.login(loginFeil(e, epost), epost); if (epost && e && e.code === 'login') { const p = $('#gPw'); p && p.focus(); } }
+});
+/* Feil e-post eller passord: serveren sier ikke hvilken av dem som er feil, så ingen kan finne ut hvem som har konto.
+   Siden viser derfor e-posten som ble skrevet, så brukeren lett ser en skrivefeil der. */
+function loginFeil(e, epost) {
+  if (!e || e.code !== 'login') return dbMsg(e);
+  return { html: `<b>Feil e-post eller passord.</b><br>Du skrev e-posten <b>${esc(epost)}</b>. Sjekk at den er stavet riktig.<br>Passordet skiller mellom store og små bokstaver. Trykk «Vis passord» for å se hva du skriver.<br>Etter fem feil må du vente litt før du kan prøve igjen.` };
+}
+/* «Vis passord» og varsel om Caps Lock på alle passordfelt (Gate.pw). */
+Actions.pwToggle = el => {
+  const i = document.getElementById(el.dataset.for); if (!i) return;
+  const vis = i.type === 'password'; i.type = vis ? 'text' : 'password';
+  el.textContent = vis ? 'Skjul passord' : 'Vis passord'; el.setAttribute('aria-pressed', vis ? 'true' : 'false'); i.focus();
+};
+function capsSjekk(e) {
+  const i = e.target; if (!i || !i.dataset || !i.dataset.pw || typeof e.getModifierState !== 'function') return;
+  const p = document.getElementById(i.id + '-caps'); if (p) p.hidden = !e.getModifierState('CapsLock');
+}
+document.addEventListener('keydown', capsSjekk); document.addEventListener('keyup', capsSjekk);
 GateForms.webTotp = f => webForm(f, async () => {
   const code = $('#gCode').value.replace(/\s+/g, '');
   try { WebGate.route(await Api.call('totp', { code })); }
@@ -746,7 +768,11 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.14.0 (testfase)', date: '11.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.15.0 (testfase)', date: '11.12.2026', items: [
+  'Tydeligere innlogging: e-posten står igjen etter en feil, og feilmeldingen viser hvilken e-post du skrev.',
+  '«Vis passord» og varsel når Caps Lock er på, ved innlogging, passordbytte og invitasjon.',
+  'Tofaktornøkkelen lagres kryptert i databasen. Nøkler som fantes fra før, krypteres ved oppdateringen.'
+] }, { v: 'LuBaS 1.14.0 (testfase)', date: '11.12.2026', items: [
   'Portalen og appene ligger på eitlandgruppen.no/intern. «Logg inn» på nettsiden åpner portalen.',
   'LuBaS APP på /intern/app/ og Heli-utgaven på /intern/heli/. Appen husker Heli-valget på telefonen.',
   'lubas.eitlandgruppen.no og heli.eitlandgruppen.no er snarveier som sender videre.'

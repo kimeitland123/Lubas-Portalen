@@ -97,7 +97,7 @@ final class Logg {
   }
 }
 
-/* Kryptering av navnet i anonyme meldinger (grunnlaget 4, fase 4). Nøkkelen ligger i datamappen utenfor nettstedet (nokler/anonym.key)
+/* Kryptering av navnet i anonyme meldinger (grunnlaget 4, fase 4) og av tofaktornøklene (1.15.0). Nøkkelen ligger i datamappen utenfor nettstedet (nokler/anonym.key)
    og lages første gang. Uten nøkkelen kan navnene ikke leses, så mappen nokler må tas vare på sammen med sikkerhetskopiene.
    Eldre rader uten kryptering leses som før og krypteres neste gang saken lagres. */
 final class Krypto {
@@ -114,6 +114,7 @@ final class Krypto {
     if (function_exists('sodium_crypto_secretbox')) { $n = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES); return 'enc1:' . base64_encode($n . sodium_crypto_secretbox($tekst, $n, $k)); }
     $iv = random_bytes(12); $tag = ''; $c = openssl_encrypt($tekst, 'aes-256-gcm', $k, OPENSSL_RAW_DATA, $iv, $tag); return 'enc2:' . base64_encode($iv . $tag . $c);
   }
+  public static function kryptert(string $s): bool { return str_starts_with($s, 'enc1:') || str_starts_with($s, 'enc2:'); }
   public static function les(?string $s): ?string {
     if ($s === null || $s === '') return $s;
     if (str_starts_with($s, 'enc1:')) { $b = base64_decode(substr($s, 5), true); $n = substr($b, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES); $r = sodium_crypto_secretbox_open(substr($b, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $n, self::nokkel()); return $r === false ? null : $r; }

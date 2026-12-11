@@ -185,14 +185,18 @@ const Gate = {
     $('#main').className = 'main m-none'; $('#main').innerHTML = `<div class="main-inner"><section class="card p-6 flex flex-col gap-4 max-w-[560px] w-full mx-auto mt-6">${inner}</section></div>`;
     const f = document.querySelector('#main input'); f && f.focus();
   },
+  /* Passordfelt med «Vis passord» og varsel når Caps Lock er på (1.15.0). Hendelsene ligger i web.js (Actions.pwToggle og capsSjekk). */
+  pw: (id, label, ac) => `<div><label class="label" for="${id}">${label}</label>
+    <div class="flex gap-2 items-center"><input id="${id}" class="input" style="flex:1" type="password" autocomplete="${ac}" data-pw="1" required><button type="button" class="btn btn-ghost" data-act="pwToggle" data-for="${id}" aria-controls="${id}" aria-pressed="false">Vis passord</button></div>
+    <p class="text-xs" id="${id}-caps" role="status" hidden>Caps Lock er på. Passordet skiller mellom store og små bokstaver.</p></div>`,
   err: m => m ? (m.html ? `<div class="card tone-bad p-3 text-sm self-start" style="max-width:640px;line-height:1.5">${m.html}</div>` : `<div class="chip tone-bad whitespace-normal self-start">${esc(m)}</div>`) : '',
   change(msg, forced) {
     Gate.shell(`<div><div class="eyebrow">${esc(AUTHUSER ? AUTHUSER.name || AUTHUSER.username : '')}</div><h1 class="h-display text-[30px] mt-1">Bytt passord</h1></div>
       ${forced ? '<p>Du har fått et midlertidig passord. Velg ditt eget passord før du fortsetter.</p>' : ''}${Gate.err(msg)}
       <form data-submit="gateChange" class="flex flex-col gap-3">
-        <div><label class="label" for="gCur">Nåværende passord</label><input id="gCur" class="input" type="password" autocomplete="current-password" required></div>
-        <div><label class="label" for="gPw1">Nytt passord (minst ${PW_MIN} tegn)</label><input id="gPw1" class="input" type="password" autocomplete="new-password" required></div>
-        <div><label class="label" for="gPw2">Gjenta nytt passord</label><input id="gPw2" class="input" type="password" autocomplete="new-password" required></div>
+        ${Gate.pw('gCur', forced ? 'Midlertidig passord (det du nettopp logget inn med)' : 'Nåværende passord', 'current-password')}
+        ${Gate.pw('gPw1', 'Nytt passord (minst ' + PW_MIN + ' tegn)', 'new-password')}
+        ${Gate.pw('gPw2', 'Gjenta nytt passord', 'new-password')}
         <div class="flex gap-2"><button class="btn btn-primary" type="submit">Lagre nytt passord</button>${forced ? '' : '<button type="button" class="btn" data-act="gateCancel">Avbryt</button>'}</div>
       </form>`);
   }
@@ -419,7 +423,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.14.0 (testfase)';
+const VER = 'LuBaS 1.15.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
