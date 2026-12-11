@@ -24,7 +24,7 @@ final class Brukere {
   public static function rensFuncs(string $rolle, $f): array { if ($rolle !== 'mgmt' || !is_array($f)) return []; return array_values(array_unique(array_filter($f, fn($x) => is_string($x) && isset(self::FUNCS[$x])))); }
   /* Det nettleseren får vite om en bruker. Aldri passord-hash eller tofaktornøkkel. */
   public static function pub(array $u): array {
-    return ['id' => $u['id'], 'username' => $u['epost'], 'name' => $u['navn'], 'email' => $u['epost'], 'role' => $u['rolle'], 'airportIds' => $u['airportIds'] ?? [],
+    return ['id' => $u['id'], 'username' => $u['epost'], 'name' => $u['navn'], 'email' => $u['epost'], 'phone' => $u['telefon'] ?? null, 'role' => $u['rolle'], 'airportIds' => $u['airportIds'] ?? [],
       'funcs' => self::rensFuncs($u['rolle'], $u['funcs']), 'funcsAt' => (object)($u['funcsAt'] ?? []), 'full' => $u['full_meny'], 'createdAt' => $u['created_at'], 'lastLogin' => $u['last_login'], 'prevLogin' => $u['prev_login'],
       'mustChange' => (bool)$u['must_change'], 'mailNotify' => !array_key_exists('varsel_epost', $u) || (bool)$u['varsel_epost'], 'start' => Startside::les($u), 'disabled' => (bool)$u['disabled'], 'lockedUntil' => (int)$u['locked_until'], 'totp' => !empty($u['totp_secret']), 'owner' => (bool)$u['owner']];
   }

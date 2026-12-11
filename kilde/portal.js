@@ -547,7 +547,7 @@ function renderRail() {
       if (!['sms', 'adm'].includes(S.view) || !SmsHost.views || !Object.keys(SmsHost.views).length) return '';
       return `<div class="mob-sub" role="navigation" aria-label="Sider for landingsplassen">${Object.entries(SmsHost.views).map(([k, v]) => `<button type="button" class="${S.view === 'sms' && SmsHost.view === k ? 'is-active' : ''}" data-act="smsGo" data-v="${esc(k)}">${esc(v[0])}</button>`).join('')}<button type="button" class="${S.view === 'adm' ? 'is-active' : ''}" data-act="admGo">Dokumentasjon</button></div>`; })()}
     <div class="rail-foot">
-      ${me ? `<div class="flex items-center justify-between gap-2"><span class="min-w-0"><b class="block truncate">${esc(me.name || me.username || me.email)}</b><span>${esc(ROLE_LABEL[me.role] || me.role)}</span> · <a class="underline" href="#" data-act="gateChangeOpen">Bytt passord</a> · <a class="underline" href="#" data-act="myData">Last ned mine data</a>${SERVER && me.role !== 'admin' ? ` · <a class="underline" href="#" data-act="mailNotify" title="E-post dagen før en frist. E-posten sier ikke noe om innholdet.">E-post før frist: ${me.mailNotify === false ? 'av' : 'på'}</a>` : ''}</span><button type="button" class="btn btn-sm rail-btn" data-act="logout">Logg ut</button></div>` : ''}
+      ${me ? `<div class="flex items-center justify-between gap-2"><span class="min-w-0"><b class="block truncate">${esc(me.name || me.username || me.email)}</b><span>${esc(ROLE_LABEL[me.role] || me.role)}</span>${SERVER ? ' · <a class="underline" href="#" data-act="profileOpen">Min profil</a>' : ''} · <a class="underline" href="#" data-act="gateChangeOpen">Bytt passord</a> · <a class="underline" href="#" data-act="myData">Last ned mine data</a>${SERVER && me.role !== 'admin' ? ` · <a class="underline" href="#" data-act="mailNotify" title="E-post dagen før en frist. E-posten sier ikke noe om innholdet.">E-post før frist: ${me.mailNotify === false ? 'av' : 'på'}</a>` : ''}</span><button type="button" class="btn btn-sm rail-btn" data-act="logout">Logg ut</button></div>` : ''}
       <div class="flex items-center justify-between gap-2"><a href="#om" class="text-xs" style="color:inherit">Om portalen</a><span class="lpp-version" title="Versjon av LuBaS-portalen">${esc(VER)}</span></div>
     </div>
   </div>`;
@@ -1266,7 +1266,7 @@ function viewSettings() {
   </section>` : ''}${u.tdDone ? `<div class="card p-4 mb-4 text-sm" style="color:rgb(var(--ok))">${esc(u.tdDone)}</div>` : ''}
   ${head('Master Admin', 'Sikkerhetskopi og lagring', 'Portalen lagrer alt i databasen på serveren. Opplastede filer ligger i en egen mappe utenfor den offentlige delen av nettstedet.', `<span class="chip-plain">${esc(VER)}</span>`)}
   <section class="card p-5 mb-4 flex flex-col gap-2 min-w-0" id="bslCard"><h2 class="h-display text-xl">Nasjonal godkjenning (BSL)</h2>
-    <p class="text-sm leading-relaxed">${bslOn() ? 'Slått på. Landingsplasser kan registreres med «Nasjonal godkjenning (BSL)» i landingsplassregisteret.' : 'Slått av. Slå på når portalen er oppdatert på serveren og du vil prøve BSL på en testplass.'} Kravregisteret for BSL har foreløpig bare BSL E 4-4 kontrollert mot ordrett tekst. De andre forskriftene står som «Venter på kildetekst».</p>
+    <p class="text-sm leading-relaxed">${bslOn() ? 'Slått på. Landingsplasser kan registreres med «Nasjonal godkjenning (BSL)» i landingsplassregisteret.' : 'Slått av. Slå på for å registrere plasser med nasjonal godkjenning.'} Kravregisteret for BSL er kontrollert mot ordrett tekst og godkjent av systemeier 11.12.2026.</p>
     <p class="text-xs text-muted">Gå ikke tilbake til en eldre versjon etter at en BSL-plass er opprettet. Eldre versjoner viser plassen uten innhold. BSL kan bare slås av når ingen plass har BSL.</p>
     <div><button class="btn ${bslOn() ? '' : 'btn-primary'}" data-act="bslToggle">${bslOn() ? 'Slå av BSL' : 'Slå på BSL'}</button></div></section>
   <section class="grid gap-4 lg:grid-cols-3">
@@ -1488,7 +1488,7 @@ function viewUsers() {
       <td class="min-w-[16rem]">${d.role === 'admin' ? '<span class="text-sm text-muted">Har tilgang til alle landingsplasser</span>' : locked ? `<span class="text-sm">${esc(x.airportIds.map(a => (S.data.airports[a] || {}).name || a).join(', ') || '–')}${funcsText(x) ? ' · ' + esc(funcsText(x)) : ''}</span>${isMe && isSmUser(me) && d.role === 'mgmt' ? funcsPerAirport(d, 'userFunc', `data-id="${esc(x.id)}"`, a => isSmUser(me, a)) + henvField(d, x.id, x) + '<p class="text-xs text-muted mt-1">Tilgang og landingsplasser endres av Master Admin.</p>' : ''}` : airportToggles(d.airportIds, 'userAirport', `data-id="${esc(x.id)}"`) + (['user', 'mgmt'].includes(d.role) ? funcsPerAirport(d, 'userFunc', `data-id="${esc(x.id)}"`, isAdm ? null : a => isUserAdm(me, a)) + henvField(d, x.id, x) : '')}</td>
       <td class="min-w-[11rem]">${dirty ? `<div class="flex gap-1.5"><button class="btn btn-sm btn-primary" data-act="userSave" data-id="${esc(x.id)}">Lagre</button><button class="btn btn-sm" data-act="userReset" data-id="${esc(x.id)}">Angre</button></div>`
         : u.confirmDel === x.id ? `<div class="flex flex-col gap-1.5"><span class="text-sm">Slette ${esc(x.username || x.name)} for godt? Loggen beholdes, men brukeren forsvinner fra avdelinger og roller. Deaktiver i stedet hvis brukeren har historikk.</span><div class="flex gap-1.5"><button class="btn btn-sm btn-danger-solid" data-act="userDelete" data-id="${esc(x.id)}">Ja, slett</button><button class="btn btn-sm" data-act="userCancelDel">Avbryt</button></div></div>`
-        : `<div class="flex flex-wrap gap-1.5">${x.local && !isMe && smFull ? `<button class="btn btn-sm" data-act="userResetPw" data-id="${esc(x.id)}">Lag nytt passord</button>` : ''}${x.totp && !isMe && smFull ? `<button class="btn btn-sm" data-act="userResetTotp" data-id="${esc(x.id)}">Nullstill tofaktor</button>` : ''}${isMe || !smFull ? '' : `<button class="btn btn-sm" data-act="userToggle" data-id="${esc(x.id)}">${x.disabled ? 'Aktiver' : 'Deaktiver'}</button><button class="btn btn-sm btn-danger" data-act="userAskDel" data-id="${esc(x.id)}">Slett</button>`}</div>`}</td></tr>`;
+        : `<div class="flex flex-wrap gap-1.5">${SERVER && smFull && (!isMe || isAdm) ? `<button class="btn btn-sm" data-act="identityOpen" data-id="${esc(x.id)}">Endre navn og e-post</button>` : ''}${x.local && !isMe && smFull ? `<button class="btn btn-sm" data-act="userResetPw" data-id="${esc(x.id)}">Lag nytt passord</button>` : ''}${x.totp && !isMe && smFull ? `<button class="btn btn-sm" data-act="userResetTotp" data-id="${esc(x.id)}">Nullstill tofaktor</button>` : ''}${isMe || !smFull ? '' : `<button class="btn btn-sm" data-act="userToggle" data-id="${esc(x.id)}">${x.disabled ? 'Aktiver' : 'Deaktiver'}</button><button class="btn btn-sm btn-danger" data-act="userAskDel" data-id="${esc(x.id)}">Slett</button>`}</div>`}</td></tr>`;
   }).join('');
   const own = isAdm ? airportList() : airportList().filter(a => (me.airportIds || []).includes(a.id));
   const form = f ? `<section class="card p-5 flex flex-col gap-3 min-w-0">
@@ -1570,11 +1570,41 @@ function userRowsProblems(rows, aid) {
 }
 
 /* ===== Modal ===== */
+/* Min profil (1.15.0): navn og telefon endres selv. E-post med passord og en kode til den nye adressen. */
+function viewProfileModal(m) {
+  const me = AUTHUSER || {}, mb = '<div class="modal-back" data-act="closeModal" data-self="1"><div class="modal card p-6 flex flex-col gap-4" role="dialog" aria-modal="true" aria-labelledby="pfTitle" style="width:min(560px,100%);max-height:92vh;overflow:auto">';
+  return `${mb}<div class="flex items-start justify-between gap-3"><h2 class="h-display text-xl" id="pfTitle">Min profil</h2><button class="btn btn-sm btn-ghost" data-act="closeModal" aria-label="Lukk">✕</button></div>
+    <div class="grid gap-3"><div><label class="label" for="pfName">Navn</label><input id="pfName" class="input" maxlength="190" value="${esc(me.name || '')}" autocomplete="name"></div>
+      <div><label class="label" for="pfPhone">Telefon</label><input id="pfPhone" class="input" maxlength="30" value="${esc(me.phone || '')}" autocomplete="tel" inputmode="tel" placeholder="+47 900 00 000"></div>
+      <div><button class="btn btn-primary" data-act="profileSave">Lagre profil</button></div>
+      <p class="text-sm text-muted">Saker og journal beholder navnet slik det var da de ble skrevet.</p></div>
+    <hr style="border:0;border-top:1px solid rgb(var(--line))">
+    <div class="grid gap-3"><h3 class="font-semibold">E-post</h3><p class="text-sm">Du logger inn med <b>${esc(me.email || me.username || '')}</b>.</p>
+      ${m.sent ? `<p class="text-sm">Vi har sendt en kode til <b>${esc(m.sent)}</b>. Den gjelder i ${esc(String(m.minutes || 15))} minutter.</p>
+        <div><label class="label" for="pfCode">Kode fra e-posten</label><input id="pfCode" class="input font-mono" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></div>
+        <div class="flex flex-wrap gap-2"><button class="btn btn-primary" data-act="emailConfirm">Bekreft ny e-post</button><button class="btn" data-act="emailRestart">Bruk en annen adresse</button></div>`
+      : `<div><label class="label" for="pfEmail">Ny e-postadresse</label><input id="pfEmail" class="input" type="email" maxlength="190" autocomplete="email"></div>
+        <div><label class="label" for="pfPw">Passordet ditt</label><input id="pfPw" class="input" type="password" autocomplete="current-password"></div>
+        <div><button class="btn" data-act="emailStart">Send kode til ny adresse</button></div>`}
+      ${m.err ? `<div class="notice warn text-sm" role="alert">${esc(m.err)}</div>` : ''}</div></div></div>`;
+}
+function viewIdentityModal(m) {
+  const x = (S.ui.users.list || []).find(y => y.id === m.userId) || {};
+  return `<div class="modal-back" data-act="closeModal" data-self="1"><div class="modal card p-6 flex flex-col gap-4" role="dialog" aria-modal="true" aria-labelledby="idTitle" style="width:min(520px,100%)">
+    <div class="flex items-start justify-between gap-3"><h2 class="h-display text-xl" id="idTitle">Endre navn og e-post</h2><button class="btn btn-sm btn-ghost" data-act="closeModal" aria-label="Lukk">✕</button></div>
+    <div><label class="label" for="idName">Navn</label><input id="idName" class="input" maxlength="190" value="${esc(x.name || '')}"></div>
+    <div><label class="label" for="idEmail">E-post (brukes til innlogging)</label><input id="idEmail" class="input" type="email" maxlength="190" value="${esc(x.email || x.username || '')}"></div>
+    <p class="text-sm text-muted">Endringen står i loggen. Endrer du e-posten, får den gamle adressen beskjed når e-post er satt opp.</p>
+    <div class="flex gap-2"><button class="btn btn-primary" data-act="identitySave" data-id="${esc(x.id || '')}">Lagre</button><button class="btn" data-act="closeModal">Avbryt</button></div></div></div>`;
+}
+
 function viewModal() {
   const m = S.ui.modal; if (!m) return '';
   if (m.kind === 'feedback') return viewFeedbackModal(m);
   if (m.kind === 'help') return viewHelpModal(m);
   if (m.kind === 'text') return `<div class="modal-back" data-act="closeModal" data-self="1"><div class="modal card p-6 flex flex-col gap-3" role="dialog" aria-modal="true" style="width:min(760px,100%);max-height:90vh"><div class="flex items-start justify-between gap-3"><h2 class="h-display text-xl">${esc(m.title)}</h2><button class="btn btn-sm btn-ghost" data-act="closeModal" aria-label="Lukk">✕</button></div><div class="card p-4" style="overflow:auto;white-space:pre-wrap;font-size:14px;line-height:1.55">${esc(m.text)}</div></div></div>`;
+  if (m.kind === 'profile') return viewProfileModal(m);
+  if (m.kind === 'identity') return viewIdentityModal(m);
   if (m.kind === 'feedbackHandle') return viewFeedbackHandleModal(m);
   if (m.kind === 'reassign') { const x = (S.ui.users.list || []).find(y => y.id === m.userId) || {}, opts = aid => [...((S.staff || {})[aid] || []).filter(p => p.id !== x.id).map(p => ['u:' + p.id, p.name]), ['f:smgr', 'Safety Manager (funksjonen)'], ['f:lpsjef', 'Landingsplassjef (funksjonen)']];
     return `<div class="modal-back" data-act="closeModal" data-self="1"><div class="modal card p-6 flex flex-col gap-4" role="dialog" aria-modal="true" aria-labelledby="raTitle" style="width:min(720px,100%);max-height:90vh;overflow:auto">

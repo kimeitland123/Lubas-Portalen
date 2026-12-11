@@ -248,6 +248,29 @@ GateForms.gateChange = function (f) {
 Actions.logout = async function () { WebGate.inside = false; try { await Api.call('logout'); } catch { /* lastes på nytt uansett */ } location.hash = ''; location.reload(); };
 Actions.webCancel = async () => { try { await Api.call('logout'); } catch { /* ok */ } WebGate.start(); };
 Actions.gateCancel = function () { Gate.enter(false); };
+/* Min profil (1.15.0) */
+Actions.profileOpen = (el, e) => { if (e && e.preventDefault) e.preventDefault(); S.ui.modal = { kind: 'profile' }; renderModal(); setTimeout(() => { const i = $('#pfName'); i && i.focus(); }, 0); };
+Actions.profileSave = async () => {
+  try { const r = await Api.call('profileSet', { name: $('#pfName').value, phone: $('#pfPhone').value }); AUTHUSER = { ...AUTHUSER, ...r.user, local: true }; Toast.ok('Profilen er lagret.'); renderRail(); renderModal(); }
+  catch (e) { Toast.err(dbMsg(e)); }
+};
+Actions.emailStart = async () => {
+  const m = S.ui.modal; try { const r = await Api.call('emailStart', { email: $('#pfEmail').value, password: $('#pfPw').value }); Object.assign(m, { sent: r.sent, minutes: r.minutes, err: '' }); renderModal(); setTimeout(() => { const i = $('#pfCode'); i && i.focus(); }, 0); }
+  catch (e) { m.err = dbMsg(e); renderModal(); }
+};
+Actions.emailRestart = () => { const m = S.ui.modal; delete m.sent; m.err = ''; renderModal(); };
+Actions.emailConfirm = async () => {
+  const m = S.ui.modal; try { const r = await Api.call('emailConfirm', { code: $('#pfCode').value }); AUTHUSER = { ...AUTHUSER, ...r.user, local: true }; delete m.sent; m.err = ''; Toast.ok('E-postadressen er endret. Bruk den neste gang du logger inn.'); renderRail(); renderModal(); }
+  catch (e) { m.err = dbMsg(e); renderModal(); }
+};
+Actions.identityOpen = el => { S.ui.modal = { kind: 'identity', userId: el.dataset.id }; renderModal(); setTimeout(() => { const i = $('#idName'); i && i.focus(); }, 0); };
+Actions.identitySave = async el => {
+  const u = S.ui.users;
+  try { const r = await Api.call('userIdentity', { id: el.dataset.id, name: $('#idName').value, email: $('#idEmail').value }); u.list = (u.list || []).map(y => y.id === r.user.id ? { ...y, ...r.user } : y);
+    if (AUTHUSER && r.user.id === AUTHUSER.id) { AUTHUSER = { ...AUTHUSER, ...r.user, local: true }; renderRail(); }
+    S.ui.modal = null; renderModal(); await refreshStaff(); Toast.ok(`${r.user.name} er oppdatert.`); renderMain(); }
+  catch (e) { Toast.err(dbMsg(e)); }
+};
 Actions.userResetTotp = async el => {
   const u = S.ui.users, x = (u.list || []).find(y => y.id === el.dataset.id); if (!x) return;
   try { await ServerUsers.resetTotp(x.id); u.list = u.list.map(y => y.id === x.id ? { ...y, totp: false } : y); Toast.ok(`Tofaktor er nullstilt for ${x.name || x.username}. Brukeren setter den opp på nytt ved neste innlogging.`); renderMain(); }
@@ -769,13 +792,16 @@ ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
 const WEB_CHANGELOG = [{ v: 'LuBaS 1.16.0 (testfase)', date: '11.12.2026', items: [
+  'Min profil: endre navn og telefon selv, i portalen og i appen. E-post endres med passord og en kode til den nye adressen.',
+  'Master Admin og Safety Manager kan endre navn og e-post på brukerne sine. Alt står i loggen med gammel og ny verdi.',
   'SMS i egne tabeller (K18): hver sak, risiko, kontroll og oppgave har sin egen rad. Bare det som er endret, skrives.',
   'Dobbel lagring er avsluttet. Registeret fra før blir liggende urørt som kopi.',
   'Tilgangssjekkene leser bare stedfortredere og avdelinger, ikke hele SMS-et.'
 ] }, { v: 'LuBaS 1.15.0 (testfase)', date: '11.12.2026', items: [
   'Tydeligere innlogging: e-posten står igjen etter en feil, og feilmeldingen viser hvilken e-post du skrev.',
   '«Vis passord» og varsel når Caps Lock er på, ved innlogging, passordbytte og invitasjon.',
-  'Tofaktornøkkelen lagres kryptert i databasen. Nøkler som fantes fra før, krypteres ved oppdateringen.'
+  'Tofaktornøkkelen lagres kryptert i databasen. Nøkler som fantes fra før, krypteres ved oppdateringen.',
+  'BSL-kravregisteret er kontrollert mot ordrett tekst (199 punkter). EASA-rollene har norsk navn først.'
 ] }, { v: 'LuBaS 1.14.0 (testfase)', date: '11.12.2026', items: [
   'Portalen og appene ligger på eitlandgruppen.no/intern. «Logg inn» på nettsiden åpner portalen.',
   'LuBaS APP på /intern/app/ og Heli-utgaven på /intern/heli/. Appen husker Heli-valget på telefonen.',
