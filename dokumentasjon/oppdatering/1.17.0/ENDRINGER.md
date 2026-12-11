@@ -26,4 +26,13 @@ Slettede saker: en vanlig bruker ser bare sine egne. Linjer i saksloggen om sake
 
 Gjelder sakene, slettede saker, kontroller, oppgaver, arbeid, risikovurderinger, endringer, møter, revisjoner, sikkerhetsmeldinger, kompetanse og «lest og forstått». Brytes regelen, lagres ingenting. Brukeren får beskjed, og forsøket logges som `sms.nektet`.
 
+## Knapper i skjermbildet
+
+Spørsmål fra Liam: skal brukeren få trykke på noe hen ikke har tilgang til? Nei.
+
+- Vanlige brukere og lesetilgang fikk allerede låste vinduer. Det er uendret.
+- Avdelingsledere så knapper for å endre andres risikovurderinger, møter, kontroller, revisjoner, arbeid, endringer og oppgaver. Dette er rettet. Andres poster åpnes nå for lesing, med teksten «Du kan lese denne, men ikke endre den. Det kan ledelsen og den som er ansvarlig.»
+- Skjermbildet bruker samme regel som serveren (`egenPost` i `sms.html` og `Skrivetilgang::egen` i `sms.php`). Sperren på serveren stopper derfor bare forsøk som er laget utenom skjermbildet.
+- Den som har en plikt i en avdeling, regnes som medlem også på serveren (kompetanse), slik som i skjermbildet.
+
 Ingen endring i databasen.

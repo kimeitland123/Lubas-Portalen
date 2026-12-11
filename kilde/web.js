@@ -794,7 +794,8 @@ ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 const WEB_CHANGELOG = [{ v: 'LuBaS 1.17.0 (testfase)', date: '11.12.2026', items: [
   'Tilgang på serveren, lesing: en vanlig bruker får bare sine egne saker, saker der hen har et tiltak, og saker i avdelingen hen leder.',
   'Tilgang på serveren, skriving: en vanlig bruker kan legge til nye poster, men bare endre sine egne. Forsøk på noe annet stoppes og logges.',
-  'Alle kan fortsatt registrere en gjennomført kontroll, bekrefte at de har lest en sikkerhetsmelding og registrere at deltakerne er informert.'
+  'Alle kan fortsatt registrere en gjennomført kontroll, bekrefte at de har lest en sikkerhetsmelding og registrere at deltakerne er informert.',
+  'Avdelingsledere ser ikke lenger knapper for å endre andres poster. Andres poster åpnes for lesing.'
 ] }, { v: 'LuBaS 1.16.0 (testfase)', date: '11.12.2026', items: [
   'Min profil: endre navn og telefon selv, i portalen og i appen. E-post endres med passord og en kode til den nye adressen.',
   'Master Admin og Safety Manager kan endre navn og e-post på brukerne sine. Alt står i loggen med gammel og ny verdi.',

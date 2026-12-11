@@ -223,6 +223,11 @@ final class Skrivetilgang {
   const NAVN = ['reports' => 'saker', 'deletedReports' => 'slettede saker', 'checks' => 'kontroller', 'tasks' => 'oppgaver', 'works' => 'arbeid', 'risks' => 'risikovurderinger',
     'changes' => 'endringer', 'meetings' => 'møter', 'revs' => 'revisjoner', 'lessons' => 'sikkerhetsmeldinger', 'comps' => 'kompetanse', 'compsExt' => 'kompetanse', 'msgReads' => 'lest og forstått'];
 
+  /* Brukeren har en plikt i avdelingen (samme regel som inDeptU i skjermbildet). */
+  public static function innehaver($d, string $uid): bool {
+    foreach ((array)felt($d, 'duties', []) as $p) if (er_obj($p) && in_array($uid, (array)felt($p, 'holders', []), true)) return true;
+    return false;
+  }
   public static function fri(array $u, string $aid, $reg, bool $ledelse): bool {
     if ($ledelse) return true;
     foreach (['smgr', 'lpsjef', 'am', 'cmm'] as $f) if (Tilgang::stedfortreder($u['id'], $f, $reg)) return true;
@@ -240,7 +245,7 @@ final class Skrivetilgang {
     /* Kompetanse: personen selv og lederen for en avdeling personen er i. */
     if (is_string(felt($x, 'user')) && felt($x, 'user') !== '') {
       if (felt($x, 'user') === $uid) return true;
-      foreach ((array)felt($reg, 'depts', []) as $d) if (er_obj($d) && Innsyn::meg('l:' . felt($d, 'id'), $u, $aid, $reg) && (in_array($x->user, (array)felt($d, 'members', []), true) || felt($d, 'leader') === $x->user || felt($d, 'deputy') === $x->user)) return true;
+      foreach ((array)felt($reg, 'depts', []) as $d) if (er_obj($d) && Innsyn::meg('l:' . felt($d, 'id'), $u, $aid, $reg) && (in_array($x->user, (array)felt($d, 'members', []), true) || felt($d, 'leader') === $x->user || felt($d, 'deputy') === $x->user || Skrivetilgang::innehaver($d, (string)$x->user))) return true;
     }
     /* Brukeren har noe å gjøre i posten: et tiltak, en oppgave fra møtet, et funn eller et steg der hen er ansvarlig. */
     foreach (get_object_vars($x) as $v) if (is_array($v)) foreach ($v as $y) {

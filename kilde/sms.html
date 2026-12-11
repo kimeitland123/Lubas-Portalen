@@ -695,9 +695,32 @@ const DEL_REASONS = [['duplikat', 'Duplikat'], ['feil', 'Feilregistrert'], ['ann
 const canDeleteReport = r => !!CTX.canEdit && P.adm && !P.admin;
 let MODAL_OK = false; /* settes av skjema som selv styrer hvem som kan endre hva */
 function limLock(root) {
-  $$('input,select,textarea', root).forEach(x => { x.disabled = true; });
-  $$('button', root).forEach(x => { if (!x.matches('[data-open],[data-close],[data-nav],.icon-btn')) x.style.display = 'none'; });
+  /* Skjema merket data-apen er åpne for alle som kan skrive (for eksempel «deltakerne er informert»), og låses ikke. */
+  $$('input,select,textarea', root).forEach(x => { if (!x.closest('[data-apen]')) x.disabled = true; });
+  $$('button', root).forEach(x => { if (!x.matches('[data-open],[data-close],[data-nav],.icon-btn') && !x.closest('[data-apen]')) x.style.display = 'none'; });
 }
+/* 1.17.0: samme regel som serveren (Skrivetilgang::egen i sms.php). Utenom ledelsen og Full SMS-meny kan en bruker, også avdelingsleder,
+   bare endre poster som er hens egne. Andres poster åpnes for lesing, uten knapper for å endre. */
+const ledelseP = () => !!(P.sm || P.lps || P.am || P.cmm || P.adm || P.full || P.op);
+function egenPost(x) {
+  if (!x || !U.id) return false;
+  const mine = o => isMineOwner(o);
+  if (['createdBy', 'byId', 'reporterId', 'takenBy', 'lead', 'uid'].some(k => x[k] === U.id)) return true;
+  if (MY_NAME && x.by === MY_NAME && !x.byId) return true;
+  if (mine(x.owner) || mine(x.resp)) return true;
+  if ((x.team || []).includes(U.id)) return true;
+  if ((x.parts || []).some(p => p && typeof p === 'object' && p.as !== 'Deltaker' && mine(p.who))) return true;
+  if (x.dept && ledDepts().some(d => d.id === x.dept)) return true;
+  if (typeof x.user === 'string' && x.user && (x.user === U.id || ledDepts().some(d => inDeptU(d, x.user)))) return true;
+  for (const v of Object.values(x)) if (Array.isArray(v)) for (const y of v) {
+    if (!y || typeof y !== 'object') continue; if (mine(y.owner) || mine(y.who)) return true;
+    for (const w of Object.values(y)) if (Array.isArray(w)) for (const z of w) if (z && typeof z === 'object' && (mine(z.owner) || mine(z.who))) return true;
+  }
+  if (typeof x.board === 'string') { const b = (S.boards || []).find(y => y.code === x.board); if (b && (b.parts || []).some(p => p && typeof p === 'object' && p.as !== 'Deltaker' && mine(p.who))) return true; }
+  return false;
+}
+let MODAL_ANDRES = false;
+const andresPost = x => { MODAL_ANDRES = !!(x && CTX.canEdit && !CTX.masterMode && !ledelseP() && !egenPost(x)); };
 /* ---- Synkronisering: hver lagring sender bare det som er endret (per post), slik at flere kan jobbe samtidig ---- */
 /* Flettes felt for felt når to brukere har endret samme post: felt jeg ikke rørte, beholdes fra den andre; lister med id (tiltak, flyt, farer)
    flettes så begge sine nye poster blir med. b = posten slik den var da jeg begynte (base). */
@@ -1151,7 +1174,7 @@ const hazCounts = () => { const c = {}; allHaz().forEach(h => { const k = h.rp +
 
 /* ================= Modal ================= */
 function openModal(title, body, {narrow = false, onMount} = {}) {
-  const ok = MODAL_OK; MODAL_OK = false;
+  const ok = MODAL_OK, andre = MODAL_ANDRES; MODAL_OK = false; MODAL_ANDRES = false;
   $('#modalTitle').textContent = title;
   $('#modalBody').innerHTML = body;
   /* alle vinduer har «Lagre og lukk» nederst. Vinduer som lagrer fortløpende (sak, revisjon, møte, risikovurdering) får knappen automatisk når de ikke har en egen. */
@@ -1160,7 +1183,8 @@ function openModal(title, body, {narrow = false, onMount} = {}) {
   const m = $('#modal'); const wasHidden = m.hidden; m.hidden = false;
   if (wasHidden) { m.scrollTop = 0; document.body.style.overflow = 'hidden'; }
   onMount && onMount($('#modalBody'));
-  if (!ok && document.body.classList.contains('lim')) limLock($('#modalBody'));
+  if (andre) { limLock($('#modalBody')); $('#modalBody').insertAdjacentHTML('afterbegin', '<div class="notice mb-3">Du kan lese denne, men ikke endre den. Det kan ledelsen og den som er ansvarlig.</div>'); }
+  else if (!ok && document.body.classList.contains('lim')) limLock($('#modalBody'));
   if (wasHidden) setTimeout(() => ($('#modalBody').querySelector('input:not([type=hidden]):not([type=checkbox]),select,textarea') || $('.icon-btn', m)).focus({preventScroll: true}), 30);
 }
 function closeModal() { MODAL_CUR = null; $('#modal').hidden = true; document.body.style.overflow = ''; if (pendingRemote) { pendingRemote = null; renderNav(); render(); } }
@@ -2089,7 +2113,7 @@ function viewRevs() {
     </tbody></table></div></section>`;
 }
 function revForm(defId, v) {
-  MODAL_OK = true;
+  MODAL_OK = true; andresPost(v);
   const def = auditDefs().find(a => a.id === (v ? v.def : defId)), isNew = !v;
   const d = v || {def:def ? def.id : '', name:def ? def.name : '', type:def ? def.type : 'Intern', target:{kind:'sms', id:''}, date:addDays(today(), 30), lead:'', team:[]};
   const tv = d.target.kind === 'sms' ? 'sms' : d.target.kind + ':' + d.target.id;
@@ -2112,7 +2136,7 @@ function revForm(defId, v) {
 }
 function showRev(id) {
   const v = S.revs.find(x => x.id === id); if (!v) return closeModal();
-  MODAL_CUR = () => showRev(id);
+  MODAL_CUR = () => showRev(id); andresPost(v);
   MODAL_OK = true;
   const st = revStatus(v), can = canRevWork(v), def = auditDefs().find(a => a.id === v.def), mlfm = v.type === 'Tilsyn fra MLFM';
   const fRow = f => { const r = revFindRep(f);
@@ -3433,7 +3457,7 @@ function viewCriteria() {
 }
 
 function srmForm(k, prefill = {}) {
-  const isNew = !k;
+  andresPost(k); const isNew = !k;
   const d = k || {title:'', operation:'', trigger:'Endring', changeCat:'', areas:[], srmType:'Sikkerhet', discipline:'Operasjoner', timeframe:'Planlagt', ormLevel:'2', owner:'', ownerOk:false, sqep:[], desc:{}, reportIds:[], reviewDate:addDays(today(), 180), ...prefill};
   const D = d.desc || {};
   const Q = [['purpose','Hva er formålet med systemet, aktiviteten eller målet?'],['use','Hvordan skal det brukes?'],['functions','Hvilke funksjoner har det?'],['boundaries','Hva er avgrensningene og de eksterne grensesnittene?'],['environment','I hvilket miljø skal det virke?'],['interdep','Hvilke avhengigheter finnes til andre systemer eller aktiviteter?'],['users','Hvordan påvirker endringen brukerne?']];
@@ -3573,7 +3597,7 @@ function monitorForm(k) {
 }
 function showRisk(id) {
   const k = S.risks.find(x => x.id === id); if (!k) return closeModal();
-  MODAL_CUR = () => showRisk(id);
+  MODAL_CUR = () => showRisk(id); andresPost(k);
   if (U.id && k.createdBy === U.id && k.status === 'Utkast') MODAL_OK = true; /* egen risikovurdering kan endres til den sendes videre */
   const st = stepsOf(k), w = worst(k), D = k.desc || {};
   const ready = st.slice(0, 3).every(s => s.done);
@@ -3605,7 +3629,7 @@ function showRisk(id) {
       <tr><td class="muted">Restrisiko ${esc((clsName(w || 'Akseptabel')).toLowerCase())} akseptert</td><td><b>${esc(A.by)}</b> ${fmtD(A.date)}${A.comment ? `<div class="text-sm muted">${esc(A.comment)}</div>` : ''}</td></tr>
       <tr><td class="muted">Gjort kjent for deltakerne</td><td>${A.informed ? `${fmtD(A.informed)} · ${esc(A.informedHow)}` : '<span style="color:var(--warn)">Ikke registrert. Aktiviteten skal ikke gjennomføres før deltakerne er informert.</span>'}</td></tr>
     </tbody></table></div>
-    ${!A.informed ? `<form id="infForm" class="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] items-end">${fld('Hvordan ble deltakerne informert?', inp('infHow', '', 'text', 'required placeholder="F.eks. brief, sikkerhetsmelding"'))}${fld('Dato', inp('infDate', today(), 'date', 'required'))}<button class="btn btn-primary">Registrer</button></form>` : ''}
+    ${!A.informed ? `<form id="infForm" data-apen="1" class="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] items-end">${fld('Hvordan ble deltakerne informert?', inp('infHow', '', 'text', 'required placeholder="F.eks. brief, sikkerhetsmelding"'))}${fld('Dato', inp('infDate', today(), 'date', 'required'))}<button class="btn btn-primary">Registrer</button></form>` : ''}
     <div class="flex gap-2 flex-wrap items-center"><button type="button" class="btn" id="reassess">Start revurdering (trinn 1)</button>${k.reviewDate && k.reviewDate < today() ? pill('Revurdering forfalt', 'crit') : k.reviewDate ? `<span class="text-sm muted">Revurderes ${fmtD(k.reviewDate)}</span>` : ''}</div>`;
   const meets = S.meetings.filter(m => m.riskIds.includes(k.id));
   const lessons = S.lessons.filter(l => l.srcRef === k.id);
@@ -3768,7 +3792,7 @@ document.addEventListener('click', e => {
   const dp = e.target.closest('[data-dept]'); if (dp && $('#view').contains(dp)) { UI.dept = dp.dataset.dept; render(); }
 });
 function checkForm(c) {
-  const isNew = !c, lock = isLocked(c); const d = c || {service:'Plasstjeneste', title:'', intervalDays:7, freq:'Ukentlig', ref:'', owner:'', docWhere:'', debrief:false, source:ADMIN ? 'sentral' : 'lokal', records:[]};
+  andresPost(c); const isNew = !c, lock = isLocked(c); const d = c || {service:'Plasstjeneste', title:'', intervalDays:7, freq:'Ukentlig', ref:'', owner:'', docWhere:'', debrief:false, source:ADMIN ? 'sentral' : 'lokal', records:[]};
   const dl = lock ? 'disabled' : '';
   const recs = [...d.records].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15);
   openModal(isNew ? 'Ny kontroll eller øvelse' : d.title, `
@@ -4190,7 +4214,7 @@ function meetingForm(m) {
 }
 function showMeeting(id) {
   const m = S.meetings.find(x => x.id === id); if (!m) return closeModal();
-  MODAL_CUR = () => showMeeting(id);
+  MODAL_CUR = () => showMeeting(id); andresPost(m);
   const b = boardBy(m.board);
   const mrTone = v => ({Ja:'ok', Delvis:'warn', Nei:'crit'})[v] || 'muted';
   openModal(m.id, `
@@ -4444,7 +4468,7 @@ function workRow(w) {
 }
 function workForm(w, keep) {
   if (!CTX.canEdit) return toast('Du har bare lesetilgang i SMS.');
-  MODAL_OK = true;
+  MODAL_OK = true; andresPost(w);
   const isNew = !w, d = {title:'', desc:'', place:'', by:'', contact:MY_NAME, from:nowL(), to:nowL(8), impact:'none', pos:null, ...(w || {}), ...(keep || {})};
   openModal(isNew ? 'Nytt arbeid' : 'Rediger ' + w.id, `<form id="wForm" class="grid gap-4 sm:grid-cols-2">
     ${fld('Hva skal gjøres', inp('title', d.title, 'text', 'required maxlength="140" placeholder="F.eks. Graving for kabel langs taksebane B"'), '', 'sm:col-span-2')}
@@ -4474,7 +4498,7 @@ function workForm(w, keep) {
 }
 function showWork(id) {
   const w = (S.works || []).find(x => x.id === id); if (!w) return closeModal();
-  MODAL_CUR = () => showWork(id); MODAL_OK = true;
+  MODAL_CUR = () => showWork(id); MODAL_OK = true; andresPost(w);
   const lead = canOps(), ed = CTX.canEdit && (lead || w.createdBy === U.id), live = !['Ferdig', 'Avvist'].includes(w.status), acts = [];
   if (lead && w.status === 'Registrert') acts.push('<button type="button" class="btn btn-primary" data-wstep="Godkjent">Godkjenn</button><button type="button" class="btn" data-wstep="Avvist">Avvis</button>');
   if (lead && w.status === 'Godkjent') acts.push(`<button type="button" class="btn btn-primary" data-wstep="Pågår">Start arbeidet${w.impact !== 'none' ? (w.impact === 'closed' ? ' – stenger landingsplassen' : ' – setter restriksjoner') : ''}</button>`);
@@ -4618,7 +4642,7 @@ function chRow(c) {
 }
 function showChange(id) {
   const c = (S.changes || []).find(x => x.id === id); if (!c) return closeModal();
-  MODAL_CUR = () => showChange(id); MODAL_OK = true;
+  MODAL_CUR = () => showChange(id); MODAL_OK = true; andresPost(c);
   const st = chStep(c), i = CH_STEPS.indexOf(st), nx = chLive(c) ? chNext(c) : null, o = chOrm(c), ed = chEd(c);
   const works = (c.workIds || []).map(w => (S.works || []).find(x => x.id === w)).filter(Boolean);
   const docs = c.docs || [], kinds = CHANGE_KINDS.filter(([k]) => (c.kinds || {})[k]).map(([, l]) => l);
@@ -4741,7 +4765,7 @@ const docRefLine = d => (d && (d.docRefs || []).length) ? `<p class="text-xs mut
 const TASK_GO = {insp:['sikring', 'Gå til Kontroller'], check:['sikring', 'Gå til Kontroller'], drill:['sikring', 'Gå til Kontroller'], req:['organisasjon', 'Gå til Organisasjon og kompetanse'], board:['komiteer', 'Gå til Møter']};
 function showTask(id) {
   const t = (S.tasks || []).find(x => x.id === id); if (!t) return closeModal();
-  MODAL_CUR = () => showTask(id); MODAL_OK = true;
+  MODAL_CUR = () => showTask(id); MODAL_OK = true; andresPost(t);
   const mine = isMineOwner(t.owner) || P.adm || P.sm, go = TASK_GO[t.what];
   openModal('Oppgave', `<div class="flex flex-col gap-3">
     <div class="flex flex-wrap gap-2">${pill(t.done ? 'Utført' : 'Åpen', t.done ? 'ok' : 'warn')}${t.src ? pill('Fra prosedyre: ' + t.src.title, 'muted', 'nodot') : ''}${!t.done && isOverdue(t.due) ? pill('Over frist', 'crit') : ''}</div>
