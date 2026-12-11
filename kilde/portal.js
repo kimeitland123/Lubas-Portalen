@@ -1350,7 +1350,17 @@ function viewAbout() {
       <li>Tilgangen avgjøres på serveren. Nettleseren får bare data fra landingsplassene brukeren har tilgang til.</li>
       <li>Siden har en sikkerhetsregel (Content-Security-Policy) som nettleseren håndhever: den kan bare snakke med sin egen server, og bare skriptene som er bygget inn, kan kjøre. De er låst med kontrollsum (SHA-256).</li>
       <li>Journal og logg kan ikke endres eller slettes fra portalen.</li>
-      <li>Regelen hindrer ikke at en bruker selv lagrer, skriver ut eller kopierer informasjon. Derfor gjelder påminnelsen over.</li>
+      <li>Navnet i en anonym melding er kryptert i databasen. Bare Safety Manager og stedfortreder kan se det.</li>
+    </ul>
+    <h2 class="h-display text-xl mt-2">Faste regler</h2>
+    <p class="text-sm">Reglene ligger fast i portalen og kan ikke slås av.</p>
+    <ul class="text-sm leading-relaxed" style="list-style:disc;padding-left:20px">
+      <li>Master Admin og Eitland Gruppen ser ikke innholdet i meldingene. Oversikten viser bare status og antall, og tall fra 1 til 4 vises som «under 5».</li>
+      <li>Navnet i en anonym melding er kryptert. Bare Safety Manager og stedfortreder kan åpne det.</li>
+      <li>Myndigheten får aldri navnet på den som meldte.</li>
+      <li>LuBaS gir aldri klarering. Fartøysjefen avgjør.</li>
+      <li>Stengt går alltid foran.</li>
+      <li>Loggen og journalen kan ikke endres eller slettes.</li>
     </ul>
     <h2 class="h-display text-xl mt-2">Versjon</h2>
     ${changelogHtml()}
