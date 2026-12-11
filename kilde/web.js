@@ -746,7 +746,11 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.13.0 (testfase)', date: '11.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.14.0 (testfase)', date: '11.12.2026', items: [
+  'Portalen og appene ligger på eitlandgruppen.no/intern. «Logg inn» på nettsiden åpner portalen.',
+  'LuBaS APP på /intern/app/ og Heli-utgaven på /intern/heli/. Appen husker Heli-valget på telefonen.',
+  'lubas.eitlandgruppen.no og heli.eitlandgruppen.no er snarveier som sender videre.'
+] }, { v: 'LuBaS 1.13.0 (testfase)', date: '11.12.2026', items: [
   'Avdelinger og roller: hver avdeling vises som én linje med leder, medlemmer, fagområder og hva som mangler. Åpne den for å endre.',
   'Legg til og ta ut medlemmer og fagområder rett på avdelingen. Saker → Mottak per fagområde virker som før.',
   'Leder og stedfortreder velges blant medlemmene først. Personer med lesetilgang kan ikke velges.',
