@@ -367,7 +367,42 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(meldMs !== null && meldMs < 15000, '«Meld fra» er klar på mobil innen 15 sekunder med begrenset nett');
   await es.setViewportSize({ width: 1360, height: 900 });
 
+  // LuBaS APP (1.11.0): samme innlogging som portalen, startside, Meld fra, og meldinger som venter på nett
+  const ap = await es.context().newPage(); ap.errs = []; ap.on('pageerror', e => ap.errs.push(e.message));
+  await ap.setViewportSize({ width: 390, height: 844 });
+  const csp = (await (await fetch(URL0 + 'app/')).headers.get('content-security-policy')) || '';
+  ok(/script-src 'sha256-/.test(csp) && /connect-src 'self'/.test(csp), 'Appen har egen sikkerhetsregel med skript-hash');
+  await ap.goto(URL0 + 'app/'); await ap.waitForSelector('.foot .big', { timeout: 15000 });
+  const st = await ap.textContent('#main');
+  ok(st.includes('Venter på deg') && st.includes('Tilpass startsiden'), 'Appen: startsiden har «Venter på deg» og «Tilpass startsiden»');
+  ok(await ap.evaluate(() => !!document.querySelector('.top .chip') && !!document.querySelector('nav.tabs')), 'Appen: status for plassen og menyen nederst vises');
+  await ap.click('.foot .big'); await ap.waitForSelector('#mfDesc');
+  await ap.fill('#mfDesc', 'Glatt på apron ved gate 2\nIs etter underkjølt regn'); await ap.fill('#mfLoc', 'Apron, gate 2'); await ap.waitForTimeout(600);
+  ok(await ap.evaluate(() => !!Utkast.get()), 'Appen: utkastet lagres mens brukeren skriver');
+  await ap.click('#mfSend'); await ap.waitForSelector('.ok-big', { timeout: 15000 });
+  const sendtTxt = await ap.textContent('.ok-big'), rapId = (sendtTxt.match(/RAP-\d{4}-\d{3}/) || [''])[0];
+  ok(!!rapId && sendtTxt.includes('Meldingen er sendt'), 'Appen: meldingen er sendt (' + rapId + ')');
+  const lagret = await ap.evaluate(async id => { const g = await Api.call('modGet', { mod: 'sms', aid: S.aid }); const r = (g.data.reports || []).find(x => x.id === id); return r && [r.title, r.reporterId === S.user.id, r.status, r.location]; }, rapId);
+  ok(lagret && lagret[0] === 'Glatt på apron ved gate 2' && lagret[1] && lagret[2] === 'Tiltak' && lagret[3] === 'Apron, gate 2', 'Appen: saken ligger i SMS med rapportør og status ' + JSON.stringify(lagret));
+  ok(await ap.evaluate(() => !Utkast.get()), 'Appen: utkastet er borte når meldingen er sendt');
+  // Uten nett: lagres på telefonen og sendes når nettet er tilbake
+  await ap.click('[data-go="start"]'); await ap.click('.foot .big'); await ap.waitForSelector('#mfDesc'); await ap.fill('#mfDesc', 'Lys ute på TWY B');
+  await ap.context().setOffline(true); await ap.click('#mfSend'); await ap.waitForSelector('.ok-big', { timeout: 15000 });
+  ok((await ap.textContent('.ok-big')).includes('Lagret på telefonen'), 'Appen: uten nett lagres meldingen på telefonen');
+  await ap.context().setOffline(false); await ap.evaluate(() => window.dispatchEvent(new Event('online')));
+  await ap.waitForFunction(() => S.ko === 0, null, { timeout: 15000 }).catch(() => {});
+  const ute = await ap.evaluate(async () => { const g = await Api.call('modGet', { mod: 'sms', aid: S.aid }); return (g.data.reports || []).filter(r => r.title === 'Lys ute på TWY B').length; });
+  ok(ute === 1, 'Appen: meldingen som ventet, er sendt én gang når nettet er tilbake');
+  await ap.click('[data-go="start"]'); await ap.click('[data-act="tilpass"]'); await ap.waitForSelector('#stLagre');
+  await ap.click('#stL li:nth-child(2) [data-mv="-1"]'); await ap.click('#stLagre'); await ap.waitForTimeout(800);
+  ok(await ap.evaluate(() => Array.isArray(S.user.start) && S.user.start[0].id === 'kalender'), 'Appen: startsiden tilpasses og lagres');
+  await ap.screenshot({ path: OUT + 'n-app-start.png' });
+  ok(ap.errs.length === 0, 'Appen: ingen feil i konsollen ' + JSON.stringify(ap.errs));
+  await ap.close();
+
   const dm = await page('Uinnlogget');
+  await dm.goto(URL0 + 'app/'); await dm.waitForSelector('#lg');
+  ok(!(await dm.$('#main')) && (await dm.textContent('#app')).includes('Logg inn i LuBaS'), 'Appen uten innlogging viser bare innloggingen');
   await dm.goto(URL0); await dm.waitForSelector('#gUser');
   ok(!(await dm.$('[data-act="demoStart"]')) && !(await dm.$('#gDemo')), 'Ingen demoknapp på innloggingssiden');
   const rå = await (await fetch(URL0)).text();

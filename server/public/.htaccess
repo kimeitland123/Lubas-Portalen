@@ -6,8 +6,11 @@ DirectoryIndex index.php
   # Alltid HTTPS
   RewriteCond %{HTTPS} !=on
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
-  # Bare disse filene kan nås
-  RewriteRule ^(index\.php|api\.php|oppsett\.php|robots\.txt)?$ - [L]
+  # Bare disse filene kan nås. nullstill-admin.php finnes bare når den er lastet opp for å lage ny Master Admin.
+  RewriteRule ^(index\.php|api\.php|oppsett\.php|nullstill-admin\.php|robots\.txt)?$ - [L]
+  # LuBaS APP (1.11.0) i mappen app
+  RewriteRule ^app$ %{REQUEST_URI}/ [R=301,L]
+  RewriteRule ^app/(index\.php|sw\.js|manifest\.webmanifest|ikon-(192|512)\.png)?$ - [L]
   RewriteRule ^ - [F]
 </IfModule>
 <IfModule mod_headers.c>
@@ -16,6 +19,9 @@ DirectoryIndex index.php
   Header always set X-Frame-Options "DENY"
 </IfModule>
 # Komprimering (D9). Bare siden, ikke svar fra api.php, som kan inneholde nøkler for økten.
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+</IfModule>
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html text/plain
 </IfModule>

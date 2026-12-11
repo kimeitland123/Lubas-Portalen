@@ -18,6 +18,10 @@ kopier() { # $1 = kildemappe (repo), $2 = mål
   [ -d "$S/app/innhold" ] && cp -r "$S/app/innhold" "$2/lpp-app/"
   cp "$S/app/bootstrap.php" "$S/app/schema.sql" "$S/app/portal.html" "$S/app/portal.csp" "$S/app/klient.json" "$2/lpp-app/"
   cp "$S/public/api.php" "$S/public/index.php" "$2/intern/"
+  # LuBaS APP fra 1.11.0
+  [ -f "$S/app/app.html" ] && cp "$S/app/app.html" "$S/app/app.csp" "$2/lpp-app/"
+  [ -d "$S/public/app" ] && cp -r "$S/public/app" "$2/intern/"
+  return 0
 }
 
 python3 "$R/bygg/bygg.py" >/dev/null

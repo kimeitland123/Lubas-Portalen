@@ -6,3 +6,5 @@ test/skjermbilder/
 ut/
 server/app/klient.json
 __pycache__/
+server/app/app.html
+server/app/app.csp
