@@ -203,6 +203,13 @@ $pdo->exec("UPDATE brukere SET disabled=1 WHERE epost='leser.a@test.no'");
 T::nektet($rA, 'start', null, 'deaktivert bruker mister tilgangen straks', 401);
 $logg = $adm->kall('logList', ['limit' => 500]); T::sjekk(count(array_filter($logg, fn($l) => $l->action === 'sms.patch')) >= 3, 'endringer i SMS er logget med hvem');
 T::nektet($smA, 'logList', null, 'bare Master Admin ser hele loggen');
+echo "== Vær (METAR og TAF)\n";
+$adm->kall('airportsPut', ['items' => [array_merge((array)$adm->kall('start')->airports->{'lp-a'}, ['icao' => 'ENZZ'])]]);
+$wx = T::tillatt($smA, 'weather', ['aid' => 'lp-a'], 'Safety Manager på Alfa henter været');
+T::sjekk($wx && $wx->icao === 'ENZZ' && count($wx->metar) === 2 && str_starts_with($wx->taf[0], 'TAF ENZZ'), 'METAR og TAF kommer fra tjenesten');
+T::nektet($smA, 'weather', ['aid' => 'lp-b'], 'været for en annen landingsplass gis ikke');
+T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM ekstern_cache WHERE nokkel='ENZZ'")->fetchColumn() === 2, 'svarene mellomlagres');
+
 echo "== Fase 3: egne tabeller og testdata\n";
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM sms_poster WHERE landingsplass_id='lp-a' AND samling='reports'")->fetchColumn() > 0, 'sakene på Alfa har egne rader i sms_poster');
 $fr = (int)$pdo->query("SELECT COUNT(*) FROM sms_poster")->fetchColumn(); $pdo->exec("DELETE FROM sms_poster");

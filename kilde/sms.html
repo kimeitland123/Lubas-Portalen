@@ -1273,7 +1273,7 @@ function roleViews() {
 }
 /* Moduler som Safety Manager kan slå av for landingsplassen (grunnlaget 3a). Data slettes ikke og kommer tilbake uendret.
    Saker, kontroller, risiko, endringer, møter, revisjoner, journal og dokumentasjon er alltid på, fordi regelverket krever dem. */
-const MOD_OPT = [['arbeid', 'Arbeid', 'Registrering av arbeid som kan påvirke flygingen.'], ['laering', 'Sikkerhetsmeldinger', 'Sikkerhetsmeldinger og lærdom til de ansatte.'], ['kalender', 'Kalender', 'Kalenderen med frister og møter.']];
+const MOD_OPT = [['vaer', 'Vær', 'METAR og TAF fra Meteorologisk institutt på Min oversikt. Krever ICAO-kode.'], ['arbeid', 'Arbeid', 'Registrering av arbeid som kan påvirke flygingen.'], ['laering', 'Sikkerhetsmeldinger', 'Sikkerhetsmeldinger og lærdom til de ansatte.'], ['kalender', 'Kalender', 'Kalenderen med frister og møter.']];
 const modOff = k => !!(S && Array.isArray(S.modsOff) && S.modsOff.includes(k));
 /* Menyen deles i Daglig og Styring (grunnlaget 4a). */
 const MENU_DAILY = ['oversikt', 'kalender', 'rapporter', 'sikring', 'arbeid', 'journal'];
@@ -1404,6 +1404,19 @@ function modSwitchPanel(ed) {
 document.addEventListener('change', e => { const x = e.target.closest && e.target.closest('[data-modsw]'); if (!x) return; if (!(P.adm || P.sm)) return toast('Endres av Safety Manager.');
   const k = x.dataset.modsw, l = (MOD_OPT.find(m => m[0] === k) || [])[1] || k; S.modsOff = (S.modsOff || []).filter(m => m !== k); if (!x.checked) S.modsOff.push(k);
   jAdd('modul', `Modulen ${l} er slått ${x.checked ? 'på' : 'av'}`, ''); save(`Modul ${l} ${x.checked ? 'på' : 'av'}`); renderNav(); render(); });
+/* Vær: METAR og TAF hentes av serveren (fase 7). Tid i UTC. LuBaS gir aldri klarering; fartøysjefen avgjør. */
+let WX = null, WX_AT = 0;
+function weatherPanel() {
+  if (modOff('vaer') || !BR || !BR.weather) return '';
+  if (!WX || Date.now() - WX_AT > 600000) { WX_AT = Date.now(); BR.weather().then(r => { WX = r; const el = $('#wxPanel'); if (el) el.outerHTML = weatherPanel(); }).catch(() => { WX = {feil:'Kunne ikke hente været.'}; }); }
+  const w = WX || {};
+  return `<section class="panel mb-6" id="wxPanel"><div class="panel-head"><h2>Vær${w.icao ? ' · ' + esc(w.icao) : ''}</h2><span class="text-xs muted">${w.hentet ? 'Hentet ' + esc(String(w.hentet).slice(11, 16)) + ' UTC · ' : ''}${esc(w.kilde || 'Meteorologisk institutt')}</span></div>
+    <div class="panel-body grid gap-2">${!WX ? '<p class="text-sm muted">Henter METAR og TAF …</p>' : ''}
+      ${(w.metar || []).length ? `<div><div class="text-xs muted">METAR</div>${w.metar.map(l => `<div class="mono text-sm">${esc(l)}</div>`).join('')}</div>` : ''}
+      ${(w.taf || []).length ? `<div><div class="text-xs muted">TAF</div>${w.taf.map(l => `<div class="mono text-sm">${esc(l)}</div>`).join('')}</div>` : ''}
+      ${w.feil ? `<p class="text-sm muted">${esc(w.feil)}${w.hentet ? ' Viser siste svar.' : ''}</p>` : ''}
+      <p class="text-xs muted">Bare til orientering. LuBaS gir aldri klarering. Fartøysjefen avgjør.</p></div></section>`;
+}
 function viewLocalSettings() {
   const ed = P.adm || P.sm, dis = ed ? '' : 'disabled', L = S.indLocal || {}, cs = S.indCustom || [];
   const num = (k, f, v, label) => `<input class="inp" type="number" min="0" step="1" style="width:84px" data-lind="${k}:${f}" value="${esc(v ?? '')}" ${dis} aria-label="${esc(label)}">`;
@@ -2338,7 +2351,7 @@ function mgmtLinksPanel() {
 function viewMine() {
   const all = S.reports.filter(isMyReport).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)), mine = all.filter(r => r.status !== 'Lukket'), arch = all.filter(r => r.status === 'Lukket');
   return pageHead(`${esc(S.site)} · ${fmtD(today())}`, 'Min oversikt', `<button class="btn btn-primary btn-big" data-new="report">${lppIco('report')} Meld fra</button><button class="btn" data-new="proposal">${lppIco('bulb')} Forbedringsforslag</button>${P.lead ? `<button class="btn" data-new="orm">${lppIco('shield')} Ny ORM</button>` : ''}<button class="btn" data-new="work">${lppIco('hard')} Arbeid</button>${CTX.masterMode ? '' : `<button class="btn" data-gomod="adm" title="Dokumentasjon: instrukser, prosedyrer, håndbøker og rapporter">${lppIco('doc')} Dokumentasjon</button>`}`,
-    'Hva du skal gjøre nå: varsler, saker i ditt steg, oppgaver, avdelingens kontroller og dokumenter du må lese.') + (onbOn(S) && onbCan() ? onbPanel() : '') + welcomePanel() + searchPanel() + myPanels() + modTasksPanel() + healthPanel() + drillPanel() + (lpsOnly() ? '' : myChecksPanel() + deptCompPanel()) + myCompPanel() + docsPanel() + mgmtLinksPanel() +
+    'Hva du skal gjøre nå: varsler, saker i ditt steg, oppgaver, avdelingens kontroller og dokumenter du må lese.') + (onbOn(S) && onbCan() ? onbPanel() : '') + weatherPanel() + welcomePanel() + searchPanel() + myPanels() + modTasksPanel() + healthPanel() + drillPanel() + (lpsOnly() ? '' : myChecksPanel() + deptCompPanel()) + myCompPanel() + docsPanel() + mgmtLinksPanel() +
   (() => { const mr = S.risks.filter(k => U.id && k.createdBy === U.id); return mr.length ? `<section class="panel mb-6"><div class="panel-head"><h2>Mine ORM</h2></div><div>${mr.map(srmRow).join('')}</div></section>` : ''; })() +
   `<section class="panel"><div class="panel-head"><h2>Mine rapporter</h2><span class="text-xs muted">Saker under behandling. Lukkede saker ligger i arkivet under.</span></div><div>${mine.length ? mine.map(reportRow).join('') : '<p class="panel-body muted">Ingen saker under behandling.</p>'}</div></section>` +
   (arch.length ? `<details class="panel mt-6"><summary class="panel-head" style="cursor:pointer"><h2>Arkiv · mine lukkede saker (${arch.length})</h2></summary><div>${arch.map(reportRow).join('')}</div></details>` : '');

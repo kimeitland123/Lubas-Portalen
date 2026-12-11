@@ -302,6 +302,7 @@ const bridge0 = SmsHost.bridge;
 SmsHost.bridge = function (aid, key, extraCtx) {
   const br = bridge0.call(SmsHost, aid, key, extraCtx), ctx0 = br.ctx;
   br.ctx = () => { const c = ctx0(), a = S.data.airports[aid] || {}; return { ...c, profile: profileOf(a), content: contentFor(a), master: masterFor(a) }; };
+  br.weather = () => Api.call('weather', { aid });
   return br;
 };
 const mountMaster0 = SmsHost.mountMaster;

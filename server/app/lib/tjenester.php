@@ -322,3 +322,38 @@ final class Tjenester {
   }
   public static function kopier(array $me): array { Tilgang::krevAdmin($me); $l = array_map('basename', glob(self::kopimappe() . '/LPP-*.json') ?: []); rsort($l); return $l; }
 }
+
+/* Felles mønster for eksterne tjenester (grunnlaget 6.7): serveren kontakter tjenesten, ikke nettleseren. Svaret mellomlagres,
+   et feilet forsøk prøves én gang til, og feil logges. Er tjenesten nede, vises siste svar med tidspunkt. */
+final class Ekstern {
+  public static function hent(string $tjeneste, string $nokkel, string $url, int $maksAlderSek): array {
+    $r = null; try { $r = Db::rad('SELECT svar, hentet_at, forsok_at, feil FROM ekstern_cache WHERE tjeneste=? AND nokkel=?', [$tjeneste, $nokkel]); } catch (PDOException $e) { $r = null; }
+    $alder = $r && $r['forsok_at'] ? time() - (int)strtotime($r['forsok_at']) : PHP_INT_MAX;
+    if ($r && $alder < $maksAlderSek) return ['svar' => $r['svar'], 'hentet' => $r['hentet_at'], 'feil' => $r['feil']];
+    $svar = null; $feil = null;
+    for ($i = 0; $i < 2 && $svar === null; $i++) {
+      $ctx = stream_context_create(['http' => ['timeout' => 6, 'ignore_errors' => true, 'header' => "User-Agent: LuBaS-portalen/1.2 (+https://eitlandgruppen.no)\r\nAccept: text/plain\r\n"]]);
+      $b = @file_get_contents($url, false, $ctx); $kode = 0;
+      foreach ($http_response_header ?? [] as $h) if (preg_match('#^HTTP/\S+ (\d{3})#', $h, $m)) $kode = (int)$m[1];
+      if ($b !== false && $kode === 200) $svar = $b; else $feil = $kode ? "HTTP $kode" : 'Ingen kontakt';
+    }
+    $na = naa();
+    try {
+      if ($svar !== null) Db::q('REPLACE INTO ekstern_cache (tjeneste, nokkel, svar, hentet_at, forsok_at, feil) VALUES (?,?,?,?,?,NULL)', [$tjeneste, $nokkel, $svar, $na, $na]);
+      else { Db::q('INSERT INTO ekstern_cache (tjeneste, nokkel, svar, hentet_at, forsok_at, feil) VALUES (?,?,NULL,NULL,?,?) ON DUPLICATE KEY UPDATE forsok_at=VALUES(forsok_at), feil=VALUES(feil)', [$tjeneste, $nokkel, $na, $feil]); Logg::skriv('ekstern.feil', $tjeneste, $nokkel, ['feil' => $feil]); }
+    } catch (PDOException $e) { /* før migrasjon 4 */ }
+    if ($svar !== null) return ['svar' => $svar, 'hentet' => $na, 'feil' => null];
+    return ['svar' => $r['svar'] ?? null, 'hentet' => $r['hentet_at'] ?? null, 'feil' => $feil];
+  }
+  /* METAR og TAF fra Meteorologisk institutt (api.met.no, tafmetar). Mellomlagres i 10 minutter. Tid i UTC. */
+  public static function vaer(array $me, string $aid): array {
+    Tilgang::krevLese($me, $aid);
+    $a = Landingsplasser::hent($aid); $icao = strtoupper((string)felt($a, 'icao', ''));
+    if (!preg_match('/^[A-Z]{4}$/', $icao)) return ['icao' => null, 'metar' => [], 'taf' => [], 'feil' => 'Landingsplassen mangler ICAO-kode.'];
+    $base = getenv('LPP_MET_URL') ?: 'https://api.met.no/weatherapi/tafmetar/1.0';
+    $m = self::hent('met-metar', $icao, $base . '/metar.txt?icao=' . $icao, 600);
+    $t = self::hent('met-taf', $icao, $base . '/taf.txt?icao=' . $icao, 600);
+    $linjer = fn($s, $n) => array_slice(array_values(array_filter(array_map('trim', preg_split('/=\s*\n|\n/', (string)$s)), fn($l) => $l !== '')), -$n);
+    return ['icao' => $icao, 'metar' => $linjer($m['svar'], 3), 'taf' => $linjer($t['svar'], 1), 'hentet' => $m['hentet'], 'feil' => $m['feil'] ?: $t['feil'], 'kilde' => 'Meteorologisk institutt (api.met.no)'];
+  }
+}
