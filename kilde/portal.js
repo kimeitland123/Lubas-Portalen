@@ -232,7 +232,7 @@ const SmsHost = {
   bridge(aid, key, extraCtx) {
     const host = this;
     return {
-      ctx: () => { const role = host.role(), a = S.data.airports[aid] || {}; return { master: host.master(), airportId: aid, airportName: a.name || aid, icao: a.icao || '', prevLogin: (AUTHUSER && AUTHUSER.prevLogin) || null, firstLogin: !!(AUTHUSER && !AUTHUSER.prevLogin), user: modUser(role, aid), people: modPeople(aid), funcLabels: FUNC_LABEL, canEdit: modCanEdit('sms', role), canManage: isSmUser(ME(), aid) || hasFull(ME()), isAdmin: role === 'admin', ...(extraCtx || {}) }; },
+      ctx: () => { const role = host.role(), a = S.data.airports[aid] || {}; return { master: host.master(), airportId: aid, airportName: a.name || aid, icao: a.icao || '', oppstart: a.oppstart || null, prevLogin: (AUTHUSER && AUTHUSER.prevLogin) || null, firstLogin: !!(AUTHUSER && !AUTHUSER.prevLogin), user: modUser(role, aid), people: modPeople(aid), funcLabels: FUNC_LABEL, canEdit: modCanEdit('sms', role), canManage: isSmUser(ME(), aid) || hasFull(ME()), isAdmin: role === 'admin', ...(extraCtx || {}) }; },
       load: () => Store.smsGet(aid),
       patch: p => Store.smsPatch(aid, p),
       subscribe: cb => { if (host.aid !== key) return; host.unwatch && host.unwatch(); host.unwatch = Store.smsWatch(aid, cb); },
@@ -1139,6 +1139,24 @@ function kunderSection() {
     ${list.length ? `<div class="tbl-wrap divider"><table class="tbl"><thead><tr><th>Kunde</th><th>Avtale</th><th>Databehandleravtale</th><th>Kontakt</th><th>Plasser</th><th><span class="sr-only">Handling</span></th></tr></thead><tbody>${list.map(x => `<tr><td class="font-semibold">${esc(x.navn)}${x.orgnr ? ` <span class="text-xs text-muted font-mono">${esc(x.orgnr)}</span>` : ''}${x.militaer && !x.skjerming ? ' <span class="chip-plain" style="color:rgb(var(--bad))">Mangler bekreftelse om skjerming</span>' : ''}</td><td class="text-sm">${esc(x.avtale || '–')}</td><td class="text-sm">${esc(x.dba || '–')}</td><td class="text-sm">${esc([x.kontakt, x.kontaktEpost].filter(Boolean).join(', ') || '–')}</td><td class="tabnum">${tall(x.id)}</td><td><button class="btn btn-sm" data-act="kundeEdit" data-id="${esc(x.id)}">Endre</button></td></tr>`).join('')}</tbody></table></div>` : k.loading ? '<div class="empty divider"><p>Henter kunder …</p></div>' : ''}
   </section>`;
 }
+/* Oppstartsskjema (Excel): Master Admin laster ned malen, plassen fyller den ut, og Master Admin laster den inn. Serveren kontrollerer alt.
+   Oversikten vises før noe lagres. «Opprett landingsplass» sender filen på nytt, og serveren kontrollerer den igjen før den lagrer. */
+function oppstartSection(o) {
+  const r = o.res || {}, v = r.oversikt, feil = r.feil || [], varsler = r.varsler || [];
+  const rad = (l, x) => x ? `<div><dt class="text-muted">${esc(l)}</dt><dd>${esc(x)}</dd></div>` : '';
+  const tabell = (hode, rader, tom) => `<div class="tbl-wrap"><table class="tbl"><thead><tr>${hode.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rader.join('') || `<tr><td colspan="${hode.length}" class="text-muted">${esc(tom)}</td></tr>`}</tbody></table></div>`;
+  return `<section class="card p-5 flex flex-col gap-4 min-w-0" aria-live="polite">
+    <div class="flex flex-wrap items-start justify-between gap-3"><div class="min-w-0"><h2 class="h-display text-xl">Oppstartsskjema</h2><p class="text-sm text-muted">${esc(o.navn || '')}. Ingenting er lagret ennå.</p></div></div>
+    ${o.busy ? `<p class="text-sm text-muted">${esc(o.busy)}</p>` : ''}
+    ${feil.length ? `<div class="notice warn text-sm" role="alert" style="border-color:rgb(var(--bad))"><b>Rett dette i skjemaet og last det inn på nytt (${feil.length}):</b><ul class="list-disc pl-5 mt-1">${feil.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>` : v ? '<div class="notice text-sm"><b>Skjemaet er kontrollert uten feil.</b> Se over oversikten og trykk «Opprett landingsplass».</div>' : ''}
+    ${varsler.length ? `<div class="notice text-sm"><b>Til orientering:</b><ul class="list-disc pl-5 mt-1">${varsler.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>` : ''}
+    ${v ? `<div><h3 class="font-semibold mb-1">Landingsplass</h3><dl class="grid gap-2 sm:grid-cols-3 text-sm">${rad('Navn', v.plass.navn)}${rad('ICAO', v.plass.icao)}${rad('Regelverk', v.plass.regelverk)}${rad('Plasstype', v.plass.plasstype)}${rad('Kodetall', v.plass.kodetall)}${rad('Kodebokstav', v.plass.kodebokstav)}${rad('Sertifikatnummer', v.plass.sertifikat)}${rad('Mindre kompleks organisasjon', v.plass.mindre)}${rad('Kunde', v.plass.kunde)}${rad('Bestilt av', v.plass.bestiltAv)}${rad('Bestilling', v.plass.bestilling)}${rad('Rollene er utpekt i', v.plass.utpekt)}</dl></div>
+    <div><h3 class="font-semibold mb-1">Roller</h3>${tabell(['Rolle', 'Person', 'Stedfortreder'], v.roller.map(x => `<tr><td>${esc(x.rolle)}</td><td>${esc(x.navn || '–')}</td><td>${esc(x.stedfortreder || '–')}</td></tr>`), '')}</div>
+    <div><h3 class="font-semibold mb-1">Avdelinger</h3>${tabell(['Avdeling', 'Brukes', 'Leder', 'Stedfortreder', 'Personer'], v.avdelinger.map(x => `<tr${x.brukes ? '' : ' class="text-muted"'}><td>${esc(x.navn)}</td><td>${x.brukes ? 'Ja' : 'Nei'}</td><td>${esc(x.leder || '–')}</td><td>${esc(x.stedfortreder || '–')}</td><td class="tabnum">${x.ledelse ? 'Tilgang Ledelse' : x.medlemmer}</td></tr>`), '')}</div>
+    <div><h3 class="font-semibold mb-1">Personer (${v.personer.length})</h3>${tabell(['Navn', 'E-post', 'Telefon', 'Tilgang', 'Avdeling', 'Roller', ''], v.personer.map(x => `<tr><td class="font-semibold">${esc(x.navn)}</td><td class="font-mono text-sm">${esc(x.epost)}</td><td class="text-sm">${esc(x.telefon || '–')}</td><td>${esc(x.tilgang)}</td><td>${esc(x.avdeling || '–')}</td><td class="text-sm">${esc((x.roller || []).join(', ') || '–')}</td><td class="text-xs text-muted">${x.finnes ? 'Finnes fra før. Får tilgang til plassen.' : 'Ny person.'}</td></tr>`), 'Ingen personer.')}</div>` : ''}
+    <div class="flex flex-wrap gap-2">${v && !feil.length ? `<button class="btn btn-primary" data-act="oppOpprett" ${o.busy ? 'disabled' : ''}>Opprett landingsplass</button>` : ''}<button class="btn" data-act="oppLast" ${o.busy ? 'disabled' : ''}>Last inn ny fil</button><button class="btn" data-act="oppAvbryt" ${o.busy ? 'disabled' : ''}>Avbryt</button></div>
+  </section>`;
+}
 function viewAirports() {
   if (!S.ui.kunder || (!S.ui.kunder.list && !S.ui.kunder.loading)) setTimeout(loadKunder, 0);
   const as = airportList(), arch = allAirports().filter(a => a.archived), u = S.ui.airports, d = u.draft;
@@ -1153,12 +1171,13 @@ function viewAirports() {
       ${u.editing === 'new' ? keyPeopleForm(d) : ''}
       <div class="flex gap-2"><button class="btn btn-primary" data-act="apSave">Lagre landingsplass</button><button class="btn" data-act="apCancel">Avbryt</button></div>
     </section>` : '';
-  return `${head('Master Admin', 'Landingsplassregister', `Landingsplassene i portalen. Organisasjonen (avdelinger, roller og kompetanse) settes opp av Safety Manager på hver landingsplass.`, d ? '' : `<button class="btn btn-primary" data-act="apNew">Legg til landingsplass</button>`)}
+  return `${head('Master Admin', 'Landingsplassregister', `Landingsplassene i portalen. Organisasjonen (avdelinger, roller og kompetanse) settes opp av Safety Manager på hver landingsplass.`, d || u.opp ? '' : `<button class="btn" data-act="oppMal">Last ned oppstartsskjema</button><button class="btn" data-act="oppLast">Last inn oppstartsskjema</button><button class="btn btn-primary" data-act="apNew">Legg til landingsplass</button>`)}
   ${u.secrets ? `<section class="card p-5 flex flex-col gap-2 min-w-0" style="border-color:rgb(var(--warn))"><h2 class="h-display text-xl">Nye brukere</h2>
     <p class="text-sm">Gi brukernavn og midlertidig passord til hver person på en sikker måte. Passordene vises bare nå, og må byttes ved første innlogging.</p>
     ${u.secrets.map(x => `<div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-[15px]"><b>${esc(x.name)}</b><span>${UNL()}: <b class="font-mono">${esc(x.username)}</b></span><span>Passord: <b class="font-mono select-all" style="letter-spacing:.04em">${(x.pw ? esc(x.pw) : 'Invitasjon sendt på e-post')}</b></span></div>`).join('')}
     <div><button class="btn btn-sm" data-act="apSecretsClose">Jeg har notert passordene</button></div></section>` : ''}
   ${form}
+  ${u.opp ? oppstartSection(u.opp) : ''}
   <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
     ${as.length ? as.map(a => `<article class="card p-4 flex flex-col gap-3 min-w-0">
       <div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-semibold text-[15px] truncate">${esc(a.name)}</div><div class="text-xs text-muted">${esc(apProfileLabel(a))} · ${esc(kundeNavn(a.kunde || 'k1'))}</div></div>${a.icao ? `<span class="sign">${esc(a.icao)}</span>` : ''}</div>
@@ -1860,6 +1879,30 @@ const Actions = {
   apTypeDel(el) { const d = S.ui.airports.draft; (d.flytyper || []).splice(+el.dataset.i, 1); renderMain(); },
   apBaneAdd() { const d = S.ui.airports.draft; d.baner = d.baner || []; if (d.baner.length >= 12) return Toast.warn('Høyst 12 baner.'); d.baner.push({ navn: '', innflyging: 'ikke-instrument' }); renderMain(); },
   apBaneDel(el) { const d = S.ui.airports.draft; (d.baner || []).splice(+el.dataset.i, 1); renderMain(); },
+  async oppMal() { try { const r = await Api.call('oppstartMal'); const b = Uint8Array.from(atob(r.data), c => c.charCodeAt(0)); await offerDownload(r.navn, b, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); Toast.ok('Oppstartsskjemaet er lastet ned. Send det til landingsplassen.'); } catch (e) { Toast.err(dbMsg(e)); } },
+  oppLast() {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return;
+      if (!/\.xlsx$/i.test(f.name)) return Toast.warn('Velg en Excel-fil (.xlsx).');
+      if (f.size > 2000000) return Toast.warn('Filen er for stor. Største størrelse er 2 MB.');
+      const rd = new FileReader(); rd.onload = () => Actions.oppSjekk(f.name, String(rd.result).replace(/^data:[^,]*,/, '')); rd.readAsDataURL(f); };
+    inp.click();
+  },
+  async oppSjekk(navn, fil) {
+    const u = S.ui.airports; u.editing = null; u.draft = null; u.opp = { navn, fil, res: null, busy: 'Kontrollerer skjemaet …' }; renderMain();
+    try { u.opp.res = await Api.call('oppstartSjekk', { fil }); } catch (e) { u.opp.res = { feil: [dbMsg(e)], varsler: [] }; }
+    u.opp.busy = ''; renderMain();
+  },
+  oppAvbryt() { S.ui.airports.opp = null; renderMain(); },
+  async oppOpprett() {
+    const u = S.ui.airports, o = u.opp; if (!o || !o.res || !o.res.oversikt || (o.res.feil || []).length || o.busy) return;
+    o.busy = 'Oppretter landingsplassen …'; renderMain();
+    try { const r = await Api.call('oppstartOpprett', { fil: o.fil });
+      u.opp = null; if (r.nye && r.nye.length) u.secrets = r.nye.map(x => ({ name: x.name, username: x.username, pw: x.pw }));
+      S.ui.users.list = null; await refreshStaff(); ensureAirport();
+      Toast.ok(`${r.name} er opprettet med ${r.nye.length} nye personer${r.tilgang ? ` og ${r.tilgang} som fikk tilgang` : ''}.`); renderAll(); }
+    catch (e) { o.busy = ''; o.res = { ...o.res, feil: [dbMsg(e)] }; renderMain(); }
+  },
   async apSave() {
     const u = S.ui.airports, d = u.draft;
     if (!d.name.trim()) return Toast.warn('Landingsplassen må ha et navn.');
