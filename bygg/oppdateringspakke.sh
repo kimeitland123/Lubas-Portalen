@@ -42,6 +42,10 @@ Forrige versjon (tilbake/): $FORRIGE ($(git -C "$R" rev-parse --short "$FORRIGE"
 Databaseversjon etter oppdateringen: ${DB:-1}
 EOF
 cp "$R/dokumentasjon/oppdatering/$VER/"*.md "$UT/"
+cp "$R/dokumentasjon/EPOST-OPPSETT.md" "$UT/EPOST-OPPSETT.md"
+if [ -f "$UT/OPPDATERING.md" ] && ! grep -q "EPOST-OPPSETT" "$UT/OPPDATERING.md"; then
+  printf '\n## Sett opp e-post\n\nEr e-post ikke satt opp ennå, følger du `EPOST-OPPSETT.md` i denne pakken når oppdateringen virker. Det avsluttes med en testmelding.\n' >> "$UT/OPPDATERING.md"
+fi
 ( cd "$UT" && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt )
 ( cd "$UT/.." && rm -f "$NAVN.zip" && zip -qr "$NAVN.zip" "$NAVN" )
 echo "Pakken er klar: $UT.zip"
