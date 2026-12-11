@@ -121,7 +121,7 @@ final class Tjenester {
   public static function lagreSentralt(array $me, array $liste): void {
     Tilgang::krevAdmin($me);
     foreach ($liste as $o) {
-      $id = (string)felt($o, 'id', ''); if (!preg_match('/^[a-z]{2,30}$/', $id)) feil('invalid', 'Ugyldig id.'); if ($id === 'logo') feil('invalid', 'Logoen byttes under Sikkerhetskopi og lagring.'); if ($id === 'testdata' || $id === 'bsl') feil('invalid', 'Ugyldig id.');
+      $id = (string)felt($o, 'id', ''); if (!preg_match('/^[a-z]{2,30}$/', $id)) feil('invalid', 'Ugyldig id.'); if ($id === 'logo') feil('invalid', 'Logoen byttes under Sikkerhetskopi og lagring.'); if ($id === 'testdata' || $id === 'bsl' || $id === 'kopistatus' || $id === 'kopinokkel' || $id === 'kopioppsett') feil('invalid', 'Ugyldig id.');
       Db::q('INSERT INTO sentralt (id, doc, updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE doc=VALUES(doc), updated_at=VALUES(updated_at)', [$id, J($o), naa()]);
       Logg::skriv('put', 'meta', $id, null, $me);
     }

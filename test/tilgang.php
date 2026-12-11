@@ -480,6 +480,53 @@ T::nektet($adm, 'userIdentity', ['id' => $amB->user['id'], 'name' => 'Arne', 'em
 $li = $pdo->query("SELECT detalj FROM logg WHERE handling='user.identity' ORDER BY nr DESC LIMIT 1")->fetchColumn();
 T::sjekk(is_string($li) && str_contains($li, 'arne.ny@test.no') && str_contains($li, 'am.b@test.no'), 'loggen har gammel og ny adresse');
 
+echo "== Kopi utenfor webhotellet (1.18.0)\n";
+require_once __DIR__ . '/../server/app/lib/sikkerhet.php';
+$kdir = (getenv('LPP_DATA_DIR') ?: '/tmp/lpp-data') . '/sikkerhetskopi';
+T::nektet($smA, 'copyStatus', null, 'Safety Manager ser ikke kopistatusen');
+T::nektet($smA, 'copyKey', ['password' => $smA->pw], 'Safety Manager kan ikke lage kopinøkkel');
+T::nektet($adm, 'copyNow', null, 'kopi kan ikke sendes før nøkkelen er laget', 409);
+T::nektet($adm, 'copyMail', ['email' => 'kopi@ekstern.test', 'password' => 'feil-passord-123'], 'e-postadressen krever riktig passord', 400);
+T::nektet($adm, 'copyMail', ['email' => 'ikke-en-adresse', 'password' => $adm->pw], 'ugyldig e-postadresse avvises', 400);
+$st = T::tillatt($adm, 'copyMail', ['email' => 'Kopi@Ekstern.test', 'password' => $adm->pw], 'Master Admin velger e-postadresse for kopien');
+T::sjekk(($st->epost ?? '') === 'kopi@ekstern.test' && !$st->paa, 'adressen er lagret, nøkkelen mangler ennå');
+T::nektet($adm, 'copyKey', ['password' => 'feil-passord-123'], 'kopinøkkelen krever riktig passord', 400);
+$kn = T::tillatt($adm, 'copyKey', ['password' => $adm->pw], 'Master Admin lager kopinøkkel');
+$par = Fjernkopi::lesNokkelfil((string)($kn->fil ?? ''));
+T::sjekk($par !== null && str_starts_with((string)$kn->navn, 'lubas-kopinokkel-') && $kn->status->paa, 'nøkkelfilen lastes ned og kopien er slått på');
+$lagretN = (string)$pdo->query("SELECT doc FROM sentralt WHERE id='kopinokkel'")->fetchColumn();
+T::sjekk($par !== null && str_contains($lagretN, base64_encode(sodium_crypto_box_publickey($par))) && !str_contains($lagretN, base64_encode(sodium_crypto_box_secretkey($par))), 'serveren har bare den offentlige delen av nøkkelen');
+T::nektet($adm, 'metaPut', ['items' => [['id' => 'kopinokkel', 'pub' => 'x']]], 'nøkkelen kan ikke byttes utenom knappen', 400);
+T::nektet($adm, 'metaPut', ['items' => [['id' => 'kopioppsett', 'epost' => 'annen@ekstern.test']]], 'adressen kan ikke byttes utenom passord', 400);
+$cs = T::tillatt($adm, 'copyNow', null, 'Master Admin sender kopi nå');
+$siste = $cs->siste ?? null;
+T::sjekk($siste && $siste->ok && $siste->status === 'sendt på e-post' && $siste->anker->nr > 0, 'kopien er laget og sendt på e-post med loggens anker');
+T::sjekk(!glob("$kdir/LUBAS-*.tar") && !glob("$kdir/LUBAS-*.tar.gz") && !glob("$kdir/LPP-*-ekstern*.json"), 'ingen ukrypterte mellomfiler er igjen på serveren');
+$kf = glob("$kdir/LUBAS-*.lubas") ?: []; sort($kf); $kf = end($kf);
+$ut = sys_get_temp_dir() . '/lubas-kopi-test.tar.gz'; @unlink($ut);
+try { Fjernkopi::dekrypter((string)$kf, (string)$par, $ut); $dek = true; } catch (Throwable $e) { $dek = false; }
+T::sjekk($dek && is_file($ut), 'kopien åpnes med nøkkelfilen');
+$annen = sodium_crypto_box_keypair(); try { Fjernkopi::dekrypter((string)$kf, $annen, $ut . '.x'); $feilN = false; } catch (Throwable $e) { $feilN = true; } @unlink($ut . '.x');
+T::sjekk($feilN, 'kopien kan ikke åpnes med en annen nøkkel');
+$db = null; $ank = null;
+if ($dek) { $ph = new PharData($ut); foreach (new RecursiveIteratorIterator($ph) as $f) { $n = str_replace('\\', '/', (string)$f->getPathname());
+  if (str_contains($n, '/database/')) $db = json_decode((string)file_get_contents($f->getPathname()), true); if (str_ends_with($n, 'logganker.json')) $ank = json_decode((string)file_get_contents($f->getPathname()), true); } }
+T::sjekk(is_array($db) && ($db['format'] ?? '') === 'lubas-full-kopi' && isset($db['tabeller']['brukere'][0]['pw_hash'], $db['tabeller']['logg'], $db['tabeller']['sms_poster']), 'kopien har hele databasen, også passord-hasher og loggen');
+T::sjekk(is_array($ank) && $ank['nr'] === $siste->anker->nr && $ank['hash'] === $siste->anker->hash, 'kopien har samme anker som e-posten');
+@unlink($ut);
+$ak = T::tillatt($adm, 'logAnchor', ['nr' => $siste->anker->nr, 'hash' => $siste->anker->hash], 'Master Admin kontrollerer kontrollsummen fra e-posten');
+T::sjekk($ak && $ak->funnet && $ak->lik && $ak->kjede->ok, 'kontrollsummen stemmer og loggen er hel');
+$ak = T::tillatt($adm, 'logAnchor', ['nr' => $siste->anker->nr, 'hash' => str_repeat('0', 64)], 'feil kontrollsum');
+T::sjekk($ak && !$ak->lik, 'feil kontrollsum oppdages');
+T::nektet($smA, 'logAnchor', ['nr' => 1, 'hash' => str_repeat('0', 64)], 'Safety Manager kan ikke kontrollere ankeret');
+/* Ingen cron: kopien lages selv første gang noen bruker portalen et nytt døgn, og bare én gang. */
+$pdo->exec("UPDATE sentralt SET doc=JSON_SET(doc, '$.at', '2000-01-01T00:00:00.000Z') WHERE id='kopistatus'");
+$smA->kall('start'); $ny = json_decode((string)$pdo->query("SELECT doc FROM sentralt WHERE id='kopistatus'")->fetchColumn());
+T::sjekk(substr((string)($ny->at ?? ''), 0, 10) === gmdate('Y-m-d') && $ny->ok, 'kopien lages selv første gang portalen brukes et nytt døgn');
+$n1 = (int)$pdo->query("SELECT COUNT(*) FROM logg WHERE handling='kopi.ekstern'")->fetchColumn(); $smA->kall('start');
+T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM logg WHERE handling='kopi.ekstern'")->fetchColumn() === $n1, 'samme døgn lages ingen ny kopi');
+T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM logg WHERE handling IN ('kopi.nokkel','kopi.epost','kopi.ekstern','kopi.manuell')")->fetchColumn() >= 4, 'nøkkel, adresse og kopi står i loggen');
+
 echo "== Fase 3: egne tabeller og testdata\n";
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM sms_poster WHERE landingsplass_id='lp-a' AND samling='reports'")->fetchColumn() > 0, 'sakene på Alfa har egne rader i sms_poster');
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM sms_register")->fetchColumn() === 0 && (int)$pdo->query("SELECT COUNT(*) FROM sms_plass")->fetchColumn() > 0, 'K18: SMS lagres bare i egne tabeller, ikke i registeret som JSON');

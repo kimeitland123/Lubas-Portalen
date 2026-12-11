@@ -70,6 +70,20 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await a.evaluate(() => { location.hash = 'innstillinger'; }); await a.waitForTimeout(800);
   await a.click('[data-act="backupNow"]'); await a.waitForTimeout(1500);
   ok((await a.textContent('#main')).includes('er lagret'), 'Sikkerhetskopi tatt på serveren');
+  // 1.18.0: kopi utenfor webhotellet i tre steg. Skjermbildene brukes i dokumentasjon/KOPI-UTENFOR.md.
+  const BILDER = require('path').join(__dirname, '..', 'dokumentasjon', 'bilder') + '/';
+  await a.waitForSelector('#copyCard input[type=email]'); await a.locator('#copyCard').scrollIntoViewIfNeeded();
+  await a.locator('#copyCard').screenshot({ path: BILDER + 'kopi-1-start.png' });
+  await a.fill('#copyCard input[type=email]', 'kopi@ekstern.test'); await a.fill('#copyCard input[type=password]', NEWPW);
+  await a.click('[data-act="copyMail"]'); await a.waitForTimeout(900);
+  ok((await a.textContent('#copyCard')).includes('E-postadressen er lagret'), 'Master Admin velger e-postadresse for kopien');
+  await a.fill('#copyCard input[type=password]', NEWPW);
+  const [dl] = await Promise.all([a.waitForEvent('download'), a.click('[data-act="copyKey"]')]); await a.waitForTimeout(900);
+  ok(/^lubas-kopinokkel-\d{8}\.txt$/.test(dl.suggestedFilename()) && (await a.textContent('#copyCard')).includes('Lagre filen på PC-en'), 'Kopinøkkelen lastes ned som fil, med beskjed om å ta vare på den');
+  await a.locator('#copyCard').screenshot({ path: BILDER + 'kopi-2-nokkel.png' });
+  await a.click('[data-act="copyNow"]'); await a.waitForFunction(() => /Kopien er|ble ikke sendt|feilet/.test(document.querySelector('#copyCard').innerText), null, { timeout: 30000 });
+  ok((await a.textContent('#copyCard')).includes('Kopien er sendt på e-post'), 'Send kopi nå: kopien er sendt');
+  await a.locator('#copyCard').screenshot({ path: BILDER + 'kopi-3-sendt.png' });
   // Tekster på nett: ingen slik merking og ingen påminnelse om gradering
   const guides = await a.evaluate(() => ['bruker', 'leder', 'sm', 'admin'].map(k => helpHtml(k)));
   ok(guides.every(g => !/kunstig intelligens|Laget med KI|fellesmapp|lukket nett|lukkede nett|LPP-data/i.test(g)), 'Ingen av de fire veiledningene har slik merking eller omtaler fellesmappe eller lukket nett');

@@ -85,6 +85,17 @@ final class Logg {
     }
     return ['ok' => $brudd === null, 'linjer' => $n, 'fra' => $start, 'brudd' => $brudd];
   }
+  /* Anker for kopien utenfor webhotellet (1.18.0): siste linje med hash. Sendes på e-post hver natt, så loggen kan kontrolleres mot noe som ikke ligger på webhotellet. */
+  public static function anker(): array {
+    $r = Db::rad('SELECT nr, at, hash FROM logg WHERE hash IS NOT NULL ORDER BY nr DESC LIMIT 1');
+    return ['nr' => $r ? (int)$r['nr'] : 0, 'at' => $r['at'] ?? null, 'hash' => $r['hash'] ?? null, 'laget' => naa()];
+  }
+  /* Kontrollerer et anker fra e-posten: linjen finnes fortsatt med samme hash, og kjeden er hel. */
+  public static function sjekkAnker(int $nr, string $hash): array {
+    $h = Db::verdi('SELECT hash FROM logg WHERE nr=?', [$nr]);
+    $lik = is_string($h) && preg_match('/^[0-9a-f]{64}$/', strtolower(trim($hash))) === 1 && hash_equals($h, strtolower(trim($hash)));
+    return ['funnet' => $h !== null, 'lik' => $lik, 'kjede' => self::sjekkKjede()];
+  }
   public static function liste(int $grense, ?array $bareBrukere = null): array {
     $rows = Db::rader('SELECT at, bruker_id, epost, handling, samling, dok_id, detalj FROM logg ORDER BY nr DESC LIMIT ' . max(1, min(2000, $grense * ($bareBrukere === null ? 1 : 4))));
     $out = [];

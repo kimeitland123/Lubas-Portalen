@@ -27,6 +27,11 @@ final class Api {
       case 'userIdentity': return Profil::adminEndre($me, self::s($a, 'id', 40), $a);
       case 'startSet': return Startside::sett($me, self::liste($a, 'start'));
       case 'logVerify': Tilgang::krevAdmin($me); return Logg::sjekkKjede();
+      case 'copyStatus': return Nattkopi::status($me);
+      case 'copyMail': return Nattkopi::settEpost($me, self::s($a, 'password', 200), self::s($a, 'email', 190));
+      case 'copyKey': return Nattkopi::lagNokkel($me, self::s($a, 'password', 200));
+      case 'copyNow': return Nattkopi::sendNaa($me);
+      case 'logAnchor': Tilgang::krevAdmin($me); $nr = felt($a, 'nr'); if (!is_numeric($nr) || (int)$nr < 1) feil('invalid', 'Skriv linjenummeret fra e-posten.'); return Logg::sjekkAnker((int)$nr, self::s($a, 'hash', 100));
       case 'logo': return Tjenester::logo();
       case 'myData': return Personvern::mineData($me);
       case 'weather': return Ekstern::vaer($me, self::s($a, 'aid', 60));
@@ -41,6 +46,8 @@ final class Api {
       /* SMS-kildekoden, innholdssettet og veiledningene. Gis bare ut etter innlogging med passord og tofaktor. */
       case 'klient': { $j = @file_get_contents(LPP_APP . '/klient.json'); if ($j === false) feil('unavailable', 'Portalen er ikke ferdig installert. Filen klient.json mangler i lpp-app.', 503); return json_decode($j); }
       case 'start': try { Tjenester::dagligKopi(); } catch (Throwable $e) { error_log('LPP daglig kopi: ' . $e->getMessage()); }
+        /* 1.18.0: kopien utenfor webhotellet lages etter at svaret er sendt, så ingen venter på den. Ingen cron trengs. */
+        register_shutdown_function(static function () { if (function_exists('fastcgi_finish_request')) fastcgi_finish_request(); ignore_user_abort(true); @set_time_limit(600); try { Nattkopi::hvisTid(); } catch (Throwable $e) { error_log('LPP kopi utenfor: ' . $e->getMessage()); } });
         return ['user' => Brukere::pub($me), 'airports' => (object)Landingsplasser::synlige($me), 'meta' => (object)array_diff_key(Sentralt::alle(), ['logo' => 1])] + Brukeradmin::stab($me);
       case 'kunder': return Kunder::liste($me);
       case 'kundePut': return Kunder::lagre($me, felt($a, 'k'));
