@@ -11,7 +11,7 @@
    "note": "Plikter og kompetansekrav settes lokalt.",
    "id": "c-lps",
    "key": "lps",
-   "title": "Landingsplassjef (LPS)",
+   "title": "Landingsplassjef",
    "ref": "Forskriften § 6",
    "duties": [
     "Utnevnes av landingsplassoperatøren og godkjennes av luftfartsmyndigheten"
@@ -177,7 +177,7 @@
    "title": "Leder for vinterdrift",
    "ref": "AMC1 ADR.OPS.B.035(a)",
    "duties": [
-    "Leder vinterdriften etter snøplanen, med kommandolinje og fordeling av oppgaver."
+    "Leder vinterdriften etter snøplanen, med ansvarsforhold og fordeling av oppgaver."
    ],
    "reqs": [
     {
@@ -222,7 +222,7 @@
     "klarert": "ja",
     "title": "Leder for vinterdrift",
     "duties": [
-     "Leder vinterdriften etter snøplanen, med kommandolinje og fordeling av oppgaver."
+     "Leder vinterdriften etter snøplanen, med ansvarsforhold og fordeling av oppgaver."
     ]
    }
   },
@@ -235,7 +235,7 @@
    "note": "",
    "id": "c-wild",
    "key": "wild",
-   "title": "Wildlife manager",
+   "title": "Ansvarlig for viltforebygging",
    "ref": "ADR.OPS.B.020; AMC1 og GM2 ADR.OPS.B.020",
    "duties": [
     "Ansvarlig for å utvikle og gjennomføre programmet for viltrisiko. Fører tilsyn med daglig viltkontroll, analyserer data og gjør risikovurderinger."
@@ -281,7 +281,7 @@
     "utdrag": "a person who is accountable for developing and implementing the wildlife risk programme;",
     "merknad": "",
     "klarert": "ja",
-    "title": "Wildlife manager",
+    "title": "Ansvarlig for viltforebygging",
     "duties": [
      "Ansvarlig for å utvikle og gjennomføre programmet for viltrisiko. Fører tilsyn med daglig viltkontroll, analyserer data og gjør risikovurderinger."
     ]
@@ -541,7 +541,7 @@
    "reportsTo": "",
    "directAccess": false,
    "skillCheck": false,
-   "note": "På plass med begge avkrysninger kan LPS og accountable manager være samme person. Signerer sikkerhetspolicyen (ADR.OR.D.005(b)(2)).",
+   "note": "På plass med begge avkrysninger kan landingsplassjef og accountable manager være samme person. Signerer sikkerhetspolicyen (ADR.OR.D.005(b)(2)).",
    "source": "sentral",
    "regelverk": [
     "easa",
@@ -556,7 +556,7 @@
     "henvisning": "ADR.OR.D.015(a); AMC1 ADR.OR.D.015(a)",
     "gjelderFra": "2014-03-06",
     "utdrag": "The aerodrome operator shall appoint an accountable manager, who has the authority for ensuring that all activities can be financed and carried out in accordance with the applicable requirements.",
-    "merknad": "På plass med begge avkrysninger kan LPS og accountable manager være samme person. Signerer sikkerhetspolicyen (ADR.OR.D.005(b)(2)).",
+    "merknad": "På plass med begge avkrysninger kan landingsplassjef og accountable manager være samme person. Signerer sikkerhetspolicyen (ADR.OR.D.005(b)(2)).",
     "klarert": "ja",
     "title": "Accountable manager",
     "duties": [
@@ -1125,15 +1125,11 @@
    ],
    "invitees": [
     "Leder plasstjeneste",
-    "Landingsplassoperativ sjef",
-    "Stasjonens flytryggingsrådgiver",
-    "Stasjonens bakketryggingsrådgiver",
+    "Safety Manager",
     "Lufttrafikktjenesten og flynavigasjonstjenesten",
-    "Lokalt bakkevedlikeholdsverksted",
-    "Lokalt bakkeutstyr",
-    "Forsvarsbygg",
-    "Sivile aktører for sivil lufttrafikk (ved behov)",
-    "Lokale luftoperative avdelinger",
+    "Flyoperatører og andre brukere av landingsplassen",
+    "Vedlikehold av kjøretøy og bakkeutstyr",
+    "Eier av bygg og anlegg",
     "Andre med påvirkning på lufttrafikken"
    ],
    "mandate": [
@@ -1471,7 +1467,7 @@
    "freq": "Jevnlig, settes lokalt",
    "ref": "GM4 ADR.OPS.B.020",
    "source": "sentral",
-   "owner": "Wildlife manager",
+   "owner": "Ansvarlig for viltforebygging",
    "docWhere": "",
    "debrief": false,
    "records": [],
@@ -1492,7 +1488,7 @@
     "title": "Viltlogg og viltkontroll",
     "freq": "Jevnlig, settes lokalt",
     "intervalDays": null,
-    "owner": "Wildlife manager",
+    "owner": "Ansvarlig for viltforebygging",
     "service": "Plasstjeneste",
     "hyppighetFra": "Settes lokalt",
     "innhold": "Logg over vilt: antall, art, sted og tiltak med resultat. Loggen analyseres for arter, tider og vær som gir fare."
@@ -1901,7 +1897,7 @@
    "freq": "Settes lokalt",
    "ref": "ADR.OPS.B.020(a),(c); AMC1 ADR.OPS.B.020(c)",
    "source": "sentral",
-   "owner": "Wildlife manager",
+   "owner": "Ansvarlig for viltforebygging",
    "docWhere": "",
    "debrief": false,
    "records": [],
@@ -1922,7 +1918,7 @@
     "title": "Vurdering av viltfare",
     "freq": "Settes lokalt",
     "intervalDays": null,
-    "owner": "Wildlife manager",
+    "owner": "Ansvarlig for viltforebygging",
     "service": "Plasstjeneste",
     "hyppighetFra": "Settes lokalt",
     "innhold": "Vurdering av viltfaren på og rundt landingsplassen, gjort av kompetent personell. Myndigheten varsles hvis omgivelsene gir viltfare."
@@ -4306,7 +4302,7 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2021-01-07",
-   "merknad": "v.19 bygger på BR-bestemmelsen",
+   "merknad": "",
    "id": "ADR.OPS.B.010",
    "regelverk": "easa"
   },
@@ -9524,7 +9520,7 @@
     "c-lps"
    ],
    "regel": "mindre",
-   "tekst": "Følger av regelen for c-cmm og c-am når LPS er accountable manager.",
+   "tekst": "Følger av regelen for c-cmm og c-am når landingsplassjefen er accountable manager.",
    "henvisning": "AMC2 ADR.OR.D.005(b)(11)(a)(2)",
    "grunnlag": "Avledet",
    "regelverk": "easa",

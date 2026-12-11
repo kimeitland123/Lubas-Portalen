@@ -4,7 +4,7 @@
 declare(strict_types=1);
 
 final class Sms {
-  /* Innstillinger for landingsplassen. Endres bare av ledelsen (Safety Manager, LPS, LPOS, AM, CMM) og de med Full SMS-meny. */
+  /* Innstillinger for landingsplassen. Endres bare av ledelsen (Safety Manager, landingsplassjef, ansvarlig leder og CMM) og de med Full SMS-meny. */
   const INNSTILLINGER = ['matrix', 'authority', 'atmLocal', 'frist', 'esk', 'indLocal', 'indCustom', 'deputies', 'deputiesP', 'seeAll', 'deptStd', 'map',
     'roles', 'boards', 'hazLib', 'audits', 'auditUse', 'rnames', 'docTypesLocal', 'notifyDrills', 'ind', 'atm', 'site', 'version', 'annual', 'acceptCrit', 'smAccept', 'smHandovers'];
   /* Avdelinger: ledelsen, Full SMS-meny og avdelingsledere. */

@@ -424,7 +424,7 @@ SmsHost.mountMaster = function (main) {
 /* ---- Samsvarsovervåking (EASA) ----
    For EASA-sertifiserte landingsplasser: kravregisteret punkt for punkt, funn til accountable manager, revisjonsprogram,
    vilkår for rollekombinasjoner og rapporter til Luftfartstilsynet. Grunnlag: ADR.OR.D.005(b)(11) og AMC/GM til den.
-   Ledelsen (Safety Manager, accountable manager, compliance monitoring manager, LPS, LPOS) endrer. Andre på landingsplassen leser. */
+   Ledelsen (Safety Manager, landingsplassjef, ansvarlig leder og CMM) endrer. Andre på landingsplassen leser. */
 const SAM_ST = { '': ['Ikke vurdert', 'muted'], ok: ['Samsvar', 'ok'], delvis: ['Delvis', 'warn'], avvik: ['Avvik', 'bad'], na: ['Ikke relevant', 'muted'] };
 const SAM_TABS = [['krav', 'Kravregister'], ['funn', 'Funn'], ['avvik', 'Avvik fra krav'], ['program', 'Revisjonsprogram'], ['roller', 'Rollekombinasjoner'], ['lt', 'Luftfartstilsynet']];
 /* Samsvarsovervåking for alle regelverk plassen har. Hvert regelverk har sitt kravregister. */
@@ -755,7 +755,11 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.13.0 (testfase)', date: '11.12.2026', items
   'Ny: Hendelseskategori (ICAO) på saken. Fagområdet gir et forslag. Kategorien er med i eksporten.',
   'Norske navn først: ansvarlig leder (accountable manager), leder for samsvarsovervåking (CMM) og kurs for flyoperative flater.',
   'Tilgangsnivåene heter Ledelse og Bruker. Master Admin ser rollene merket med regelverk. Leder plasstjeneste og Leder elektrotjeneste har fått plikter fra BSL E 4-2 og E 4-3.',
-  'Knappene begynner med et verb («Legg til krav», «Slett»). Oppstartslisten viser også medlemmer og fagområder.'
+  'Knappene begynner med et verb («Legg til krav», «Slett»). Oppstartslisten viser også medlemmer og fagområder.',
+  'Landingsplassoperativ sjef (LPOS) er tatt ut. Saker uten avdeling går til Safety Manager. Eskalering går fra avdelingsleder til Safety Manager og så til landingsplassjefen.',
+  'Landingsplassjefen lukker saker og kan gi avdelingsledere lov til å lukke. «Landingsplassjef» skrives fullt ut.',
+  'Ledelsesfunksjonene på brukeren følger plassens profil: militær plass viser landingsplassjef, EASA-plass viser ansvarlig leder og CMM.',
+  'Militære ord er tatt ut av innholdet: snøkomiteen har nøytrale deltakere, og «Wildlife manager» heter «Ansvarlig for viltforebygging».'
 ] }, { v: 'LuBaS 1.12.0 (testfase)', date: '11.12.2026', items: [
   'Heli-utgaven av appen: gjelder på helikopterplasser. heli.eitlandgruppen.no åpner den direkte.',
   'Start vakten, sett status for plassen og registrer daglig inspeksjon og lys før mørke fra telefonen.',
