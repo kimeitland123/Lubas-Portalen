@@ -50,6 +50,8 @@ final class Sms {
     return $out;
   }
 
+  private static function finnSak($reg, string $id) { foreach (self::SAKER as $k) foreach ((array)felt($reg, $k, []) as $r) if (er_obj($r) && (string)felt($r, 'id') === $id) return $r; return null; }
+
   private static function navnTreff($by, string $navn): bool { if (!is_string($by) || $navn === '') return false; return $by === $navn || str_starts_with($by, $navn . ' ('); }
 
   /* Tar ut fortrolige felt fra hele registeret før det lagres. Ingenting fortrolig ligger i sms_plass eller sms_poster. */
@@ -128,7 +130,12 @@ final class Sms {
         if ($sm && property_exists($r, 'jc') && er_obj($r->jc)) { $rad['jc'] = $r->jc; $endret = true; }
         if (felt($r, 'anonymous') && (string)felt($r, 'reporter', '') !== '') {
           $rp = $rad['rapportor']; $eier = er_obj($rp) ? (string)felt($rp, 'reporterId', felt($rp, 'createdBy', '')) : '';
-          if (!er_obj($rp) || $sm || $eier === $u['id']) { $rad['rapportor'] = (object)['reporter' => (string)$r->reporter, 'reporterId' => (string)felt($r, 'reporterId', ''), 'createdBy' => (string)felt($r, 'createdBy', '')]; $endret = true; }
+          /* 1.22.0: rapportøren settes bare på en sak som er anonym etter endringen, og som er ny, eller er brukerens egen
+             (eller av Safety Manager). Ellers kunne en bruker gjøre seg til rapportør på andres sak og få innsyn i den. */
+          $etter = self::finnSak($resultat, $id); $for = self::finnSak($gammel, $id);
+          $egenFor = er_obj($for) && in_array($u['id'], [(string)felt($for, 'reporterId', ''), (string)felt($for, 'createdBy', '')], true);
+          $lov = er_obj($etter) && felt($etter, 'anonymous') && (er_obj($rp) ? ($sm || $eier === $u['id']) : ($sm || !er_obj($for) || $egenFor));
+          if ($lov) { $rad['rapportor'] = (object)['reporter' => (string)$r->reporter, 'reporterId' => (string)felt($r, 'reporterId', ''), 'createdBy' => (string)felt($r, 'createdBy', '')]; $endret = true; }
         }
         if ($endret) { $f[$id] = $rad; Db::q('REPLACE INTO sms_fortrolig (landingsplass_id, sak_id, rapportor, jc, updated_at) VALUES (?,?,?,?,?)', [$aid, $id, $rad['rapportor'] ? Krypto::lag(J($rad['rapportor'])) : null, $rad['jc'] ? J($rad['jc']) : null, naa()]); }
       }

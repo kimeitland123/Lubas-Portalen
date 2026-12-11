@@ -1,0 +1,73 @@
+# Personopplysninger i LuBaS
+
+Beskrivelsen kan legges ved databehandleravtalen. Den gjelder LuBaS 1.22.0.
+
+## Roller
+
+- **Kunden** (operatøren av landingsplassen) er behandlingsansvarlig for dataene om egen landingsplass.
+- **Eitland Gruppen** er databehandler for kundens data. Eitland Gruppen er behandlingsansvarlig for brukerkontoene og loggen.
+
+## Hvem det gjelder
+
+Ansatte og andre som kunden gir tilgang til LuBaS. Personer som er nevnt i saker, tiltak, møter og dokumenter.
+
+## Hvilke opplysninger, og hvorfor
+
+| Opplysning | Hvor | Formål |
+|---|---|---|
+| Navn, e-post og telefon (frivillig) | Brukerkontoen | Innlogging, varsler, og å vise hvem som har ansvar |
+| Rolle, landingsplasser og funksjoner, med periode | Brukerkontoen og rolleregisteret | Tilgangsstyring og dokumentasjon av ansvar (krav i regelverket) |
+| Innloggingstider, mislykkede forsøk og IP-adresse | Brukerkontoen og loggen | Sikkerhet og sporing av endringer |
+| Hvem som meldte, behandlet, godkjente og lukket en sak | SMS | Sikkerhetsstyring etter regelverket |
+| Navnet på den som meldte en konfidensiell sak | Egen tabell, kryptert | Bare Safety Manager og den som meldte, ser navnet |
+| Vurdering av rettferdig kultur | Egen tabell | Bare Safety Manager ser den |
+| Ansvar for tiltak, kontroller, oppgaver og roller | SMS | Oppfølging |
+| Kompetanse og opplæring med gyldighet | SMS | Krav til kompetanse i regelverket |
+| «Lest og forstått» per dokument | Dokumentasjonen | Dokumentstyring |
+| Hvem som vurderte et krav | Samsvarsovervåkingen | Samsvarsovervåking |
+
+LuBaS skal ikke brukes til helseopplysninger eller andre særlige kategorier. Informasjon som må skjermes, holdes utenfor.
+
+## Hvem som ser hva
+
+- Tilgangen styres på serveren. Nettleseren får aldri data fra andre landingsplasser.
+- Brukere på en landingsplass ser navnet på kollegaer på samme plass.
+- Konfidensielle saker viser ikke hvem som meldte, unntatt for Safety Manager og den som meldte.
+- Master Admin (Eitland Gruppen) ser brukerkontoer og logg, men ikke innholdet på landingsplassene.
+
+## Rettighetene til de registrerte
+
+| Rettighet | Slik gjøres det i LuBaS |
+|---|---|
+| Innsyn i egne opplysninger | Brukeren velger «Last ned mine data». Med: kontoen, tilgangen, loggen over egne handlinger og postene på egne plasser der brukeren er nevnt |
+| Innsyn på forespørsel til kunden | Safety Manager velger «Hent personopplysninger» på brukeren. Med: kontoen og postene på plassene der personen er nevnt. Loggen over personens handlinger hentes av Master Admin |
+| Retting | Brukeren endrer navn og telefon under «Min profil». E-post endres med kode til den nye adressen |
+| Sletting når en person slutter | Brukeren deaktiveres, og Safety Manager velger «Anonymiser». Navn og e-post byttes ut med «Tidligere ansatt» overalt. Sakene og historikken blir liggende, fordi de er dokumentasjon etter regelverket |
+
+Innsyn og anonymisering står i loggen.
+
+På EASA-plasser skal opplæring, kompetanse og kjøretillatelser kunne knyttes til personen i minst fire år etter at arbeidsforholdet sluttet, eller til området er revidert av myndigheten (ADR.OR.D.035(d)(5) og (7)). Anonymiser først da.
+
+## Det som ikke endres ved anonymisering
+
+- **Journalen og loggen** kan ikke endres. De er bevis på hva som skjedde. De slettes etter oppbevaringstiden.
+- **Rapporter sendt til myndigheten** beholdes slik de ble sendt.
+- **Sikkerhetskopier** tatt før anonymiseringen har fortsatt navnet. Daglige kopier slettes etter 30 dager. Kopien som tas rett før anonymiseringen, og andre kopier tatt for hånd, slettes ikke automatisk i dag. Det løses med oppbevaringstiden.
+
+## Lagring og sikkerhet
+
+- Webhotell i Norge (Domeneshop). Database og filer ligger hos webhotellet.
+- Passord lagres som sikker hash. Tofaktornøkkelen og navnet i konfidensielle saker lagres kryptert.
+- Loggen er kjedet med kontrollsum, så endringer kan oppdages.
+- Én kryptert kopi i døgnet sendes på e-post til en adresse som Master Admin har valgt, utenfor webhotellet. Bare Master Admin har nøkkelen. Webhotellet kan ikke åpne kopien.
+- E-postvarsler sier ikke noe om innholdet i saker.
+
+## Underleverandører
+
+| Leverandør | Hva | Hvor |
+|---|---|---|
+| Domeneshop | Webhotell, database og e-post | Norge |
+
+## Oppbevaringstid
+
+Forslag til oppbevaringstid ligger til godkjenning hos systemeier. Avsnittet oppdateres når den er avgjort.
