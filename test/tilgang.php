@@ -299,6 +299,20 @@ T::sjekk($r->ok === false && (int)$r->brudd->nr === (int)$rad['nr'], 'en endret 
 $pdo->prepare('UPDATE logg SET detalj=? WHERE nr=?')->execute([$rad['detalj'], $rad['nr']]);
 $pdo->exec("CREATE TRIGGER logg_ingen_endring BEFORE UPDATE ON logg FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Loggen kan ikke endres'");
 T::sjekk($adm->kall('logVerify')->ok === true, 'loggkjeden er hel igjen når linjen er satt tilbake');
+
+echo "== Fristvarsel og startsiden (1.10.0)\n";
+$sa = $k['sm.a@test.no'];
+$r = T::tillatt($sa, 'mailNotifySet', ['on' => false], 'brukeren slår av e-post før frist');
+T::sjekk($r->mailNotify === false && (int)$pdo->query("SELECT varsel_epost FROM brukere WHERE epost='sm.a@test.no'")->fetchColumn() === 0, 'valget er lagret');
+T::tillatt($sa, 'mailNotifySet', ['on' => true], 'brukeren slår på e-post før frist igjen');
+$ut = []; exec('LPP_EPOST_AV=1 php ' . escapeshellarg(dirname(__DIR__) . '/server/app/cli/fristvarsel.php') . ' 2>&1', $ut, $kode);
+T::sjekk($kode === 0 && str_contains(implode("\n", $ut), 'Fristvarsel for'), 'fristvarselet kjører fra cron (' . trim(implode(' ', $ut)) . ')');
+$r = T::tillatt($sa, 'startSet', ['start' => [['id' => 'kalender', 'on' => true], ['id' => 'vaer', 'on' => false], ['id' => 'ledelse', 'on' => true]]], 'brukeren lagrer startsiden');
+T::sjekk(count($r->start) === 3 && $r->start[0]->id === 'kalender' && $r->start[1]->on === false, 'rekkefølge og valg er lagret');
+$st = $sa->kall('status'); T::sjekk(isset($st->user->start) && $st->user->start[0]->id === 'kalender', 'startsiden følger brukeren ved neste innlasting');
+T::nektet($sa, 'startSet', ['start' => [['id' => 'skript', 'on' => true]]], 'ukjent felt på startsiden avvises', 400);
+T::nektet($sa, 'startSet', ['start' => [['id' => 'vaer', 'on' => true], ['id' => 'vaer', 'on' => false]]], 'samme felt to ganger avvises', 400);
+T::nektet($sa, 'startSet', ['start' => 'vaer'], 'feil format avvises', 400);
 $y = new Klient('gjenbruk'); $y->status(); $y->kall('login', ['email' => 'leser.a@test.no', 'password' => $rA->pw]);
 $n = (string)$rA->nokkel; $brukt = Totp::kode($n, Klient::$steg[$n]);
 [$h] = $y->raa('totp', ['code' => $brukt]); T::sjekk($h === 401, 'en tofaktorkode som er brukt, godtas ikke på nytt');

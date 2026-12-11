@@ -746,7 +746,16 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.9.0 (testfase)', date: '11.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.10.0 (testfase)', date: '11.12.2026', items: [
+  'Bytt landingsplass i menyen til venstre, der navnet på plassen står. Listen viser bare plassene du har tilgang til.',
+  'Lysere og roligere flater: hvite kort med tynn kant på lys bakgrunn, som i mobilskissen.',
+  'Tilpass startsiden: velg vær, kalender, mine meldinger, siste inspeksjon og ledelsens tall, og flytt rekkefølgen. Status og «Venter på deg» vises alltid.',
+  '«Meld fra» på mobil: egen side med store felt, fast knapp nederst, bilder fra kameraet, utkast som lagres mens du skriver, og engelsk skjema.',
+  'Brukerveiledningen finnes på engelsk.',
+  'E-post dagen før en frist. E-posten sier ikke noe om innholdet, og du kan slå den av selv.',
+  'Les inn farer, tiltak, funn, avvik og kompetanse fra regneark (CSV), og en dokumentliste til dokumentasjonen.',
+  'Rettet: nedlasting av maler feilet.'
+] }, { v: 'LuBaS 1.9.0 (testfase)', date: '11.12.2026', items: [
   'Nye brukere får en invitasjon på e-post i stedet for midlertidig passord. Lenken virker i 48 timer og bare én gang. Brukeren lager eget passord og setter opp tofaktor.',
   'E-post sendes fra portalens egen konto via SMTP med kryptert forbindelse. Master Admin kan sende en testmelding.',
   'Loggen er lenket sammen. Master Admin kan sjekke at ingen linjer er endret eller slettet i ettertid.',

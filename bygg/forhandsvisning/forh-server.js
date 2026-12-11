@@ -41,7 +41,7 @@
   const err = (code, message) => { throw { code, message }; };
   const me = () => { const u = window.LUBAS_FORH.me(); if (!u || D.session.stage !== 'ok') err('auth', 'Du er ikke logget inn.'); return u; };
   const pub = u => ({ id: u.id, username: u.epost, name: u.navn, email: u.epost, role: u.rolle, airportIds: u.airportIds, funcs: u.funcs, funcsAt: u.funcsAt || {}, full: u.full_meny,
-    createdAt: u.created_at, lastLogin: u.last_login, prevLogin: u.prev_login, mustChange: u.must_change, disabled: u.disabled, lockedUntil: u.locked_until, totp: u.totp, owner: u.owner });
+    createdAt: u.created_at, lastLogin: u.last_login, prevLogin: u.prev_login, mustChange: u.must_change, disabled: u.disabled, lockedUntil: u.locked_until, totp: u.totp, owner: u.owner, mailNotify: u.varsel !== false, start: u.start || null });
   const logg = (u, action, coll, docId, detail) => { D.log.unshift({ at: now(), userId: u ? u.id : null, userEmail: u ? u.epost : null, action, coll: coll || null, docId: docId || null, detail: detail || null }); };
   const synlige = u => u.rolle === 'admin' ? D.airports : Object.fromEntries(Object.entries(D.airports).filter(([id]) => u.airportIds.includes(id)));
   function stab(m) {
@@ -112,6 +112,9 @@
     airportExport(a) { me(); return { landingsplass: D.airports[a.aid] || null, sms: D.mods[k('sms', a.aid)] || null, oppdiktet: true }; },
     bslSet(a) { me(); D.meta.bsl = { id: 'bsl', on: !!a.on }; save(); return { ok: true }; },
     myCalendar() { me(); return []; },
+    mailNotifySet(a) { const u = me(); u.varsel = !!a.on; save(); return { mailNotify: u.varsel }; },
+    startSet(a) { const u = me(), ok = ['vaer', 'kalender', 'meldinger', 'inspeksjon', 'ledelse'], l = Array.isArray(a.start) ? a.start : [];
+      if (l.some(x => !x || !ok.includes(x.id))) err('invalid', 'Ukjent felt på startsiden.'); u.start = l.map(x => ({ id: x.id, on: !!x.on })); save(); return { start: u.start }; },
     inviteCheck() { err('invalid', 'Invitasjoner virker ikke i forhåndsvisningen.'); }, inviteAccept() { err('invalid', 'Invitasjoner virker ikke i forhåndsvisningen.'); },
     mailTest() { me(); err('unavailable', 'E-post sendes ikke fra forhåndsvisningen.'); },
     logVerify() { me(); return { ok: true, linjer: D.log.length, fra: (D.log[D.log.length - 1] || {}).at || null, brudd: null }; },

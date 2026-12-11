@@ -26,7 +26,7 @@ final class Brukere {
   public static function pub(array $u): array {
     return ['id' => $u['id'], 'username' => $u['epost'], 'name' => $u['navn'], 'email' => $u['epost'], 'role' => $u['rolle'], 'airportIds' => $u['airportIds'] ?? [],
       'funcs' => self::rensFuncs($u['rolle'], $u['funcs']), 'funcsAt' => (object)($u['funcsAt'] ?? []), 'full' => $u['full_meny'], 'createdAt' => $u['created_at'], 'lastLogin' => $u['last_login'], 'prevLogin' => $u['prev_login'],
-      'mustChange' => (bool)$u['must_change'], 'disabled' => (bool)$u['disabled'], 'lockedUntil' => (int)$u['locked_until'], 'totp' => !empty($u['totp_secret']), 'owner' => (bool)$u['owner']];
+      'mustChange' => (bool)$u['must_change'], 'mailNotify' => !array_key_exists('varsel_epost', $u) || (bool)$u['varsel_epost'], 'start' => Startside::les($u), 'disabled' => (bool)$u['disabled'], 'lockedUntil' => (int)$u['locked_until'], 'totp' => !empty($u['totp_secret']), 'owner' => (bool)$u['owner']];
   }
   public static function settTilgang(string $uid, array $aids): void {
     Db::q('DELETE FROM tilgang WHERE bruker_id=?', [$uid]);

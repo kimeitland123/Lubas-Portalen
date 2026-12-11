@@ -311,6 +311,17 @@ details.tbl-details>summary{cursor:pointer;font-size:12px;font-weight:600;color:
 .sms-wrap{height:100vh}
 .sms-frame{display:block;width:100%;height:100%;border:0;background:rgb(var(--bg))}
 @media (max-width:767px){.sms-wrap{height:calc(100vh - 56px)}}
+/* D3 (1.10.0): toppen på mobil er én linje: logo, plassen og «Meny». Menyen åpnes under. */
+.mob-menu,.mob-site{display:none}
+@media (max-width:767px){
+  .rail-inner{flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:8px 10px!important;padding-block:8px!important;min-height:56px;box-sizing:border-box}
+  .rail-inner .brand .lb-logo{height:30px}
+  .mob-site{display:flex;align-items:baseline;gap:6px;min-width:0;flex:1;font-size:13px;color:rgb(var(--rail-muted))}.mob-site b{font-family:var(--font-display);font-size:16px;letter-spacing:1px;color:rgb(var(--rail-ink))}
+  .mob-menu{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid rgb(var(--rail-hi));background:transparent;color:rgb(var(--rail-ink));font:inherit;font-weight:600;cursor:pointer;margin-left:auto}
+  .rail-inner:not(.mob-open)>.nav,.rail-inner:not(.mob-open)>.mob-sub{display:none!important}
+  .rail-inner.mob-open>.nav{flex-basis:100%;flex-direction:column!important;overflow:visible;padding-bottom:12px}
+  .rail-inner.mob-open>.mob-sub{flex-basis:100%;flex-wrap:wrap}
+}
 /* Utskrift */
 @media print{
   .rail,.toasts,.no-print,#modal-root{display:none!important}
@@ -658,7 +669,7 @@ img,video{max-width:100%;height:auto}
 <h2>Portalen på én side</h2>
 <p>LuBaS-portalen er landingsplassens system for sikkerhetsstyring. For deg betyr det tre ting:</p>
 <ul>
-<li><strong>Du melder fra.</strong> Ser du noe som kan gå galt, eller noe som gikk galt, rapporterer du det med <strong>Meld hendelse</strong>. Det tar to minutter. Saken går til lederen for avdelingen som har ansvaret, og du får se hva som skjer med den.</li>
+<li><strong>Du melder fra.</strong> Ser du noe som kan gå galt, eller noe som gikk galt, rapporterer du det med <strong>Meld fra</strong>. Det tar to minutter, også på mobilen. Saken går til lederen for avdelingen som har ansvaret, og du får se hva som skjer med den.</li>
 <li><strong>Du får oppgaver.</strong> Tiltak du er ansvarlig for, kontroller rollen din skal gjøre, møteoppgaver og sikkerhetsmeldinger du skal lese, kommer på <strong>Min oversikt</strong>. Der melder du dem fullført.</li>
 <li><strong>Du holder kompetansen i orden.</strong> Under <strong>Min kompetanse</strong> ser du kursene rollen din krever og når de utløper.</li>
 </ul>
@@ -667,12 +678,13 @@ img,video{max-width:100%;height:auto}
 <h2>Første innlogging og passord</h2>
 <ol>
 <li>Åpne adressen til portalen i nettleseren. Lederen din eller Safety Manager gir deg adressen.</li>
-<li>Logg inn med e-postadressen din og det midlertidige passordet du har fått.</li>
+<li>Du får en e-post med en invitasjon. Åpne lenken og lag ditt eget passord. Lenken virker i 48 timer og bare én gang. Minst 12 tegn; en setning du husker er best.</li>
 <li>Sett opp tofaktor: åpne en autentiseringsapp på telefonen (for eksempel Microsoft Authenticator eller Google Authenticator), skann QR-koden på skjermen og skriv inn den sekssifrede koden appen viser.</li>
-<li>Bytt passord: skriv det midlertidige én gang og det nye to ganger. Minst 12 tegn; en setning du husker er best.</li>
+<li>Har du fått et midlertidig passord i stedet for en invitasjon, logger du inn med det og velger nytt passord etter tofaktor.</li>
 <li>Du kommer rett til <strong>Min oversikt</strong> i SMS for landingsplassen din.</li>
 </ol>
-<p>Neste gang logger du inn med e-post, passord og koden fra appen. Har du glemt passordet eller mistet telefonen, kan lederen din eller Safety Manager gi deg et nytt midlertidig passord eller nullstille tofaktor.</p>
+<p>Neste gang logger du inn med e-post, passord og koden fra appen. Har du glemt passordet eller mistet telefonen, kan lederen din eller Safety Manager sende deg en ny invitasjon eller nullstille tofaktor.</p>
+<p><strong>På mobil</strong> er toppen én linje med plassen og knappen <strong>Meny</strong>. <strong>Meld fra</strong> står fast nederst på skjermen.</p>
 <h2>Min oversikt</h2>
 <p>Første gang, og når det er mer enn 30 dager siden du var inne, står <strong>Velkommen tilbake</strong> øverst: status for landingsplassen, hvor mange oppgaver du har, og snarveier til det du oftest gjør. Menyen og knappene har ikoner.</p>
 <p><strong>Meld fra</strong> er den store knappen øverst på Min oversikt. Det tar to klikk: åpne skjemaet, fyll ut og trykk <strong>Send</strong>.</p>
@@ -689,19 +701,22 @@ img,video{max-width:100%;height:auto}
 </ul>
 <p>Knappene øverst: <strong>Meld fra</strong>, <strong>Forbedringsforslag</strong>, <strong>Arbeid</strong> (melde arbeid på landingsplassen, se under) og <strong>Dokumentasjon</strong>.</p>
 <h2>Rapportere en hendelse, nestenulykke eller farlig forhold</h2>
-<p>Rapporter alt som kan ha betydning for sikkerheten, også det som ikke gikk galt. En rapport er ikke en anklage; den er det landingsplassen lærer av. Trykk <strong>Meld hendelse</strong> og fyll ut:</p>
+<p>Rapporter alt som kan ha betydning for sikkerheten, også det som ikke gikk galt. En rapport er ikke en anklage; den er det landingsplassen lærer av. Trykk <strong>Meld fra</strong> og fyll ut. Bare tittel, område og beskrivelse er påkrevd. Resten kan du fylle ut hvis du har tid:</p>
 <ol>
 <li><strong>Type</strong>: Hendelse (noe skjedde), Nestenulykke (det holdt på å skje) eller Farlig forhold (noe som kan føre til en hendelse).</li>
 <li><strong>Kort tittel</strong>: én linje om hva som skjedde.</li>
-<li><strong>ATM-område</strong>: hvor på landingsplassen det hører hjemme (bevegelsesområdet, vinterdrift, fugl og vilt, hinder, lys, bygg …). Området avgjør hvilken leder som får saken. Er du usikker, velg <strong>Annet / usikker</strong>; Safety Manager flytter den.</li>
+<li><strong>Område</strong>: hvor på landingsplassen det hører hjemme (bevegelsesområdet, vinterdrift, fugl og vilt, hinder, lys, bygg …). Området avgjør hvilken leder som får saken. Er du usikker, velg <strong>Annet / usikker</strong>; Safety Manager flytter den.</li>
 <li><strong>Dato, klokkeslett og sted.</strong> Trykk <strong>Marker på kartet</strong> og pek på stedet. Da trengs ikke feltet Sted.</li>
 <li><strong>Beskrivelse</strong>: fakta, i den rekkefølgen det skjedde. Unngå å fordele skyld.</li>
 <li><strong>Strakstiltak</strong>: hva som ble gjort der og da.</li>
 <li><strong>Din vurdering av alvorlighet</strong> (A–E). Safety Manager gjør den endelige vurderingen.</li>
-<li>Trykk <strong>Send rapport</strong>. Du får et saksnummer (RAP-år-nummer).</li>
+<li><strong>Bilde</strong>: ta et bilde med kameraet eller velg et fra telefonen, høyst tre. Bildet gjøres mindre, og posisjon og annen informasjon i bildefilen fjernes. En konfidensiell rapport kan ikke ha bilde.</li>
+<li>Trykk <strong>Send</strong>. Du får et saksnummer (RAP-år-nummer).</li>
 </ol>
+<p><strong>Utkast.</strong> Det du skriver, lagres som utkast på enheten din mens du skriver. Lukker du skjemaet eller mister nettet, er det der neste gang du trykker Meld fra. Utkastet slettes når rapporten er sendt.</p>
+<p><strong>Konfidensiell rapport.</strong> Kryss av for <strong>Rapporter konfidensielt</strong>. Navnet ditt lagres kryptert. Bare Safety Manager og stedfortreder kan se det.</p>
 <p>Saken går til avdelingslederen (Tiltak), så til Safety Manager (Evaluering) og lukkes av LPOS. Du får varsel når den lukkes, med vurderingen og hvem som lukket, og saken flyttes til <strong>Arkiv</strong> nederst på Min oversikt. Blir saken slettet (duplikat eller feilregistrert), får du varsel om det også. Så lenge ingen har begynt å behandle saken, kan du rette din egen rapport.</p>
-<p>Kan du ikke bruke portalen der og da, meld fra muntlig til lederen din og rapporter når du er ved en PC.</p>
+<p>Kan du ikke bruke portalen der og da, meld fra muntlig til lederen din og rapporter så snart du kan.</p>
 <p><strong>Rapportere fra kartet.</strong> Under Saker → <strong>Kart</strong> ser du kartet over landingsplassen med prikker for sakene. Trykk der det skjedde, så åpnes en ny rapport med stedet allerede satt. Trykk på en prikk for å se en sak du har tilgang til.</p>
 <p><strong>Kolleger uten tilgang til portalen</strong> kan bruke <strong>rapporteringsmalen</strong> (en Word-fil fra Safety Manager) og sende den på e-post til Safety Manager. Malen skal ikke sendes til privat e-post. Den som mottar malen, registrerer saken i portalen.</p>
 <h2>Sende et forbedringsforslag</h2>
@@ -728,7 +743,7 @@ img,video{max-width:100%;height:auto}
 </thead>
 <tbody><tr>
 <td>Koden fra appen blir ikke godtatt</td>
-<td>Bruk koden som vises nå, ikke en gammel. Sjekk at klokken på telefonen stiller seg automatisk. Etter fem feil må du vente 15 minutter</td>
+<td>Bruk koden som vises nå, ikke en gammel. Sjekk at klokken på telefonen stiller seg automatisk. Etter fem feil må du vente litt. Svaret sier hvor lenge</td>
 </tr>
 <tr>
 <td>«Kunne ikke lagre» eller rød prikk ved Lagring</td>
@@ -736,7 +751,7 @@ img,video{max-width:100%;height:auto}
 </tr>
 <tr>
 <td>Glemt passord</td>
-<td>Lederen din eller Safety Manager gir deg et nytt midlertidig</td>
+<td>Lederen din eller Safety Manager sender deg en ny invitasjon</td>
 </tr>
 <tr>
 <td>Du ser ikke en sak du rapporterte</td>
@@ -750,6 +765,60 @@ img,video{max-width:100%;height:auto}
 <td>Noe annet ser feil ut</td>
 <td><strong>Meld feil eller forslag</strong></td>
 </tr>
+</tbody></table>
+</template>
+<template id="help-bruker-en"><p>For everyone who works at the landing site. Here you report what you see, follow up what you are responsible for, and keep your training up to date.</p>
+<h2>The portal on one page</h2>
+<ul>
+<li><strong>You speak up.</strong> If you see something that could go wrong, or something that went wrong, report it with <strong>Meld fra</strong> (Report). It takes two minutes, also on your phone. The case goes to the manager of the department responsible, and you can follow what happens to it.</li>
+<li><strong>You get tasks.</strong> Actions you are responsible for, checks your role must do, meeting tasks and safety messages you must read appear on <strong>Min oversikt</strong> (My overview). Mark them done there.</li>
+<li><strong>You keep your training in order.</strong> Under <strong>Min kompetanse</strong> (My training) you see the courses your role requires and when they expire.</li>
+</ul>
+<p>Everything you do is saved on the server at once. There is no save button. The portal itself is in Norwegian. The report form can be shown in English: press <strong>English</strong> at the top of the form.</p>
+<p><strong>Status of the landing site</strong> is shown at the top of every page: <strong>I drift</strong> (open), <strong>I drift med restriksjoner</strong> (open with restrictions) or <strong>Stengt</strong> (closed), with the reason. Check it before you drive onto operational areas.</p>
+<h2>First login and password</h2>
+<ol>
+<li>You receive an e-mail with an invitation. Open the link and create your own password. The link works for 48 hours and only once. At least 12 characters; a sentence you remember is best.</li>
+<li>Set up two-factor login: open an authenticator app on your phone (for example Microsoft Authenticator or Google Authenticator), scan the QR code on the screen and enter the six-digit code the app shows.</li>
+<li>If you received a temporary password instead of an invitation, log in with it and choose a new password after the two-factor step.</li>
+</ol>
+<p>Next time you log in with e-mail, password and the code from the app. If you forget your password or lose your phone, your manager or the Safety Manager can send you a new invitation or reset two-factor login.</p>
+<p><strong>On a phone</strong> the top is one line with the landing site and the <strong>Meny</strong> (Menu) button. <strong>Meld fra</strong> (Report) is always at the bottom of the screen.</p>
+<h2>Reporting an occurrence, near miss or hazard</h2>
+<p>Report anything that may matter for safety, also what did not go wrong. A report is not an accusation; it is what the landing site learns from. Press <strong>Meld fra</strong> and fill in the form. Only title, area and description are required. Fill in the rest if you have time:</p>
+<ol>
+<li><strong>Type</strong>: Hendelse (occurrence), Nestenulykke (near miss) or Farlig forhold (hazard).</li>
+<li><strong>Short title</strong>: one line about what happened.</li>
+<li><strong>Area</strong>: where on the landing site it belongs. The area decides which manager gets the case. If you are unsure, choose <strong>Annet / usikker</strong> (other / unsure).</li>
+<li><strong>Date, time and place.</strong> Press <strong>Marker på kart</strong> (mark on map) and point to the place.</li>
+<li><strong>Description</strong>: the facts, in the order they happened. Avoid placing blame.</li>
+<li><strong>Immediate action</strong>: what was done there and then.</li>
+<li><strong>Your assessment of severity</strong> (A–E). The Safety Manager makes the final assessment.</li>
+<li><strong>Photo</strong>: take a photo with the camera or choose one from your phone, up to three. The photo is made smaller, and location and other information in the file are removed. A confidential report cannot have photos.</li>
+<li>Press <strong>Send</strong>. You get a case number (RAP-year-number).</li>
+</ol>
+<p><strong>Draft.</strong> What you write is saved as a draft on your device while you write. If you close the form or lose the connection, it is there next time you press Meld fra. The draft is deleted when the report is sent.</p>
+<p><strong>Confidential report.</strong> Tick <strong>Rapporter konfidensielt</strong> (report confidentially). Your name is stored encrypted. Only the Safety Manager and deputy can see it.</p>
+<p>The case goes to the department manager, then to the Safety Manager, and is closed by the landing site operations manager. You are notified when it is closed, and it moves to <strong>Arkiv</strong> (archive) at the bottom of My overview. As long as nobody has started handling the case, you can correct your own report.</p>
+<h2>Improvement proposals</h2>
+<p>If you have an idea that makes the landing site safer or easier to run, press <strong>Forbedringsforslag</strong> (improvement proposal). Write what you propose and why. It goes straight to the Safety Manager. You are notified of the answer.</p>
+<h2>Reporting work on the landing site</h2>
+<p>Digging, marking, changing lights, mowing or building on or near operational areas must be reported <strong>before the work starts</strong>. Press <strong>Arbeid</strong> (work) and fill in the period, place, who does it, contact person, what will be done, safety measures and whether it affects flying. Management must approve the work before it starts.</p>
+<h2>Tasks, checks and safety messages</h2>
+<p><strong>Actions.</strong> When your manager gives you or your role an action, you are notified and it appears with a deadline. Do it and press <strong>Meld fullført</strong> (mark done).</p>
+<p><strong>Checks and drills.</strong> Regular checks for your role are listed with the status due today, due soon or overdue. Press <strong>Registrer</strong> (register) when it is done, with date, who did it and the result: without findings, or with findings. A finding becomes a case automatically.</p>
+<p><strong>Safety messages and documents.</strong> Open, read and press <strong>Lest og forstått</strong> (read and understood).</p>
+<h2>Report errors or suggestions about the portal</h2>
+<p>Press <strong>Meld feil eller forslag</strong> (report error or suggestion) at the bottom of the menu. The page you were on and the version are included automatically.</p>
+<h3>If something goes wrong</h3>
+<table>
+<thead><tr><th>What you see</th><th>Do this</th></tr></thead>
+<tbody>
+<tr><td>The code from the app is not accepted</td><td>Use the code shown now, not an old one. Check that the phone clock is set automatically. After five failed attempts you must wait a little. The message says how long</td></tr>
+<tr><td>«Kunne ikke lagre» (could not save)</td><td>The connection to the server is lost. Check the network and try again. Your change is still on the screen</td></tr>
+<tr><td>Forgot password</td><td>Your manager or the Safety Manager sends you a new invitation</td></tr>
+<tr><td>The status says open with restrictions or closed</td><td>Read the reason at the top and ask your manager before you drive out</td></tr>
+<tr><td>Something else looks wrong</td><td><strong>Meld feil eller forslag</strong></td></tr>
 </tbody></table>
 </template>
 <template id="help-leder"><p>For deg som er leder for en avdeling på landingsplassen, og for stedfortrederen din. Du får sakene som gjelder avdelingen din, holder avdelingens kontroller i rute og setter opp folkene dine.</p>

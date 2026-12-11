@@ -20,6 +20,8 @@ final class Api {
       case 'inviteCheck': return Invitasjon::sjekk(self::s($a, 'token', 80));
       case 'inviteAccept': return Invitasjon::godta(self::s($a, 'token', 80), self::s($a, 'pw1', 300), self::s($a, 'pw2', 300));
       case 'mailTest': return Epost::test($me);
+      case 'mailNotifySet': return Fristvarsel::sett($me, (bool)felt($a, 'on', true));
+      case 'startSet': return Startside::sett($me, self::liste($a, 'start'));
       case 'logVerify': Tilgang::krevAdmin($me); return Logg::sjekkKjede();
       case 'logo': return Tjenester::logo();
       case 'myData': return Personvern::mineData($me);

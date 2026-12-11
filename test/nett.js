@@ -102,11 +102,15 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(saved === 'Testplass Nord', 'Safety Manager lagrer i SMS på serveren');
   ok(await fr.evaluate(() => chStText('Sendt til MLFM') === 'Sendt til myndigheten' && chSent('Sendt til myndigheten') && chStText('') === 'Utkast'), 'Eldre status «Sendt til MLFM» leses som «Sendt til myndigheten»');
   ok(await sm.evaluate(() => !/Gradering|BEGRENSET|UGRADERT/.test(document.body.innerText)), 'Ingen gradering på sidene');
+  ok(await fr.evaluate(() => !!document.querySelector('#startTilpass') && startCfg().length >= 4), 'Startsiden har «Tilpass startsiden» og brukerens valg');
   // Menyen på smal skjerm: sidemeny ned til 768 px, deretter en kort rad øverst med sidene som chips
   for (const [w, top] of [[1000, false], [800, false], [700, true], [390, true]]) {
     await sm.setViewportSize({ width: w, height: 900 }); await sm.evaluate(() => { renderRail(); }); await sm.waitForTimeout(300);
     const m = await sm.evaluate(() => { const r = document.querySelector('#rail').getBoundingClientRect(); const p = document.querySelector('.nav-pages'); return { w: r.width, h: r.height, pages: !!p && p.offsetParent !== null, chips: !!document.querySelector('.mob-sub') && document.querySelector('.mob-sub').offsetParent !== null }; });
-    ok(top ? (m.h < 260 && !m.pages && m.chips) : (m.w < 400 && m.pages), `Menyen ved ${w} px: ${top ? 'kort rad øverst med chips' : 'sidemeny'} ` + JSON.stringify(m));
+    ok(top ? (m.h <= 80 && !m.pages && !m.chips) : (m.w < 400 && m.pages), `Menyen ved ${w} px: ${top ? 'én linje øverst (1.10.0)' : 'sidemeny'} ` + JSON.stringify(m));
+    if (top) { await sm.click('.mob-menu'); await sm.waitForTimeout(200);
+      const o = await sm.evaluate(() => { const v = s => [...document.querySelectorAll(s)].some(x => x.offsetParent !== null); return { pages: v('.nav-pages'), chips: v('.mob-sub') }; });
+      ok(o.pages || o.chips, `Menyen ved ${w} px åpnes med menyknappen ` + JSON.stringify(o)); await sm.click('.mob-menu'); }
   }
   await sm.setViewportSize({ width: 1360, height: 900 }); await sm.screenshot({ path: OUT + 'n-sm-sms.png' });
   const rg = await sm.evaluate(() => { renderRail(); const p = document.querySelector('.nav-pages'); if (!p) return {}; const t = [...p.children].map(e => e.textContent.trim()); const d = t.indexOf('Daglig'), s = t.indexOf('Styring'); return { d, s, dag: t.slice(d + 1, s), sty: t.slice(s + 1) }; });

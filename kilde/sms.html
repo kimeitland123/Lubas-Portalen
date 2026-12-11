@@ -1,4 +1,21 @@
-<!doctype html><html lang="nb"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src __SCRIPT_HASHES__; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; object-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="nb"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src __SCRIPT_HASHES__; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; object-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* D2 og D3 (1.10.0): «Meld fra» som egen side på mobil, kompakt status og én fast «Meld fra»-knapp nederst. */
+.r-more-btn{display:none}
+.r-photos{display:flex;flex-wrap:wrap;gap:8px}.r-photos figure{position:relative;margin:0}.r-photos img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.r-photos figure button{position:absolute;top:4px;right:4px;min-width:28px;min-height:28px;border-radius:999px;border:0;background:rgba(11,22,38,.8);color:#fff;font-weight:700;cursor:pointer}
+.r-draft{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-size:13px}
+.meld-fast{display:none}
+@media (max-width:640px){
+  .modal{align-items:stretch;padding:0!important}.modal-panel{max-width:none!important;width:100%!important;min-height:100vh;margin:0!important;border-radius:0!important;border:0!important}
+  #rForm.r-kort .r-more{display:none}#rForm.r-kort .r-more-btn{display:inline-flex}
+  #rForm .fld input:not([type=checkbox]):not([type=file]),#rForm .fld select,#rForm .fld textarea{font-size:16px;min-height:48px;width:100%;max-width:100%;box-sizing:border-box}#rForm{min-width:0}#rForm>*{min-width:0}
+  .opbar{flex-wrap:nowrap;padding:6px 10px;border-radius:999px;margin-bottom:12px;cursor:pointer;font-size:13px}
+  .opbar>.text-sm,.opbar>.btn,.opbar>.flex-1{display:none}.opbar.vis{flex-wrap:wrap;border-radius:10px}.opbar.vis>.text-sm,.opbar.vis>.btn{display:inline-flex}
+  .opbar>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meld-fast{display:flex;position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:50;min-height:56px;align-items:center;justify-content:center;gap:10px;border:0;border-radius:14px;background:#0B1626;color:#fff;font:inherit;font-size:18px;font-weight:600;box-shadow:0 6px 20px rgba(11,22,38,.25);cursor:pointer}
+  body.ro .meld-fast,body.modal-open .meld-fast{display:none}
+  main,.main-inner{padding-bottom:88px}
+}
+</style></head><body>
 <title>SMS – LuBaS-portalen</title>
 <style id="sms-utilities">
 /* Grunnoppsett (tilsvarer Tailwind «preflight»), brukt når portalen kjører uten Tailwind-skriptet. */
@@ -1206,6 +1223,7 @@ function render() {
   if (CTX.masterMode) { v.innerHTML = viewMaster(); return; }
   if (CTX.orgMode) { v.innerHTML = view === 'org_innst' ? viewLocalSettings() : viewDepts(); return; }
   if (S && !CTX.masterMode) loadDocState();
+  if (S && !$('#meldFast')) document.body.insertAdjacentHTML('beforeend', `<button type="button" class="meld-fast" id="meldFast" data-new="report">${lppIco('report')} Meld fra</button>`);
   if (view === 'oversikt') v.innerHTML = viewDashboard();
   if (view === 'kalender') v.innerHTML = viewCalendar();
   if (view === 'rapporter') { v.innerHTML = viewReports(); if ($('#reportList')) renderReportList(); }
@@ -1335,7 +1353,7 @@ function viewLocalSettings() {
   const num = (k, f, v, label) => `<input class="inp" type="number" min="0" step="1" style="width:84px" data-lind="${k}:${f}" value="${esc(v ?? '')}" ${dis} aria-label="${esc(label)}">`;
   return pageHead('Brukere og organisasjon · ' + esc(CTX.airportName), 'Innstillinger', ed ? '<button type="button" class="btn btn-primary" data-new="custind">+ Egen indikator</button>' : '',
     'Grensene for sikkerhetsindikatorene kommer fra Master Admin og kan justeres her for landingsplassen. Egne indikatorer (topphendelser) teller valgte saker: type, område og alvorlighet, med maks antall per periode. Alle vises som målere i Sikkerhetsbildet.') +
-  (ed ? '' : '<div class="notice mb-4">Endres av Safety Manager.</div>') + modSwitchPanel(ed) + mapSettingsPanel() +
+  (ed ? '' : '<div class="notice mb-4">Endres av Safety Manager.</div>') + modSwitchPanel(ed) + mapSettingsPanel() + (ed ? importPanel() : '') +
   `  ${(() => { const list = atmAll(); return `<section class="panel mb-4"><div class="panel-head"><h2>Områder</h2><span class="flex items-center gap-2"><span class="text-xs muted">Hvilken avdeling som mottar sakene, settes under Avdelinger og roller</span>${ed ? `<button type="button" class="btn btn-sm" data-atmnew="1">+ Nytt område</button>${S.atmLocal ? '<button type="button" class="btn btn-sm btn-ghost" data-atmreset="1">Tilbake til standard</button>' : ''}` : ''}</span></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>På</th><th>Område</th><th>Eksempler</th><th>Mottas av</th></tr></thead><tbody>${list.map((a, i) => { const d = deptForArea(a[0]); return `<tr class="${a[3] ? 'is-muted' : ''}"><td><input type="checkbox" data-atml="${i}:on" ${a[3] ? '' : 'checked'} ${dis} aria-label="${esc(a[1])} på"></td><td style="min-width:220px"><input class="inp" data-atml="${i}:name" value="${esc(a[1])}" ${dis} aria-label="Navn"></td><td style="min-width:260px"><input class="inp" data-atml="${i}:ex" value="${esc(a[2] || '')}" ${dis} aria-label="Eksempler"></td><td class="text-sm">${d ? esc(d.name) : '<span class="muted">Ingen avdeling</span>'}</td></tr>`; }).join('')}</tbody></table></div>
     <p class="panel-body text-xs muted" style="border-top:1px solid var(--line)">Standardlisten kommer fra Master Admin. Et område som slås av, skjules i skjemaene; saker som allerede har området, beholder det.</p></section>`; })()}
@@ -1510,6 +1528,70 @@ function viewComp() {
     ${ext.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Navn</th><th>Kompetanse</th><th>Dato tatt</th><th>Utløper</th><th>Lest inn</th>${canList ? '<th></th>' : ''}</tr></thead><tbody>
     ${ext.map(x => `<tr><td class="font-semibold">${esc(x.name)}</td><td class="text-sm">${esc(reqName(x.req))}</td><td class="mono text-xs">${fmtD(x.date)}</td><td class="mono text-xs">${fmtD(x.exp)}</td><td class="text-xs muted">${esc(x.via || '')} ${fmtD(x.at)}</td>${canList ? `<td><button type="button" class="btn btn-sm btn-ghost btn-danger" data-extdel="${esc(x.id)}">Fjern</button></td>` : ''}</tr>`).join('')}</tbody></table></div>` : '<p class="panel-body muted">Ingen.</p>'}</section>` : ''}`;
 }
+/* K12: les inn data fra tidligere system (CSV fra Excel). Første linje er overskrifter. Skilletegn ; , eller tabulator.
+   Det som leses inn, legges til. Ingenting som finnes fra før, endres eller slettes. */
+const IMPORT_TYPER = {
+  fare: {navn:'Fareregister', til:'farebiblioteket (lokale farer)', kol:['Fare', 'Referanse', 'Årsak', 'Konsekvens', 'Tiltak'], krav:['Fare'], hint:'Flere tiltak skilles med |'},
+  tiltak: {navn:'Åpne tiltak', til:'oppgaver med ansvarlig og frist', kol:['Tiltak', 'Ansvarlig', 'Frist'], krav:['Tiltak'], hint:'Ansvarlig er navnet på en bruker. Frist som 31.12.2026 eller 2026-12-31'},
+  funn: {navn:'Revisjonsfunn', til:'én revisjon «Funn fra tidligere system» med observasjoner', kol:['Funn', 'Ansvarlig', 'Frist', 'Revisjon'], krav:['Funn'], hint:'Funn som er avvik, leser du inn som «Avvik fra krav», så de blir saker'},
+  avvik: {navn:'Avvik fra krav', til:'saker (Farlig forhold/avvik) som går til tiltak', kol:['Avvik', 'Krav', 'Beskrivelse', 'Dato', 'Område'], krav:['Avvik'], hint:'Krav er henvisningen, for eksempel ADR.OR.D.005'},
+  komp: {navn:'Kompetanse', til:'kompetanse per person', kol:['Navn', 'Kompetanse', 'Dato tatt', 'Utløper'], krav:['Navn', 'Kompetanse', 'Dato tatt'], hint:'Kompetanse er navnet på et krav fra rollene. Navn som ikke er brukere, føres under «Uten bruker»'}
+};
+function csvParse(t) {
+  t = String(t || '').replace(/^﻿/, ''); const first = t.split('\n')[0] || '', sep = [';', '\t', ','].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) { const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; continue; }
+    if (c === '"') q = true; else if (c === sep) { row.push(f); f = ''; } else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; } else if (c !== '\r') f += c; }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows.map(r => r.map(x => x.trim())).filter(r => r.some(x => x !== ''));
+}
+const csvDate = t => { t = String(t || '').trim(); const m = /^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/.exec(t); if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : ''; };
+function importPanel() {
+  return `<section class="panel mb-4"><div class="panel-head"><h2>Les inn fra tidligere system</h2><span class="text-xs muted">CSV fra Excel. Det som leses inn, legges til. Ingenting slettes.</span></div>
+    <div class="p-4 flex flex-wrap gap-2">${Object.entries(IMPORT_TYPER).map(([k, t]) => `<button type="button" class="btn" data-import="${k}">${esc(t.navn)}</button>`).join('')}</div></section>`;
+}
+function importForm(k) {
+  const T = IMPORT_TYPER[k]; if (!T) return; MODAL_OK = true;
+  openModal('Les inn: ' + T.navn, `<div class="grid gap-4">
+    <p class="text-sm">Leses inn som ${esc(T.til)}. Første linje skal ha overskriftene <b>${T.kol.map(esc).join('; ')}</b>. Påkrevd: ${T.krav.map(esc).join(', ')}. ${esc(T.hint)}.</p>
+    <label class="btn self-start">Velg CSV-fil<input type="file" id="impFil" accept=".csv,.txt,text/csv" hidden></label>
+    <div id="impVis"></div>
+    <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button type="button" class="btn btn-primary" id="impGo" disabled>Les inn</button></div></div>`, {onMount: b => {
+      let rader = [];
+      $('#impFil', b).addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; if (!f) return; const tekst = await f.text(); const all = csvParse(tekst);
+        if (all.length < 2) { $('#impVis', b).innerHTML = '<div class="notice">Filen har ingen rader under overskriftene.</div>'; return; }
+        const hode = all[0].map(h => h.toLowerCase()), idx = T.kol.map(c => hode.indexOf(c.toLowerCase())), mangler = T.krav.filter(c => idx[T.kol.indexOf(c)] < 0);
+        if (mangler.length) { $('#impVis', b).innerHTML = `<div class="notice">Fant ikke kolonnen ${mangler.map(esc).join(', ')}. Første linje er: ${all[0].map(esc).join('; ')}</div>`; $('#impGo', b).disabled = true; return; }
+        rader = all.slice(1).map(r => Object.fromEntries(T.kol.map((c, i) => [c, idx[i] >= 0 ? (r[idx[i]] || '') : '']))).filter(r => T.krav.every(c => r[c] !== ''));
+        $('#impVis', b).innerHTML = `<p class="text-sm"><b>${rader.length}</b> rader leses inn${all.length - 1 - rader.length ? `, ${all.length - 1 - rader.length} hoppes over fordi påkrevde felt mangler` : ''}. De fem første:</p>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr>${T.kol.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rader.slice(0, 5).map(r => `<tr>${T.kol.map(c => `<td class="text-sm">${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+        $('#impGo', b).disabled = !rader.length; });
+      $('#impGo', b).addEventListener('click', () => { if (!rader.length) return; const msg = importKjor(k, rader); closeModal(); toast(msg); render(); });
+    }});
+}
+function importKjor(k, rader) {
+  const norm = n => String(n || '').trim().toLowerCase().replace(/\s+/g, ' '), ppl = CTX.people || [], person = n => (ppl.find(p => norm(p.name) === norm(n)) || {}).id || '';
+  const kilde = 'Lest inn fra tidligere system ' + fmtD(today()); let n = 0, uten = 0;
+  if (k === 'fare') { S.hazLib = S.hazLib || []; rader.forEach(r => { S.hazLib.push({id: uid(), source:'lokal', title:r.Fare, ref:r.Referanse, cause:r['Årsak'], consequence:r.Konsekvens, controls:String(r.Tiltak || '').split('|').map(x => x.trim()).filter(Boolean), imp:kilde}); n++; }); }
+  if (k === 'tiltak') { S.tasks = S.tasks || []; rader.forEach(r => { const o = person(r.Ansvarlig); if (!o) uten++; S.tasks.push({id:'t' + uid(), text:r.Tiltak, owner:o, due:csvDate(r.Frist), done:false, src:{title:'Tidligere system'}, imp:kilde}); n++; }); }
+  if (k === 'funn') { const navn = (rader.find(r => r.Revisjon) || {}).Revisjon || 'Funn fra tidligere system';
+    const v = {id:nextId('REV'), def:'', name:navn, type:'Intern', status:'Gjennomført', date:today(), findings:[], summary:kilde + '.', imp:kilde};
+    rader.forEach(r => { const o = person(r.Ansvarlig); if (!o) uten++; v.findings.push({id:uid(), kind:'Observasjon', text:r.Funn, owner:o, due:csvDate(r.Frist), done:false}); n++; }); S.revs.push(v); }
+  if (k === 'avvik') { rader.forEach(r => { const area = (atmAll().find(a => norm(a[1]) === norm(r['Område'])) || [''])[0], d = deptForArea(area);
+    const nr = {id:nextId('RAP'), date:csvDate(r.Dato) || today(), time:'', title:r.Avvik.slice(0, 140), type:'Farlig forhold/avvik', area, location:'', desc:[r.Beskrivelse, r.Krav ? 'Krav: ' + r.Krav : ''].filter(Boolean).join('\n\n') || r.Avvik, immediate:'', severity:'C', anonymous:false, source:'Tidligere system',
+      status:'Tiltak', dept:d ? d.id : '', reporter:MY_NAME, reporterId:'', createdBy:U.id || '', jc:{cls:'', note:'', q:{}}, capa:[], riskIds:[], inv:{}, feedback:{}, flow:[{at:lppStamp(), by:ME(), what:kilde}]};
+    S.reports.push(nr); n++; }); }
+  if (k === 'komp') { S.compsExt = S.compsExt || []; const reqs = (S.roles || []).flatMap(r => r.reqs || []);
+    rader.forEach(r => { const q = reqs.find(x => norm(x.name) === norm(r.Kompetanse)); if (!q) { uten++; return; } const date = csvDate(r['Dato tatt']); if (!date) { uten++; return; }
+      const exp = csvDate(r['Utløper']) || (q.validMonths ? addMonths(date, q.validMonths) : ''), id = person(r.Navn);
+      if (id) { const key = id + ':' + q.id, c = S.comps.find(x => x.id === key), rec = {id:key, user:id, req:q.id, date, exp, by:MY_NAME, via:'import', at:today()}; if (c) Object.assign(c, rec); else S.comps.push(rec); }
+      else { S.compsExt.push({id:'x-' + uid(), name:r.Navn, req:q.id, date, exp, via:'import', at:today()}); }
+      n++; }); }
+  const T = IMPORT_TYPER[k]; save(`${T.navn} lest inn: ${n} rader`, T.navn);
+  return `${n} rader er lest inn som ${T.til}.` + (uten ? k === 'komp' ? ` ${uten} rader ble hoppet over fordi kompetansen ikke finnes i rollene eller datoen mangler.` : ` ${uten} har ingen kjent ansvarlig. De står under «Mangler i oppsettet».` : '');
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-import]'); if (b) importForm(b.dataset.import); });
 /* Kursliste: lim inn deltakerlisten (ett navn per linje, eventuelt «Navn; dato tatt»). Navn som finnes som bruker, får kompetansen registrert; de andre føres i «Uten bruker». */
 function kurslisteForm() {
   MODAL_OK = true;
@@ -2261,12 +2343,60 @@ function mgmtLinksPanel() {
 }
 function viewMine() {
   const all = S.reports.filter(isMyReport).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)), mine = all.filter(r => r.status !== 'Lukket'), arch = all.filter(r => r.status === 'Lukket');
+  const mineRep = `<section class="panel mb-6"><div class="panel-head"><h2>Mine rapporter</h2><span class="text-xs muted">Saker under behandling. Lukkede saker ligger i arkivet under.</span></div><div>${mine.length ? mine.map(reportRow).join('') : '<p class="panel-body muted">Ingen saker under behandling.</p>'}</div></section>` +
+    (arch.length ? `<details class="panel mb-6"><summary class="panel-head" style="cursor:pointer"><h2>Arkiv · mine lukkede saker (${arch.length})</h2></summary><div>${arch.map(reportRow).join('')}</div></details>` : '');
+  const W = { vaer: weatherPanel, kalender: startCalPanel, meldinger: () => mineRep, inspeksjon: startInspPanel, ledelse: startLedPanel }, cfg = startCfg();
+  const vis = id => cfg.some(x => x.id === id && x.on), widgets = cfg.filter(x => x.on && W[x.id]).map(x => W[x.id]()).join('');
   return pageHead(`${esc(S.site)} · ${fmtD(today())}`, 'Min oversikt', `<button class="btn btn-primary btn-big" data-new="report">${lppIco('report')} Meld fra</button><button class="btn" data-new="proposal">${lppIco('bulb')} Forbedringsforslag</button>${P.lead ? `<button class="btn" data-new="orm">${lppIco('shield')} Ny risikovurdering</button>` : ''}<button class="btn" data-new="work">${lppIco('hard')} Arbeid</button>${CTX.masterMode ? '' : `<button class="btn" data-gomod="adm" title="Dokumentasjon: instrukser, prosedyrer, håndbøker og rapporter">${lppIco('doc')} Dokumentasjon</button>`}`,
-    'Det som venter på deg: saker i ditt steg, oppgaver, varsler, avdelingens kontroller og dokumenter du må lese.') + (onbOn(S) && onbCan() ? onbPanel() : '') + weatherPanel() + welcomePanel() + searchPanel() + myPanels() + modTasksPanel() + healthLine() + drillPanel() + (lpsOnly() ? '' : myChecksPanel() + deptCompPanel()) + myCompPanel() + docsPanel() + mgmtLinksPanel() +
+    'Det som venter på deg: saker i ditt steg, oppgaver, varsler, avdelingens kontroller og dokumenter du må lese.') + (onbOn(S) && onbCan() ? onbPanel() : '') + welcomePanel() + searchPanel() + myPanels() + modTasksPanel() + healthLine() + widgets + drillPanel() + (lpsOnly() ? '' : myChecksPanel() + deptCompPanel()) + myCompPanel() + docsPanel() + mgmtLinksPanel() +
   (() => { const mr = S.risks.filter(k => U.id && k.createdBy === U.id); return mr.length ? `<section class="panel mb-6"><div class="panel-head"><h2>Mine risikovurderinger</h2></div><div>${mr.map(srmRow).join('')}</div></section>` : ''; })() +
-  `<section class="panel"><div class="panel-head"><h2>Mine rapporter</h2><span class="text-xs muted">Saker under behandling. Lukkede saker ligger i arkivet under.</span></div><div>${mine.length ? mine.map(reportRow).join('') : '<p class="panel-body muted">Ingen saker under behandling.</p>'}</div></section>` +
-  (arch.length ? `<details class="panel mt-6"><summary class="panel-head" style="cursor:pointer"><h2>Arkiv · mine lukkede saker (${arch.length})</h2></summary><div>${arch.map(reportRow).join('')}</div></details>` : '');
+  (vis('meldinger') ? '' : `<p class="text-sm muted mb-4">Mine rapporter er skjult på startsiden. Du finner dem under Saker.</p>`) +
+  `<p class="text-sm"><button type="button" class="btn btn-sm btn-ghost" id="startTilpass">Tilpass startsiden</button></p>`;
 }
+/* Startsiden (Liam 11.12.2026): status for plassen og «Venter på deg» vises alltid. Resten velger brukeren selv, og rekkefølgen kan flyttes.
+   Ledelsens tall vises bare for ledelsen. Valget lagres per bruker (på serveren når portalen kjører der). */
+const START_W = { vaer: 'Vær', kalender: 'Kalender, neste 14 dager', meldinger: 'Mine meldinger (rapporter du har sendt)', inspeksjon: 'Siste inspeksjon', ledelse: 'Ledelsens tall' };
+const START_STD = [{id:'vaer', on:true}, {id:'kalender', on:true}, {id:'meldinger', on:true}, {id:'inspeksjon', on:false}, {id:'ledelse', on:true}];
+const startLed = () => !!(P.sm || P.op || P.lps || P.am || P.cmm || P.adm);
+function startCfg() {
+  let c = null; try { c = BR && BR.startGet ? BR.startGet() : JSON.parse(localStorage.getItem('lubas-start') || 'null'); } catch (e) { c = null; }
+  if (!Array.isArray(c) || !c.length) c = START_STD;
+  const seen = new Set(), out = [];
+  c.forEach(x => { if (x && START_W[x.id] && !seen.has(x.id)) { seen.add(x.id); out.push({id:x.id, on:!!x.on}); } });
+  START_STD.forEach(x => { if (!seen.has(x.id)) out.push({...x}); });
+  return out.filter(x => x.id !== 'ledelse' || startLed());
+}
+function startCalPanel() {
+  const t = today(), til = addDays(t, 14), xs = calItems().filter(x => x.date <= til && (x.date >= t || x.tone === 'crit')).slice(0, 8);
+  return `<section class="panel mb-6"><div class="panel-head"><h2>Kalender · neste 14 dager</h2><button type="button" class="btn btn-sm" data-nav="kalender">Åpne kalenderen</button></div><div>${xs.length ? xs.map(x => `<div class="row" style="cursor:default"><span class="stripe" style="background:var(--${x.tone || 'line'})"></span><span class="min-w-0 flex-1">${x.open ? `<button type="button" class="title block text-left" data-open="${esc(x.open)}" style="background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit">${esc(x.text)}</button>` : `<span class="title block">${esc(x.text)}</span>`}<span class="text-xs muted">${esc(x.kind)}</span></span><span class="text-sm shrink-0${x.date < t ? ' crit' : ''}">${fmtD(x.date)}</span></div>`).join('') : '<p class="panel-body muted">Ingenting de neste 14 dagene.</p>'}</div></section>`;
+}
+function startInspPanel() {
+  const rs = S.checks.filter(c => c.active).flatMap(c => (c.records || []).map(r => ({c, r}))).sort((a, b) => String(b.r.date).localeCompare(String(a.r.date)));
+  const x = rs[0];
+  return `<section class="panel mb-6"><div class="panel-head"><h2>Siste inspeksjon</h2><button type="button" class="btn btn-sm" data-nav="sikring">Åpne kontroller</button></div>${x ? `<div class="row" style="cursor:default"><span class="stripe" style="background:var(--${checkStatus(x.c).tone === 'ok' ? 'line' : checkStatus(x.c).tone})"></span><span class="min-w-0 flex-1"><span class="title block">${esc(x.c.title)}</span><span class="text-xs muted">${fmtD(x.r.date)}${x.r.by ? ' · ' + esc(x.r.by) : ''}${x.r.result ? ' · ' + esc(x.r.result) : ''}</span>${x.r.note ? `<span class="text-sm block">${esc(x.r.note)}</span>` : ''}</span><span class="shrink-0">${pill(checkStatus(x.c).label, checkStatus(x.c).tone)}</span></div>` : '<p class="panel-body muted">Ingen kontroller er registrert ennå.</p>'}</section>`;
+}
+function startLedPanel() {
+  const t = today(), open = S.reports.filter(r => r.status !== 'Lukket'), over = actionsAll().filter(a => isOverdue(a.due, a.done));
+  const acc = S.risks.filter(r => r.status === 'Til akseptanse'), ck = S.checks.filter(c => c.active && checkStatus(c).tone === 'crit');
+  const tile = (v, label, tone, nav) => `<button type="button" class="tile s-${tone}" data-nav="${nav}"><span class="eyebrow">${label}</span><span class="v">${v}</span></button>`;
+  return `<section class="panel mb-6"><div class="panel-head"><h2>Ledelsens tall</h2><button type="button" class="btn btn-sm" data-nav="bilde">Åpne sikkerhetsbildet</button></div><div class="panel-body grid grid-cols-2 md:grid-cols-4 gap-3">
+    ${tile(open.length, 'Åpne saker', open.length ? 'info' : 'ok', 'rapporter')}${tile(over.length, 'Tiltak over frist', over.length ? 'crit' : 'ok', 'oversikt')}${tile(acc.length, 'Til akseptanse', acc.length ? 'warn' : 'ok', 'risiko')}${tile(ck.length, 'Forfalte kontroller', ck.length ? 'crit' : 'ok', 'sikring')}</div></section>`;
+}
+function startForm() {
+  const cfg = startCfg(), row = (x, i) => `<li class="flex items-center gap-2 py-2" style="border-bottom:1px solid var(--line)" data-sid="${x.id}"><label class="flex items-center gap-2 flex-1"><input type="checkbox" ${x.on ? 'checked' : ''}> ${esc(START_W[x.id])}</label><button type="button" class="btn btn-sm" data-smove="-1" ${i === 0 ? 'disabled' : ''} aria-label="Flytt opp">Opp</button><button type="button" class="btn btn-sm" data-smove="1" ${i === cfg.length - 1 ? 'disabled' : ''} aria-label="Flytt ned">Ned</button></li>`;
+  openModal('Tilpass startsiden', `<p class="text-sm muted mb-3">Status for landingsplassen og «Venter på deg» vises alltid. Velg hva mer du vil se, og i hvilken rekkefølge.</p><ol id="startList" style="list-style:none;padding:0;margin:0">${cfg.map(row).join('')}</ol>
+    <div class="flex flex-wrap gap-2 mt-4"><button type="button" class="btn btn-primary" data-close id="startLagre">Lagre startsiden</button><button type="button" class="btn" id="startStd">Bruk standardvalget</button></div>`, {narrow:true, onMount: b => {
+      const renum = () => { const li = [...b.querySelectorAll('#startList li')]; li.forEach((x, i) => { x.querySelector('[data-smove="-1"]').disabled = i === 0; x.querySelector('[data-smove="1"]').disabled = i === li.length - 1; }); };
+      b.addEventListener('click', async e => {
+        const mv = e.target.closest('[data-smove]');
+        if (mv) { const li = mv.closest('li'), d = +mv.dataset.smove; if (d < 0 && li.previousElementSibling) li.parentNode.insertBefore(li, li.previousElementSibling); else if (d > 0 && li.nextElementSibling) li.parentNode.insertBefore(li.nextElementSibling, li); renum(); return; }
+        if (e.target.id === 'startStd') { b.querySelector('#startList').innerHTML = START_STD.filter(x => x.id !== 'ledelse' || startLed()).map(row).join(''); renum(); return; }
+        if (e.target.id === 'startLagre') { const v = [...b.querySelectorAll('#startList li')].map(li => ({id:li.dataset.sid, on:li.querySelector('input').checked}));
+          try { if (BR && BR.startSet) await BR.startSet(v); else localStorage.setItem('lubas-start', JSON.stringify(v)); toast('Startsiden er lagret.'); } catch (err) { toast((err && err.message) || 'Startsiden ble ikke lagret.'); } render(); }
+      });
+    }});
+}
+document.addEventListener('click', e => { if (e.target.id === 'startTilpass') startForm(); });
 /* Kontroller, tester og øvelser i mine avdelinger eller der jeg (eller mitt ansvar) er ansvarlig. */
 function myChecksPanel() {
   const ids = new Set(myDepts().map(d => d.id)), mgmt = P.sm || P.op || P.lps;
@@ -2507,46 +2637,89 @@ function sentModal(nr) {
     <p class="text-sm muted">Du får varsel på Min oversikt når saken er lukket, med merknaden fra den som lukket. Saken ligger under «Mine rapporter».</p>
     <div class="flex justify-end gap-2"><button type="button" class="btn" data-open="report:${esc(nr.id)}">Åpne saken</button><button type="button" class="btn btn-primary" data-close>Lukk</button></div></div>`, {narrow:true});
 }
+/* Lokalt utkast for «Meld fra» (D2). Lagres i nettleseren på denne enheten, per landingsplass og bruker, og slettes når rapporten er sendt. */
+function rLang() { try { return localStorage.getItem('lubas-spraak') === 'en' ? 'en' : 'nb'; } catch { return 'nb'; } }
+const draftKey = () => 'lubas-utkast-rapport-' + (CTX.airportId || S.site || '') + '-' + (U.id || '');
+function draftGet() { try { const x = JSON.parse(localStorage.getItem(draftKey()) || 'null'); if (!x || !x.v) return null; if (Date.now() - (x.t || 0) > 14 * 864e5) { draftDrop(); return null; }
+  const v = x.v; if (!String(v.title || '').trim() && !String(v.desc || '').trim()) return null; return x; } catch { return null; } }
+function draftPut(v) { try { const {anonymous, ...rest} = v; localStorage.setItem(draftKey(), JSON.stringify({t: Date.now(), at: new Date().toLocaleString('nb-NO', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}), v: {...rest, anonymous: !!anonymous}})); } catch { /* lagring er ikke mulig */ } }
+function draftDrop() { try { localStorage.removeItem(draftKey()); } catch { /* ok */ } }
+/* Bilde fra kamera: maks 1600 px, JPEG. Tegningen på lerret fjerner posisjon og annen informasjon i bildefilen. */
+function photoShrink(file) { return new Promise((ok, nei) => { const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); c.toBlob(b => b ? ok(b) : nei(new Error('bilde')), 'image/jpeg', 0.82); };
+  img.onerror = () => { URL.revokeObjectURL(url); nei(new Error('bilde')); }; img.src = url; }); }
 function reportForm(r) {
   if (r && !r.__new && !canEditReport(r)) return toast('Rapporten kan bare endres av Safety Manager, av den som har saken til tiltak, eller av deg selv før den er behandlet.');
   MODAL_OK = true;
-  const isNew = !r || !!r.__new, orig = r && !r.__new ? S.reports.find(x => x.id === r.id) : null; r = {date: today(), time: new Date().toTimeString().slice(0, 5), type:'Hendelse', area:'', severity:'C', anonymous:false, significant:false, ...(r || {})};
+  const isNew = !r || !!r.__new, orig = r && !r.__new ? S.reports.find(x => x.id === r.id) : null;
+  if (isNew && !(r && r.__keep)) { const u = draftGet(); if (u) r = {...u.v, ...(r || {}), __new: true, __draftAt: u.at}; }
+  r = {date: today(), time: new Date().toTimeString().slice(0, 5), type:'Hendelse', area:'', severity:'C', anonymous:false, significant:false, ...(r || {})};
   if (UI.posPend !== undefined) { r.pos = UI.posPend; UI.posPend = undefined; }
   const types = REPORT_TYPES.map(t => Array.isArray(t) ? t[0] : t);
-  openModal(isNew ? (isProp(r) ? 'Nytt forbedringsforslag' : 'Ny sikkerhetsrapport') : `Rediger ${r.id}`, `
-    <form id="rForm" class="grid gap-4 sm:grid-cols-2">
-      ${fld('Type', sel('type', REPORT_TYPES, r.type), '', 'sm:col-span-2')}
+  /* K15: skjemaet kan vises på engelsk. Valget huskes på enheten. Verdiene som lagres, er de samme. */
+  const EN = isNew && rLang() === 'en', T = (nb, en) => EN ? en : nb;
+  const RT_EN = {'Hendelse': 'Occurrence', 'Nestenulykke': 'Near miss', 'Farlig forhold/avvik': 'Hazard / non-conformity', 'Forbedringsforslag': 'Improvement proposal'};
+  openModal(isNew ? (isProp(r) ? T('Nytt forbedringsforslag', 'New improvement proposal') : T('Ny sikkerhetsrapport', 'New safety report')) : `Rediger ${r.id}`, `
+    <form id="rForm" class="grid gap-4 sm:grid-cols-2${isNew ? ' r-kort' : ''}">
+      ${isNew ? `<div class="sm:col-span-2 flex justify-end"><button type="button" class="btn btn-sm" id="rLang" lang="${EN ? 'nb' : 'en'}">${EN ? 'Norsk' : 'English'}</button></div>` : ''}
+      ${isNew && r.__draftAt ? `<div class="r-draft sm:col-span-2"><span>${T(`Utkastet ditt fra ${esc(r.__draftAt)} er hentet fram.`, `Your draft from ${esc(r.__draftAt)} has been restored.`)}</span><button type="button" class="btn btn-sm" id="rDraftDrop">${T('Forkast utkastet', 'Discard draft')}</button></div>` : ''}
+      ${fld('Type', sel('type', REPORT_TYPES.map(t => [t, EN ? RT_EN[t] || t : t]), r.type), '', 'sm:col-span-2')}
       <div class="np sm:col-span-2 grid gap-4 sm:grid-cols-2">
-        ${fld('Kort tittel', inp('title', r.title, 'text', 'maxlength="140" placeholder="Hva skjedde?"'), '', 'sm:col-span-2')}
-        ${fld('Område', sel('area', [['', 'Velg område …'], ...atmAreas().map(a => [a[0], a[1]])], r.area), '<span id="rEx">Saken går til lederen for avdelingen som har området. Velg «Annet / usikker» hvis du ikke vet.</span>', 'sm:col-span-2')}
-        ${fld('Dato', inp('date', r.date, 'date'))}
-        ${fld('Klokkeslett (lokal tid)', inp('time', r.time, 'time'))}
-        ${mapHas() ? `<div class="fld sm:col-span-2"><span class="fld-l">Sted</span><div class="flex flex-wrap items-center gap-2"><span id="rPosTxt" class="text-sm">${r.pos ? 'Markert på kartet' : 'Ikke markert'}</span><button type="button" class="btn btn-sm${r.pos ? '' : ' btn-primary'}" id="rPosPick">${r.pos ? 'Flytt' : 'Marker på kart'}</button></div>${r.pos ? '' : '<span class="fld-h">Marker på kartet, eller skriv stedet under.</span>'}</div>` : ''}
-        ${r.pos ? '<input type="hidden" name="location" value="">' : fld(mapHas() ? 'Sted (tekst)' : 'Sted', inp('location', r.location, 'text', 'placeholder="F.eks. landingsflate H1, tankplass T1"'), '', 'sm:col-span-2')}
+        ${fld(T('Kort tittel', 'Short title'), inp('title', r.title, 'text', `maxlength="140" placeholder="${T('Hva skjedde?', 'What happened?')}"`), '', 'sm:col-span-2')}
+        ${fld(T('Område', 'Area'), sel('area', [['', T('Velg område …', 'Choose area …')], ...atmAreas().map(a => [a[0], a[1]])], r.area), `<span id="rEx">${T('Saken går til lederen for avdelingen som har området. Velg «Annet / usikker» hvis du ikke vet.', 'The case goes to the manager of the department that owns the area. Choose «Annet / usikker» (other / unsure) if you do not know.')}</span>`, 'sm:col-span-2')}
+        ${fld(T('Dato', 'Date'), inp('date', r.date, 'date'))}
+        ${fld(T('Klokkeslett (lokal tid)', 'Time (local)'), inp('time', r.time, 'time'), '', 'r-more')}
+        ${mapHas() ? `<div class="fld sm:col-span-2 r-more"><span class="fld-l">${T('Sted', 'Place')}</span><div class="flex flex-wrap items-center gap-2"><span id="rPosTxt" class="text-sm">${r.pos ? T('Markert på kartet', 'Marked on the map') : T('Ikke markert', 'Not marked')}</span><button type="button" class="btn btn-sm${r.pos ? '' : ' btn-primary'}" id="rPosPick">${r.pos ? T('Flytt', 'Move') : T('Marker på kart', 'Mark on map')}</button></div>${r.pos ? '' : `<span class="fld-h">${T('Marker på kartet, eller skriv stedet under.', 'Mark it on the map, or write the place below.')}</span>`}</div>` : ''}
+        ${r.pos ? '<input type="hidden" name="location" value="">' : fld(mapHas() ? T('Sted (tekst)', 'Place (text)') : T('Sted', 'Place'), inp('location', r.location, 'text', `placeholder="${T('F.eks. landingsflate H1, tankplass T1', 'E.g. landing area H1, fuel point T1')}"`), '', 'sm:col-span-2 r-more')}
       </div>
-      ${fld('Beskrivelse', txt('desc', r.desc, 5, 'required'), '<span class="np">Beskriv fakta. Unngå å fordele skyld.</span><span class="pp">Beskriv forslaget: hva bør endres, og hvorfor?</span>', 'sm:col-span-2')}
-      <div class="np sm:col-span-2 grid gap-4 sm:grid-cols-2">
-        ${fld('Strakstiltak', txt('immediate', r.immediate, 2), 'Hva ble gjort umiddelbart?', 'sm:col-span-2')}
-        ${fld('Din vurdering av alvorlighet', sel('severity', 'ABCDE'.split('').map(k => [k, `${k} – ${SL(k)}`]), r.severity), 'Verste troverdige utfall')}
-        <div class="sm:col-span-2 flex flex-col gap-3">
-          
-          <label class="check"><input type="checkbox" id="f-anonymous" name="anonymous" ${r.anonymous ? 'checked' : ''}><span><b>Rapporter konfidensielt.</b> Navnet ditt lagres kryptert. Bare Safety Manager og stedfortreder kan se det. Alle andre, også Master Admin, ser «Konfidensiell rapportør».</span></label>
-        </div>
+      ${fld(T('Beskrivelse', 'Description'), txt('desc', r.desc, 5, 'required'), `<span class="np">${T('Beskriv fakta. Unngå å fordele skyld.', 'Describe the facts. Avoid placing blame.')}</span><span class="pp">${T('Beskriv forslaget: hva bør endres, og hvorfor?', 'Describe the proposal: what should change, and why?')}</span>`, 'sm:col-span-2')}
+      ${isNew ? `<div class="np sm:col-span-2 fld"><span class="fld-l">${T('Bilde', 'Photo')}</span><div class="flex flex-wrap items-center gap-2"><label class="btn" id="rPhotoBtn">${lppIco('report')} ${T('Ta bilde eller velg', 'Take or choose a photo')}<input type="file" id="rPhoto" accept="image/*" capture="environment" hidden></label><span class="fld-h" id="rPhotoH"></span></div><div class="r-photos" id="rPhotos"></div></div>
+      <div class="np sm:col-span-2"><button type="button" class="btn r-more-btn" id="rMore">${T('Vis flere felt (sted, klokkeslett, strakstiltak, alvorlighet)', 'Show more fields (place, time, immediate action, severity)')}</button></div>` : ''}
+      <div class="np sm:col-span-2 grid gap-4 sm:grid-cols-2 r-more">
+        ${fld(T('Strakstiltak', 'Immediate action'), txt('immediate', r.immediate, 2), T('Hva ble gjort umiddelbart?', 'What was done immediately?'), 'sm:col-span-2')}
+        ${fld(T('Din vurdering av alvorlighet', 'Your assessment of severity'), sel('severity', 'ABCDE'.split('').map(k => [k, `${k} – ${SL(k)}`]), r.severity), T('Verste troverdige utfall', 'Worst credible outcome'))}
+      </div>
+      <div class="np sm:col-span-2 flex flex-col gap-3">
+          <label class="check"><input type="checkbox" id="f-anonymous" name="anonymous" ${r.anonymous ? 'checked' : ''}><span>${T('<b>Rapporter konfidensielt.</b> Navnet ditt lagres kryptert. Bare Safety Manager og stedfortreder kan se det. Alle andre, også Master Admin, ser «Konfidensiell rapportør».', '<b>Report confidentially.</b> Your name is stored encrypted. Only the Safety Manager and deputy can see it. Everyone else, also the Master Admin, sees «Konfidensiell rapportør» (confidential reporter).')}</span></label>
       </div>
       ${isNew ? manualBlock('r', 'rapporten') : ''}
-      <p class="text-sm muted sm:col-span-2">${isNew ? `<span class="np">Saken går til: <b id="rTo">—</b>. </span>` : ''}Rapportør: <b>${esc(isNew ? MY_NAME : (r.reporter || '—'))}</b>${isNew ? ' (deg)' : ''}</p>
-      <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">${isNew ? 'Send' : 'Lagre endringer'}</button></div>
+      <p class="text-sm muted sm:col-span-2">${isNew ? `<span class="np">${T('Saken går til', 'The case goes to')}: <b id="rTo">—</b>. </span>` : ''}${T('Rapportør', 'Reporter')}: <b>${esc(isNew ? MY_NAME : (r.reporter || '—'))}</b>${isNew ? T(' (deg)', ' (you)') : ''}</p>
+      <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-close>${T('Avbryt', 'Cancel')}</button><button class="btn btn-primary">${isNew ? T('Send', 'Send') : 'Lagre endringer'}</button></div>
     </form>`, {onMount: b => {
       const mode = () => { const p = $('#f-type', b).value === 'Forbedringsforslag'; $$('.np', b).forEach(x => { x.style.display = p ? 'none' : ''; }); $$('.pp', b).forEach(x => { x.style.display = p ? '' : 'none'; });
         $('#f-title', b).required = !p; $('#f-area', b).required = !p; $('#f-date', b).required = !p;
         const ex = atmAll().find(a => a[0] === $('#f-area', b).value), rx = $('#rEx', b); if (rx && ex) rx.textContent = 'Eksempler: ' + ex[2];
         const to = $('#rTo', b); if (to) { const d = deptForArea($('#f-area', b).value); to.textContent = !$('#f-area', b).value ? 'velg område' : d && d.leader ? `${personName(d.leader)} (leder ${d.name})` : 'Landingsplassoperativ sjef' + (d ? ` (${d.name} har ingen leder)` : ''); } };
       $('#f-type', b).addEventListener('change', mode); $('#f-area', b).addEventListener('change', mode); mode(); manualWire(b, 'r');
+      const photos = (r.__photos || []).slice();
+      if (isNew) {
+        let tm = null; $('#rForm', b).addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => draftPut(Object.fromEntries(new FormData($('#rForm', b)))), 400); });
+        $('#rDraftDrop', b)?.addEventListener('click', () => { draftDrop(); reportForm({__new: true, __keep: true}); });
+        $('#rMore', b)?.addEventListener('click', () => $('#rForm', b).classList.remove('r-kort'));
+        $('#rLang', b)?.addEventListener('click', () => { const vals = Object.fromEntries(new FormData($('#rForm', b))); try { localStorage.setItem('lubas-spraak', EN ? 'nb' : 'en'); } catch { /* ok */ }
+          reportForm({...r, ...vals, anonymous: !!vals.anonymous, pos, __new: true, __keep: true, __photos: photos, __draftAt: undefined}); });
+        const showP = () => { const w = $('#rPhotos', b); if (!w) return; w.innerHTML = photos.map((p, i) => `<figure><img src="${p.url}" alt="Bilde ${i + 1}"><button type="button" data-pdel="${i}" aria-label="Fjern bilde ${i + 1}">×</button></figure>`).join('');
+          $('#rPhotoBtn', b).style.display = photos.length >= 3 ? 'none' : ''; };
+        $('#rPhotos', b)?.addEventListener('click', e => { const d = e.target.closest('[data-pdel]'); if (d) { photos.splice(+d.dataset.pdel, 1); showP(); } });
+        $('#rPhoto', b)?.addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+          if (!BR || !BR.photoPut) return toast('Bilder kan ikke legges ved her.');
+          try { const blob = await photoShrink(f); photos.push({blob, url: URL.createObjectURL(blob), name: (f.name || 'bilde').replace(/\.[^.]+$/, '') + '.jpg'}); showP(); } catch { toast('Bildet kunne ikke leses.'); } });
+        const an = $('#f-anonymous', b), ph = () => { const pb = $('#rPhotoBtn', b); if (!pb) return; const on = an && an.checked; pb.classList.toggle('disabled', on); $('#rPhoto', b).disabled = on;
+          $('#rPhotoH', b).textContent = on ? T('Bilder kan ikke legges ved en konfidensiell rapport, fordi opplastingen lagres med navnet ditt.', 'A confidential report cannot have photos, because the upload is stored with your name.') : T('Høyst tre bilder. Bildene gjøres mindre, og posisjon og annen informasjon i bildet fjernes.', 'Up to three photos. They are made smaller, and location and other information in the file are removed.'); };
+        an?.addEventListener('change', ph); showP(); ph();
+      }
       let pos = r.pos || null; const pk = $('#rPosPick', b);
       if (pk) pk.addEventListener('click', () => { const vals = Object.fromEntries(new FormData($('#rForm', b))); const anon = $('#f-anonymous', b).checked;
-        mapPick(pos, p => { reportForm({...r, ...vals, anonymous: anon, pos: p === undefined ? pos : p, __new: isNew}); }); });
-      $('#rForm', b).addEventListener('submit', e => {
+        mapPick(pos, p => { reportForm({...r, ...vals, anonymous: anon, pos: p === undefined ? pos : p, __new: isNew, __keep: true, __photos: photos}); }); });
+      $('#rForm', b).addEventListener('submit', async e => {
         e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target)), prop = fd.type === 'Forbedringsforslag', desc = fd.desc.trim();
+        let bilder = [];
+        if (isNew && !prop && photos.length && !fd.anonymous) {
+          const sb = e.target.querySelector('button:not([type=button])'); if (sb) { sb.disabled = true; sb.textContent = 'Sender bilder …'; }
+          try { for (const p of photos) { const fr = await BR.photoPut(p.blob, p.name); bilder.push({ref: fr.ref, name: fr.name}); } }
+          catch (er) { if (sb) { sb.disabled = false; sb.textContent = 'Send'; } return toast('Bildene kom ikke fram: ' + ((er && er.message) || 'prøv igjen') + '. Rapporten er ikke sendt. Utkastet er lagret.'); }
+        }
         const data = prop ? {type:fd.type, title:(desc.split('\n')[0] || 'Forbedringsforslag').slice(0, 90), desc, area:'', severity:'', significant:false, anonymous:false}
           : {title:fd.title.trim(), type:fd.type, area:fd.area, date:fd.date, time:fd.time, location:fd.location.trim(), desc, immediate:fd.immediate.trim(), severity:fd.severity, anonymous:!!fd.anonymous, pos: pos || null};
         if (isNew) {
@@ -2555,8 +2728,9 @@ function reportForm(r) {
             reporter:MY_NAME, reporterId:U.id || '', createdBy:U.id || '', jc:{cls:'', note:'', q:{}}, capa:[], riskIds:[], inv:{}, feedback:{}, flow:[{at:lppStamp(), by:ME(), what:prop ? 'Forbedringsforslag sendt til Safety Manager' : 'Rapportert'}]};
           const man = manualGet(b, 'r'); if (man) { Object.assign(nr, {reporter:man.name, reporterId:'', source:'E-post (manuell registrering)', manual:man}); nr.flow[0].what = `Mottatt på e-post fra ${man.name} ${fmtD(man.received)}, registrert av ${man.by}. ` + nr.flow[0].what; }
           nr.flow[0].what += prop ? '' : '. Sendt til ' + whoHas(nr);
+          if (bilder.length) nr.photos = bilder;
           sigApply(nr);
-          S.reports.push(nr); save(prop ? 'Forbedringsforslag sendt' : 'Rapport sendt', nr.id); sentModal(nr);
+          S.reports.push(nr); save(prop ? 'Forbedringsforslag sendt' : 'Rapport sendt', nr.id); draftDrop(); sentModal(nr);
         } else { if (!prop && data.area !== r.area) data.dept = (deptForArea(data.area) || {}).id || ''; const tgt = orig || r; Object.assign(tgt, data); sigApply(tgt); save('Rapport oppdatert', tgt.id); showReport(tgt.id); }
         render();
       });
@@ -2590,7 +2764,7 @@ function tplDoc(kind) {
   }
   const css = `body{font-family:Arial,sans-serif;font-size:10.5pt;color:#0B1626}h1{font-size:16pt;margin:4pt 0}h2{font-size:12pt;margin:12pt 0 4pt}.g{font-weight:bold;border:1px solid #0B1626;padding:4pt;text-align:center}
     .s{color:#4f5964;font-size:9pt}.n{border:1px solid #b45309;padding:6pt;background:#fff7ed}.c{line-height:1.6}.m{color:#4f5964}table{border-collapse:collapse;width:100%}td,th{border:1px solid #9aa4ae;padding:4pt;vertical-align:top;text-align:left}td.l{width:34%;background:#eef1f4}`;
-  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${kind === 'report' ? 'Rapporteringsmal' : 'Kontrollmal'}</title><style>${css}</style></head><body>${body}${send}${grade}</body></html>`;
+  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${kind === 'report' ? 'Rapporteringsmal' : 'Kontrollmal'}</title><style>${css}</style></head><body>${body}${send}</body></html>`;
 }
 function tplDownload(kind) {
   const name = `${kind === 'report' ? 'Rapporteringsmal' : 'Kontrollmal'}-${String(S.site || 'landingsplass').replace(/[^\wæøåÆØÅ-]+/g, '_')}.doc`, html = tplDoc(kind), type = 'application/msword';
@@ -2854,6 +3028,8 @@ function ormPick(r) {
       $$('[data-oplink]', b).forEach(x => x.addEventListener('click', () => { link(r.id, x.dataset.oplink); save('Risikovurdering koblet', r.id); showReport(r.id); render(); }));
     }});
 }
+/* Bildene hentes fra serveren når saken åpnes. Bare den som kan lese landingsplassen, får dem. */
+function loadPhotos(root) { if (!BR || !BR.photoUrl) return; (root || document).querySelectorAll('img[data-pref]:not([src])').forEach(async im => { try { im.src = await BR.photoUrl(im.dataset.pref); } catch { im.alt = 'Bildet kunne ikke hentes'; } }); }
 function showReport(id) {
   const r = S.reports.find(x => x.id === id); if (!r) return closeModal();
   MODAL_CUR = () => showReport(id);
@@ -2881,6 +3057,7 @@ function showReport(id) {
       ${eskLevel(r) ? `<div class="notice crit flex flex-wrap items-center justify-between gap-2"><span>Fristen i steget <b>${esc(r.status)}</b> gikk ut ${fmtD((stepInfo(r) || {}).due)}. Saken er eskalert til <b>${esc(eskLabel(r))}</b>${r.takenBy ? ` og overtatt av ${esc(personName(r.takenBy))}` : ''}.</span>${CTX.canEdit && !r.takenBy && ((eskLevel(r) >= 2 && P.op) || (eskLevel(r) >= 3 && P.lps)) && r.status !== 'Evaluering' ? `<button type="button" class="btn btn-sm" data-take="${esc(r.id)}">Overta saken</button>` : ''}</div>` : ''}
       <div><div class="eyebrow mb-1">Beskrivelse</div><p style="white-space:pre-wrap">${esc(r.desc)}</p></div>
       ${r.immediate ? `<div><div class="eyebrow mb-1">Strakstiltak</div><p style="white-space:pre-wrap">${esc(r.immediate)}</p></div>` : ''}
+      ${(r.photos || []).length ? `<div><div class="eyebrow mb-1">Bilder</div><div class="r-photos" id="rViewPhotos">${r.photos.map((p, i) => `<figure><img data-pref="${esc(p.ref)}" alt="Bilde ${i + 1} til ${esc(r.id)}"></figure>`).join('')}</div></div>` : ''}
       ${r.cause ? `<div><div class="eyebrow mb-1">Årsak</div><p style="white-space:pre-wrap">${esc(r.cause)}</p>${causeGroupTxt(r) ? `<p class="text-sm"><span class="muted">Årsaksgruppe:</span> ${esc(causeGroupTxt(r))}</p>` : ''}${easaFactorTxt(r) ? `<p class="text-sm"><span class="muted">Faktorer:</span> ${esc(easaFactorTxt(r))}</p>` : ''}</div>` : ''}
     </div>
     ${flowPanel(r)}
@@ -2954,7 +3131,7 @@ function showReport(id) {
       <span class="flex gap-2">${canEditReport(r) ? '<button type="button" class="btn" id="editReport">Rediger rapport</button>' : ''}<button type="button" class="btn btn-primary" data-close title="Alt du har registrert, er lagret">Lagre og lukk</button></span>
     </div>
     ${ownerList('ownerListR')}`,
-  {onMount: b => {
+  {onMount: b => { loadPhotos(b);
     $$('[data-perm]', b).forEach(sec => { const ok = sec.dataset.perm === 'sm' ? P.sm : (P.sm || (r.status === 'Tiltak' && canTiltak(r))); if (!ok) limLock(sec); });
     $$('[data-capa]', b).forEach(s => { const c = r.capa.find(x => x.id === s.dataset.capa); if (P.sm) return; if (c && isMineOwner(c.owner) && c.status !== 'Verifisert') { $$('option', s).forEach(o => { if (o.value === 'Verifisert') o.remove(); }); } else s.disabled = true; });
     if (!P.sm) $$('[data-capadel]', b).forEach(x => x.remove());
@@ -4341,6 +4518,7 @@ function journalForm() {
       $('#jpForm', b).addEventListener('submit', e => { e.preventDefault(); jAdd('post', $('#f-jpT', b).value.trim()); save('Post i journalen'); closeModal(); render(); }); }});
 }
 document.addEventListener('click', e => {
+  const ob = e.target.closest('#opBar'); if (ob && !e.target.closest('button,a,[data-open]') && window.innerWidth <= 640) { ob.classList.toggle('vis'); return; }
   const t = e.target.closest('[data-opset],[data-opfrom],[data-tempfrom],[data-tempend],[data-jf]'); if (!t) return;
   const ds = t.dataset;
   if (ds.opset) return statusForm();

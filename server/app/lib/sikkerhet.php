@@ -154,3 +154,53 @@ final class Fjernkopi {
     return 'lastet opp';
   }
 }
+
+/* Fristvarsel (K15): én e-post dagen før en frist, uten innhold fra saken. Brukeren kan slå det av selv.
+   Kjøres av cli/fristvarsel.php én gang om dagen. Fristene hentes med samme regler som Min kalender. */
+final class Fristvarsel {
+  public static function sett(array $me, bool $paa): array {
+    try { Db::q('UPDATE brukere SET varsel_epost=? WHERE id=?', [$paa ? 1 : 0, $me['id']]); }
+    catch (Throwable $e) { feil('unavailable', 'Databasen er ikke oppdatert ennå.', 503); }
+    Logg::skriv($paa ? 'varsel.paa' : 'varsel.av', 'users', $me['id'], null, $me);
+    return ['mailNotify' => $paa];
+  }
+  public static function kjor(?string $dag = null): array {
+    $imorgen = $dag ?? gmdate('Y-m-d', time() + 86400); $idag = gmdate('Y-m-d');
+    $sendt = 0; $hoppet = 0;
+    foreach (Db::rader("SELECT id FROM brukere WHERE disabled=0 AND rolle<>'admin' AND varsel_epost=1 AND (varsel_sendt IS NULL OR varsel_sendt<>?)", [$idag]) as $r) {
+      $u = Brukere::hent($r['id']); if (!$u) continue;
+      try { $n = count(Kalender::mine($u, $imorgen, $imorgen)); } catch (Throwable $e) { $n = 0; }
+      if (!$n) { $hoppet++; continue; }
+      $lenke = rtrim((string)Konfig::get('base_url', ''), '/');
+      $tekst = "Hei\n\nDu har " . ($n === 1 ? 'en frist' : "$n frister") . " i LuBaS i morgen.\n\nLogg inn for å se hva det gjelder" . ($lenke !== '' ? ":\n$lenke" : '.') . "\n\nE-posten sier ikke noe om innholdet. Du kan slå av disse e-postene nederst i menyen i LuBaS.\n\nDenne e-posten kan ikke besvares.";
+      if (Epost::send($u['epost'], 'LuBaS: frist i morgen', $tekst)) { Db::q('UPDATE brukere SET varsel_sendt=? WHERE id=?', [$idag, $u['id']]); $sendt++; }
+    }
+    Logg::skriv('varsel.frist', 'varsel', null, ['dag' => $imorgen, 'sendt' => $sendt], null);
+    return ['dag' => $imorgen, 'sendt' => $sendt, 'uten' => $hoppet];
+  }
+}
+
+
+/* Startsiden (Liam 11.12.2026): brukerens valg av felt og rekkefølge. Bare kjente felt godtas. Status og «Venter på deg» vises alltid og kan ikke velges bort. */
+final class Startside {
+  public const FELT = ['vaer', 'kalender', 'meldinger', 'inspeksjon', 'ledelse'];
+  public static function rens(array $liste): array {
+    $ut = []; $sett = [];
+    foreach ($liste as $x) {
+      $id = felt($x, 'id', ''); if (!is_string($id) || !in_array($id, self::FELT, true)) feil('invalid', 'Ukjent felt på startsiden.');
+      if (isset($sett[$id])) feil('invalid', 'Samme felt to ganger på startsiden.');
+      $sett[$id] = true; $ut[] = ['id' => $id, 'on' => (bool)felt($x, 'on', false)];
+    }
+    return $ut;
+  }
+  public static function les(array $u): ?array {
+    if (empty($u['startoppsett'])) return null;
+    $v = json_decode((string)$u['startoppsett'], true); return is_array($v) ? $v : null;
+  }
+  public static function sett(array $me, array $liste): array {
+    $ren = self::rens($liste);
+    try { Db::q('UPDATE brukere SET startoppsett=? WHERE id=?', [json_encode($ren), $me['id']]); }
+    catch (Throwable $e) { feil('unavailable', 'Databasen er ikke oppdatert ennå.', 503); }
+    return ['start' => $ren];
+  }
+}

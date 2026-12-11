@@ -259,6 +259,12 @@ const SmsHost = {
           return { id: d.id, title: d.title, type: d.type, v: v ? v.v : '', review: d.review || '', readReq: !!d.readReq, read: rd.filter(p => Ads.hasRead(d, p.id)).length, readers: rd.length }; });
       },
       download: (name, data, mime) => offerDownload(name, data, mime),
+      /* Bilder til «Meld fra» (D2): lagres som filer på landingsplassen. Serveren sjekker skrivetilgang ved opplasting og lesetilgang ved henting. */
+      photoPut: (blob, name) => Store.filePut(aid, new File([blob], name || 'bilde.jpg', { type: 'image/jpeg' })),
+      photoUrl: async ref => URL.createObjectURL(await Store.fileGet(aid, ref)),
+      /* Startsiden (Liam 11.12.2026): brukerens valg av felt og rekkefølge. Lagres per bruker på serveren, ellers i nettleseren. */
+      startGet: () => { if (SERVER) return (AUTHUSER && AUTHUSER.start) || null; try { return JSON.parse(localStorage.getItem('lubas-start') || 'null'); } catch (e) { return null; } },
+      startSet: async start => { if (SERVER) { const r = await Api.call('startSet', { start }); if (AUTHUSER) AUTHUSER.start = r.start; return r.start; } localStorage.setItem('lubas-start', JSON.stringify(start)); return start; },
       /* Oppgaver fra portalen (forslag til Safety Manager) til Min oversikt i SMS, og hopp til en side i portalen */
       modTasks: async () => { const a = S.data.airports[aid]; if (!a) return []; let mc = ModCache.get(a); if (!mc) { await new Promise(r => setTimeout(r, 800)); mc = ModCache.get(a); } const l = airportTasks(a, mc || { sms: null, app: null }).filter(t => t.src !== 'SMS').map(t => ({ ...t, mod: (MODULES.find(m => m.id === t.to) || {}).short || t.src }));
         /* lokal administrator ser nye forslag fra brukerne som oppgave på Min oversikt. */
@@ -407,7 +413,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.9.0 (testfase)';
+const VER = 'LuBaS 1.10.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -443,6 +449,17 @@ const modOn = m => modAvail(m);
 /* Regelverkets egen betegnelse, utledet av regelverk, paragraf og nivå. */
 const head = (eyebrow, title, lede, right = '') => `<header class="flex flex-wrap items-end justify-between gap-4"><div class="min-w-0"><div class="eyebrow">${esc(eyebrow)}</div><h1 class="h-display text-[34px] sm:text-[40px] mt-1">${esc(title)}</h1>${lede ? `<p class="lede mt-2">${lede}</p>` : ''}</div>${right ? `<div class="flex flex-wrap items-center gap-2">${right}</div>` : ''}</header>`;
 
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('#rail .nav-item, #rail .mob-sub button'); if (t && S.ui.mobMenu) setTimeout(() => { S.ui.mobMenu = false; renderRail(); }, 0); });
+/* CSV fra Excel: skilletegn ; , eller tabulator, og anførselstegn rundt felt. */
+function csvRows(t) {
+  t = String(t || '').replace(/^﻿/, ''); const first = t.split('\n')[0] || '', sep = [';', '\t', ','].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) { const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; continue; }
+    if (c === '"') q = true; else if (c === sep) { row.push(f); f = ''; } else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; } else if (c !== '\r') f += c; }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows.map(r => r.map(x => x.trim())).filter(r => r.some(x => x !== ''));
+}
 function renderRail() {
   const R = S.ui.rail, me = ME();
   const modIds = MODULES.map(m => m.id), inMod = modIds.includes(S.view), inAp = inMod;
@@ -504,8 +521,10 @@ function renderRail() {
   /* «Min oversikt» øverst på alle nivåer for alle med en landingsplass: SMS-oversikten med oppgaver fra alle modulene. Tallet er uleste varsler. */
   const mineAp = ap || (me && !me.role === 'admin' && airportList().length === 1 ? airportList()[0] : null);
   const mine = mineAp && modAvail('sms') && me && !me.role === 'admin' ? `<button type="button" class="nav-item nav-mine ${S.view === 'sms' && SmsHost.view === 'oversikt' ? 'is-active' : ''}" data-act="mineOpen" data-id="${esc(mineAp.id)}">${lppIco('home', 'nav-ico')}<span class="flex-1">Min oversikt</span>${SmsHost.badge > 0 ? `<span class="nav-badge" aria-label="${SmsHost.badge} uleste varsler">${SmsHost.badge}</span>` : ''}</button>` : '';
-  $('#rail').innerHTML = `<div class="rail-inner">
+  const mobAp = ap ? curAirport() : null;
+  $('#rail').innerHTML = `<div class="rail-inner${S.ui.mobMenu ? ' mob-open' : ''}">
     ${BRAND(false)}
+    ${me ? `<span class="mob-site">${mobAp ? `<b>${esc(mobAp.icao || '')}</b> <span class="truncate">${esc(mobAp.name || '')}</span>` : ''}</span><button type="button" class="mob-menu" data-act="mobMenu" aria-expanded="${S.ui.mobMenu ? 'true' : 'false'}" aria-controls="rail">${S.ui.mobMenu ? 'Lukk' : 'Meny'}</button>` : ''}
     <nav class="nav" aria-label="Hovedmeny">
       ${mine}
       ${body}
@@ -518,7 +537,7 @@ function renderRail() {
       if (!['sms', 'adm'].includes(S.view) || !SmsHost.views || !Object.keys(SmsHost.views).length) return '';
       return `<div class="mob-sub" role="navigation" aria-label="Sider for landingsplassen">${Object.entries(SmsHost.views).map(([k, v]) => `<button type="button" class="${S.view === 'sms' && SmsHost.view === k ? 'is-active' : ''}" data-act="smsGo" data-v="${esc(k)}">${esc(v[0])}</button>`).join('')}<button type="button" class="${S.view === 'adm' ? 'is-active' : ''}" data-act="admGo">Dokumentasjon</button></div>`; })()}
     <div class="rail-foot">
-      ${me ? `<div class="flex items-center justify-between gap-2"><span class="min-w-0"><b class="block truncate">${esc(me.name || me.username || me.email)}</b><span>${esc(ROLE_LABEL[me.role] || me.role)}</span> · <a class="underline" href="#" data-act="gateChangeOpen">Bytt passord</a> · <a class="underline" href="#" data-act="myData">Last ned mine data</a></span><button type="button" class="btn btn-sm rail-btn" data-act="logout">Logg ut</button></div>` : ''}
+      ${me ? `<div class="flex items-center justify-between gap-2"><span class="min-w-0"><b class="block truncate">${esc(me.name || me.username || me.email)}</b><span>${esc(ROLE_LABEL[me.role] || me.role)}</span> · <a class="underline" href="#" data-act="gateChangeOpen">Bytt passord</a> · <a class="underline" href="#" data-act="myData">Last ned mine data</a>${SERVER && me.role !== 'admin' ? ` · <a class="underline" href="#" data-act="mailNotify" title="E-post dagen før en frist. E-posten sier ikke noe om innholdet.">E-post før frist: ${me.mailNotify === false ? 'av' : 'på'}</a>` : ''}</span><button type="button" class="btn btn-sm rail-btn" data-act="logout">Logg ut</button></div>` : ''}
       <div class="flex items-center justify-between gap-2"><a href="#om" class="text-xs" style="color:inherit">Om portalen</a><span class="lpp-version" title="Versjon av LuBaS-portalen">${esc(VER)}</span></div>
     </div>
   </div>`;
@@ -726,7 +745,7 @@ function viewAds() {
         ${introSum(d) ? `<p class="text-sm"><span class="text-muted">Prosedyren innfører:</span> ${esc(introSum(d))}${(d.intro || []).some(x => !x.done && (String(x.title || '').trim() || x.link)) ? ' <span class="chip tone-warn">Ikke lagt inn i SMS ennå (venter på godkjenning)</span>' : ' <span class="chip tone-ok">I SMS</span>'}</p>${(d.intro || []).some(x => x.done) ? `<ul class="text-xs text-muted">${d.intro.filter(x => x.done).map(x => `<li>${x.task ? `${esc(x.linkedTo || '')} (oppgave til ${esc(introOwnerName(x.owner))})` : `${esc(INTRO_KIND[x.kind] || '')}: ${esc(x.linkedTo || x.title || '')}${x.linked ? ' (fantes fra før)' : ' (ny)'}`}</li>`).join('')}</ul>` : ''}` : ''}
         ${Ads.canEdit(d) ? `<div class="flex flex-wrap gap-2"><button class="btn btn-sm" data-act="adsNewVer" data-id="${esc(d.id)}">Ny versjon</button><button class="btn btn-sm" data-act="adsEdit" data-id="${esc(d.id)}">Endre</button>${d.archived ? `<button class="btn btn-sm" data-act="adsRestore" data-id="${esc(d.id)}">Gjeninnfør</button>` : `<button class="btn btn-sm" data-act="adsWithdraw" data-id="${esc(d.id)}" title="Dokumentet gjelder ikke lenger. Det som er koblet til det i SMS, blir rødt.">Trekk tilbake</button>`}${u.confirm === d.id ? `<span class="text-sm">Slette dokumentet og alle versjonene?</span><button class="btn btn-sm btn-danger-solid" data-act="adsDel" data-id="${esc(d.id)}">Ja, slett</button><button class="btn btn-sm" data-act="adsDelNo">Avbryt</button>` : `<button class="btn btn-sm btn-danger" data-act="adsDelAsk" data-id="${esc(d.id)}">Slett</button>`}</div>` : ''}
       </div>` : ''}</article>`; };
-  return `${head('Landingsplass · ' + a.name, 'SMS – Dokumentasjon', `Landingsplassens gjeldende dokumenter: flyplasshåndbok, AIP, avdelingenes prosedyrer, instrukser og kart. Alle kan lese. Bare gjeldende, godkjent versjon brukes; nye versjoner gjelder fra de er godkjent, og eldre versjoner beholdes som historikk.`, Ads.canNew() && !u.form ? '<button class="btn btn-primary" data-act="adsNew">+ Nytt dokument</button>' : '')}
+  return `${head('Landingsplass · ' + a.name, 'SMS – Dokumentasjon', `Landingsplassens gjeldende dokumenter: flyplasshåndbok, AIP, avdelingenes prosedyrer, instrukser og kart. Alle kan lese. Bare gjeldende, godkjent versjon brukes; nye versjoner gjelder fra de er godkjent, og eldre versjoner beholdes som historikk.`, Ads.canNew() && !u.form ? '<button class="btn btn-primary" data-act="adsNew">+ Nytt dokument</button>' + (Ads.manager() ? '<label class="btn">Les inn dokumentliste (CSV)<input type="file" accept=".csv,.txt,text/csv" data-change="adsImport" hidden></label>' : '') : '')}
   ${u.form ? adsForm(u.form) : ''}
   ${toAppr.length ? `<section class="card p-4 mb-4" style="border-color:rgb(var(--warn))" id="adsAppr"><h2 class="h-display text-lg">Til godkjenning: ${toAppr.length} dokument${toAppr.length === 1 ? '' : 'er'}</h2><div class="flex flex-wrap gap-2 mt-2">${toAppr.map(d => `<button class="btn btn-sm" data-act="adsJump" data-id="${esc(d.id)}">${esc(d.title)} · versjon ${esc(Ads.pending(d).v)}</button>`).join('')}</div></section>` : ''}
   ${toRead.length ? `<section class="card p-4 mb-4" style="border-color:rgb(var(--warn))"><h2 class="h-display text-lg">Du må lese ${toRead.length} dokument${toRead.length === 1 ? '' : 'er'}</h2><div class="flex flex-wrap gap-2 mt-2">${toRead.map(d => `<button class="btn btn-sm" data-act="adsJump" data-id="${esc(d.id)}">${esc(d.title)}</button>`).join('')}</div></section>` : ''}
@@ -1146,9 +1165,9 @@ function helpHtml(k) { const t = document.getElementById('help-' + k); return (t
 function viewHelpModal(m) {
   const g = HELP_GUIDES.find(x => x[0] === m.guide) || HELP_GUIDES[0];
   return `<div class="modal-back" data-act="closeModal" data-self="1"><div class="modal card p-6 flex flex-col gap-3" role="dialog" aria-modal="true" aria-labelledby="helpTitle" style="width:min(900px,100%);max-height:92vh">
-    <div class="flex items-start justify-between gap-3"><div><img class="help-logo" src="${LOGO_LYS}" alt="LuBaS" style="height:36px;width:auto;margin-bottom:6px"><div class="eyebrow">Veiledning · LuBaS-portalen ${esc(VER)}</div><h2 class="h-display text-2xl" id="helpTitle">${esc(g[1])}</h2></div><span class="flex gap-2"><button class="btn btn-sm" data-act="helpPrint">Skriv ut</button><button class="btn btn-sm btn-ghost" id="helpClose" data-act="closeModal" aria-label="Lukk">✕</button></span></div>
+    <div class="flex items-start justify-between gap-3"><div><img class="help-logo" src="${LOGO_LYS}" alt="LuBaS" style="height:36px;width:auto;margin-bottom:6px"><div class="eyebrow">Veiledning · LuBaS-portalen ${esc(VER)}</div><h2 class="h-display text-2xl" id="helpTitle">${esc(g[1])}</h2></div><span class="flex gap-2">${g[0] === 'bruker' ? `<button class="btn btn-sm" data-act="helpLang" aria-pressed="${m.en ? 'true' : 'false'}" lang="${m.en ? 'nb' : 'en'}">${m.en ? 'Norsk' : 'English'}</button>` : ''}<button class="btn btn-sm" data-act="helpPrint">Skriv ut</button><button class="btn btn-sm btn-ghost" id="helpClose" data-act="closeModal" aria-label="Lukk">✕</button></span></div>
     <div class="seg seg-plain" role="tablist" aria-label="Veiledninger">${HELP_GUIDES.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === g[0]}" aria-pressed="${k === g[0]}" data-act="helpPick" data-v="${k}">${esc(k === 'oppstart' ? 'Oppstart' : l.replace('Veiledning for ', '').replace(/^./, c => c.toUpperCase()))}</button>`).join('')}</div>
-    <div id="helpBody" class="help-body card p-5" style="overflow:auto;min-height:0">${helpHtml(g[0])}</div>
+    <div id="helpBody" class="help-body card p-5" style="overflow:auto;min-height:0"${g[0] === 'bruker' && m.en ? ' lang="en"' : ''}>${helpHtml(g[0] === 'bruker' && m.en ? 'bruker-en' : g[0])}</div>
     <p class="text-xs text-muted">Finner du feil i veiledningen, bruk «Meld feil eller forslag».</p>
   </div></div>`;
 }
@@ -1646,6 +1665,9 @@ const Reassign = {
   }
 };
 const Actions = {
+  async mailNotify(el, ev) { ev && ev.preventDefault && ev.preventDefault(); const me = ME(); if (!me) return; const on = me.mailNotify === false;
+    try { const r = await Api.call('mailNotifySet', { on }); AUTHUSER.mailNotify = r.mailNotify; Toast.ok(on ? 'Du får e-post dagen før en frist.' : 'Du får ikke lenger e-post før frister.'); renderRail(); } catch (e) { Toast.err(dbMsg(e)); } },
+  mobMenu() { S.ui.mobMenu = !S.ui.mobMenu; renderRail(); },
   async apExport(el) { const aid = el.dataset.id, a = S.data.airports[aid] || {};
     try { const d = await Api.call('airportExport', { aid }); const blob = new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), url = URL.createObjectURL(blob), l = document.createElement('a');
       l.href = url; l.download = `LuBaS-${(a.icao || a.name || aid).replace(/[^A-Za-z0-9æøåÆØÅ_-]+/g, '-')}-${lppDay()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
@@ -1790,8 +1812,9 @@ const Actions = {
   },
   helpOpen(el) { S.ui.modal = { kind: 'help', guide: (el && el.dataset.v) || helpGuide() }; renderModal(); setTimeout(() => { const h = $('#helpBody'); if (!h) return; const lps = S.ui.modal.guide === 'sm' && isLps(ME()) && !isSmUser(ME()) ? [...h.querySelectorAll('h2')].find(x => /Landingsplassjef/.test(x.textContent)) : null; (lps || h).scrollIntoView({ block: 'start' }); const c = $('#helpClose'); c && c.focus(); }, 0); },
   helpPick(el) { Actions.helpOpen(el); },
+  helpLang() { const m = S.ui.modal; if (!m || m.kind !== 'help') return; m.en = !m.en; renderModal(); },
   helpPrint() { const m = S.ui.modal; if (!m || m.kind !== 'help') return; const g = HELP_GUIDES.find(x => x[0] === m.guide); const w = window.open('', '_blank'); if (!w) { Toast.err('Nettleseren blokkerte utskriftsvinduet.'); return; }
-    w.document.write(`<!doctype html><html lang="nb"><head><meta charset="utf-8"><title>${esc(g[1])}</title><style>body{font-family:Segoe UI,Arial,sans-serif;font-size:11pt;line-height:1.45;max-width:820px;margin:24px auto;padding:0 16px;color:#0B1626}h1{font-size:20pt;border-bottom:2px solid #0B1626;padding-bottom:6px}h2{font-size:14pt;margin-top:18pt}h3{font-size:12pt}table{border-collapse:collapse;width:100%;font-size:10pt;margin:8px 0}th,td{border:1px solid #c9d0d8;padding:4px 6px;vertical-align:top;text-align:left}th{background:#e8ecef}code{background:#eef1f4;padding:0 3px}.help-fig{font-size:9pt;color:#4f5964;font-style:italic}@media print{body{margin:0}}</style></head><body><img src="${LOGO_LYS}" alt="LuBaS" style="height:40pt;width:auto"><h1>${esc(g[1])}</h1><p><i>LuBaS-portalen ${esc(VER)}</i></p>${helpHtml(m.guide)}</body></html>`);
+    w.document.write(`<!doctype html><html lang="nb"><head><meta charset="utf-8"><title>${esc(g[1])}</title><style>body{font-family:Segoe UI,Arial,sans-serif;font-size:11pt;line-height:1.45;max-width:820px;margin:24px auto;padding:0 16px;color:#0B1626}h1{font-size:20pt;border-bottom:2px solid #0B1626;padding-bottom:6px}h2{font-size:14pt;margin-top:18pt}h3{font-size:12pt}table{border-collapse:collapse;width:100%;font-size:10pt;margin:8px 0}th,td{border:1px solid #c9d0d8;padding:4px 6px;vertical-align:top;text-align:left}th{background:#e8ecef}code{background:#eef1f4;padding:0 3px}.help-fig{font-size:9pt;color:#4f5964;font-style:italic}@media print{body{margin:0}}</style></head><body><img src="${LOGO_LYS}" alt="LuBaS" style="height:40pt;width:auto"><h1>${esc(g[1])}</h1><p><i>LuBaS-portalen ${esc(VER)}</i></p>${helpHtml(m.guide === 'bruker' && m.en ? 'bruker-en' : m.guide)}</body></html>`);
     w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 300); },
   feedbackOpen() { S.ui.modal = { kind: 'feedback', draft: { kind: 'feil', text: '' } }; renderModal(); setTimeout(() => { const t = $('#fbText'); t && t.focus(); }, 0); },
   async feedbackSend() {
@@ -1921,6 +1944,22 @@ const Actions = {
 function selectAirport(id) { S.airportId = id; lsSet('lpp.airport', id); }
 
 const Changes = {
+  /* K12: dokumentliste fra tidligere system. Hvert dokument blir et tekstdokument som sier hvor filen ligger. Filen lastes opp som ny versjon etterpå. */
+  async adsImport(el) {
+    const f = el.files && el.files[0]; el.value = ''; if (!f) return;
+    const rows = csvRows(await f.text()); if (rows.length < 2) return Toast.err('Filen har ingen rader under overskriftene.');
+    const h = rows[0].map(x => x.toLowerCase()), col = n => h.indexOf(n), iT = col('tittel'); if (iT < 0) return Toast.err('Fant ikke kolonnen Tittel. Overskriftene skal være: Tittel; Type; Versjon; Gyldig til; Plassering');
+    const types = adsTypes(), dato = t => { const m = /^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/.exec(String(t || '').trim()); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : /^\d{4}-\d{2}-\d{2}$/.test(String(t || '').trim()) ? String(t).trim() : ''; };
+    const get = (r, n) => col(n) >= 0 ? String(r[col(n)] || '').trim() : '';
+    const list = rows.slice(1).filter(r => String(r[iT] || '').trim()); if (!list.length) return Toast.err('Ingen rader med tittel.');
+    const me = ME(), by = me ? me.id : '', byName = me ? me.name || me.username : ''; let n = 0;
+    for (const r of list) { const typ = types.find(t => t.toLowerCase() === get(r, 'type').toLowerCase()) || 'Annet', pl = get(r, 'plassering');
+      const text = `Dette dokumentet er lest inn fra dokumentlisten i tidligere system ${fmtDate(adsToday())}.${pl ? ' Filen ligger her: ' + pl + '.' : ''} Last opp filen som ny versjon.`;
+      const d = { id: 'doc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: get(r, 'tittel').slice(0, 190), type: typ, dept: '', owner: 'opsjef', review: dato(get(r, 'gyldig til')), readReq: false, readDepts: [], reads: {}, createdAt: nowIso(), updatedAt: nowIso(), imported: true,
+        versions: [{ id: 'v' + Date.now().toString(36) + n, v: get(r, 'versjon') || '1.0', date: adsToday(), note: 'Lest inn fra tidligere system', by, byName, text }] };
+      adsStamp(d, d.versions[0], me); try { await Ads.save(d, null); n++; } catch (e) { Toast.err(`Stoppet etter ${n} dokumenter: ${dbMsg(e)}`); break; } }
+    Toast.ok(`${n} dokumenter er lest inn. Last opp filene som ny versjon.`); renderMain();
+  },
   apTypeNum() { setTimeout(() => { if (S.view === 'flyplasser') renderMain(); }, 0); },
   apProfile() { const d = S.ui.airports.draft; if (d && d.bsl && !d.plasstype) Object.assign(d, { plasstype: 'heli', godkjenning: 'konsesjon', ifr: 'VFR', fatoTlof: 'samlet', flytyper: d.flytyper || [] }); renderMain(); },
   adsSrc(el) { S.ui.ads.form.src = el.value; renderMain(); },
