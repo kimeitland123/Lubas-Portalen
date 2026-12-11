@@ -1,6 +1,6 @@
-# Ren restart av LuBaS 1.12.0
+# Ren restart av LuBaS på eitlandgruppen.no
 
-Denne veiledningen legger LuBaS inn på nytt fra bunnen. Alt gammelt tas bort: databasen tømmes, og de gamle mappene slettes. Etterpå har du LuBaS 1.12.0 med portalen, LuBaS APP og Heli-utgaven.
+Denne veiledningen legger LuBaS inn på nytt fra bunnen. Alt gammelt tas bort: databasen tømmes, og de gamle mappene slettes. Etterpå ligger alt på `eitlandgruppen.no`: nettsiden, portalen, LuBaS APP og Heli-utgaven.
 
 **Dette er eneste gang noe slettes.** Fra nå av kommer nye versjoner som oppdateringspakker. De legger bare til, og ingenting i den gamle versjonen blir borte.
 
@@ -12,7 +12,7 @@ Det tar rundt en time. Følg delene i rekkefølge.
 
 Du trenger:
 
-1. **Pakken** `LuBaS-1.12.0-installasjon.zip`. Pakk den ut på PC-en: høyreklikk → **Pakk ut alle …** → **Pakk ut**. Du får mappen `opplasting` med to mapper: `lpp-app` og `intern`.
+1. **Pakken** `LuBaS-installasjon.zip`. Pakk den ut på PC-en: høyreklikk → **Pakk ut alle …** → **Pakk ut**. Du får mappen `opplasting` med tre mapper: `lpp-app`, `intern` og `nettside`.
 2. **WinSCP**, koblet til webhotellet med SFTP (`sftp.domeneshop.no`, port 22). Se `LES-MEG-FØRST-OPPLASTING.md`, trinn 3 og 4, hvis du ikke har det.
 3. **Passordet til databasen.** Det står i kontrollpanelet hos Domeneshop.
 4. **Telefonen** med autentiseringsappen.
@@ -23,24 +23,25 @@ I WinSCP: trykk `Ctrl + Alt + H` så du ser skjulte filer, som `.htaccess`.
 
 ---
 
-## Del 1: Sjekk underdomenene
+## Del 1: Adressene
 
-Du har laget `lubas.eitlandgruppen.no` og `heli.eitlandgruppen.no` med HTTPS, og satt PHP til 8.3.
+Alt ligger under `eitlandgruppen.no`. «Logg inn» på nettsiden peker til `intern/`.
 
-**Begge underdomenene skal peke til samme mappe: `www/intern`.**
-
-| Adresse | Peker til mappen | Åpner |
+| Adresse | Åpner | Mappe på webhotellet |
 |---|---|---|
-| `https://lubas.eitlandgruppen.no` | `www/intern` | Portalen. Appen ligger på `/app/` |
-| `https://heli.eitlandgruppen.no` | `www/intern` | LuBaS APP, Heli-utgaven. Portalen ligger på `/index.php` |
+| `https://eitlandgruppen.no` | Nettsiden | `www` |
+| `https://eitlandgruppen.no/intern/` | Portalen | `www/intern` |
+| `https://eitlandgruppen.no/intern/app/` | LuBaS APP | `www/intern/app` |
+| `https://eitlandgruppen.no/intern/heli/` | LuBaS APP, Heli-utgaven først | (samme app) |
+
+`lubas.eitlandgruppen.no` og `heli.eitlandgruppen.no` er korte snarveier. De sender brukeren videre til adressene over.
 
 1. I kontrollpanelet hos Domeneshop: **Mine domener** → **eitlandgruppen.no** → fanen **Webhotell**.
-2. Finn listen over underdomener (domenepekere). Sjekk at både `lubas` og `heli` peker til `www/intern`.
-3. Står det noe annet, endrer du det til `www/intern` og lagrer. Det kan ta 20 minutter før endringen virker.
+2. Sjekk at både `lubas` og `heli` peker til mappen `www/intern`. Står det noe annet, endrer du det og lagrer. Det kan ta 20 minutter.
 
 Finner du ikke innstillingen, spør Domeneshop: «Jeg vil at lubas.eitlandgruppen.no og heli.eitlandgruppen.no skal peke til mappen www/intern.»
 
-Begge adressene bruker samme server, samme database og samme innlogging.
+Innloggingen gjelder bare `eitlandgruppen.no/intern`. Derfor sender snarveiene alltid dit.
 
 ## Del 2: Ta en siste kopi hjem (valgfritt)
 
@@ -78,6 +79,7 @@ Bare disse to mappene skal slettes. Resten av nettstedet `eitlandgruppen.no` i `
 2. **Høyre side:** stå i hjemmemappen, der du ser `www`.
 3. Dra mappen **`lpp-app`** over. Den skal ligge **ved siden av** `www`, ikke inni.
 4. Dobbeltklikk `www` på høyre side. Dra mappen **`intern`** inn i `www`.
+5. **Nettsiden:** Gå inn i `nettside` på venstre side. Merk alt innholdet (`Ctrl + A`) og dra det inn i `www` på høyre side. Velg **Yes to All** når WinSCP spør om å overskrive. Mappen `intern` røres ikke, for den finnes ikke i `nettside`.
 
 Slik skal det se ut:
 
@@ -85,8 +87,8 @@ Slik skal det se ut:
 (hjemmemappen)
 ├── lpp-app            ← programmet, ikke offentlig
 └── www
-    ├── (nettstedet eitlandgruppen.no, som før)
-    └── intern         ← lubas. og heli. peker hit
+    ├── index.html, img, film, artikler … (nettsiden)
+    └── intern         ← portalen. lubas. og heli. peker hit
         ├── .htaccess
         ├── index.php, api.php, oppsett.php, robots.txt
         └── app        ← LuBaS APP
@@ -102,14 +104,14 @@ Slik skal det se ut:
    - `'db_pass' => '…'` : passordet til databasen.
    - `'oppsett_nokkel' => '…'` : en engangsnøkkel du finner på selv. Minst 20 tegn, for eksempel fire tilfeldige ord med bindestrek.
 5. Sjekk at disse står slik. De er ferdig utfylt:
-   - `'base_path' => ''` (tom). Det gjelder både lubas. og heli.
-   - `'base_url' => 'https://lubas.eitlandgruppen.no'`. Lenkene i invitasjonene går hit.
+   - `'base_path' => '/intern'`.
+   - `'base_url' => 'https://eitlandgruppen.no/intern'`. Lenkene i invitasjonene går hit.
 6. Vil du ha e-post med en gang, fyller du ut `smtp_…`. Du kan også gjøre det senere.
 7. Lagre med `Ctrl + S` og lukk.
 
 ## Del 7: Opprett tabellene og din konto
 
-1. Åpne `https://lubas.eitlandgruppen.no/oppsett.php`.
+1. Åpne `https://eitlandgruppen.no/intern/oppsett.php`.
 2. Fyll ut oppsettnøkkelen fra del 6, e-posten din og navnet ditt.
 3. Trykk **Opprett tabeller og Master Admin**.
 4. Siden viser et **midlertidig passord**, bare denne ene gangen. Skriv det ned.
@@ -121,7 +123,7 @@ Slik skal det se ut:
 
 ## Del 9: Logg inn første gang
 
-1. Åpne `https://lubas.eitlandgruppen.no`.
+1. Åpne `https://eitlandgruppen.no` og trykk **Logg inn** øverst. Du kommer til `https://eitlandgruppen.no/intern/`.
 2. Logg inn med e-posten og det midlertidige passordet.
 3. **Tofaktor:** Slett først den gamle LuBaS-oppføringen i autentiseringsappen. Den virker ikke lenger. Skann så den nye QR-koden og skriv inn koden.
 4. Lag ditt eget passord, minst 12 tegn.
@@ -139,8 +141,10 @@ Slik skal det se ut:
 
 | Hvem | Adresse |
 |---|---|
-| Alle | `https://lubas.eitlandgruppen.no/app/` |
-| Helikopterplass | `https://heli.eitlandgruppen.no` (åpner appen direkte) |
+| Alle | `https://eitlandgruppen.no/intern/app/` |
+| Helikopterplass | `https://eitlandgruppen.no/intern/heli/` |
+
+Snarveiene `lubas.eitlandgruppen.no` og `heli.eitlandgruppen.no` virker også. Åpner du Heli-adressen én gang, husker appen på telefonen det.
 
 1. Åpne adressen på telefonen og logg inn. Første innlogging, tofaktor og nytt passord gjøres i portalen.
 2. **iPhone (Safari):** Del → **Legg til på Hjem-skjerm**.
@@ -161,9 +165,10 @@ Uten cron virker portalen. Den tar en kopi første gang noen logger inn hver dag
 
 ## Sjekkliste
 
-- [ ] `https://lubas.eitlandgruppen.no` viser innloggingen med hengelås.
-- [ ] `https://heli.eitlandgruppen.no` åpner appen.
-- [ ] `https://lubas.eitlandgruppen.no/oppsett.php` gir en feilside (oppsett.php er slettet).
+- [ ] `https://eitlandgruppen.no` viser nettsiden, og **Logg inn** åpner portalen med hengelås.
+- [ ] `https://eitlandgruppen.no/intern/heli/` åpner appen.
+- [ ] `https://lubas.eitlandgruppen.no` sender deg til portalen, og `https://heli.eitlandgruppen.no` til appen.
+- [ ] `https://eitlandgruppen.no/intern/oppsett.php` gir en feilside (oppsett.php er slettet).
 - [ ] Nederst i menyen står **LuBaS 1.12.0 (testfase)**.
 - [ ] I `lpp-app/data/sikkerhetskopi` finnes en kopi fra i dag etter første innlogging.
 - [ ] Reserve-Master Admin er laget.
@@ -175,7 +180,9 @@ Uten cron virker portalen. Den tar en kopi første gang noen logger inn hver dag
 | Feil om databasen på oppsettsiden | Sjekk `db_user` og `db_pass` i `config.php` |
 | «Det finnes allerede brukere» på oppsettsiden | Databasen er ikke tom. Gjør del 3 på nytt |
 | «Feil oppsettnøkkel» eller «Oppsettet er sperret» | Sjekk nøkkelen i `config.php`. Vent ett minutt etter at du lagret `config.php`, og prøv igjen |
-| Feil 403 på `heli.` eller `lubas.` | Underdomenet peker ikke til `www/intern`, eller `.htaccess` mangler. Se del 1 og del 5 |
+| Feil 403 på `/intern/` | `.htaccess` eller `index.php` mangler i `www/intern`. Se del 5 |
+| `lubas.` eller `heli.` virker ikke | Underdomenet peker ikke til `www/intern`. Se del 1 |
+| Du blir logget ut hele tiden | `base_path` i `config.php` er ikke `/intern`. Se del 6 |
 | Feil 500 eller blank side | `lpp-app` ligger ikke ved siden av `www`, eller PHP er ikke 8.3 |
 | Koden fra autentiseringsappen godtas ikke | Bruk den nye oppføringen, ikke den gamle. Slå på automatisk tid på telefonen |
 
