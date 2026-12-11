@@ -12,7 +12,7 @@ Det tar rundt en time. Følg delene i rekkefølge.
 
 Du trenger:
 
-1. **Pakken** `LuBaS-installasjon.zip`. Pakk den ut på PC-en: høyreklikk → **Pakk ut alle …** → **Pakk ut**. Du får mappen `opplasting` med tre mapper: `lpp-app`, `intern` og `nettside`.
+1. **Pakken** `LuBaS-1.14.0-installasjon.zip`. Pakk den ut på PC-en: høyreklikk → **Pakk ut alle …** → **Pakk ut**. Du får mappen `opplasting` med tre mapper: `lpp-app`, `intern` og `nettside`.
 2. **WinSCP**, koblet til webhotellet med SFTP (`sftp.domeneshop.no`, port 22). Se `LES-MEG-FØRST-OPPLASTING.md`, trinn 3 og 4, hvis du ikke har det.
 3. **Passordet til databasen.** Det står i kontrollpanelet hos Domeneshop.
 4. **Telefonen** med autentiseringsappen.
@@ -127,7 +127,7 @@ Slik skal det se ut:
 2. Logg inn med e-posten og det midlertidige passordet.
 3. **Tofaktor:** Slett først den gamle LuBaS-oppføringen i autentiseringsappen. Den virker ikke lenger. Skann så den nye QR-koden og skriv inn koden.
 4. Lag ditt eget passord, minst 12 tegn.
-5. Nederst i menyen står det **LuBaS 1.12.0 (testfase)**.
+5. Nederst i menyen står det **LuBaS 1.14.0 (testfase)**.
 
 ## Del 10: Sett opp portalen
 
@@ -169,7 +169,7 @@ Uten cron virker portalen. Den tar en kopi første gang noen logger inn hver dag
 - [ ] `https://eitlandgruppen.no/intern/heli/` åpner appen.
 - [ ] `https://lubas.eitlandgruppen.no` sender deg til portalen, og `https://heli.eitlandgruppen.no` til appen.
 - [ ] `https://eitlandgruppen.no/intern/oppsett.php` gir en feilside (oppsett.php er slettet).
-- [ ] Nederst i menyen står **LuBaS 1.12.0 (testfase)**.
+- [ ] Nederst i menyen står **LuBaS 1.14.0 (testfase)**.
 - [ ] I `lpp-app/data/sikkerhetskopi` finnes en kopi fra i dag etter første innlogging.
 - [ ] Reserve-Master Admin er laget.
 
