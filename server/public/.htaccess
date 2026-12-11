@@ -6,9 +6,14 @@ DirectoryIndex index.php
   # Alltid HTTPS
   RewriteCond %{HTTPS} !=on
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
-  # heli.eitlandgruppen.no åpner LuBaS APP (Heli-utgaven). Portalen nås der på /index.php.
+  # Portalen ligger på eitlandgruppen.no/intern. lubas. og heli. er snarveier dit (begge peker til www/intern).
+  RewriteCond %{HTTP_HOST} ^lubas\. [NC]
+  RewriteRule ^(.*)$ https://eitlandgruppen.no/intern/$1 [R=302,L]
   RewriteCond %{HTTP_HOST} ^heli\. [NC]
-  RewriteRule ^$ app/ [R=302,L]
+  RewriteRule ^ https://eitlandgruppen.no/intern/heli/ [R=302,L]
+  # /intern/heli/ åpner LuBaS APP med Heli-utgaven først
+  RewriteCond %{REQUEST_URI} ^(.*/)heli/?$
+  RewriteRule ^heli/?$ %1app/?heli=1 [R=302,L]
   # Bare disse filene kan nås. nullstill-admin.php finnes bare når den er lastet opp for å lage ny Master Admin.
   RewriteRule ^(index\.php|api\.php|oppsett\.php|nullstill-admin\.php|robots\.txt)?$ - [L]
   # LuBaS APP (1.11.0) i mappen app

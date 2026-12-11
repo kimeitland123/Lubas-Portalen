@@ -6,7 +6,10 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const LOGO = '__LOGO_IKON__';
-const HELI_HOST = /^heli\./i.test(location.hostname);
+/* Heli-utgaven først: eitlandgruppen.no/intern/heli/ (sendes hit med ?heli=1) eller heli.-adressen. Valget huskes, så appen på hjemskjermen åpner likt. */
+const HELI_HOST = (() => { let h = /^heli\./i.test(location.hostname) || new URLSearchParams(location.search).has('heli');
+  try { if (h) localStorage.setItem('lubas-app-heli', '1'); else h = localStorage.getItem('lubas-app-heli') === '1'; } catch { /* ok */ }
+  if (location.search) history.replaceState(null, '', location.pathname); return h; })();
 
 /* ---------- Server ---------- */
 const Api = {
@@ -62,7 +65,7 @@ const Utkast = {
 
 /* ---------- Tilstand ---------- */
 const S = { user: null, airports: {}, aid: '', sms: null, ver: '', view: 'start', cal: null, docs: null, weather: null, ko: 0, msg: '', loading: false };
-const FUNC_LED = ['smgr', 'lpsjef', 'opsjef', 'am', 'cmm'];
+const FUNC_LED = ['smgr', 'lpsjef', 'am', 'cmm'];
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
 const fmtD = d => { if (!d) return ''; const [y, m, dd] = String(d).slice(0, 10).split('-'); return `${dd}.${m}.${y}`; };
@@ -310,7 +313,7 @@ function tilpass() {
     }));
 }
 
-/* ---------- Heli-utgaven (1.12.0): gjelder på helikopterplasser (plasstype «heli»). heli.eitlandgruppen.no åpner den først. ---------- */
+/* ---------- Heli-utgaven (1.12.0): gjelder på helikopterplasser (plasstype «heli»). eitlandgruppen.no/intern/heli/ åpner den først. ---------- */
 const heli = () => site().plasstype === 'heli';
 let NATT = false; try { NATT = localStorage.getItem('lubas-natt') === '1'; } catch { /* ok */ }
 const settNatt = () => { document.documentElement.classList.toggle('natt', NATT); const m = $('meta[name="theme-color"]'); if (m) m.content = NATT ? '#05080D' : '#0B1626'; };

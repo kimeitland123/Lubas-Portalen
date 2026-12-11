@@ -14,7 +14,7 @@ return [
   'oppsett_nokkel' => '',
 
   // Adressen portalen ligger under (uten / til slutt). Brukes på informasjonskapselen.
-  'base_path' => '',  // '' på lubas.eitlandgruppen.no. '/intern' bare hvis portalen brukes under eitlandgruppen.no/intern alene
+  'base_path' => '/intern',  // portalen ligger på eitlandgruppen.no/intern. lubas. og heli. sender videre hit
 
   // Mappe for dokumentfiler, økter og sikkerhetskopier. Må ligge utenfor den offentlige mappen og være skrivbar for PHP.
   'data_dir' => __DIR__ . '/data',
@@ -36,7 +36,7 @@ return [
   'max_upload' => 20 * 1024 * 1024,
 
   // Full adresse til portalen, uten / til slutt. Brukes i lenkene i invitasjoner. Tom: adressen brukeren kom fra.
-  'base_url' => 'https://lubas.eitlandgruppen.no',
+  'base_url' => 'https://eitlandgruppen.no/intern',
 
   // E-post via SMTP (1.9.0). Domeneshop: port 587 med STARTTLS. Kontoen lages i kontrollpanelet under E-post.
   // Passordet skrives bare inn her, på serveren. Uten smtp_host brukes PHP sin mail(), og nye brukere får midlertidig passord.

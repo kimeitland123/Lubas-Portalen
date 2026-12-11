@@ -129,6 +129,11 @@ bsl_innhold(innhold)
 
 # 2c 1.4.0: militære plasser følger bare forskriften (FOR-2025-11-25-2328). Se innhold/mil_forskrift.py.
 fjernet_mil = bruk_forskriften(innhold)
+# 1.13.0: snøkomiteen hadde deltakere fra v.19 (stasjon, Forsvarsbygg, LPOS). Erstattet med nøytrale deltakere.
+for b in innhold['boards']:
+    if b.get('code') == 'VKO':
+        b['invitees'] = ['Leder plasstjeneste', 'Safety Manager', 'Lufttrafikktjenesten og flynavigasjonstjenesten', 'Flyoperatører og andre brukere av landingsplassen',
+                         'Vedlikehold av kjøretøy og bakkeutstyr', 'Eier av bygg og anlegg', 'Andre med påvirkning på lufttrafikken']
 
 # 3 Kravregisteret (samsvarsovervåking)
 krav = [{'punkt': r['Punkt'], 'tittel': r['Tittel'], 'portal': r['Hva portalen må støtte'], 'modul': r['Modul i portalen'], 'dekning': r['Dekning i LuBaS'], 'prioritet': r['Prioritet'],
