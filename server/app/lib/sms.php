@@ -27,8 +27,7 @@ final class Sms {
   public static function visning(array $u, string $aid, $reg) {
     if (!er_obj($reg)) return $reg;
     $v = kopi($reg); $sm = Tilgang::smAt($u, $aid, $reg); $f = self::fortrolig($aid);
-    if (!$f) return $v;
-    foreach (self::SAKER as $k) {
+    foreach ($f ? self::SAKER : [] as $k) {
       if (!is_array(felt($v, $k))) continue;
       foreach ($v->$k as $r) {
         if (!er_obj($r) || !isset($f[(string)felt($r, 'id')])) continue; $x = $f[(string)$r->id];
@@ -37,7 +36,7 @@ final class Sms {
         if (er_obj($rp) && ($sm || $egen)) foreach (['reporter', 'reporterId', 'createdBy'] as $k2) if (property_exists($rp, $k2)) $r->$k2 = $rp->$k2;
       }
     }
-    return $v;
+    return Innsyn::filtrer($u, $aid, $v);
   }
 
   /* Hva i en endring som gjelder saker: postene brukeren sendte (med eventuelle fortrolige felt). */
@@ -80,6 +79,11 @@ final class Sms {
     $admin = $u['rolle'] === 'admin' && $adminOp;
     if (!$admin) Tilgang::krevSkrive($u, $aid);
     elseif (!Landingsplasser::finnes($aid)) feil('not_found', 'Landingsplassen finnes ikke.', 404);
+    Skrivetilgang::$nektet = null;
+    try { return self::endreTx($u, $aid, $patch, $admin); }
+    catch (Feil $e) { if (Skrivetilgang::$nektet) Logg::skriv('sms.nektet', 'sms', $aid, Skrivetilgang::$nektet, $u); throw $e; }
+  }
+  private static function endreTx(array $u, string $aid, $patch, bool $admin): array {
     return Db::tx(function () use ($u, $aid, $patch, $admin) {
       $gammel = Register::data('sms', $aid, true);
       $ny = !er_obj($gammel) || !count(get_object_vars($gammel));
@@ -115,6 +119,8 @@ final class Sms {
       if (!$admin) Rollekombinasjoner::sjekkRegister($u, $aid, $gammel, $resultat);
       /* Aksept, godkjenning og lukking: rollen sjekkes, og navn og tid settes her (K1, K4). */
       if (!$admin && !$ny) Signatur::sjekk($u, $aid, $gammel, $resultat, $ledelse, $leder);
+      /* Tilgang på serveren, steg 2 (1.17.0): en vanlig bruker endrer bare poster som er hens egne. */
+      if (!$admin && !$ny) Skrivetilgang::sjekk($u, $aid, $gammel, $resultat, $ledelse, $f);
 
       /* Fortrolige felt fra sakene brukeren sendte. */
       foreach ($saker as $id => $r) {
@@ -150,5 +156,148 @@ final class Sms {
       Db::q('INSERT INTO delte_meldinger (fra_lp, til_lp, data, sendt_at, sendt_av) VALUES (?,?,?,?,?)', [$fra, $til, J($m), naa(), $u['id']]);
     });
     Logg::skriv('sms.inbox', 'sms', $til, ['fra' => $fra, 'id' => $m->id, 'title' => (string)felt($m, 'title', '')], $u);
+  }
+}
+
+/* Tilgang på serveren, steg 1 (1.17.0): lesing. En bruker uten innsyn i alle saker får bare sakene hen har med å gjøre.
+   Reglene er de samme som i SMS-siden (calcP, reportVisible, isMyReport, canTiltak og whoUsers i sms.html), men sjekkes her,
+   så sakene aldri sendes til nettleseren. */
+final class Innsyn {
+  /* Innsyn i alle saker: lesetilgang, Full SMS-meny, ledelsesfunksjonene (også som stedfortreder) og de Safety Manager har gitt «se alle saker». */
+  public static function serAlt(array $u, string $aid, $reg): bool {
+    if (in_array($u['rolle'], ['reader', 'admin'], true) || Tilgang::hasFull($u)) return true;
+    $f = Roller::paa($u, $aid);
+    foreach (['smgr', 'lpsjef', 'am', 'cmm'] as $x) if (in_array($x, $f, true) || Tilgang::stedfortreder($u['id'], $x, $reg)) return true;
+    return in_array($u['id'], (array)felt($reg, 'seeAll', []), true);
+  }
+  private static function aktiv($d): bool { $t = idag(); return ((string)felt($d, 'deputyFrom', '') === '' || felt($d, 'deputyFrom') <= $t) && ((string)felt($d, 'deputyTo', '') === '' || felt($d, 'deputyTo') >= $t); }
+  private static function stf($d): string { $id = (string)felt($d, 'deputy', ''); return $id !== '' && self::aktiv($d) ? $id : ''; }
+  private static function leder($d, string $uid): bool { return er_obj($d) && $uid !== '' && (felt($d, 'leader') === $uid || self::stf($d) === $uid); }
+  private static function avd($reg, $id) { foreach ((array)felt($reg, 'depts', []) as $d) if (er_obj($d) && felt($d, 'id') === $id) return $d; return null; }
+  private static function holdere($d): array { return array_merge((array)felt($d, 'members', []), array_merge(...array_map(fn($x) => (array)felt($x, 'holders', []), array_values(array_filter((array)felt($d, 'duties', []), 'er_obj'))) ?: [[]])); }
+  /* whoUsers(ref) inneholder brukeren? Referanser: u: bruker, r: rolle, f: ledelsesfunksjon, d: hele avdelingen, l: leder for avdelingen. */
+  public static function meg($ref, array $u, string $aid, $reg): bool {
+    $ref = (string)$ref; $uid = (string)$u['id']; if ($uid === '' || !preg_match('/^[urfld]:./', $ref)) return false;
+    $t = $ref[0]; $id = $ref === 'f:opsjef' ? 'smgr' : substr($ref, 2); $depts = array_values(array_filter((array)felt($reg, 'depts', []), 'er_obj'));
+    if ($t === 'u') { if ($id === $uid) return true; foreach ($depts as $d) if (felt($d, 'leader') === $id && self::stf($d) === $uid) return true; return false; }
+    if ($t === 'f') return in_array($id, Roller::paa($u, $aid), true) || Tilgang::stedfortreder($uid, $id, $reg);
+    if ($t === 'r') {
+      if ($id === 'c-e-alle') return true;
+      foreach ($depts as $d) {
+        if ($id === 'c-airside') { if (felt($d, 'airside') && (felt($d, 'leader') === $uid || felt($d, 'deputy') === $uid || in_array($uid, self::holdere($d), true))) return true; continue; }
+        foreach ((array)felt($d, 'duties', []) as $x) if (er_obj($x) && felt($x, 'id') === $id && in_array($uid, (array)felt($x, 'holders', []), true)) return true;
+      }
+      return false;
+    }
+    if ($t === 'd') { $d = self::avd($reg, $id); return $d !== null && (self::leder($d, $uid) || in_array($uid, self::holdere($d), true)); }
+    foreach ($id === '*' ? array_filter($depts, fn($d) => !felt($d, 'mgmt')) : [self::avd($reg, $id)] as $d) if (self::leder($d, $uid)) return true;
+    return false;
+  }
+  /* Saken er brukerens: meldt eller laget av brukeren, brukeren har tatt den, har et tiltak i den, eller leder avdelingen som har den. */
+  public static function sak($r, array $u, string $aid, $reg): bool {
+    $uid = (string)$u['id']; $navn = (string)($u['navn'] ?? '');
+    if (felt($r, 'reporterId') === $uid || felt($r, 'createdBy') === $uid || felt($r, 'takenBy') === $uid) return true;
+    if ((string)felt($r, 'reporterId', '') === '' && $navn !== '' && felt($r, 'reporter') === $navn) return true;
+    foreach ((array)felt($r, 'capa', []) as $c) if (er_obj($c) && self::meg(felt($c, 'owner'), $u, $aid, $reg)) return true;
+    $d = felt($r, 'dept') ? self::avd($reg, felt($r, 'dept')) : null;
+    return self::leder($d, $uid);
+  }
+  public static function filtrer(array $u, string $aid, object $v): object {
+    if (self::serAlt($u, $aid, $v)) return $v;
+    $skjult = [];
+    if (is_array(felt($v, 'reports'))) $v->reports = array_values(array_filter($v->reports, function ($r) use ($u, $aid, $v, &$skjult) { $ok = er_obj($r) && self::sak($r, $u, $aid, $v); if (!$ok && er_obj($r)) $skjult[(string)felt($r, 'id')] = true; return $ok; }));
+    /* Slettede saker: brukeren ser bare egne (som i SMS-siden). */
+    if (is_array(felt($v, 'deletedReports'))) $v->deletedReports = array_values(array_filter($v->deletedReports, function ($r) use ($u, &$skjult) {
+      $uid = (string)$u['id']; $ok = er_obj($r) && (felt($r, 'reporterId') === $uid || felt($r, 'createdBy') === $uid); if (!$ok && er_obj($r)) $skjult[(string)felt($r, 'id')] = true; return $ok; }));
+    /* Saksloggen: linjer om saker brukeren ikke ser, tas ut. */
+    if ($skjult && is_array(felt($v, 'log'))) $v->log = array_values(array_filter($v->log, fn($l) => !(er_obj($l) && isset($skjult[(string)felt($l, 'ref', '')]))));
+    return $v;
+  }
+}
+
+/* Tilgang på serveren, steg 2 (1.17.0): skriving. Ledelsen (Safety Manager, landingsplassjef, ansvarlig leder, CMM, også som stedfortreder),
+   ledelsestilgang og Full SMS-meny endrer som før, med sjekkene i Signatur. En vanlig bruker (også avdelingsleder) kan legge til nye poster,
+   men endre eller fjerne bare poster som er hens egne. Brytes regelen, lagres ingenting, og brukeren får beskjed.
+   Lister som ikke står her (status, vakt, journal, saksloggen osv.), har egne regler eller er åpne for alle som kan skrive, som før. */
+final class Skrivetilgang {
+  const NAVN = ['reports' => 'saker', 'deletedReports' => 'slettede saker', 'checks' => 'kontroller', 'tasks' => 'oppgaver', 'works' => 'arbeid', 'risks' => 'risikovurderinger',
+    'changes' => 'endringer', 'meetings' => 'møter', 'revs' => 'revisjoner', 'lessons' => 'sikkerhetsmeldinger', 'comps' => 'kompetanse', 'compsExt' => 'kompetanse', 'msgReads' => 'lest og forstått'];
+
+  public static function fri(array $u, string $aid, $reg, bool $ledelse): bool {
+    if ($ledelse) return true;
+    foreach (['smgr', 'lpsjef', 'am', 'cmm'] as $f) if (Tilgang::stedfortreder($u['id'], $f, $reg)) return true;
+    return false;
+  }
+  /* Posten er brukerens: laget av hen, hen er ansvarlig (også via rolle eller avdeling), leder avdelingen, er med i revisjonsteamet eller har en rolle i møtet. */
+  public static function egen($x, array $u, string $aid, $reg): bool {
+    $uid = (string)$u['id']; $navn = (string)($u['navn'] ?? '');
+    foreach (['createdBy', 'byId', 'reporterId', 'takenBy', 'lead', 'uid'] as $k) if (felt($x, $k) === $uid) return true;
+    if ($navn !== '' && felt($x, 'by') === $navn && (string)felt($x, 'byId', '') === '') return true;
+    foreach (['owner', 'resp'] as $k) if (Innsyn::meg(felt($x, $k), $u, $aid, $reg)) return true;
+    if (in_array($uid, (array)felt($x, 'team', []), true)) return true;
+    foreach ((array)felt($x, 'parts', []) as $p) if (er_obj($p) && felt($p, 'as') !== 'Deltaker' && Innsyn::meg(felt($p, 'who'), $u, $aid, $reg)) return true;
+    foreach ((array)felt($reg, 'depts', []) as $d) if (er_obj($d) && felt($x, 'dept') && felt($d, 'id') === felt($x, 'dept') && Innsyn::meg('l:' . felt($d, 'id'), $u, $aid, $reg)) return true;
+    /* Kompetanse: personen selv og lederen for en avdeling personen er i. */
+    if (is_string(felt($x, 'user')) && felt($x, 'user') !== '') {
+      if (felt($x, 'user') === $uid) return true;
+      foreach ((array)felt($reg, 'depts', []) as $d) if (er_obj($d) && Innsyn::meg('l:' . felt($d, 'id'), $u, $aid, $reg) && (in_array($x->user, (array)felt($d, 'members', []), true) || felt($d, 'leader') === $x->user || felt($d, 'deputy') === $x->user)) return true;
+    }
+    /* Brukeren har noe å gjøre i posten: et tiltak, en oppgave fra møtet, et funn eller et steg der hen er ansvarlig. */
+    foreach (get_object_vars($x) as $v) if (is_array($v)) foreach ($v as $y) {
+      if (!er_obj($y)) continue;
+      if (Innsyn::meg(felt($y, 'owner'), $u, $aid, $reg) || Innsyn::meg(felt($y, 'who'), $u, $aid, $reg)) return true;
+      foreach (get_object_vars($y) as $w) if (is_array($w)) foreach ($w as $z) if (er_obj($z) && (Innsyn::meg(felt($z, 'owner'), $u, $aid, $reg) || Innsyn::meg(felt($z, 'who'), $u, $aid, $reg))) return true;
+    }
+    /* Møter: de som har en annen rolle enn deltaker i møteforumet (som canMeet i SMS-siden). */
+    if (is_string(felt($x, 'board'))) foreach ((array)felt($reg, 'boards', []) as $b)
+      if (er_obj($b) && felt($b, 'code') === $x->board) foreach ((array)felt($b, 'parts', []) as $p) if (er_obj($p) && felt($p, 'as') !== 'Deltaker' && Innsyn::meg(felt($p, 'who'), $u, $aid, $reg)) return true;
+    return false;
+  }
+  private static function idMap($liste): array { $o = []; foreach (is_array($liste) ? $liste : [] as $x) if (er_obj($x) && is_scalar(felt($x, 'id'))) $o[(string)$x->id] = $x; return $o; }
+  /* En kontroll: alle som kan skrive, kan registrere en gjennomføring. Da endres bare listen records, og de gamle registreringene står. */
+  private static function bareNyRegistrering($for, $etter): bool {
+    $a = kopi($for); $b = kopi($etter); unset($a->records, $b->records); if (J($a) !== J($b)) return false;
+    $ny = self::idMap(felt($etter, 'records', [])); foreach (self::idMap(felt($for, 'records', [])) as $id => $r) if (!isset($ny[$id]) || J($ny[$id]) !== J($r)) return false;
+    return true;
+  }
+  /* En akseptert risikovurdering: alle som kan skrive, kan registrere at deltakerne er informert (acceptance.informed og informedHow, med en linje i revisions). */
+  private static function bareInformert($for, $etter): bool {
+    $a = kopi($for); $b = kopi($etter);
+    foreach ([$a, $b] as $o) { if (er_obj(felt($o, 'acceptance'))) unset($o->acceptance->informed, $o->acceptance->informedHow); unset($o->revisions); }
+    if (J($a) !== J($b)) return false;
+    $gml = array_values((array)felt($for, 'revisions', [])); $nye = array_values((array)felt($etter, 'revisions', []));
+    return count($nye) >= count($gml) && J(array_slice($nye, 0, count($gml))) === J($gml);
+  }
+  public static ?array $nektet = null;
+  public static function sjekk(array $u, string $aid, $gammel, $ny, bool $ledelse, array $fortrolig = []): void {
+    if (self::fri($u, $aid, $gammel, $ledelse)) return;
+    $uid = (string)$u['id'];
+    foreach (self::NAVN as $k => $hva) {
+      $for = self::idMap(felt($gammel, $k, [])); $etter = self::idMap(felt($ny, $k, []));
+      foreach ($etter as $id => $x) {
+        if (!isset($for[$id])) {
+          if ($k === 'deletedReports') nekt('Bare Safety Manager sletter saker.');
+          if ($k === 'msgReads' && !str_ends_with($id, '|' . $uid)) nekt('Du kan bare bekrefte at du selv har lest en melding.');
+          continue;
+        }
+        if (J($for[$id]) === J($x)) continue;
+        $ok = match ($k) {
+          'reports' => Innsyn::sak($for[$id], $u, $aid, $gammel) || self::egenKonfidensiell($fortrolig[$id] ?? null, $uid),
+          'checks' => self::bareNyRegistrering($for[$id], $x) || self::egen($for[$id], $u, $aid, $gammel),
+          'risks' => self::bareInformert($for[$id], $x) || self::egen($for[$id], $u, $aid, $gammel),
+          'deletedReports', 'msgReads' => false,
+          default => self::egen($for[$id], $u, $aid, $gammel),
+        };
+        if (!$ok) self::stopp($u, $aid, $k, $id, $hva, 'endre');
+      }
+      foreach ($for as $id => $x) if (!isset($etter[$id]) && ($k === 'deletedReports' || $k === 'reports' || !self::egen($x, $u, $aid, $gammel))) self::stopp($u, $aid, $k, $id, $hva, 'fjerne');
+    }
+  }
+  /* Konfidensiell sak: navnet på den som meldte, ligger kryptert i sms_fortrolig. */
+  private static function egenKonfidensiell(?array $f, string $uid): bool { $rp = $f['rapportor'] ?? null; return er_obj($rp) && $uid !== '' && (felt($rp, 'reporterId') === $uid || felt($rp, 'createdBy') === $uid); }
+  /* Logges etter at transaksjonen er rullet tilbake (se Sms::endre), så linjen i loggen ikke forsvinner med den. */
+  private static function stopp(array $u, string $aid, string $k, string $id, string $hva, string $gjor): never {
+    self::$nektet = ['liste' => $k, 'post' => mb_substr($id, 0, 100), 'handling' => $gjor];
+    nekt("Du kan ikke $gjor $hva som ikke er dine ($id). Be Safety Manager eller lederen for avdelingen om hjelp.");
   }
 }
