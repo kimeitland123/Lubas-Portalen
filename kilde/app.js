@@ -62,7 +62,7 @@ const Utkast = {
 
 /* ---------- Tilstand ---------- */
 const S = { user: null, airports: {}, aid: '', sms: null, ver: '', view: 'start', cal: null, docs: null, weather: null, ko: 0, msg: '', loading: false };
-const FUNC_LED = ['smgr', 'lpsjef', 'opsjef', 'am', 'cmm'];
+const FUNC_LED = ['smgr', 'lpsjef', 'am', 'cmm'];
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
 const fmtD = d => { if (!d) return ''; const [y, m, dd] = String(d).slice(0, 10).split('-'); return `${dd}.${m}.${y}`; };

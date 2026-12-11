@@ -15,7 +15,7 @@ VARIANT = {'roles': ['title', 'duties'], 'checks': ['title', 'freq', 'intervalDa
 
 GENERISK = {
     'roles': {
-        'c-lps': {'title': 'Landingsplassjef (LPS)', 'ref': 'Forskriften § 6', 'duties': ['Utnevnes av landingsplassoperatøren og godkjennes av luftfartsmyndigheten'],
+        'c-lps': {'title': 'Landingsplassjef', 'ref': 'Forskriften § 6', 'duties': ['Utnevnes av landingsplassoperatøren og godkjennes av luftfartsmyndigheten'],
                   'reqs': [], 'boards': [], 'note': 'Plikter og kompetansekrav settes lokalt.'},
         'c-sm': {'title': 'Ansvarlig for styringssystemet (Safety Manager)', 'ref': 'Forskriften § 6',
                  'duties': ['Har et særlig ansvar for styringssystemet', 'Rapporterer direkte til landingsplassjefen', 'Har ikke ansvar innenfor drift av landingsplassen'],

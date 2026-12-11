@@ -147,7 +147,7 @@
     "c-lps"
    ],
    "regel": "mindre",
-   "tekst": "Følger av regelen for c-cmm og c-am når LPS er accountable manager.",
+   "tekst": "Følger av regelen for c-cmm og c-am når landingsplassjefen er accountable manager.",
    "henvisning": "AMC2 ADR.OR.D.005(b)(11)(a)(2)",
    "grunnlag": "Avledet",
    "regelverk": "easa",
