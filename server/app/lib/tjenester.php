@@ -166,6 +166,7 @@ final class Tjenester {
     Tilgang::krevLese($me, $aid);
     $d = Register::data($mod, $aid);
     if ($mod === 'sms') return Sms::visning($me, $aid, $d);
+    if ($mod === 'adm') return Dokumenttilgang::filtrer($me, $aid, $d);
     return $d;
   }
   public static function endreModul(array $me, string $mod, string $aid, $patch): array {
@@ -174,13 +175,21 @@ final class Tjenester {
     if ($mod === 'samsvar') {
       if (!(Tilgang::isMgmtAt($me, $aid) || Tilgang::hasFull($me))) nekt('Bare ledelsen endrer samsvarsovervåkingen.');
     }
-    return Db::tx(function () use ($me, $mod, $aid, $patch) {
-      $gammel = Register::data($mod, $aid, true);
-      $ny = Fletting::bruk($gammel, $patch);
-      $v = Register::lagre($mod, $aid, $ny);
-      Logg::skriv($mod . '.patch', $mod, $aid, ['keys' => array_slice(array_keys(get_object_vars($patch->keys)), 0, 20), 'versjon' => $v], $me);
-      return ['data' => $ny, 'versjon' => $v];
-    });
+    Dokumenttilgang::$nektet = null;
+    try {
+      return Db::tx(function () use ($me, $mod, $aid, $patch) {
+        $gammel = Register::data($mod, $aid, true);
+        $ny = Fletting::bruk($gammel, $patch);
+        /* 1.19.0: dokumentasjonen. Serveren sjekker hvem som kan endre hvert dokument (Dokumenttilgang). */
+        if ($mod === 'adm') $ny = Dokumenttilgang::sjekk($me, $aid, $gammel, $ny);
+        $v = Register::lagre($mod, $aid, $ny);
+        Logg::skriv($mod . '.patch', $mod, $aid, ['keys' => array_slice(array_keys(get_object_vars($patch->keys)), 0, 20), 'versjon' => $v], $me);
+        return ['data' => $mod === 'adm' ? Dokumenttilgang::filtrer($me, $aid, $ny) : $ny, 'versjon' => $v];
+      });
+    } catch (Feil $e) {
+      if (Dokumenttilgang::$nektet !== null) Logg::skriv('adm.nektet', 'adm', $aid, Dokumenttilgang::$nektet, $me);
+      throw $e;
+    }
   }
 
   /* ---------- Filer (dokumentasjonen) ---------- */
@@ -202,6 +211,7 @@ final class Tjenester {
   public static function hentFil(array $me, string $aid, string $ref): array {
     if (!Tilgang::kanLese($me, $aid)) nekt('Du har ikke tilgang til denne filen.');
     $r = Db::rad('SELECT * FROM filer WHERE ref=? AND landingsplass_id=?', [$ref, $aid]); if (!$r) feil('not_found', 'Filen finnes ikke.', 404);
+    if (Dokumenttilgang::filSkjult($me, $aid, $ref)) nekt('Filen hører til en versjon som ikke er godkjent ennå.');
     $sti = self::filmappe($aid) . '/' . fs_navn($ref); if (!is_file($sti)) feil('not_found', 'Filen mangler i fillageret.', 404);
     return ['sti' => $sti, 'navn' => $r['navn'], 'type' => $r['type']];
   }

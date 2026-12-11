@@ -480,6 +480,76 @@ T::nektet($adm, 'userIdentity', ['id' => $amB->user['id'], 'name' => 'Arne', 'em
 $li = $pdo->query("SELECT detalj FROM logg WHERE handling='user.identity' ORDER BY nr DESC LIMIT 1")->fetchColumn();
 T::sjekk(is_string($li) && str_contains($li, 'arne.ny@test.no') && str_contains($li, 'am.b@test.no'), 'loggen har gammel og ny adresse');
 
+echo "== Tilgang i dokumentasjonen (1.19.0)\n";
+$docs = fn($k) => $k->kall('modGet', ['mod' => 'adm', 'aid' => 'lp-a'])->data->docs ?? [];
+$dok = function ($k, string $id) use ($docs) { foreach ($docs($k) as $d) if ($d->id === $id) return $d; return null; };
+$lagreDok = fn($k, $d, string $hva, bool $ok = true, array $rm = []) => $ok
+  ? T::tillatt($k, 'modPatch', ['mod' => 'adm', 'aid' => 'lp-a', 'patch' => $patch(['docs' => ['t' => 'arr', 'id' => 'id', 'up' => $d ? [$d] : [], 'rm' => $rm, 'nw' => [], 'order' => array_values(array_diff(array_merge(array_map(fn($x) => $x->id, $docs($k)), $d ? [$d->id] : []), $rm))]])], $hva)
+  : T::nektet($k, 'modPatch', ['mod' => 'adm', 'aid' => 'lp-a', 'patch' => $patch(['docs' => ['t' => 'arr', 'id' => 'id', 'up' => $d ? [$d] : [], 'rm' => $rm, 'nw' => [], 'order' => array_values(array_diff(array_merge(array_map(fn($x) => $x->id, $docs($k)), $d ? [$d->id] : []), $rm))]])], $hva);
+$o2 = fn($x) => json_decode(json_encode($x));
+$smId = $smA->user['id']; $bentId = $uA2->user['id']; $bjId = $uA->user['id'];
+$vD = fn(string $id, string $v, array $x = []) => array_merge(['id' => $id, 'v' => $v, 'date' => idag(), 'note' => '', 'by' => $smId, 'byName' => 'Sara Alfa', 'text' => "Tekst $v"], $x);
+$d1 = $o2(['id' => 'doc-t1', 'title' => 'Prosedyre for lys', 'type' => 'Prosedyre', 'dept' => 'd-1', 'owner' => 'dept', 'review' => idag(300), 'readReq' => true, 'readDepts' => [], 'reads' => new stdClass(),
+  'versions' => [$vD('v-t1', '1.0', ['status' => 'Godkjent', 'approved' => ['by' => $smId, 'byName' => 'Sara Alfa', 'at' => naa(), 'self' => true]])]]);
+$lagreDok($smA, $d1, 'Safety Manager lager og godkjenner et dokument (ingen andre kan godkjenne)');
+$d2 = $o2(['id' => 'doc-t2', 'title' => 'Bents instruks', 'type' => 'Instruks', 'dept' => 'd-1', 'owner' => 'dept', 'review' => '', 'readReq' => false, 'readDepts' => [], 'reads' => new stdClass(),
+  'versions' => [$vD('v-t2', '1.0', ['by' => $bentId, 'byName' => 'Bent Alfa', 'status' => 'Til godkjenning'])]]);
+$lagreDok($uA2, $d2, 'en bruker som ikke leder avdelingen, kan ikke lage dokument i den', false);
+$vs = $smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data; $dep = null; foreach ($vs->depts as $x) if ($x->id === 'd-1') $dep = $x;
+$dep2 = $o2($dep); $dep2->leader = $bentId;
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['depts' => ['t' => 'arr', 'id' => 'id', 'up' => [$dep2], 'rm' => [], 'nw' => [], 'order' => array_map(fn($x) => $x->id, $vs->depts), 'bs' => ['d-1' => $dep]]])], 'Safety Manager gjør Bent til leder for Drift');
+$fb = $o2($d2); $fb->id = 'doc-t3'; $fb->versions[0]->id = 'v-t3'; $fb->versions[0]->status = 'Godkjent';
+$lagreDok($uA2, $fb, 'avdelingslederen kan ikke laste opp en versjon som allerede er godkjent', false);
+unset($fb->versions[0]->status);
+$lagreDok($uA2, $fb, 'en versjon uten status regnes som godkjent og avvises også', false);
+$fd = $o2($d2); $fd->id = 'doc-t4'; $fd->dept = '';
+$lagreDok($uA2, $fd, 'avdelingslederen kan ikke lage dokument for hele plassen', false);
+$lagreDok($uA2, $d2, 'avdelingslederen lager et dokument i sin avdeling, til godkjenning');
+T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM logg WHERE handling='adm.nektet'")->fetchColumn() >= 3, 'forsøkene står i loggen');
+/* Lesing: utkast sendes bare til dem som kan endre eller godkjenne. */
+T::sjekk($dok($uA, 'doc-t2') === null && $dok($uA, 'doc-t1') !== null, 'en vanlig bruker får ikke utkastet fra serveren, bare det godkjente dokumentet');
+T::sjekk($dok($rA2, 'doc-t2') === null, 'lesetilgang får heller ikke utkastet');
+T::sjekk($dok($smA, 'doc-t2') !== null && $dok($uA2, 'doc-t2') !== null, 'Safety Manager og avdelingslederen ser utkastet');
+$tmp = tempnam(sys_get_temp_dir(), 'lppf'); file_put_contents($tmp, "Utkast\n");
+[, $j] = $uA2->raa('filePut', null, true, ['aid' => 'lp-a', 'fil' => new CURLFile($tmp, 'text/plain', 'utkast.txt')]); $fref = $j->r->ref ?? ''; @unlink($tmp);
+$d2b = $dok($uA2, 'doc-t2'); $d2c = $o2($d2b); $nv = $o2($vD('v-t2b', '1.1', ['by' => $bentId, 'byName' => 'Bent Alfa', 'status' => 'Til godkjenning', 'file' => ['ref' => $fref, 'name' => 'utkast.txt']])); unset($nv->text);
+$d2c->versions[0]->status = 'Erstattet'; $d2c->versions[] = $nv;
+$lagreDok($uA2, $d2c, 'avdelingslederen laster opp en ny versjon med fil');
+[$h] = $uA->raa('fileGet', ['aid' => 'lp-a', 'ref' => $fref]); T::sjekk($h === 403, 'en vanlig bruker får ikke filen i utkastet');
+[$h] = $smA->raa('fileGet', ['aid' => 'lp-a', 'ref' => $fref]); T::sjekk($h === 200, 'Safety Manager henter filen i utkastet');
+/* Godkjenning */
+$g = $o2($dok($uA2, 'doc-t2')); $g->versions[1]->status = 'Godkjent'; $g->versions[1]->approved = ['by' => $bentId, 'byName' => 'Bent Alfa', 'at' => naa()];
+$lagreDok($uA2, $g, 'avdelingslederen kan ikke godkjenne', false);
+$g = $o2($dok($smA, 'doc-t2')); $g->versions[1]->status = 'Godkjent'; $g->versions[1]->approved = ['by' => $bjId, 'byName' => 'Bjørn Alfa', 'at' => naa()];
+$lagreDok($smA, $g, 'Safety Manager kan ikke godkjenne i en annens navn', false);
+$g->versions[1]->approved = ['by' => $smId, 'byName' => 'Sara Alfa', 'at' => naa()]; $g->updatedAt = naa();
+$lagreDok($smA, $g, 'Safety Manager godkjenner versjonen');
+$bj = $dok($uA, 'doc-t2');
+T::sjekk($bj && count($bj->versions) === 1 && $bj->versions[0]->id === 'v-t2b', 'nå ser vanlige brukere dokumentet, bare med den godkjente versjonen');
+[$h] = $uA->raa('fileGet', ['aid' => 'lp-a', 'ref' => $fref]); T::sjekk($h === 200, 'og filen kan hentes');
+/* En vanlig bruker: bare «lest og forstått» for seg selv. */
+$l = $o2($dok($uA, 'doc-t1')); $l->reads = ['v-t1' => [$bjId => idag()]];
+$lagreDok($uA, $l, 'brukeren registrerer at hen har lest dokumentet');
+T::sjekk(($dok($smA, 'doc-t1')->reads->{'v-t1'}->{$bjId} ?? '') === idag(), 'lesingen er lagret');
+$l2 = $o2($dok($uA, 'doc-t1')); $l2->reads->{'v-t1'}->{$bentId} = idag();
+$lagreDok($uA, $l2, 'brukeren kan ikke registrere lesing for en annen', false);
+$l3 = $o2($dok($uA, 'doc-t1')); $l3->title = 'Endret av Bjørn';
+$lagreDok($uA, $l3, 'brukeren kan ikke endre dokumentet', false);
+$lagreDok($uA, null, 'brukeren kan ikke slette dokumentet', false, ['doc-t1']);
+$l4 = $o2($dok($uA, 'doc-t2')); $l4->reads = ['v-t2b' => [$bjId => idag()]];
+$lagreDok($uA, $l4, 'brukeren lagrer lesing på et dokument med eldre versjoner hen ikke ser');
+T::sjekk(count($dok($smA, 'doc-t2')->versions) === 2, 'de eldre versjonene er ikke borte');
+/* Avdelingslederen endrer egne dokumenter, men ikke utenfor avdelingen. */
+$e = $o2($dok($uA2, 'doc-t1')); $e->title = 'Prosedyre for lys og merking';
+$lagreDok($uA2, $e, 'avdelingslederen endrer et dokument i sin avdeling');
+$e2 = $o2($dok($uA2, 'doc-t1')); $e2->dept = '';
+$lagreDok($uA2, $e2, 'avdelingslederen kan ikke flytte dokumentet ut av avdelingen', false);
+$e3 = $o2($dok($uA2, 'doc-t1')); $e3->versions[0]->text = 'Omskrevet i ettertid';
+$lagreDok($uA2, $e3, 'en godkjent versjon kan ikke skrives om', false);
+$e4 = $o2($dok($uA2, 'doc-t2')); $e4->versions = [$e4->versions[1]];
+$lagreDok($uA2, $e4, 'avdelingslederen kan ikke slette eldre versjoner', false);
+T::sjekk(count($docs($smA)) === 2, 'begge dokumentene er der');
+
 echo "== Kopi utenfor webhotellet (1.18.0)\n";
 require_once __DIR__ . '/../server/app/lib/sikkerhet.php';
 $kdir = (getenv('LPP_DATA_DIR') ?: '/tmp/lpp-data') . '/sikkerhetskopi';
