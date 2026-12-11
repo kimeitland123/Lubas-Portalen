@@ -357,3 +357,34 @@ final class Ekstern {
     return ['icao' => $icao, 'metar' => $linjer($m['svar'], 3), 'taf' => $linjer($t['svar'], 1), 'hentet' => $m['hentet'], 'feil' => $m['feil'] ?: $t['feil'], 'kilde' => 'Meteorologisk institutt (api.met.no)'];
   }
 }
+
+/* Varsling på e-post (grunnlaget 6.9). E-posten sier bare at noe venter, aldri hva saken gjelder, og aldri navn.
+   Avsender er noreply@ på domenet portalen kjører på. Hvert forsøk logges. Feil stopper ikke lagringen. */
+final class Varsel {
+  public static array $sendt = [];
+  public static function nySak(string $aid, array $ider, string $avsenderId): void {
+    if (!$ider) return;
+    $a = Landingsplasser::hent($aid); $plass = (string)felt($a, 'name', 'landingsplassen');
+    $til = [];
+    foreach (Brukere::alle() as $u) {
+      if ($u['disabled'] || $u['id'] === $avsenderId || !in_array($aid, $u['airportIds'], true)) continue;
+      if (in_array('smgr', Brukere::rensFuncs($u['rolle'], $u['funcs']), true) && filter_var($u['epost'], FILTER_VALIDATE_EMAIL)) $til[] = $u['epost'];
+    }
+    if (!$til) return;
+    $n = count($ider);
+    $emne = 'LuBaS: ' . ($n === 1 ? 'ny sak' : "$n nye saker") . ' på ' . $plass;
+    $tekst = "Det har kommet " . ($n === 1 ? 'en ny sak' : "$n nye saker") . " på $plass i LuBaS-portalen.\n\nLogg inn for å se den. Innholdet sendes ikke på e-post.\n\nDenne e-posten kan ikke besvares.";
+    self::send($til, $emne, $tekst, 'ny-sak', $aid);
+  }
+  public static function send(array $til, string $emne, string $tekst, string $hva, ?string $aid = null): void {
+    $host = preg_replace('/[^a-z0-9.-]/i', '', (string)($_SERVER['HTTP_HOST'] ?? 'localhost')) ?: 'localhost'; $host = preg_replace('/^www\./', '', explode(':', $host)[0]);
+    $hode = "From: LuBaS-portalen <noreply@$host>\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\nMIME-Version: 1.0";
+    $ok = 0;
+    foreach (array_unique($til) as $e) {
+      self::$sendt[] = [$e, $emne];
+      if (getenv('LPP_EPOST_AV')) continue;
+      if (@mail($e, '=?UTF-8?B?' . base64_encode($emne) . '?=', $tekst, $hode)) $ok++;
+    }
+    Logg::skriv('varsel.epost', 'varsel', $aid, ['hva' => $hva, 'mottakere' => count(array_unique($til)), 'sendt' => $ok]);
+  }
+}

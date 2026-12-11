@@ -18,7 +18,7 @@ PW=$(echo "$OUT" | sed -n 's/.*(vises bare nå): //p')
 # Et lite oppsett som svarer som api.met.no (METAR og TAF), så testene ikke går ut på nettet.
 mkdir -p /tmp/lpp-met && printf 'ENZZ 110650Z 27010KT 9999 FEW020 M02/M05 Q1012=\nENZZ 110720Z 27012KT 9999 SCT020 M02/M05 Q1012=\n' > /tmp/lpp-met/metar.txt && printf 'TAF ENZZ 110500Z 1106/1115 27012KT 9999 SCT020=\n' > /tmp/lpp-met/taf.txt
 php -S 127.0.0.1:8096 -t /tmp/lpp-met >/dev/null 2>&1 & MET=$!
-LPP_MET_URL=http://127.0.0.1:8096 LPP_APP_DIR="$R/server/app" php -S 127.0.0.1:$PORT -t "$R/server/public" >/tmp/lpp-php-server.log 2>&1 & SRV=$!
+LPP_EPOST_AV=1 LPP_MET_URL=http://127.0.0.1:8096 LPP_APP_DIR="$R/server/app" php -S 127.0.0.1:$PORT -t "$R/server/public" >/tmp/lpp-php-server.log 2>&1 & SRV=$!
 trap 'kill $SRV $MET 2>/dev/null' EXIT; sleep 1
 echo "== 1 Fletting: PHP mot JavaScript (samme resultat)"; node "$D/fletting.js" "$R" || RC=1
 echo; echo "== 2 Tilgang direkte mot PHP-laget"; php "$D/tilgang.php" systemeier@test.no "$PW" || RC=1

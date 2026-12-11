@@ -203,6 +203,8 @@ $pdo->exec("UPDATE brukere SET disabled=1 WHERE epost='leser.a@test.no'");
 T::nektet($rA, 'start', null, 'deaktivert bruker mister tilgangen straks', 401);
 $logg = $adm->kall('logList', ['limit' => 500]); T::sjekk(count(array_filter($logg, fn($l) => $l->action === 'sms.patch')) >= 3, 'endringer i SMS er logget med hvem');
 T::nektet($smA, 'logList', null, 'bare Master Admin ser hele loggen');
+$vl = array_values(array_filter($adm->kall('logList', ['limit' => 500]), fn($l) => $l->action === 'varsel.epost'));
+T::sjekk(count($vl) >= 1 && !str_contains(json_encode($vl, JSON_UNESCAPED_UNICODE), 'Test'), 'Safety Manager varsles på e-post om ny sak, uten innholdet');
 echo "== Vær (METAR og TAF)\n";
 $adm->kall('airportsPut', ['items' => [array_merge((array)$adm->kall('start')->airports->{'lp-a'}, ['icao' => 'ENZZ'])]]);
 $wx = T::tillatt($smA, 'weather', ['aid' => 'lp-a'], 'Safety Manager på Alfa henter været');

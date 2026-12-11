@@ -126,6 +126,9 @@ final class Sms {
       }
       self::rens($resultat, $f);
       $v = Register::lagre('sms', $aid, $resultat);
+      if (!$admin) { $forR = []; foreach ((array)felt($gammel, 'reports', []) as $r) if (er_obj($r)) $forR[(string)felt($r, 'id')] = true;
+        $nye = []; foreach ((array)felt($resultat, 'reports', []) as $r) if (er_obj($r) && !isset($forR[(string)felt($r, 'id')]) && felt($r, 'type') !== 'Forbedringsforslag') $nye[] = (string)felt($r, 'id');
+        if ($nye && !$ny) try { Varsel::nySak($aid, $nye, $u['id']); } catch (Throwable $e) { error_log('LPP varsel: ' . $e->getMessage()); } }
       Logg::skriv($admin ? 'sms.adminop' : 'sms.patch', 'sms', $aid, ['keys' => array_slice(array_keys(get_object_vars($patch->keys)), 0, 20), 'versjon' => $v] + ($ignorert ? ['ignorert' => $ignorert] : []), $u);
       return ['data' => self::visning($u, $aid, $resultat), 'versjon' => $v];
     });
