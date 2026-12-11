@@ -185,7 +185,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   pw.dsm = await mk('dsm@test.no', 'Dina Delta', 'mgmt', [delta.id], ['smgr']);
   pw.esm = await mk('esm@test.no', 'Erik Echo', 'mgmt', [echo.id], ['smgr']);
   pw.dam = await mk('dam@test.no', 'Dag Ansvarlig', 'mgmt', [delta.id], ['am']);
-  ok(!!pw.dam, 'Accountable manager kan opprettes på EASA-plass');
+  ok(!!pw.dam, 'Ansvarlig leder kan opprettes på EASA-plass');
 
   const es = await page('Safety Manager Echo'); await first(es, 'esm@test.no', pw.esm); await es.waitForTimeout(2500);
   const ef = await smsFrame(es);
@@ -268,7 +268,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   const v = await ds.evaluate(async aid => (await Store.modGet('samsvar', aid)).vurd, delta.id);
   ok(Array.isArray(v) && v.some(x => x.id === 'ADR.OR.D.005' && x.status === 'delvis'), 'Vurdering av kravpunkt lagres på serveren');
   await ds.click('[data-act="samTab"][data-v="funn"]'); await ds.click('[data-act="samFunnNew"]'); await ds.fill('#sfT', 'Mangler revisjonsplan'); await ds.click('[data-act="samFunnSave"]'); await ds.waitForTimeout(1200);
-  ok((await ds.textContent('#main')).includes('ikke rapportert til ansvarlig leder (accountable manager)'), 'Funn registreres og varsler om rapport til accountable manager');
+  ok((await ds.textContent('#main')).includes('ikke rapportert til ansvarlig leder'), 'Funn registreres og varsler om rapport til ansvarlig leder');
   await ds.click('[data-act="samTab"][data-v="lt"]'); await ds.click('[data-act="samLtNew"]'); await ds.fill('#slT', 'Fugletreff'); await ds.fill('#slH', '2026-12-10T08:00'); await ds.fill('#slL', 'LT-2026-1'); await ds.click('[data-act="samLtSave"]'); await ds.waitForTimeout(1500);
   ok((await ds.textContent('#main')).includes('LT-2026-1'), 'Rapport til Luftfartstilsynet registreres');
   await ds.screenshot({ path: OUT + 'n-samsvar.png', fullPage: false });

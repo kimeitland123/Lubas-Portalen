@@ -426,14 +426,14 @@ function airsideFor(prof, base) {
   return r;
 }
 /* Risikomatrise og akseptansemyndighet for plass med bare EASA: ICAO-matrisen. Myndighetene må kvalitetssikres av systemeier. */
-const EASA_AUTHORITY = { Intolerabel: 'Accountable manager (aktiviteten stanses til risikoen er redusert)', Tolerabel: 'Accountable manager etter råd fra Safety Manager', Akseptabel: 'Leder for avdelingen' };
+const EASA_AUTHORITY = { Intolerabel: 'Ansvarlig leder (aktiviteten stanses til risikoen er redusert)', Tolerabel: 'Ansvarlig leder etter råd fra Safety Manager', Akseptabel: 'Leder for avdelingen' };
 function composeLists(src, prof) {
   const out = {};
   LISTS.forEach(k => { out[k] = (src[k] || []).map(x => composeItem(k, x, prof)).filter(Boolean); });
   out.roles = [...out.roles.filter(r => r.id !== 'c-airside'), airsideFor(prof, src.roles)];
   return out;
 }
-/* BSL-plass: ICAO-matrisen, og ansvarlig leder i stedet for accountable manager. Må kvalitetssikres av systemeier. */
+/* BSL-plass: ICAO-matrisen, og ansvarlig leder som på EASA-plass. Må kvalitetssikres av systemeier. */
 const BSL_AUTHORITY = { Intolerabel: 'Ansvarlig leder (aktiviteten stanses til risikoen er redusert)', Tolerabel: 'Ansvarlig leder etter råd fra Safety Manager', Akseptabel: 'Leder for avdelingen' };
 /* Militær plass: akseptansenivåene settes lokalt (1.4.0). */
 const MIL_AUTHORITY = { Intolerabel: 'Settes lokalt', Tolerabel: 'Settes lokalt', Akseptabel: 'Settes lokalt' };
@@ -467,7 +467,7 @@ SmsHost.mountMaster = function (main) {
 };
 
 /* ---- Samsvarsovervåking (EASA) ----
-   For EASA-sertifiserte landingsplasser: kravregisteret punkt for punkt, funn til accountable manager, revisjonsprogram,
+   For EASA-sertifiserte landingsplasser: kravregisteret punkt for punkt, funn til ansvarlig leder, revisjonsprogram,
    vilkår for rollekombinasjoner og rapporter til Luftfartstilsynet. Grunnlag: ADR.OR.D.005(b)(11) og AMC/GM til den.
    Ledelsen (Safety Manager, landingsplassjef, ansvarlig leder og CMM) endrer. Andre på landingsplassen leser. */
 const SAM_ST = { '': ['Ikke vurdert', 'muted'], ok: ['Samsvar', 'ok'], delvis: ['Delvis', 'warn'], avvik: ['Avvik', 'bad'], na: ['Ikke relevant', 'muted'] };
@@ -480,8 +480,8 @@ const SAM_REG = {
 };
 const samRegs = a => profileOf(a).regs;
 const samKravAlle = a => samRegs(a).flatMap(r => SAM_REG[r].reg().filter(k => r === 'bsl' ? bslGjelder(k, a) : r === 'easa' ? easaGjelder(k, a) : true));
-/* Hvem funn rapporteres til: accountable manager (EASA), ansvarlig leder (BSL), landingsplassjef (militær). */
-const samLeder = a => { const p = profileOf(a); return p.easa ? 'ansvarlig leder (accountable manager)' : p.bsl ? 'ansvarlig leder' : 'landingsplassjef'; };
+/* Hvem funn rapporteres til: ansvarlig leder (EASA og BSL), landingsplassjef (militær). */
+const samLeder = a => { const p = profileOf(a); return p.easa || p.bsl ? 'ansvarlig leder' : 'landingsplassjef'; };
 /* Avvik fra krav: én felles vei for alle regelverk. Typen og hjemmelen følger regelverket. */
 const AVVIK_TYPER = {
   mil: [['Dispensasjon', 'Forskrift om militære landingsplasser § 19', 'MLFM, etter søknad. Søknaden skal minst ha en risikovurdering og en vurdering av kompenserende tiltak.'],

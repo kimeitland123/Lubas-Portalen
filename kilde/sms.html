@@ -614,7 +614,7 @@ const isEasa = () => !!(CTX.profile && CTX.profile.easa);
 /* Nasjonal godkjenning (BSL). Sivil myndighet (Luftfartstilsynet) som EASA, men ikke EASA-henvisninger. */
 const isBsl = () => !!(CTX.profile && CTX.profile.bsl);
 const easaOnly = () => isEasa() && !isMil();
-const amName = () => isBsl() && !isEasa() ? 'ansvarlig leder' : 'ansvarlig leder (accountable manager)';
+const amName = () => 'ansvarlig leder'; /* Løpende tekst bruker bare det norske navnet (beslutning 11.12.2026). */
 const chainTxt = () => isMil() ? (isEasa() ? 'til militær luftfartsmyndighet og Luftfartstilsynet' : 'til militær luftfartsmyndighet') : 'til Luftfartstilsynet';
 /* ORM-ord fra før 1.4.0 vises som «risikovurdering» på alle plasser. Gjøres på teksten som vises (sider, vinduer, meldinger og utskrift),
    ikke på lagrede data eller i skjemafelt. */
@@ -1006,7 +1006,7 @@ const srcTag = x => x?.source === 'sentral'
   : x?.fra === 'sentral' ? `<span class="src" title="Var sentralt innhold før 1.4.0. Nå lokalt på landingsplassen.">Lokal · fra før 1.4.0</span>`
   : `<span class="src" title="Lagt til av landingsplassen">Lokal${x?.ref && !/^Lokalt/.test(x.ref) ? ' · ' + esc(x.ref) : ''}</span>`;
 const roleByKey = k => S.roles.find(r => r.key === k);
-/* Roller i bruk: roller noen har, pluss ledelses- og lederrollene. Roller ingen har (Wildlife manager, Marshaller …) teller ikke i kompetansestatusen, men kan tildeles under Avdelinger og roller. */
+/* Roller i bruk: roller noen har, pluss ledelses- og lederrollene. Roller ingen har (Ansvarlig for viltforebygging, Marshaller …) teller ikke i kompetansestatusen, men kan tildeles under Avdelinger og roller. */
 const CORE_ROLES = new Set(['lps', 'sm', 'lpt', 'lbr', 'el']);
 const roleInUse = r => !!r && (CORE_ROLES.has(r.key) || holdersOf(r.id).length > 0);
 const rolesInUse = () => (S.roles || []).filter(roleInUse);
@@ -4851,9 +4851,9 @@ const onbItems = () => [...(S.checks || []).map(c => ({kind:'check', x:c, title:
 const onbPending = () => onbItems().filter(i => !i.x.onb);
 /* Klarsjekk før systemet tas i bruk (K9). Status: «Under oppsett» til alt er klart og ledelsen har tatt systemet i bruk. */
 function onbReady() {
-  const pr = CTX.profile || {}, top = pr.mil ? ['lpsjef', 'Landingsplassjef'] : ['am', pr.bsl ? 'Ansvarlig leder' : 'Accountable manager'];
+  const pr = CTX.profile || {}, top = pr.mil ? ['lpsjef', 'Landingsplassjef'] : ['am', 'Ansvarlig leder'];
   const out = [['Safety Manager er registrert', hasFunc('smgr')], [`${top[1]} er registrert`, hasFunc(top[0])]];
-  if (pr.easa) out.push(['Compliance monitoring manager er registrert', hasFunc('cmm')]);
+  if (pr.easa) out.push(['Leder for samsvarsovervåking er registrert', hasFunc('cmm')]);
   if (pr.bsl) out.push(['Luftfartstilsynets aksept av Safety Manager er registrert (Avdelinger og roller)', !!(S.smAccept && S.smAccept.ref)]);
   out.push(['Akseptkriteriene er lagt inn (Risiko → Matrise)', !critMissing()], ['Minst én avdeling er satt opp', (S.depts || []).some(d => !d.mgmt)], ['Alle kontroller og møteforum er valgt', !onbPending().length]);
   return out.map(([t, ok]) => ({t, ok}));
