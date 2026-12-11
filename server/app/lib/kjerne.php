@@ -73,3 +73,28 @@ final class Logg {
     return $out;
   }
 }
+
+/* Kryptering av navnet i anonyme meldinger (grunnlaget 4, fase 4). Nøkkelen ligger i datamappen utenfor nettstedet (nokler/anonym.key)
+   og lages første gang. Uten nøkkelen kan navnene ikke leses, så mappen nokler må tas vare på sammen med sikkerhetskopiene.
+   Eldre rader uten kryptering leses som før og krypteres neste gang saken lagres. */
+final class Krypto {
+  private static ?string $k = null;
+  private static function nokkel(): string {
+    if (self::$k !== null) return self::$k;
+    $d = Konfig::get('data_dir') . '/nokler'; $f = $d . '/anonym.key';
+    if (!is_file($f)) { if (!is_dir($d)) mkdir($d, 0700, true); $ny = random_bytes(32); if (@file_put_contents($f, base64_encode($ny), LOCK_EX) === false) throw new RuntimeException('Kan ikke lage krypteringsnøkkel.'); @chmod($f, 0600); }
+    $k = base64_decode(trim((string)file_get_contents($f)), true); if ($k === false || strlen($k) !== 32) throw new RuntimeException('Krypteringsnøkkelen er ødelagt.');
+    return self::$k = $k;
+  }
+  public static function lag(?string $tekst): ?string {
+    if ($tekst === null) return null; $k = self::nokkel();
+    if (function_exists('sodium_crypto_secretbox')) { $n = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES); return 'enc1:' . base64_encode($n . sodium_crypto_secretbox($tekst, $n, $k)); }
+    $iv = random_bytes(12); $tag = ''; $c = openssl_encrypt($tekst, 'aes-256-gcm', $k, OPENSSL_RAW_DATA, $iv, $tag); return 'enc2:' . base64_encode($iv . $tag . $c);
+  }
+  public static function les(?string $s): ?string {
+    if ($s === null || $s === '') return $s;
+    if (str_starts_with($s, 'enc1:')) { $b = base64_decode(substr($s, 5), true); $n = substr($b, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES); $r = sodium_crypto_secretbox_open(substr($b, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $n, self::nokkel()); return $r === false ? null : $r; }
+    if (str_starts_with($s, 'enc2:')) { $b = base64_decode(substr($s, 5), true); $r = openssl_decrypt(substr($b, 28), 'aes-256-gcm', self::nokkel(), OPENSSL_RAW_DATA, substr($b, 0, 12), substr($b, 12, 16)); return $r === false ? null : $r; }
+    return $s;
+  }
+}

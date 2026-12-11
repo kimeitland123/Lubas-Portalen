@@ -1032,7 +1032,16 @@ function viewSettings() {
   const u = S.ui.settings;
   if (u.backups == null && !u.backupsLoading) { u.backupsLoading = true; Store.backupList().then(l => { u.backups = l; }).catch(() => { u.backups = []; }).finally(() => { u.backupsLoading = false; if (S.view === 'innstillinger') renderMain(); }); }
   const list = u.backups || [];
-  return `${head('Master Admin', 'Sikkerhetskopi og lagring', 'Portalen lagrer alt i databasen på serveren. Opplastede filer ligger i en egen mappe utenfor den offentlige delen av nettstedet.', `<span class="chip-plain">${esc(VER)}</span>`)}
+  if (u.testdata == null && !u.testdataLoading) { u.testdataLoading = true; Api.call('testdataStatus').then(r => { u.testdata = r; }).catch(() => { u.testdata = { open: false }; }).finally(() => { u.testdataLoading = false; if (S.view === 'innstillinger') renderMain(); }); }
+  const td = u.testdata || {};
+  return `${td.open && td.airports > 0 ? `<section class="card p-5 mb-4 flex flex-col gap-3" id="testdataCard" style="border-color:rgb(var(--warn))">
+    <h2 class="h-display text-xl">Testdata fra testfasen</h2>
+    <p class="text-sm leading-relaxed">Portalen har ${td.airports} landingsplasser fra testfasen. Før portalen tas i bruk, kan du slette landingsplassene og alt som er registrert på dem: saker, kontroller, arbeid, dokumenter og samsvar. Journalen kan ikke slettes, men vises ikke lenger. Brukerne, de sentrale innstillingene, logoen og loggen beholdes. Serveren tar sikkerhetskopi først. Dette kan gjøres én gang.</p>
+    ${u.tdAsk ? `<label class="text-sm">Skriv <b>SLETT TESTDATA</b> for å bekrefte<input class="input mt-1" data-bind="ui.settings.tdTxt" value="${esc(u.tdTxt || '')}" autocomplete="off"></label>
+      <div class="flex flex-wrap gap-2"><button class="btn btn-danger-solid" data-act="testdataGo">Slett testdataene nå</button><button class="btn" data-act="testdataCancel">Avbryt</button></div>`
+      : `<div class="flex flex-wrap gap-2"><button class="btn btn-danger" data-act="testdataAsk">Slett testdataene …</button><button class="btn" data-act="testdataKeep">Behold dataene</button></div>`}
+  </section>` : ''}${u.tdDone ? `<div class="card p-4 mb-4 text-sm" style="color:rgb(var(--ok))">${esc(u.tdDone)}</div>` : ''}
+  ${head('Master Admin', 'Sikkerhetskopi og lagring', 'Portalen lagrer alt i databasen på serveren. Opplastede filer ligger i en egen mappe utenfor den offentlige delen av nettstedet.', `<span class="chip-plain">${esc(VER)}</span>`)}
   <section class="grid gap-4 lg:grid-cols-3">
     <div class="card p-5 flex flex-col gap-3 min-w-0">
       <h2 class="h-display text-xl">Ta sikkerhetskopi</h2>
@@ -1065,6 +1074,8 @@ function viewSettings() {
     <div class="flex flex-col gap-3 mt-3">
       <p class="text-sm leading-relaxed"><b>Eksport</b> gir én JSON-fil med landingsplasser, innstillinger, SMS og dokumentregisteret. Brukere, passord og opplastede filer er ikke med.</p>
       <div class="flex flex-wrap gap-2"><button class="btn" data-act="exportJson">Eksporter alt (JSON)</button></div>
+      <p class="text-sm leading-relaxed"><b>Tabellene for saker, kontroller, arbeid, endringer og journal</b> fylles hver gang en landingsplass lagres. Etter en oppdatering kan du bygge dem på nytt for alle landingsplassene.</p>
+      <div class="flex flex-wrap gap-2"><button class="btn" data-act="postsRebuild">Bygg tabellene på nytt</button></div>
       ${u.busy ? `<div class="text-sm font-semibold">${esc(u.busy)}</div>` : ''}
       <h3 class="font-semibold mt-2">${esc(VER)}</h3>
       ${changelogHtml()}
@@ -1543,6 +1554,12 @@ const Actions = {
   async apRestore(el) { const a = S.data.airports[el.dataset.id]; if (!a) return; const { archived, archivedBy, ...next } = a;
     try { await Store.put('airports', next); S.data.airports[a.id] = next; ensureAirport(); Toast.ok(`${a.name} er gjenopprettet.`); renderAll(); } catch (e) { Toast.err('Gjenoppretting feilet: ' + dbMsg(e)); } },
   async apDelete(el) { const id = el.dataset.id; try { await Store.del('airports', id); delete S.data.airports[id]; S.ui.airports.confirmDel = null; ensureAirport(); Toast.ok('Flyplassen er slettet.'); renderAll(); } catch (e) { Toast.err('Sletting feilet: ' + dbMsg(e)); } },
+  testdataAsk() { S.ui.settings.tdAsk = true; S.ui.settings.tdTxt = ''; renderMain(); },
+  testdataCancel() { S.ui.settings.tdAsk = false; renderMain(); },
+  async testdataGo() { const u = S.ui.settings; if ((u.tdTxt || '').trim() !== 'SLETT TESTDATA') return Toast.warn('Skriv SLETT TESTDATA for å bekrefte.');
+    try { const r = await Api.call('testdataDelete', { confirm: 'SLETT TESTDATA' }); u.tdAsk = false; u.testdata = { open: false }; u.tdDone = `Testdataene er slettet. Sikkerhetskopien heter ${r.kopi}.`; location.reload(); } catch (e) { Toast.err(dbMsg(e)); } },
+  async testdataKeep() { try { await Api.call('testdataKeep'); S.ui.settings.testdata = { open: false }; Toast.ok('Dataene beholdes.'); renderMain(); } catch (e) { Toast.err(dbMsg(e)); } },
+  async postsRebuild() { try { const r = await Api.call('postsRebuild'); Toast.ok(`Tabellene er bygget på nytt for ${r.plasser} landingsplasser.`); } catch (e) { Toast.err(dbMsg(e)); } },
   logoPick(el) {
     const v = el.dataset.v, inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/png';
     inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return;

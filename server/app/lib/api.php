@@ -18,6 +18,10 @@ final class Api {
       case 'changePassword': return Innlogging::byttPassord(self::s($a, 'current', 300), self::s($a, 'pw1', 300), self::s($a, 'pw2', 300));
       case 'logout': return Innlogging::loggUt();
       case 'logo': return Tjenester::logo();
+      case 'testdataStatus': return Tjenester::testdataStatus($me);
+      case 'testdataDelete': return Tjenester::testdataSlett($me, self::s($a, 'confirm', 40));
+      case 'testdataKeep': return Tjenester::testdataBehold($me);
+      case 'postsRebuild': return Tjenester::posterBygg($me);
       case 'logoPut': return Tjenester::logoLagre($me, self::s($a, 'variant', 10), self::s($a, 'data', 800000));
       case 'logoReset': return Tjenester::logoTilbake($me);
 
@@ -42,7 +46,7 @@ final class Api {
       case 'clearUserData':
         Tilgang::krevAdmin($me); if (!Konfig::get('allow_clear', false)) nekt('Tømming er sperret på denne serveren.');
         $navn = Tjenester::taKopi($me, 'for-tomming');
-        Db::tx(function () { foreach (['sms_register', 'sms_fortrolig', 'dokumenter', 'samsvar'] as $t) Db::q("DELETE FROM $t"); });
+        Db::tx(function () { foreach (['sms_register', 'sms_fortrolig', 'sms_poster', 'dokumenter', 'samsvar'] as $t) Db::q("DELETE FROM $t"); });
         Logg::skriv('clear', null, null, ['kopi' => $navn], $me); return ['ok' => true, 'kopi' => $navn];
 
       case 'ltList': { $aid = felt($a, 'aid'); return Tjenester::ltListe($me, is_string($aid) && $aid !== '' ? $aid : null); }

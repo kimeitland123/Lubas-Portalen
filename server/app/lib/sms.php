@@ -19,7 +19,7 @@ final class Sms {
 
   /* Fortrolige felt per sak, fra tabellen sms_fortrolig. */
   private static function fortrolig(string $aid): array {
-    $out = []; foreach (Db::rader('SELECT sak_id, rapportor, jc FROM sms_fortrolig WHERE landingsplass_id=?', [$aid]) as $r) $out[$r['sak_id']] = ['rapportor' => JD($r['rapportor']), 'jc' => JD($r['jc'])];
+    $out = []; foreach (Db::rader('SELECT sak_id, rapportor, jc FROM sms_fortrolig WHERE landingsplass_id=?', [$aid]) as $r) $out[$r['sak_id']] = ['rapportor' => JD(Krypto::les($r['rapportor'])), 'jc' => JD($r['jc'])];
     return $out;
   }
 
@@ -122,7 +122,7 @@ final class Sms {
           $rp = $rad['rapportor']; $eier = er_obj($rp) ? (string)felt($rp, 'reporterId', felt($rp, 'createdBy', '')) : '';
           if (!er_obj($rp) || $sm || $eier === $u['id']) { $rad['rapportor'] = (object)['reporter' => (string)$r->reporter, 'reporterId' => (string)felt($r, 'reporterId', ''), 'createdBy' => (string)felt($r, 'createdBy', '')]; $endret = true; }
         }
-        if ($endret) { $f[$id] = $rad; Db::q('REPLACE INTO sms_fortrolig (landingsplass_id, sak_id, rapportor, jc, updated_at) VALUES (?,?,?,?,?)', [$aid, $id, $rad['rapportor'] ? J($rad['rapportor']) : null, $rad['jc'] ? J($rad['jc']) : null, naa()]); }
+        if ($endret) { $f[$id] = $rad; Db::q('REPLACE INTO sms_fortrolig (landingsplass_id, sak_id, rapportor, jc, updated_at) VALUES (?,?,?,?,?)', [$aid, $id, $rad['rapportor'] ? Krypto::lag(J($rad['rapportor'])) : null, $rad['jc'] ? J($rad['jc']) : null, naa()]); }
       }
       self::rens($resultat, $f);
       $v = Register::lagre('sms', $aid, $resultat);

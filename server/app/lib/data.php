@@ -55,6 +55,37 @@ final class Register {
   public static function lagre(string $mod, string $aid, $data): int {
     $t = self::tabell($mod); $v = self::versjon($mod, $aid) + 1;
     Db::q("INSERT INTO $t (landingsplass_id, data, versjon, updated_at) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE data=VALUES(data), versjon=VALUES(versjon), updated_at=VALUES(updated_at)", [$aid, J($data), $v, naa()]);
+    if ($mod === 'sms') Poster::speil($aid, $data);
     return $v;
+  }
+}
+
+/* Fase 3: saker, kontroller, arbeid, endringer og journal har én rad hver i sms_poster, med status og dato som egne kolonner.
+   Registeret som JSON er fortsatt det som leses, så forrige kodeversjon virker med databasen (migrasjoner/LES-MEG.md).
+   Radene speiles hver gang registeret lagres. Finnes ikke tabellen ennå (før migrasjon 3), hoppes speilingen over. */
+final class Poster {
+  const SAMLINGER = ['reports' => ['status', 'date'], 'checks' => ['active', null], 'works' => ['status', 'from'], 'changes' => ['step', 'date'], 'journal' => ['kind', 'at']];
+  public static function speil(string $aid, $data): void {
+    if (!er_obj($data)) return;
+    try {
+      foreach (self::SAMLINGER as $k => [$stK, $datoK]) {
+        $liste = felt($data, $k, null); if (!is_array($liste)) continue;
+        $for = []; foreach (Db::rader('SELECT post_id, pos, data FROM sms_poster WHERE landingsplass_id=? AND samling=?', [$aid, $k]) as $r) $for[$r['post_id']] = [(int)$r['pos'], $r['data']];
+        $sett = [];
+        foreach (array_values($liste) as $i => $x) {
+          if (!er_obj($x)) continue; $id = felt($x, 'id'); if (!is_string($id) || $id === '' || strlen($id) > 100 || isset($sett[$id])) continue; $sett[$id] = true;
+          $j = J($x); if (isset($for[$id]) && $for[$id][0] === $i && $for[$id][1] === $j) continue;
+          $st = felt($x, $stK); $st = is_bool($st) ? ($st ? 'på' : 'av') : (is_scalar($st) ? mb_substr((string)$st, 0, 60) : null);
+          $dt = $datoK ? felt($x, $datoK) : null; $dt = is_scalar($dt) ? substr((string)$dt, 0, 30) : null;
+          Db::q('REPLACE INTO sms_poster (landingsplass_id, samling, post_id, pos, status, dato, data, endret_at) VALUES (?,?,?,?,?,?,?,?)', [$aid, $k, $id, $i, $st, $dt, $j, naa()]);
+        }
+        foreach (array_keys($for) as $id) if (!isset($sett[$id])) Db::q('DELETE FROM sms_poster WHERE landingsplass_id=? AND samling=? AND post_id=?', [$aid, $k, (string)$id]);
+      }
+    } catch (PDOException $e) { if (!str_contains($e->getMessage(), 'sms_poster')) throw $e; }
+  }
+  /* Bygger radene på nytt fra registeret for alle landingsplasser (Master Admin, etter oppdateringen). */
+  public static function byggAlle(): int { $n = 0; foreach (Db::rader('SELECT landingsplass_id, data FROM sms_register') as $r) { self::speil($r['landingsplass_id'], JD($r['data'])); $n++; } return $n; }
+  public static function antall(string $aid, string $samling, ?string $status = null): int {
+    return (int)Db::verdi('SELECT COUNT(*) FROM sms_poster WHERE landingsplass_id=? AND samling=?' . ($status === null ? '' : ' AND status=?'), $status === null ? [$aid, $samling] : [$aid, $samling, $status]);
   }
 }

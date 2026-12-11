@@ -30,6 +30,31 @@ final class Tjenester {
     Db::tx(function () use ($ids) { foreach ($ids as $id) { Db::q('DELETE FROM landingsplasser WHERE id=?', [$id]); Db::q('DELETE FROM tilgang WHERE landingsplass_id=?', [$id]); } });
     Logg::skriv('delete', 'airports', count($ids) === 1 ? (string)$ids[0] : null, ['count' => count($ids)], $me);
   }
+  /* Testdata fra testfasen (fase 3, Liam 11.12.2026): Master Admin kan slette landingsplassene og alt som er registrert på dem, én gang.
+     Brukerne, de sentrale innstillingene, logoen og loggen beholdes. Journalen kan ikke slettes og blir liggende, men vises ikke. Serveren tar sikkerhetskopi først. Filene på disken blir liggende.
+     Valget er bare åpent så lenge migrasjon 3 har merket databasen. Velger Master Admin å beholde dataene, fjernes merket. */
+  const TESTDATA_TABELLER = ['sms_register', 'sms_fortrolig', 'sms_poster', 'dokumenter', 'filer', 'mlfm_saker', 'delte_meldinger', 'samsvar', 'tilgang', 'landingsplasser'];
+  public static function testdataStatus(array $me): array {
+    Tilgang::krevAdmin($me); $m = Sentralt::hent('testdata');
+    return ['open' => is_object($m) && !empty($m->kanSlettes), 'airports' => (int)Db::verdi('SELECT COUNT(*) FROM landingsplasser'), 'sms' => (int)Db::verdi('SELECT COUNT(*) FROM sms_register')];
+  }
+  public static function testdataSlett(array $me, string $bekreft): array {
+    Tilgang::krevAdmin($me);
+    if (!self::testdataStatus($me)['open']) nekt('Testdataene kan ikke slettes her lenger.');
+    if ($bekreft !== 'SLETT TESTDATA') feil('invalid', 'Skriv SLETT TESTDATA for å bekrefte.');
+    $kopi = self::taKopi($me, 'for-sletting-av-testdata');
+    $n = []; Db::tx(function () use (&$n) {
+      foreach (self::TESTDATA_TABELLER as $t) { $n[$t] = (int)Db::verdi("SELECT COUNT(*) FROM $t"); Db::q("DELETE FROM $t"); }
+      Db::q('DELETE FROM sentralt WHERE id=?', ['testdata']);
+    });
+    Logg::skriv('testdata.delete', null, null, ['kopi' => $kopi, 'antall' => $n], $me);
+    return ['kopi' => $kopi, 'antall' => $n];
+  }
+  public static function testdataBehold(array $me): array {
+    Tilgang::krevAdmin($me); Db::q('DELETE FROM sentralt WHERE id=?', ['testdata']); Logg::skriv('testdata.keep', null, null, null, $me); return ['ok' => true];
+  }
+  public static function posterBygg(array $me): array { Tilgang::krevAdmin($me); $n = Db::tx(fn() => Poster::byggAlle()); Logg::skriv('poster.bygg', null, null, ['plasser' => $n], $me); return ['plasser' => $n]; }
+
   /* Safety Manager tar moduler i bruk på sin landingsplass (bare feltet mods). */
   public static function moduler(array $me, string $aid, $mods): object {
     if (!($me['rolle'] === 'admin' || Tilgang::smAt($me, $aid))) nekt('Bare Master Admin og Safety Manager tar moduler i bruk.');
@@ -43,7 +68,7 @@ final class Tjenester {
   public static function lagreSentralt(array $me, array $liste): void {
     Tilgang::krevAdmin($me);
     foreach ($liste as $o) {
-      $id = (string)felt($o, 'id', ''); if (!preg_match('/^[a-z]{2,30}$/', $id)) feil('invalid', 'Ugyldig id.'); if ($id === 'logo') feil('invalid', 'Logoen byttes under Sikkerhetskopi og lagring.');
+      $id = (string)felt($o, 'id', ''); if (!preg_match('/^[a-z]{2,30}$/', $id)) feil('invalid', 'Ugyldig id.'); if ($id === 'logo') feil('invalid', 'Logoen byttes under Sikkerhetskopi og lagring.'); if ($id === 'testdata') feil('invalid', 'Ugyldig id.');
       Db::q('INSERT INTO sentralt (id, doc, updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE doc=VALUES(doc), updated_at=VALUES(updated_at)', [$id, J($o), naa()]);
       Logg::skriv('put', 'meta', $id, null, $me);
     }
@@ -171,6 +196,8 @@ final class Tjenester {
   /* Sammenligning for Master Admin: bare anonymiserte tall per landingsplass, ingen navn eller innhold. */
   public static function sammenligning(array $me): array {
     Tilgang::krevAdmin($me);
+    /* Nedre grense (fase 4, grunnlaget): tall fra 1 til 4 vises som «under 5», så enkeltsaker ikke kan kjennes igjen. Ingen fritekst. */
+    $g = fn(int $n) => $n > 0 && $n < 5 ? 'under 5' : $n;
     $t = idag(); $f30 = idag(-30); $out = [];
     foreach (Landingsplasser::alle() as $id => $a) {
       if (felt($a, 'archived')) continue;
@@ -178,11 +205,11 @@ final class Tjenester {
       $capa = []; foreach ($reps as $r) foreach ((array)felt($r, 'capa', []) as $c) if (!in_array(felt($c, 'status'), ['Fullført', 'Verifisert'], true)) $capa[] = $c;
       $hist = er_obj(felt($s, 'indHist')) ? get_object_vars($s->indHist) : []; ksort($hist); $last = $hist ? array_key_last($hist) : null;
       $out[] = ['aid' => (string)$id, 'inUse' => er_obj($s) && count(get_object_vars($s)) > 0,
-        'reports30' => count(array_filter($reps, fn($r) => felt($r, 'type') !== 'Forbedringsforslag' && (string)felt($r, 'date', '') >= $f30)),
-        'open' => count(array_filter($reps, fn($r) => felt($r, 'status') !== 'Lukket')),
-        'overdue' => count(array_filter($capa, fn($c) => felt($c, 'due') && felt($c, 'due') < $t)),
-        'orm' => count(array_filter((array)felt($s, 'risks', []), fn($k) => felt($k, 'status') === 'Til akseptanse')),
-        'meetings' => count(array_filter((array)felt($s, 'meetings', []), fn($m) => felt($m, 'status') === 'Planlagt' && (string)felt($m, 'date', '') < $t)),
+        'reports30' => $g(count(array_filter($reps, fn($r) => felt($r, 'type') !== 'Forbedringsforslag' && (string)felt($r, 'date', '') >= $f30))),
+        'open' => $g(count(array_filter($reps, fn($r) => felt($r, 'status') !== 'Lukket'))),
+        'overdue' => $g(count(array_filter($capa, fn($c) => felt($c, 'due') && felt($c, 'due') < $t))),
+        'orm' => $g(count(array_filter((array)felt($s, 'risks', []), fn($k) => felt($k, 'status') === 'Til akseptanse'))),
+        'meetings' => $g(count(array_filter((array)felt($s, 'meetings', []), fn($m) => felt($m, 'status') === 'Planlagt' && (string)felt($m, 'date', '') < $t))),
         'ind' => $last ? $hist[$last] : null, 'indAt' => $last];
     }
     return $out;
