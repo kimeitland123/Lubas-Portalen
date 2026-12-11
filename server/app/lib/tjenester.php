@@ -314,7 +314,7 @@ final class Tjenester {
     $t = Brukere::hent($uid); if (!$t) feil('not_found', 'Brukeren finnes ikke.', 404);
     if (!Tilgang::administrerbar($me, $t)) nekt('Du kan ikke administrere denne brukeren.');
     self::krevOppgaver($me, $aid);
-    if (!preg_match('/^(u:[A-Za-z0-9_.:-]{1,40}|f:(smgr|lpsjef))$/', $til) || $til === 'u:' . $uid) feil('invalid', 'Velg ny eier.');
+    if (!preg_match('/^(u:[A-Za-z0-9_.:-]{1,40}|f:(smgr|opsjef|lpsjef))$/', $til) || $til === 'u:' . $uid) feil('invalid', 'Velg ny eier.');
     if (str_starts_with($til, 'u:')) { $ny = Brukere::hent(substr($til, 2)); if (!$ny || $ny['disabled'] || !Tilgang::har($ny, $aid)) feil('invalid', 'Den nye eieren har ikke tilgang til landingsplassen.'); }
     [, $keys] = self::oppgaver(Register::data('sms', $aid), $uid, $til);
     if (!get_object_vars($keys)) return;

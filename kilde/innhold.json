@@ -11,7 +11,7 @@
    "note": "Plikter og kompetansekrav settes lokalt.",
    "id": "c-lps",
    "key": "lps",
-   "title": "Landingsplassjef",
+   "title": "Landingsplassjef (LPS)",
    "ref": "Forskriften § 6",
    "duties": [
     "Utnevnes av landingsplassoperatøren og godkjennes av luftfartsmyndigheten"
@@ -108,28 +108,21 @@
    "id": "c-el",
    "key": "el",
    "title": "Leder elektrotjeneste",
-   "ref": "BSL E 4-3 § 4 (2)",
-   "duties": [
-    "Leder elektrotjenesten, som drifter og vedlikeholder lysanlegget med forsynings- og fordelingsanlegg (§ 4 (1))",
-    "Utpekes av flyplassoperatøren og er underlagt flyplassjefen (§ 4 (2))",
-    "Har daglig tjeneste på flyplassen ved store flyplasser, ellers tilgjengelig i den grad det trengs (§ 4 (2))"
-   ],
+   "ref": "BSL E 4-3 § 4 (venter på kildetekst)",
+   "duties": [],
    "reqs": [],
    "source": "sentral",
    "regelverk": [
     "bsl"
    ],
-   "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
-   "henvisning": "BSL E 4-3 § 4 (2)",
+   "kilde": "BSL E 4-3",
+   "henvisning": "BSL E 4-3 § 4 (venter på kildetekst)",
    "bsl": {
     "title": "Leder elektrotjeneste",
-    "ref": "BSL E 4-3 § 4 (2)",
-    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
-    "duties": [
-     "Leder elektrotjenesten, som drifter og vedlikeholder lysanlegget med forsynings- og fordelingsanlegg (§ 4 (1))",
-     "Utpekes av flyplassoperatøren og er underlagt flyplassjefen (§ 4 (2))",
-     "Har daglig tjeneste på flyplassen ved store flyplasser, ellers tilgjengelig i den grad det trengs (§ 4 (2))"
-    ]
+    "ref": "BSL E 4-3 § 4 (venter på kildetekst)",
+    "duties": [],
+    "venter": true,
+    "kilde": "BSL E 4-3"
    }
   },
   {
@@ -142,27 +135,20 @@
    "id": "c-lpt",
    "key": "lpt",
    "title": "Leder plasstjeneste",
-   "ref": "BSL E 4-2 § 4 (2)",
-   "duties": [
-    "Leder plasstjenesten, som drifter og vedlikeholder ferdselsområdet, sikkerhetsområdene, hinderfriheten, skilt og merking (§ 4 (1))",
-    "Utpekes av flyplassoperatøren og er underlagt flyplassjefen (§ 4 (2))",
-    "Har daglig tjeneste på flyplassen ved store flyplasser, ellers tilgjengelig i den grad det trengs (§ 4 (2))"
-   ],
+   "ref": "BSL E 4-2 § 4 (venter på kildetekst)",
+   "duties": [],
    "reqs": [],
    "source": "sentral",
    "regelverk": [
     "bsl"
    ],
-   "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
-   "henvisning": "BSL E 4-2 § 4 (2)",
+   "kilde": "BSL E 4-2",
+   "henvisning": "BSL E 4-2 § 4 (venter på kildetekst)",
    "bsl": {
-    "ref": "BSL E 4-2 § 4 (2)",
-    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
-    "duties": [
-     "Leder plasstjenesten, som drifter og vedlikeholder ferdselsområdet, sikkerhetsområdene, hinderfriheten, skilt og merking (§ 4 (1))",
-     "Utpekes av flyplassoperatøren og er underlagt flyplassjefen (§ 4 (2))",
-     "Har daglig tjeneste på flyplassen ved store flyplasser, ellers tilgjengelig i den grad det trengs (§ 4 (2))"
-    ]
+    "ref": "BSL E 4-2 § 4 (venter på kildetekst)",
+    "duties": [],
+    "venter": true,
+    "kilde": "BSL E 4-2"
    }
   },
   {
@@ -177,7 +163,7 @@
    "title": "Leder for vinterdrift",
    "ref": "AMC1 ADR.OPS.B.035(a)",
    "duties": [
-    "Leder vinterdriften etter snøplanen, med ansvarsforhold og fordeling av oppgaver."
+    "Leder vinterdriften etter snøplanen, med kommandolinje og fordeling av oppgaver."
    ],
    "reqs": [
     {
@@ -222,7 +208,7 @@
     "klarert": "ja",
     "title": "Leder for vinterdrift",
     "duties": [
-     "Leder vinterdriften etter snøplanen, med ansvarsforhold og fordeling av oppgaver."
+     "Leder vinterdriften etter snøplanen, med kommandolinje og fordeling av oppgaver."
     ]
    }
   },
@@ -235,7 +221,7 @@
    "note": "",
    "id": "c-wild",
    "key": "wild",
-   "title": "Ansvarlig for viltforebygging",
+   "title": "Wildlife manager",
    "ref": "ADR.OPS.B.020; AMC1 og GM2 ADR.OPS.B.020",
    "duties": [
     "Ansvarlig for å utvikle og gjennomføre programmet for viltrisiko. Fører tilsyn med daglig viltkontroll, analyserer data og gjør risikovurderinger."
@@ -281,7 +267,7 @@
     "utdrag": "a person who is accountable for developing and implementing the wildlife risk programme;",
     "merknad": "",
     "klarert": "ja",
-    "title": "Ansvarlig for viltforebygging",
+    "title": "Wildlife manager",
     "duties": [
      "Ansvarlig for å utvikle og gjennomføre programmet for viltrisiko. Fører tilsyn med daglig viltkontroll, analyserer data og gjør risikovurderinger."
     ]
@@ -541,7 +527,7 @@
    "reportsTo": "",
    "directAccess": false,
    "skillCheck": false,
-   "note": "På plass med begge avkrysninger kan landingsplassjef og accountable manager være samme person. Signerer sikkerhetspolicyen (ADR.OR.D.005(b)(2)).",
+   "note": "På plass med begge avkrysninger kan LPS og accountable manager være samme person. Signerer sikkerhetspolicyen (ADR.OR.D.005(b)(2)).",
    "source": "sentral",
    "regelverk": [
     "easa",
@@ -556,7 +542,7 @@
     "henvisning": "ADR.OR.D.015(a); AMC1 ADR.OR.D.015(a)",
     "gjelderFra": "2014-03-06",
     "utdrag": "The aerodrome operator shall appoint an accountable manager, who has the authority for ensuring that all activities can be financed and carried out in accordance with the applicable requirements.",
-    "merknad": "På plass med begge avkrysninger kan landingsplassjef og accountable manager være samme person. Signerer sikkerhetspolicyen (ADR.OR.D.005(b)(2)).",
+    "merknad": "På plass med begge avkrysninger kan LPS og accountable manager være samme person. Signerer sikkerhetspolicyen (ADR.OR.D.005(b)(2)).",
     "klarert": "ja",
     "title": "Accountable manager",
     "duties": [
@@ -1125,11 +1111,15 @@
    ],
    "invitees": [
     "Leder plasstjeneste",
-    "Safety Manager",
+    "Landingsplassoperativ sjef",
+    "Stasjonens flytryggingsrådgiver",
+    "Stasjonens bakketryggingsrådgiver",
     "Lufttrafikktjenesten og flynavigasjonstjenesten",
-    "Flyoperatører og andre brukere av landingsplassen",
-    "Vedlikehold av kjøretøy og bakkeutstyr",
-    "Eier av bygg og anlegg",
+    "Lokalt bakkevedlikeholdsverksted",
+    "Lokalt bakkeutstyr",
+    "Forsvarsbygg",
+    "Sivile aktører for sivil lufttrafikk (ved behov)",
+    "Lokale luftoperative avdelinger",
     "Andre med påvirkning på lufttrafikken"
    ],
    "mandate": [
@@ -1467,7 +1457,7 @@
    "freq": "Jevnlig, settes lokalt",
    "ref": "GM4 ADR.OPS.B.020",
    "source": "sentral",
-   "owner": "Ansvarlig for viltforebygging",
+   "owner": "Wildlife manager",
    "docWhere": "",
    "debrief": false,
    "records": [],
@@ -1488,7 +1478,7 @@
     "title": "Viltlogg og viltkontroll",
     "freq": "Jevnlig, settes lokalt",
     "intervalDays": null,
-    "owner": "Ansvarlig for viltforebygging",
+    "owner": "Wildlife manager",
     "service": "Plasstjeneste",
     "hyppighetFra": "Settes lokalt",
     "innhold": "Logg over vilt: antall, art, sted og tiltak med resultat. Loggen analyseres for arter, tider og vær som gir fare."
@@ -1897,7 +1887,7 @@
    "freq": "Settes lokalt",
    "ref": "ADR.OPS.B.020(a),(c); AMC1 ADR.OPS.B.020(c)",
    "source": "sentral",
-   "owner": "Ansvarlig for viltforebygging",
+   "owner": "Wildlife manager",
    "docWhere": "",
    "debrief": false,
    "records": [],
@@ -1918,7 +1908,7 @@
     "title": "Vurdering av viltfare",
     "freq": "Settes lokalt",
     "intervalDays": null,
-    "owner": "Ansvarlig for viltforebygging",
+    "owner": "Wildlife manager",
     "service": "Plasstjeneste",
     "hyppighetFra": "Settes lokalt",
     "innhold": "Vurdering av viltfaren på og rundt landingsplassen, gjort av kompetent personell. Myndigheten varsles hvis omgivelsene gir viltfare."
@@ -4302,7 +4292,7 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2021-01-07",
-   "merknad": "",
+   "merknad": "v.19 bygger på BR-bestemmelsen",
    "id": "ADR.OPS.B.010",
    "regelverk": "easa"
   },
@@ -9520,7 +9510,7 @@
     "c-lps"
    ],
    "regel": "mindre",
-   "tekst": "Følger av regelen for c-cmm og c-am når landingsplassjefen er accountable manager.",
+   "tekst": "Følger av regelen for c-cmm og c-am når LPS er accountable manager.",
    "henvisning": "AMC2 ADR.OR.D.005(b)(11)(a)(2)",
    "grunnlag": "Avledet",
    "regelverk": "easa",

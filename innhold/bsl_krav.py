@@ -26,15 +26,8 @@ def bsl_innhold(innhold):
     legg('roles', 'c-am', {'title': 'Ansvarlig leder', 'ref': 'BSL E 4-1 § 4 (1) d, vedlegg 2 pkt. 5.1.1; BSL A 1-1 § 3 pkt. 3.1 b', 'kilde': 'BSL E 4-1',
         'duties': ['Underskriver søknaden om godkjenning av flyplassjefen (BSL E 4-1 § 4 (1) d)', 'Står i dokumentasjonen av flyplassens ledelse (vedlegg 2 pkt. 5.1.1)'],
         'note': 'Egen rolle, atskilt fra flyplassjefen. Definert i BSL A 1-1 § 3 pkt. 3.1 b. Den ordrette teksten i A 1-1 mangler.'})
-    # BSL E 4-2 § 4 og BSL E 4-3 § 4, ordrett tekst i BSL-kilder/ (1.13.0).
-    legg('roles', 'c-lpt', {'ref': 'BSL E 4-2 § 4 (2)', 'kilde': 'BSL E 4-2 (FOR-2004-04-27-670)',
-        'duties': ['Leder plasstjenesten, som drifter og vedlikeholder ferdselsområdet, sikkerhetsområdene, hinderfriheten, skilt og merking (§ 4 (1))',
-                   'Utpekes av flyplassoperatøren og er underlagt flyplassjefen (§ 4 (2))',
-                   'Har daglig tjeneste på flyplassen ved store flyplasser, ellers tilgjengelig i den grad det trengs (§ 4 (2))']})
-    legg('roles', 'c-el', {'title': 'Leder elektrotjeneste', 'ref': 'BSL E 4-3 § 4 (2)', 'kilde': 'BSL E 4-3 (FOR-2004-08-26-1245)',
-        'duties': ['Leder elektrotjenesten, som drifter og vedlikeholder lysanlegget med forsynings- og fordelingsanlegg (§ 4 (1))',
-                   'Utpekes av flyplassoperatøren og er underlagt flyplassjefen (§ 4 (2))',
-                   'Har daglig tjeneste på flyplassen ved store flyplasser, ellers tilgjengelig i den grad det trengs (§ 4 (2))']})
+    legg('roles', 'c-lpt', {'ref': 'BSL E 4-2 § 4' + VENT, 'duties': [], 'venter': True})
+    legg('roles', 'c-el', {'title': 'Leder elektrotjeneste', 'ref': 'BSL E 4-3 § 4' + VENT, 'duties': [], 'venter': True})
     legg('roles', 'c-lbr', {'ref': 'BSL E 4-4 § 4 (2), § 5 (1)', 'duties': [
         'Utarbeider og vedlikeholder prosedyrer og dokumentasjon, så brann- og redningstjenesten til enhver tid oppfyller godkjenningsvilkårene og forskriften',
         'Utarbeider havariplanen', 'Kontrollerer at prosedyrene følges og at havariplanen øves',
