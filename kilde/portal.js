@@ -106,14 +106,20 @@ const AuditLog = {
   list(n) { return Api.call('logList', { limit: n || 100 }); }
 };
 /* Funksjoner (nominerte roller) gis i tillegg til tilgangsrollen. Safety Manager er tilgangsrollen «sm». */
-const FUNC_LABEL = { smgr: 'Safety Manager', lpsjef: 'Landingsplassjef', opsjef: 'Landingsplassoperativ sjef', am: 'Accountable manager', cmm: 'Compliance monitoring manager', opadm: 'Administrator for operatøren' };
+const FUNC_LABEL = { smgr: 'Safety Manager', lpsjef: 'Landingsplassjef', am: 'Ansvarlig leder (accountable manager)', cmm: 'Leder for samsvarsovervåking (CMM)', opadm: 'Administrator for operatøren' };
 /* Accountable manager og compliance monitoring manager finnes bare på EASA-sertifiserte landingsplasser. */
 const EASA_FUNCS = ['am', 'cmm'];
 const anyEasa = () => Object.values(S.data.airports || {}).some(a => apProf(a).easa);
 const anyBsl = () => Object.values(S.data.airports || {}).some(a => apProf(a).bsl);
 /* BSL-plass: flyplassjef bruker funksjonen landingsplassjef, og ansvarlig leder bruker accountable manager (samme funksjon, norsk navn). */
+/* Funksjonene på én plass følger plassens profil (punkt 3): militær har landingsplassjef, EASA ansvarlig leder og CMM, BSL flyplassjef og ansvarlig leder.
+   Safety Manager finnes overalt. En funksjon personen allerede har, vises alltid, så den kan tas bort. */
+const funcEntriesAt = (sel, aid) => { const a = (S.data.airports || {})[aid]; if (!a) return funcEntries(sel); const p = apProf(a), has = k => (sel || []).includes(k);
+  const ok = { smgr: true, lpsjef: p.mil || p.bsl, am: p.easa || p.bsl, cmm: p.easa, opadm: S.role.canAdmin };
+  return Object.entries(FUNC_LABEL).filter(([k]) => ok[k] || has(k))
+    .map(([k, l]) => k === 'lpsjef' && p.bsl ? [k, p.mil ? 'Landingsplassjef / flyplassjef' : 'Flyplassjef'] : k === 'am' && p.bsl && !p.easa ? [k, 'Ansvarlig leder'] : [k, l]); };
 const funcEntries = sel => Object.entries(FUNC_LABEL).filter(([k]) => (k !== 'opadm' || S.role.canAdmin || (sel || []).includes(k))).filter(([k]) => !EASA_FUNCS.includes(k) || anyEasa() || (k === 'am' && anyBsl()) || (sel || []).includes(k))
-  .map(([k, l]) => anyBsl() && k === 'lpsjef' ? [k, l + ' / flyplassjef'] : anyBsl() && k === 'am' ? [k, anyEasa() ? l + ' / ansvarlig leder' : 'Ansvarlig leder'] : [k, l]);
+  .map(([k, l]) => anyBsl() && k === 'lpsjef' ? [k, l + ' / flyplassjef'] : anyBsl() && k === 'am' ? [k, anyEasa() ? l : 'Ansvarlig leder'] : [k, l]);
 /* Rollen «sm» heter nå Lokal administrator, og Safety Manager er en funksjon. Brukere fra før endringen (uten fv) som hadde rollen, får funksjonen. */
 /* Rollene gjelder per landingsplass (funcsAt). Uten landingsplass gis alle rollene personen har et sted, til menyer og visning. Serveren sjekker rollen på plassen. */
 const funcsOn = (u, aid) => !u ? [] : aid && u.funcsAt && typeof u.funcsAt === 'object' ? (Array.isArray(u.funcsAt[aid]) ? u.funcsAt[aid] : []) : (u.funcs || []);
@@ -200,7 +206,7 @@ const SmsHost = {
   src() { if (this._src == null) { const el = document.getElementById('lpp-sms-src'); this._src = el ? el.textContent.replace(/<\\(\/?)script/gi, '<$1script') : ''; } return this._src; },
   role() { const me = ME(); if (me) return me.role; return S.role.canAdmin ? 'admin' : S.role.readOnly ? 'reader' : 'user'; },
   /* Master-innstillingene (Master Admin) åpnes i samme ramme, men uten landingsplass. De lagres i meta/smsmaster. */
-  MASTER_VIEWS: { m_atm: 'Saker: områder', m_frist: 'Saker: frister og eskalering', m_fare: 'Risiko: farebibliotek', m_krit: 'Risiko: kriterier', m_kontroller: 'Kontroller og øvelser', m_forum: 'Møter: forum', m_rev: 'Revisjoner', m_avd: 'Organisasjon: avdelinger', m_roller: 'Organisasjon: roller og kompetansekrav', m_ind: 'Indikatorer', m_rapp: 'Rapporter' },
+  MASTER_VIEWS: { m_atm: 'Saker: fagområder', m_frist: 'Saker: frister og eskalering', m_fare: 'Risiko: farebibliotek', m_krit: 'Risiko: kriterier', m_kontroller: 'Kontroller og øvelser', m_forum: 'Møter: forum', m_rev: 'Revisjoner', m_avd: 'Organisasjon: avdelinger', m_roller: 'Organisasjon: roller og kompetansekrav', m_ind: 'Indikatorer', m_rapp: 'Rapporter' },
   mview: 'm_krit',
   master() { const m = S.data.meta.smsmaster; if (!m) return null; const { id, updatedAt, updatedBy, ...rest } = m; return clone(rest); },
   mountMaster(main) {
@@ -413,7 +419,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.12.0 (testfase)';
+const VER = 'LuBaS 1.13.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -620,16 +626,18 @@ function airportTasks(a, mc) {
 /* ===== Dokumentasjon (tidligere ADM) – en del av SMS =====
    Landingsplassens egne dokumenter (meta i modulen «ads» per landingsplass, filene i lagringen). Hvert dokument har type, avdeling, ansvarlig,
    revisjonsdato og versjoner. «Lest og forstått» kan kreves for hele landingsplassen eller valgte avdelinger.
-   Endres av lokal administrator, LPOS, Safety Manager (og stedfortrederne deres) og lederne for avdelingene (egne dokumenter). Alle kan lese. */
+   Endres av lokal administrator, Safety Manager (og stedfortrederen)  og lederne for avdelingene (egne dokumenter). Alle kan lese. */
 const adsToday = () => lppDay();
 const ADS_TYPES = ['Flyplasshåndbok', 'AIP', 'Prosedyre', 'Instruks', 'Håndbok', 'Beredskapsplan', 'Kart', 'Sikkerhetsrapport', 'Ledelsens gjennomgang', 'Årsrapport', 'SMS-rapport', 'Godkjenning (MLFM)', 'Tilsynsrapport', 'Annet'];
 /* AIP: landingsplassdata skal kunngjøres og til enhver tid ajourføres i AIP Norge. Portalen minner om revisjonen. Militært supplement støttes ikke (beslutning 11.12.2026). */
 const ADS_AIP = 'AIP';
 const adsAipRef = a => { const p = apProf(a || curAirport()); return p.mil ? 'forskriften § 14' : p.easa ? 'ADR.OPS.A.005' : ''; };
-/* dokumenter som bare landingsplassjef godkjenner (uten landingsplassjef: Safety Manager). Andre godkjennes av LPS, LPOS eller Safety Manager. */
+/* dokumenter som bare landingsplassjef godkjenner (uten landingsplassjef: Safety Manager). Andre godkjennes av landingsplassjef eller Safety Manager. */
 const ADS_LPS_TYPES = ['Flyplasshåndbok', 'AIP', 'Standing Orders Flying (SOF)', 'Sikkerhetspolicy', 'Beredskapsplan'];
 const adsVOk = v => !!v && (!v.status || v.status === 'Godkjent');
-const ADS_OWN = { dept: 'Lederen for avdelingen', lpsjef: 'Landingsplassjef', opsjef: 'Landingsplassoperativ sjef', smgr: 'Safety Manager' };
+const ADS_OWN = { dept: 'Lederen for avdelingen', lpsjef: 'Landingsplassjef', smgr: 'Safety Manager' };
+/* LPOS er tatt ut (1.13.0). Dokumenter som hadde LPOS som ansvarlig, vises med Safety Manager. */
+const adsOwner = o => o === 'opsjef' ? 'smgr' : o;
 /* tekstdokumenter skrevet i portalen er gyldige i N dager (Master Admin → SMS → Dokumentasjon; standard 7). */
 const adsTextDays = () => { const m = S.data.meta.admmaster || {}; const n = parseInt(m.textValidDays, 10); return n > 0 ? n : 7; };
 const adsTypes = () => { const m = S.data.meta.admmaster || S.data.meta.adsmaster, t = m && Array.isArray(m.types) && m.types.length ? m.types : ADS_TYPES; const loc = Ads.sms && Array.isArray(Ads.sms.docTypesLocal) ? Ads.sms.docTypesLocal : []; const all = [...new Set([...t, ...loc])]; const out0 = all.includes('Sikkerhetspolicy') ? all : [...all, 'Sikkerhetspolicy']; const used = new Set(Ads.docs().map(d => d.type).filter(Boolean)); const out = [...out0, ...[...used].filter(t => !out0.includes(t))]; /* typer som dokumenter allerede har, beholdes */ if (apProf(curAirport()).mil) return out; return out.filter(t => !ADS_MIL_TYPES.includes(t) || used.has(t)); };
@@ -648,7 +656,7 @@ const Ads = {
   me() { const m = ME(); return m ? m.id : ''; },
   isDep(f) { return (((this.sms || {}).deputies) || {})[f] === this.me(); },
   hasF(f) { return myFuncs(this.aid).includes(f) || this.isDep(f); },
-  manager() { const m = ME(); return S.role.canAdmin || isSmUser(m, this.aid) || hasFull(m) || this.hasF('opsjef') || this.hasF('smgr'); },
+  manager() { const m = ME(); return S.role.canAdmin || isSmUser(m, this.aid) || hasFull(m) || this.hasF('smgr'); },
   leads() { const id = this.me(); return this.depts().filter(d => id && (d.leader === id || d.deputy === id)).map(d => d.id); },
   canNew() { return !S.role.readOnly && (this.manager() || this.leads().length > 0); },
   canEdit(doc) { return !S.role.readOnly && (this.manager() || (!!doc.dept && this.leads().includes(doc.dept))); },
@@ -658,11 +666,11 @@ const Ads = {
   cur(doc) { const l = (doc.versions || []).filter(adsVOk); return l[l.length - 1] || null; },
   pending(doc) { const l = doc.versions || [], v = l[l.length - 1]; return v && v.status === 'Til godkjenning' ? v : null; },
   approverF(doc) { return ADS_LPS_TYPES.includes(doc.type) ? 'lpsjef' : 'any'; },
-  approverName(doc) { return this.approverF(doc) === 'lpsjef' ? (this.hasHolder('lpsjef') ? 'Landingsplassjef' : 'Safety Manager (ingen landingsplassjef)') : 'Landingsplassjef, landingsplassoperativ sjef eller Safety Manager'; },
+  approverName(doc) { return this.approverF(doc) === 'lpsjef' ? (this.hasHolder('lpsjef') ? 'Landingsplassjef' : 'Safety Manager (ingen landingsplassjef)') : 'Landingsplassjef eller Safety Manager'; },
   hasHolder(f) { return ((S.staff || {})[this.aid] || []).some(p => (p.funcs || []).includes(f)) || !!(((this.sms || {}).deputies) || {})[f]; },
-  canApproveRaw(doc) { if (S.role.readOnly || !this.me()) return false; return this.approverF(doc) === 'lpsjef' ? (this.hasF('lpsjef') || (!this.hasHolder('lpsjef') && this.hasF('smgr'))) : ['lpsjef', 'opsjef', 'smgr'].some(f => this.hasF(f)); },
+  canApproveRaw(doc) { if (S.role.readOnly || !this.me()) return false; return this.approverF(doc) === 'lpsjef' ? (this.hasF('lpsjef') || (!this.hasHolder('lpsjef') && this.hasF('smgr'))) : ['lpsjef', 'smgr'].some(f => this.hasF(f)); },
   /* firøyneprinsippet. Den som laster opp en versjon, kan ikke godkjenne den selv, så lenge det finnes en annen som kan godkjenne. */
-  otherApprovers(doc) { const me = this.me(), fs = this.approverF(doc) === 'lpsjef' ? (this.hasHolder('lpsjef') ? ['lpsjef'] : ['smgr']) : ['lpsjef', 'opsjef', 'smgr'], dep = ((this.sms || {}).deputies) || {};
+  otherApprovers(doc) { const me = this.me(), fs = this.approverF(doc) === 'lpsjef' ? (this.hasHolder('lpsjef') ? ['lpsjef'] : ['smgr']) : ['lpsjef', 'smgr'], dep = ((this.sms || {}).deputies) || {};
     return ((S.staff || {})[this.aid] || []).filter(p => p.id !== me && ((p.funcs || []).some(f => fs.includes(f)) || fs.some(f => dep[f] === p.id))); },
   canApprove(doc) { if (!this.canApproveRaw(doc)) return false; const pv = this.pending(doc); return !(pv && pv.by === this.me() && this.otherApprovers(doc).length); },
   visible(doc) { return !!this.cur(doc) || this.canEdit(doc) || this.canApprove(doc); },
@@ -732,7 +740,7 @@ function viewAds() {
   const row = d => { const v = Ads.cur(d), pv = Ads.pending(d), lastRej = [...(d.versions || [])].reverse().find(x => x.status === 'Avvist'), rt = Ads.reviewTone(d), rd = d.readReq ? Ads.readers(d) : [], nRead = rd.filter(p => Ads.hasRead(d, p.id)).length, open = u.open === d.id;
     return `<article class="card p-4 flex flex-col gap-2 min-w-0" id="ads-${esc(d.id)}">
       <div class="flex flex-wrap items-start justify-between gap-2"><div class="min-w-0"><button type="button" class="text-left font-semibold text-[15px]" data-act="adsToggle" data-id="${esc(d.id)}" aria-expanded="${open}">${esc(d.title)}</button>
-        <div class="text-xs text-muted mt-0.5">${esc(d.type)} · ${esc(Ads.deptName(d.dept) || 'Hele landingsplassen')} · Ansvarlig: ${esc(ADS_OWN[d.owner] || '–')}${v ? ` · Versjon ${esc(v.v)} (${fmtDate(v.date)})` : ''}</div></div>
+        <div class="text-xs text-muted mt-0.5">${esc(d.type)} · ${esc(Ads.deptName(d.dept) || 'Hele landingsplassen')} · Ansvarlig: ${esc(ADS_OWN[adsOwner(d.owner)] || '–')}${v ? ` · Versjon ${esc(v.v)} (${fmtDate(v.date)})` : ''}</div></div>
         <div class="flex flex-wrap items-center gap-1.5">${pv && (Ads.canEdit(d) || Ads.canApprove(d)) ? `<span class="chip tone-warn">Til godkjenning: ${esc(pv.v)}</span>` : ''}${!v ? '<span class="chip tone-na">Ikke godkjent ennå</span>' : ''}${d.archived ? `<span class="chip tone-bad">Trukket tilbake ${fmtDate(String(d.archivedAt || '').slice(0, 10))}</span>` : ''}${v && v.text ? '<span class="chip tone-info" title="Skrevet i portalen – gyldig til revisjonsdatoen">Tekst</span>' : ''}<span class="chip tone-${rt[0]}">${esc(rt[1])}</span>${d.readReq ? `<span class="chip ${nRead === rd.length ? 'tone-ok' : 'tone-warn'}">Lest: ${nRead} av ${rd.length}</span>` : ''}${v ? `<button class="btn btn-sm" data-act="adsOpen" data-id="${esc(d.id)}">Åpne</button>` : ''}</div></div>
       ${Ads.mustRead(d) ? `<div class="flex flex-wrap items-center gap-2 text-sm"><span class="chip tone-warn">Du må lese denne versjonen</span><button class="btn btn-sm btn-primary" data-act="adsRead" data-id="${esc(d.id)}">Jeg har lest og forstått</button></div>` : ''}
       ${pv && (Ads.canEdit(d) || Ads.canApprove(d)) ? `<div class="card p-3 flex flex-col gap-2 text-sm" style="border-color:rgb(var(--warn))" data-pending="${esc(d.id)}"><div class="flex flex-wrap items-center gap-2"><b>Versjon ${esc(pv.v)} venter på godkjenning</b><span class="text-muted">lastet opp ${fmtDate(pv.date)} av ${esc(pv.byName || '')}${pv.note ? ' · ' + esc(pv.note) : ''} · godkjennes av ${esc(Ads.approverName(d))}</span><button class="btn btn-sm" data-act="adsOpenV" data-id="${esc(d.id)}" data-v="${esc(pv.id)}">Åpne</button></div>
@@ -745,7 +753,7 @@ function viewAds() {
         ${introSum(d) ? `<p class="text-sm"><span class="text-muted">Prosedyren innfører:</span> ${esc(introSum(d))}${(d.intro || []).some(x => !x.done && (String(x.title || '').trim() || x.link)) ? ' <span class="chip tone-warn">Ikke lagt inn i SMS ennå (venter på godkjenning)</span>' : ' <span class="chip tone-ok">I SMS</span>'}</p>${(d.intro || []).some(x => x.done) ? `<ul class="text-xs text-muted">${d.intro.filter(x => x.done).map(x => `<li>${x.task ? `${esc(x.linkedTo || '')} (oppgave til ${esc(introOwnerName(x.owner))})` : `${esc(INTRO_KIND[x.kind] || '')}: ${esc(x.linkedTo || x.title || '')}${x.linked ? ' (fantes fra før)' : ' (ny)'}`}</li>`).join('')}</ul>` : ''}` : ''}
         ${Ads.canEdit(d) ? `<div class="flex flex-wrap gap-2"><button class="btn btn-sm" data-act="adsNewVer" data-id="${esc(d.id)}">Ny versjon</button><button class="btn btn-sm" data-act="adsEdit" data-id="${esc(d.id)}">Endre</button>${d.archived ? `<button class="btn btn-sm" data-act="adsRestore" data-id="${esc(d.id)}">Gjeninnfør</button>` : `<button class="btn btn-sm" data-act="adsWithdraw" data-id="${esc(d.id)}" title="Dokumentet gjelder ikke lenger. Det som er koblet til det i SMS, blir rødt.">Trekk tilbake</button>`}${u.confirm === d.id ? `<span class="text-sm">Slette dokumentet og alle versjonene?</span><button class="btn btn-sm btn-danger-solid" data-act="adsDel" data-id="${esc(d.id)}">Ja, slett</button><button class="btn btn-sm" data-act="adsDelNo">Avbryt</button>` : `<button class="btn btn-sm btn-danger" data-act="adsDelAsk" data-id="${esc(d.id)}">Slett</button>`}</div>` : ''}
       </div>` : ''}</article>`; };
-  return `${head('Landingsplass · ' + a.name, 'SMS – Dokumentasjon', `Landingsplassens gjeldende dokumenter: flyplasshåndbok, AIP, avdelingenes prosedyrer, instrukser og kart. Alle kan lese. Bare gjeldende, godkjent versjon brukes; nye versjoner gjelder fra de er godkjent, og eldre versjoner beholdes som historikk.`, Ads.canNew() && !u.form ? '<button class="btn btn-primary" data-act="adsNew">+ Nytt dokument</button>' + (Ads.manager() ? '<label class="btn">Les inn dokumentliste (CSV)<input type="file" accept=".csv,.txt,text/csv" data-change="adsImport" hidden></label>' : '') : '')}
+  return `${head('Landingsplass · ' + a.name, 'SMS – Dokumentasjon', `Landingsplassens gjeldende dokumenter: flyplasshåndbok, AIP, avdelingenes prosedyrer, instrukser og kart. Alle kan lese. Bare gjeldende, godkjent versjon brukes; nye versjoner gjelder fra de er godkjent, og eldre versjoner beholdes som historikk.`, Ads.canNew() && !u.form ? '<button class="btn btn-primary" data-act="adsNew">Legg til dokument</button>' + (Ads.manager() ? '<label class="btn">Les inn dokumentliste (CSV)<input type="file" accept=".csv,.txt,text/csv" data-change="adsImport" hidden></label>' : '') : '')}
   ${u.form ? adsForm(u.form) : ''}
   ${toAppr.length ? `<section class="card p-4 mb-4" style="border-color:rgb(var(--warn))" id="adsAppr"><h2 class="h-display text-lg">Til godkjenning: ${toAppr.length} dokument${toAppr.length === 1 ? '' : 'er'}</h2><div class="flex flex-wrap gap-2 mt-2">${toAppr.map(d => `<button class="btn btn-sm" data-act="adsJump" data-id="${esc(d.id)}">${esc(d.title)} · versjon ${esc(Ads.pending(d).v)}</button>`).join('')}</div></section>` : ''}
   ${toRead.length ? `<section class="card p-4 mb-4" style="border-color:rgb(var(--warn))"><h2 class="h-display text-lg">Du må lese ${toRead.length} dokument${toRead.length === 1 ? '' : 'er'}</h2><div class="flex flex-wrap gap-2 mt-2">${toRead.map(d => `<button class="btn btn-sm" data-act="adsJump" data-id="${esc(d.id)}">${esc(d.title)}</button>`).join('')}</div></section>` : ''}
@@ -783,7 +791,7 @@ function introExisting(kind) {
 /* Hvem en oppgave fra prosedyren kan gå til: ledelsesfunksjonene, lederen for en avdeling eller en person på landingsplassen. */
 function introOwners() {
   const m = Ads.sms || {}, ppl = ((S.staff || {})[Ads.aid] || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'nb'));
-  return [['f:smgr', 'Safety Manager'], ['f:lpsjef', 'Landingsplassjef'], ['f:opsjef', 'Landingsplassoperativ sjef'], ...(m.depts || []).filter(d => !d.mgmt).map(d => ['l:' + d.id, 'Leder ' + d.name]), ...ppl.map(p => ['u:' + p.id, p.name])];
+  return [['f:smgr', 'Safety Manager'], ['f:lpsjef', 'Landingsplassjef'], ...(m.depts || []).filter(d => !d.mgmt).map(d => ['l:' + d.id, 'Leder ' + d.name]), ...ppl.map(p => ['u:' + p.id, p.name])];
 }
 const introOwnerName = v => (introOwners().find(o => o[0] === v) || [v, v])[1];
 function adsIntroBlock(f) {
@@ -805,7 +813,7 @@ function adsIntroBlock(f) {
   return `<fieldset class="card p-3 flex flex-col gap-2" id="adsIntro"><legend class="label px-1">Prosedyren innfører</legend>
     <p class="text-xs text-muted">Inspeksjoner, kontroller, øvelser, kompetansekrav og møter som prosedyren krever. Velg <b>Koble til</b> når det finnes i SMS fra før, <b>Oppgave</b> når noen må vurdere og sette det opp selv (de får en oppgave med frist på Min oversikt), ellers lages det nytt. Har en ny linje samme navn som noe som finnes, kobles den til det. Det skjer når prosedyren er godkjent. Tallet er intervall i dager (inspeksjon, kontroll, øvelse), gyldighet i måneder (kompetansekrav) eller hvor ofte i måneder (møte).</p>
     ${L.map(row).join('')}
-    <div class="flex flex-wrap gap-2">${Object.entries(INTRO_KIND).map(([k, l]) => `<button type="button" class="btn btn-sm" data-act="adsIntroAdd" data-k="${k}">+ ${l}</button>`).join('')}</div></fieldset>`;
+    <div class="flex flex-wrap gap-2">${Object.entries(INTRO_KIND).map(([k, l]) => `<button type="button" class="btn btn-sm" data-act="adsIntroAdd" data-k="${k}">Legg til ${l.toLowerCase()}</button>`).join('')}</div></fieldset>`;
 }
 function adsForm(f) {
   const own = Ads.manager() ? Ads.depts() : Ads.depts().filter(d => Ads.leads().includes(d.id)), isNew = !f.id, nv = f.mode === 'ver';
@@ -859,13 +867,13 @@ function viewSmsSettings() {
 
 /* ===== Admin: Flyplasser ===== */
 /* Ved ny landingsplass velges bare lokal administrator (blant brukerne, eller en ny bruker). Lokal administrator lager resten av brukerne
-   og gir funksjonene Landingsplassjef, LPOS og Safety Manager under Brukere og organisasjon. */
+   og gir funksjonene Landingsplassjef og Safety Manager under Brukere og organisasjon. */
 const KEY_PEOPLE = [['admin', 'Administrator for operatøren', 'Kundens administrator. Lager brukerne og registrerer rollene, også Safety Manager, med henvisning til dokumentet de er utpekt i. Er ofte også Safety Manager.']];
 function keyPeopleForm(d) {
   const list = (S.ui.users.list || []).filter(x => !x.disabled && x.role !== 'admin'), kp = d.keyPeople || {};
   return `<fieldset><legend class="label">Administrator for operatøren</legend>
     <p class="text-xs text-muted mb-2">Landingsplassen trenger bare kundens administrator for å komme i gang. Administratoren lager resten av brukerne og registrerer rollene, også Safety Manager, med henvisning til dokumentet de er utpekt i. Velg «+ Ny bruker …» for å opprette brukeren her. Den får et midlertidig passord som vises etter lagring.</p>
-    ${!S.ui.users.list ? '<p class="text-sm text-muted">Henter brukere …</p>' : `<div class="grid gap-3 sm:grid-cols-2">${KEY_PEOPLE.map(([k, l, h]) => `<div><label class="label" for="apKey-${k}">${l}</label><select id="apKey-${k}" class="select" data-change="apKey" data-k="${k}"><option value="">Ingen valgt</option><option value="new" ${kp[k] === 'new' ? 'selected' : ''}>+ Ny bruker …</option>${list.map(x => `<option value="${esc(x.id)}" ${kp[k] === x.id ? 'selected' : ''}>${esc(x.name || x.username || x.email)}</option>`).join('')}</select>
+    ${!S.ui.users.list ? '<p class="text-sm text-muted">Henter brukere …</p>' : `<div class="grid gap-3 sm:grid-cols-2">${KEY_PEOPLE.map(([k, l, h]) => `<div><label class="label" for="apKey-${k}">${l}</label><select id="apKey-${k}" class="select" data-change="apKey" data-k="${k}"><option value="">Ingen valgt</option><option value="new" ${kp[k] === 'new' ? 'selected' : ''}>Opprett bruker …</option>${list.map(x => `<option value="${esc(x.id)}" ${kp[k] === x.id ? 'selected' : ''}>${esc(x.name || x.username || x.email)}</option>`).join('')}</select>
       ${kp[k] === 'new' ? `<div class="flex flex-col gap-2 mt-2"><input id="apNewU-${k}" class="input font-mono" placeholder="${UNL()}, f.eks. ola.nordmann@eksempel.no" autocomplete="off" autocapitalize="none" spellcheck="false" data-bind="ui.airports.draft.newUsers.${k}.username" value="${esc(((d.newUsers || {})[k] || {}).username || '')}" aria-label="Brukernavn for ny ${l.toLowerCase()}"><input class="input" placeholder="Fullt navn" data-bind="ui.airports.draft.newUsers.${k}.name" value="${esc(((d.newUsers || {})[k] || {}).name || '')}" aria-label="Navn for ny ${l.toLowerCase()}"></div>` : ''}
       ${h ? `<p class="text-xs text-muted mt-1">${h}</p>` : ''}${k === 'admin' && kp.admin ? `<label class="check mt-2"><input type="checkbox" data-bind="ui.airports.draft.keyPeople.adminIsSm" ${kp.adminIsSm ? 'checked' : ''}><span>Er også Safety Manager</span></label>` : ''}</div>`).join('')}</div>`}
   </fieldset>`;
@@ -908,17 +916,20 @@ function setupSteps(a, sms) {
   if (modOn('sms')) steps.push(
     ['SMS tatt i bruk', !!(sms && Object.keys(sms).length), 'sms'],
     ['Avdelingsledere satt', depts.length > 0 && depts.some(d => d.leader), 'avd'],
+    ['Medlemmer i avdelingene', depts.some(d => (d.members || []).length), 'avd'],
+    ['Alle fagområder har en avdeling', (() => { const m = S.data.meta.smsmaster, L = (sms && Array.isArray(sms.atmLocal) && sms.atmLocal.length ? sms.atmLocal : m && Array.isArray(m.atm) && m.atm.length ? m.atm : null);
+      const owned = new Set(depts.flatMap(d => d.areas || [])); return L ? L.filter(x => !x[3] && x[0] !== 'other').every(x => owned.has(x[0])) : owned.size > 0; })(), 'avd'],
     ['Roller fordelt', depts.some(d => (d.duties || []).some(u => (u.holders || []).length)), 'avd']);
   return steps;
 }
-/* Ledelsen på landingsplassen: Safety Manager, LPOS og Landingsplassjef (pluss lokal administrator), med «Mangler» der ingen er satt. */
-const KEY_FUNCS = [['smgr', 'Safety Manager', 'SM'], ['opsjef', 'Landingsplassoperativ sjef', 'LPOS'], ['lpsjef', 'Landingsplassjef', 'LPS'], ['am', 'Accountable manager', 'AM'], ['cmm', 'Compliance monitoring manager', 'CMM']];
-/* Rollene på kortene følger plasstypen (UI-punkt 3): militær viser SM, LPOS og LPS, EASA viser SM, AM og CMM. Begge viser alle fem. */
+/* Ledelsen på landingsplassen: Safety Manager og Landingsplassjef (pluss lokal administrator), med «Mangler» der ingen er satt. */
+const KEY_FUNCS = [['smgr', 'Safety Manager', 'SM'], ['lpsjef', 'Landingsplassjef', 'Landingsplassjef'], ['am', 'Ansvarlig leder (accountable manager)', 'AM'], ['cmm', 'Leder for samsvarsovervåking (CMM)', 'CMM']];
+/* Rollene på kortene følger plasstypen (UI-punkt 3): militær viser Safety Manager og landingsplassjef, EASA viser Safety Manager, ansvarlig leder og CMM. Begge viser alle fire. */
 /* Profilen kommer fra regelverkssettet (profileOf i web.js). Ingen plass betyr militær, som før. */
 const apProf = a => profileOf(a || {});
 const keyFuncs = a => { const p = apProf(a);
-  return KEY_FUNCS.filter(([f]) => f === 'smgr' || (p.mil && ['opsjef', 'lpsjef'].includes(f)) || (p.easa && ['am', 'cmm'].includes(f)) || (p.bsl && ['lpsjef', 'am'].includes(f)))
-    .map(([f, l, sh]) => p.bsl && !p.mil && f === 'lpsjef' ? [f, 'Flyplassjef', 'FPS'] : p.bsl && f === 'am' ? [f, 'Ansvarlig leder', 'AL'] : [f, l, sh]); };
+  return KEY_FUNCS.filter(([f]) => f === 'smgr' || (p.mil && f === 'lpsjef') || (p.easa && ['am', 'cmm'].includes(f)) || (p.bsl && ['lpsjef', 'am'].includes(f)))
+    .map(([f, l, sh]) => p.bsl && !p.mil && f === 'lpsjef' ? [f, 'Flyplassjef', 'Flyplassjef'] : p.bsl && f === 'am' ? [f, 'Ansvarlig leder', 'AL'] : [f, l, sh]); };
 /* (i)-symbolet: forklaringen åpnes med klikk eller trykk, lukkes med Esc eller nytt klikk, og leses av skjermleser (aria-expanded, aria-controls). */
 let INFO_N = 0;
 const infoTip = (label, text) => { const id = 'info-' + (++INFO_N); return `<span class="info-wrap"><button type="button" class="info-btn" data-act="infoToggle" aria-expanded="false" aria-controls="${id}" aria-label="Forklaring: ${esc(label)}">i</button><span id="${id}" class="info-pop" role="note" hidden>${esc(text)}</span></span>`; };
@@ -952,7 +963,7 @@ function copySetupForm(a) {
   const src = copySources(a); if (!src.length) return '';
   return `<div class="flex flex-wrap items-end gap-2"><div><label class="label" for="cpFra">Kopier oppsettet fra</label><select id="cpFra" class="select">${src.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></div>
     <button type="button" class="btn" data-act="copySetup" data-id="${esc(a.id)}">Kopier oppsett</button>
-    <p class="text-xs text-muted basis-full">Kopierer avdelinger uten personer, lokale forum, kontroller og farer, hvilke kontroller som er i bruk, eskalering, indikatorer og områder. Akseptkriterier og personer kopieres ikke. Bare mulig mens plassen er under oppsett.</p></div>`;
+    <p class="text-xs text-muted basis-full">Kopierer avdelinger uten personer, lokale forum, kontroller og farer, hvilke kontroller som er i bruk, eskalering, indikatorer og fagområder. Akseptkriterier og personer kopieres ikke. Bare mulig mens plassen er under oppsett.</p></div>`;
 }
 async function copySetup(fraId, tilId) {
   const [fra, til] = await Promise.all([Store.smsGet(fraId), Store.smsGet(tilId)]);
@@ -1099,7 +1110,7 @@ function viewAirports() {
   const form = d ? `<section class="card p-5 flex flex-col gap-3 min-w-0">
       <h2 class="h-display text-xl">${u.editing === 'new' ? 'Ny landingsplass' : 'Rediger landingsplass'}</h2>
       <div class="grid gap-3 sm:grid-cols-[minmax(0,2fr)_120px]">
-        <div><label class="label" for="apName">Navn</label><input id="apName" class="input" data-bind="ui.airports.draft.name" value="${esc(d.name)}" placeholder="F.eks. Flystasjon Nord"></div>
+        <div><label class="label" for="apName">Navn</label><input id="apName" class="input" data-bind="ui.airports.draft.name" value="${esc(d.name)}" placeholder="F.eks. Nordfjord lufthavn"></div>
         <div><label class="label" for="apIcao">ICAO</label><input id="apIcao" class="input font-mono uppercase" maxlength="4" data-bind="ui.airports.draft.icao" value="${esc(d.icao)}" placeholder="ENXX"></div>
       </div>
       ${apKundeForm(d, u.editing === 'new')}
@@ -1212,7 +1223,7 @@ function feedbackCsv() {
 /* Sikkerhetsindikatorene med grensene fra Master Admin. Brukes i sammenligningen og på startsiden for ledelsen. */
 function indDefs() {
   const m = (S.data.meta.smsmaster && S.data.meta.smsmaster.ind) || {};
-  return [['tid', 'Saksbehandlingstid', 'lo', 30, 60], ['alv', 'Alvorlige hendelser', 'lo', 0, 1], ['tof', 'Tiltak over frist', 'lo', 10, 20], ['kon', 'Kontroller utført i tide', 'hi', 95, 85], ['kom', 'Kompetansekrav oppfylt', 'hi', 100, 90], ['dok', 'Dokumenter lest', 'hi', 95, 80]]
+  return [['tid', 'Saksbehandlingstid', 'lo', 30, 60], ['alv', 'Alvorlige hendelser', 'lo', 0, 1], ['tof', 'Andel tiltak over frist (%)', 'lo', 10, 20], ['kon', 'Kontroller utført i tide', 'hi', 95, 85], ['kom', 'Kompetansekrav oppfylt', 'hi', 100, 90], ['dok', 'Dokumenter lest', 'hi', 95, 80]]
     .map(([k, n, dir, g, y]) => ({ k, n, dir, g: (m[k] || {}).g ?? g, y: (m[k] || {}).y ?? y, on: (m[k] || {}).on !== false })).filter(x => x.on);
 }
 const indTone = (d, v) => v == null ? 'na' : d.dir === 'hi' ? (v >= d.g ? 'ok' : v >= d.y ? 'warn' : 'bad') : (v <= d.g ? 'ok' : v <= d.y ? 'warn' : 'bad');
@@ -1309,10 +1320,10 @@ async function loadUsers() {
   catch (e) { u.error = dbMsg(e); }
   finally { u.loading = false; if (S.view === 'brukere') renderMain(); }
 }
-const ROLE_LABEL = { admin: 'Master Admin', sm: 'Lokal administrator (utgått)', mgmt: 'Landingsplassledelse', user: 'Landingsplassbruker', reader: 'Lesetilgang' };
-/* ledelsesfunksjonene SM, LPS og LPOS kan bare gis til Landingsplassledelse (og lokal administrator, som normalt er Safety Manager). */
+const ROLE_LABEL = { admin: 'Master Admin', sm: 'Lokal administrator (utgått)', mgmt: 'Ledelse', user: 'Bruker', reader: 'Lesetilgang' };
+/* ledelsesfunksjonene kan bare gis til Landingsplassledelse (og lokal administrator, som normalt er Safety Manager). */
 const FUNC_ROLES = ['mgmt'];
-const ROLE_DESC = { admin: 'Systemeier og Master Admin: landingsplassregister, brukere, sentrale innstillinger for SMS og sikkerhetskopi. Endrer ikke SMS på landingsplassene.', mgmt: 'Landingsplassledelse: Safety Manager, landingsplassjef og LPOS. Settes automatisk når en ledelsesfunksjon velges.', user: 'Vanlig bruker på landingsplassen: Min oversikt, rapporter, oppgaver og kontroller. Avdelingsleder og roller settes under Avdelinger og roller.', reader: 'Kan lese, men ikke endre.' };
+const ROLE_DESC = { admin: 'Systemeier og Master Admin: landingsplassregister, brukere, sentrale innstillinger for SMS og sikkerhetskopi. Endrer ikke SMS på landingsplassene.', mgmt: 'Ledelse: Safety Manager, landingsplassjef, ansvarlig leder og CMM. Settes automatisk når en ledelsesfunksjon velges.', user: 'Vanlig bruker på landingsplassen: Min oversikt, rapporter, oppgaver og kontroller. Avdelingsleder og roller settes under Avdelinger og roller.', reader: 'Kan lese, men ikke endre.' };
 const AUDIT_LABEL = { login: 'Logget inn', 'login.failed': 'Mislykket innlogging', put: 'Lagret', bulk_put: 'Lagret flere', delete: 'Slettet', 'codes.reserve': 'Reserverte kravkoder', clear_all: 'Tømte databasen', 'user.update': 'Endret bruker', 'user.create': 'Opprettet bruker', 'user.delete': 'Slettet bruker', 'user.bootstrap': 'Første administrator opprettet', 'password.change': 'Byttet passord', 'password.reset': 'Nytt midlertidig passord', 'compliance.set': 'Compliance-vurdering' };
 /* Funksjoner (nominerte roller) for Safety Manager og landingsplassbrukere. */
 /* Avdeling og roller ligger i SMS-registeret for hver landingsplass (depts). Brukerskjemaet leser dem og skriver medlemskap og roller dit. */
@@ -1333,7 +1344,7 @@ const UserOrg = {
   /* Avdeling på brukerraden: lokal administrator velger avdeling per landingsplass; medlemskap i andre avdelinger fjernes. Leder/stedfortreder/roller settes under Avdelinger og roller. */
   picker(x, can) {
     if (!['mgmt', 'user'].includes(x.role) || !can) return '';
-    if (x.role === 'mgmt') return '<div class="text-xs text-muted mt-1">Avdeling: Landingsplassledelse (følger tilgangen)</div>';
+    if (x.role === 'mgmt') return ''; /* ledelsen: avdelingen vises allerede i sammendraget over */
     return (x.airportIds || []).map(aid => { const L = this.depts[aid]; if (!L) return ''; const a = S.data.airports[aid] || {}; const cur = L.find(d => (d.members || []).includes(x.id)) || null;
       return `<label class="flex items-center gap-2 text-xs mt-1"><span class="text-muted">${(x.airportIds || []).length > 1 ? esc(a.name || aid) + ': ' : 'Avdeling: '}</span><select class="select !w-auto text-xs" data-change="userDept" data-id="${esc(x.id)}" data-a="${esc(aid)}" aria-label="Avdeling for ${esc(x.name || x.username)}"><option value="">Ingen avdeling</option>${L.filter(d => !d.mgmt).map(d => `<option value="${esc(d.id)}" ${cur && cur.id === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select><button type="button" class="btn btn-sm btn-ghost text-xs" data-act="usersTab" data-v="avd" title="Leder, stedfortreder og roller settes under Avdelinger og roller">Leder og roller: endre under Avdelinger og roller ›</button></label>`; }).join('');
   },
@@ -1355,7 +1366,7 @@ const UserOrg = {
       return `<div class="card p-3 flex flex-col gap-2"><b class="text-sm">${esc(a.name || aid)}</b>
         <select class="select" data-change="userNewDept" data-a="${esc(aid)}" aria-label="Avdeling på ${esc(a.name || aid)}"><option value="">Velg avdeling …</option>${L.map(x => `<option value="${esc(x.id)}" ${o.dept === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
         ${d ? `<div class="flex flex-wrap gap-1">${(d.duties || []).map(u => [u.id, u.title]).map(([k, l]) => `<button type="button" class="ctog" aria-pressed="${(o.roles || []).includes(k)}" data-act="userNewOrgRole" data-a="${esc(aid)}" data-r="${esc(k)}">${esc(l)}</button>`).join('')}</div>
-          <div class="flex flex-wrap items-center gap-3 text-sm"><label class="flex items-center gap-2"><span>Airside Safety gjennomført</span><input class="input !w-auto" type="date" data-change="userNewAsf" data-a="${esc(aid)}" value="${esc(o.asf || '')}" aria-label="Airside Safety gjennomført, dato"></label><label class="flex items-center gap-2"><span>ellers oppfølging innen</span><input class="input !w-auto" type="date" data-change="userNewAsfDue" data-a="${esc(aid)}" value="${esc(o.asfDue || '')}" aria-label="Airside Safety oppfølging innen, dato"></label><span class="text-xs text-muted">Ikke gjennomført: sett en dato for oppfølging. Vises gult til da, rødt etter, og loggføres.</span></div>
+          <div class="flex flex-wrap items-center gap-3 text-sm"><label class="flex items-center gap-2"><span>Kurs for flyoperative flater gjennomført</span><input class="input !w-auto" type="date" data-change="userNewAsf" data-a="${esc(aid)}" value="${esc(o.asf || '')}" aria-label="Kurs for flyoperative flater gjennomført, dato"></label><label class="flex items-center gap-2"><span>ellers oppfølging innen</span><input class="input !w-auto" type="date" data-change="userNewAsfDue" data-a="${esc(aid)}" value="${esc(o.asfDue || '')}" aria-label="Kurs for flyoperative flater oppfølging innen, dato"></label><span class="text-xs text-muted">Ikke gjennomført: sett en dato for oppfølging. Vises gult til da, rødt etter, og loggføres.</span></div>
           <p class="text-xs text-muted">${d.mgmt ? 'Landingsplassjef er alltid leder for denne avdelingen (settes med funksjonen over). ' : ''}Roller i avdelingen. Kompetansekrav, møter og kontroller følger rollene. Leder og stedfortreder settes under Avdelinger og roller.</p>` : ''}</div>`; }).join('')}</fieldset>`;
   },
   async apply(uid, org) {
@@ -1369,18 +1380,18 @@ const UserOrg = {
       if (roles.includes('__dep') && !dept.mgmt) dept.deputy = uid;
       (dept.duties || []).forEach(u => { if (roles.includes(u.id)) u.holders = [...new Set([...(u.holders || []), uid])]; });
       const keys = { depts: { t: 'arr', id: 'id', up: [dept], rm: [], nw: [], order: d0.depts.map(x => x.id) } };
-      /* Airside Safety kan registreres som gjennomført allerede når brukeren opprettes (engangskrav). */
+      /* kurs for flyoperative flater kan registreres som gjennomført allerede når brukeren opprettes (engangskrav). */
       if (o.asf || o.asfDue) { const me = ME() || {}, who = me.name || me.username || '', rec = { id: uid + ':asf', user: uid, req: 'asf', date: o.asf || '', exp: '', due: o.asf ? '' : o.asfDue, by: who, via: 'opprettelse', at: lppDay() }; keys.comps = { t: 'arr', id: 'id', up: [rec], rm: [], nw: [rec.id], order: [...(d0.comps || []).map(x => x.id).filter(i => i !== rec.id), rec.id] };
-        const p = (S.staff[aid] || []).find(x => x.id === uid) || {}, msg = o.asf ? `Airside Safety registrert gjennomført ${fmtDate(o.asf)} for ${p.name || uid} ved opprettelse` : `${p.name || uid} opprettet uten Airside Safety – oppfølging innen ${fmtDate(o.asfDue)}`;
+        const p = (S.staff[aid] || []).find(x => x.id === uid) || {}, msg = o.asf ? `Kurs for flyoperative flater registrert gjennomført ${fmtDate(o.asf)} for ${p.name || uid} ved opprettelse` : `${p.name || uid} opprettet uten kurs for flyoperative flater – oppfølging innen ${fmtDate(o.asfDue)}`;
         const le = { ts: new Date().toISOString().slice(0, 19), user: who, msg, ref: p.name || '' }; keys.log = { t: 'log', add: [le] }; }
       await Store.modPatch('sms', aid, { v: 1, keys });
     }
     await this.load(true);
   }
 };
-function funcToggles(role, selected, act, extra) {
+function funcToggles(role, selected, act, extra, aid) {
   if (!FUNC_ROLES.includes(role)) return '';
-  return `<div class="mt-2"><div class="text-xs text-muted mb-1">Funksjoner</div><div class="flex flex-wrap gap-1">${funcEntries(selected).map(([k, l]) => `<button type="button" class="ctog" aria-pressed="${(selected || []).includes(k)}" data-act="${act}" ${extra} data-f="${k}">${esc(l)}</button>`).join('')}</div></div>`;
+  return `<div class="mt-2"><div class="text-xs text-muted mb-1">Funksjoner</div><div class="flex flex-wrap gap-1">${(aid ? funcEntriesAt(selected, aid) : funcEntries(selected)).map(([k, l]) => `<button type="button" class="ctog" aria-pressed="${(selected || []).includes(k)}" data-act="${act}" ${extra} data-f="${k}">${esc(l)}</button>`).join('')}</div></div>`;
 }
 function airportToggles(selected, act, extra) {
   const as = airportList();
@@ -1393,7 +1404,7 @@ const anyFuncs = fa => Object.values(fa || {}).some(f => (f || []).length);
 function funcsPerAirport(d, act, extra, canA) {
   const aids = (d.airportIds || []).filter(a => !canA || canA(a));
   if (!aids.length) return '';
-  return aids.map(a => `<div class="mt-2"><div class="text-xs font-semibold">${esc((S.data.airports[a] || {}).name || a)}</div>${funcToggles('mgmt', (d.funcsAt || {})[a] || [], act, `${extra} data-a="${esc(a)}"`)}</div>`).join('');
+  return aids.map(a => `<div class="mt-2"><div class="text-xs font-semibold">${esc((S.data.airports[a] || {}).name || a)}</div>${funcToggles('mgmt', (d.funcsAt || {})[a] || [], act, `${extra} data-a="${esc(a)}"`, a)}</div>`).join('');
 }
 function funcsText(x) { return (x.airportIds || []).map(a => { const f = funcsOn(x, a); return f.length ? `${(S.data.airports[a] || {}).name || a}: ${f.map(k => FUNC_LABEL[k]).join(', ')}` : ''; }).filter(Boolean).join(' · '); }
 /* K10: en ny rolle registreres med henvisning til dokumentet der personen er utpekt. Feltet vises når en rolle legges til. */
@@ -1469,11 +1480,11 @@ function viewUsers() {
     const g = grpOf(x), gh = ap0 && g !== lastG ? `<tr class="is-group"><td colspan="5" class="text-xs font-semibold text-muted" style="letter-spacing:.06em;text-transform:uppercase;background:rgb(var(--surface2))">${esc(g)}</td></tr>` : ''; lastG = g;
     const d = u.drafts[x.id] || userDraft(x); const dirty = !!u.drafts[x.id], isMe = x.id === me.id, locked = (isMe && !isAdm) || !smFull;
     return `${gh}<tr class="${x.disabled ? 'is-muted' : ''}"><td class="w-4">${isMe || !smFull ? '' : `<input type="checkbox" data-change="userPick" data-id="${esc(x.id)}" ${u.picked.includes(x.id) ? 'checked' : ''} aria-label="Velg ${esc(x.name || x.username)}">`}</td><td class="min-w-[14rem]"><div class="font-semibold">${esc(x.name || x.username || x.email)}</div><div class="text-xs text-muted">${x.username ? UNL() + ': <b class="font-mono">' + esc(x.username) + '</b>' : esc(x.email || '')}${isMe ? ' · deg' : ''}</div><div class="mt-1">${status(x)}</div>${UserOrg.summary(x)}${UserOrg.picker(x, orgWide && local && !(isMe && !isAdm))}${fullLine(x)}<div class="text-xs text-muted mt-1">${x.lastLogin ? 'Sist innlogget ' + fmtDate(x.lastLogin) : 'Har ikke logget inn ennå'}</div></td>
-      <td>${locked ? `<span class="text-sm">${esc(ROLE_LABEL[x.role] || x.role)}</span>` : `<select class="select" data-change="userRole" data-id="${esc(x.id)}" aria-label="Tilgang for ${esc(x.username || x.email || x.name)}">${roles.filter(k => k !== 'mgmt' || d.role === 'mgmt' || anyFuncs(d.funcsAt)).map(k => `<option value="${k}" ${d.role === k ? 'selected' : ''}>${ROLE_LABEL[k]}</option>`).join('')}</select>`}</td>
+      <td style="min-width:10rem">${locked ? `<span class="text-sm">${esc(ROLE_LABEL[x.role] || x.role)}</span>` : `<select class="select" data-change="userRole" data-id="${esc(x.id)}" aria-label="Tilgang for ${esc(x.username || x.email || x.name)}">${roles.filter(k => k !== 'mgmt' || d.role === 'mgmt' || anyFuncs(d.funcsAt)).map(k => `<option value="${k}" ${d.role === k ? 'selected' : ''}>${ROLE_LABEL[k]}</option>`).join('')}</select>`}</td>
       <td class="min-w-[16rem]">${d.role === 'admin' ? '<span class="text-sm text-muted">Har tilgang til alle landingsplasser</span>' : locked ? `<span class="text-sm">${esc(x.airportIds.map(a => (S.data.airports[a] || {}).name || a).join(', ') || '–')}${funcsText(x) ? ' · ' + esc(funcsText(x)) : ''}</span>${isMe && isSmUser(me) && d.role === 'mgmt' ? funcsPerAirport(d, 'userFunc', `data-id="${esc(x.id)}"`, a => isSmUser(me, a)) + henvField(d, x.id, x) + '<p class="text-xs text-muted mt-1">Tilgang og landingsplasser endres av Master Admin.</p>' : ''}` : airportToggles(d.airportIds, 'userAirport', `data-id="${esc(x.id)}"`) + (['user', 'mgmt'].includes(d.role) ? funcsPerAirport(d, 'userFunc', `data-id="${esc(x.id)}"`, isAdm ? null : a => isUserAdm(me, a)) + henvField(d, x.id, x) : '')}</td>
       <td class="min-w-[11rem]">${dirty ? `<div class="flex gap-1.5"><button class="btn btn-sm btn-primary" data-act="userSave" data-id="${esc(x.id)}">Lagre</button><button class="btn btn-sm" data-act="userReset" data-id="${esc(x.id)}">Angre</button></div>`
         : u.confirmDel === x.id ? `<div class="flex flex-col gap-1.5"><span class="text-sm">Slette ${esc(x.username || x.name)} for godt? Loggen beholdes, men brukeren forsvinner fra avdelinger og roller. Deaktiver i stedet hvis brukeren har historikk.</span><div class="flex gap-1.5"><button class="btn btn-sm btn-danger-solid" data-act="userDelete" data-id="${esc(x.id)}">Ja, slett</button><button class="btn btn-sm" data-act="userCancelDel">Avbryt</button></div></div>`
-        : `<div class="flex flex-wrap gap-1.5">${x.local && !isMe && smFull ? `<button class="btn btn-sm" data-act="userResetPw" data-id="${esc(x.id)}">Lag nytt passord</button>` : ''}${x.totp && !isMe && smFull ? `<button class="btn btn-sm" data-act="userResetTotp" data-id="${esc(x.id)}">Nullstill tofaktor</button>` : ''}${isMe || !smFull ? '' : `<button class="btn btn-sm" data-act="userToggle" data-id="${esc(x.id)}">${x.disabled ? 'Aktiver' : 'Deaktiver'}</button><button class="btn btn-sm btn-danger" data-act="userAskDel" data-id="${esc(x.id)}" title="Slett">🗑️</button>`}</div>`}</td></tr>`;
+        : `<div class="flex flex-wrap gap-1.5">${x.local && !isMe && smFull ? `<button class="btn btn-sm" data-act="userResetPw" data-id="${esc(x.id)}">Lag nytt passord</button>` : ''}${x.totp && !isMe && smFull ? `<button class="btn btn-sm" data-act="userResetTotp" data-id="${esc(x.id)}">Nullstill tofaktor</button>` : ''}${isMe || !smFull ? '' : `<button class="btn btn-sm" data-act="userToggle" data-id="${esc(x.id)}">${x.disabled ? 'Aktiver' : 'Deaktiver'}</button><button class="btn btn-sm btn-danger" data-act="userAskDel" data-id="${esc(x.id)}">Slett</button>`}</div>`}</td></tr>`;
   }).join('');
   const own = isAdm ? airportList() : airportList().filter(a => (me.airportIds || []).includes(a.id));
   const form = f ? `<section class="card p-5 flex flex-col gap-3 min-w-0">
@@ -1496,17 +1507,17 @@ function viewUsers() {
     <p class="text-sm text-muted">Fyll inn én rad per person. Alle feil vises før noen opprettes. Etter opprettelsen får du en passordliste til utskrift.</p>
     ${canFunc && u.rows.some(r => r.func) ? `<div class="max-w-xl"><label class="label" for="rowsHenv">Henvisning til dokumentet ledelsesfunksjonene er utpekt i</label><input id="rowsHenv" class="input" data-bind="ui.users.rowsHenv" value="${esc(u.rowsHenv || '')}" placeholder="f.eks. Flyplassmanual kap. 1.3"></div>` : ''}
     ${!L ? '<p class="text-sm"><span class="chip tone-warn">SMS er ikke tatt i bruk på landingsplassen</span> Avdelingen kan settes etterpå under Avdelinger og roller.</p>' : ''}
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Navn</th><th>${UNL()}</th><th>Avdeling</th><th>Tilgang</th><th>Ledelsesfunksjon</th><th>Airside Safety gjennomført</th><th>ellers oppfølging innen</th><th></th></tr></thead><tbody>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Navn</th><th>${UNL()}</th><th>Avdeling</th><th>Tilgang</th><th>Ledelsesfunksjon</th><th>Kurs for flyoperative flater gjennomført</th><th>ellers oppfølging innen</th><th></th></tr></thead><tbody>
       ${u.rows.map((r, i) => `<tr><td><input class="input" data-bind="ui.users.rows.${i}.name" data-input="userRows" value="${esc(r.name)}" placeholder="Ola Nordmann" aria-label="Navn rad ${i + 1}"></td>
         <td><input class="input font-mono" data-bind="ui.users.rows.${i}.username" data-input="userRows" data-change="userRowsChk" value="${esc(r.username)}" placeholder="ola.nordmann" autocapitalize="none" spellcheck="false" aria-label="${UNL()} rad ${i + 1}"></td>
         <td><select class="select" data-bind="ui.users.rows.${i}.dept" aria-label="Avdeling rad ${i + 1}"><option value="">Ingen</option>${(L || []).filter(d => !d.mgmt).map(d => `<option value="${esc(d.id)}" ${r.dept === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></td>
         <td><select class="select" data-bind="ui.users.rows.${i}.role" aria-label="Tilgang rad ${i + 1}">${roleOpts.map(k => `<option value="${k}" ${r.role === k ? 'selected' : ''}>${ROLE_LABEL[k]}</option>`).join('')}</select></td>
         <td>${canFunc ? `<select class="select" data-bind="ui.users.rows.${i}.func" aria-label="Ledelsesfunksjon rad ${i + 1}"><option value="">Ingen</option>${funcEntries([r.func]).map(([k, l]) => `<option value="${k}" ${r.func === k ? 'selected' : ''}>${l}</option>`).join('')}</select>` : '<span class="text-xs text-muted">—</span>'}</td>
-        <td><input class="input" type="date" data-bind="ui.users.rows.${i}.asf" value="${esc(r.asf || '')}" aria-label="Airside Safety gjennomført rad ${i + 1}" title="Dato gjennomført. Tom = ikke gjennomført."></td>
-        <td><input class="input" type="date" data-bind="ui.users.rows.${i}.asfDue" value="${esc(r.asfDue || '')}" aria-label="Airside Safety oppfølging innen rad ${i + 1}" title="Brukes når Airside Safety ikke er gjennomført."></td>
+        <td><input class="input" type="date" data-bind="ui.users.rows.${i}.asf" value="${esc(r.asf || '')}" aria-label="Kurs for flyoperative flater gjennomført rad ${i + 1}" title="Dato gjennomført. Tom = ikke gjennomført."></td>
+        <td><input class="input" type="date" data-bind="ui.users.rows.${i}.asfDue" value="${esc(r.asfDue || '')}" aria-label="Kurs for flyoperative flater oppfølging innen rad ${i + 1}" title="Brukes når kurs for flyoperative flater ikke er gjennomført."></td>
         <td><button class="btn btn-sm btn-ghost" data-act="userRowDel" data-i="${i}" aria-label="Fjern rad ${i + 1}">×</button></td></tr>`).join('')}
     </tbody></table></div>
-    <div class="flex flex-wrap gap-2"><button class="btn btn-sm" data-act="userRowAdd">+ Rad</button></div>
+    <div class="flex flex-wrap gap-2"><button class="btn btn-sm" data-act="userRowAdd">Legg til rad</button></div>
     <div id="rowsProbs">${userRowsProbsHtml(probs)}</div>
     <div class="flex gap-2"><button class="btn btn-primary" id="rowsCreate" data-act="userRowsCreate" ${probs.length || !u.rows.some(r => r.username.trim()) ? 'disabled' : ''}>Opprett ${u.rows.filter(r => r.username.trim()).length} brukere</button><button class="btn" data-act="userRowsCancel">Avbryt</button></div>
   </section>`; })() : '';
@@ -1561,7 +1572,7 @@ function viewModal() {
   if (m.kind === 'help') return viewHelpModal(m);
   if (m.kind === 'text') return `<div class="modal-back" data-act="closeModal" data-self="1"><div class="modal card p-6 flex flex-col gap-3" role="dialog" aria-modal="true" style="width:min(760px,100%);max-height:90vh"><div class="flex items-start justify-between gap-3"><h2 class="h-display text-xl">${esc(m.title)}</h2><button class="btn btn-sm btn-ghost" data-act="closeModal" aria-label="Lukk">✕</button></div><div class="card p-4" style="overflow:auto;white-space:pre-wrap;font-size:14px;line-height:1.55">${esc(m.text)}</div></div></div>`;
   if (m.kind === 'feedbackHandle') return viewFeedbackHandleModal(m);
-  if (m.kind === 'reassign') { const x = (S.ui.users.list || []).find(y => y.id === m.userId) || {}, opts = aid => [...((S.staff || {})[aid] || []).filter(p => p.id !== x.id).map(p => ['u:' + p.id, p.name]), ['f:smgr', 'Safety Manager (funksjonen)'], ['f:opsjef', 'Landingsplassoperativ sjef (funksjonen)'], ['f:lpsjef', 'Landingsplassjef (funksjonen)']];
+  if (m.kind === 'reassign') { const x = (S.ui.users.list || []).find(y => y.id === m.userId) || {}, opts = aid => [...((S.staff || {})[aid] || []).filter(p => p.id !== x.id).map(p => ['u:' + p.id, p.name]), ['f:smgr', 'Safety Manager (funksjonen)'], ['f:lpsjef', 'Landingsplassjef (funksjonen)']];
     return `<div class="modal-back" data-act="closeModal" data-self="1"><div class="modal card p-6 flex flex-col gap-4" role="dialog" aria-modal="true" aria-labelledby="raTitle" style="width:min(720px,100%);max-height:90vh;overflow:auto">
       <h2 class="h-display text-xl" id="raTitle">${esc(x.name || x.username || '')} har åpne oppgaver</h2><p class="text-sm">Velg hvem som overtar dem, før brukeren deaktiveres. Ingen oppgaver skal stå uten eier.</p>
       ${m.groups.map((g, i) => `<section class="panel p-4 flex flex-col gap-2"><h3 class="font-semibold">${esc(g.name)} · ${g.count != null ? g.count : g.items.length} åpne</h3><ul class="text-sm list-disc pl-5">${g.items.slice(0, 12).map(t => `<li>${esc(t)}</li>`).join('')}${g.items.length > 12 ? `<li>… og ${g.items.length - 12} til</li>` : ''}</ul>
@@ -1871,7 +1882,7 @@ const Actions = {
   smsGo(el) { const w = SmsHost.win(); if (w && w.LPP_go) w.LPP_go(el.dataset.v); },
   mineOpen(el) { if (!curAirport() || curAirport().id !== el.dataset.id) { selectAirport(el.dataset.id); S.ui.rail.ap = el.dataset.id; S.ui.rail.lp = true; } SmsHost.view = 'oversikt'; const w = SmsHost.win(); if (S.view === 'sms' && w && w.LPP_go) w.LPP_go('oversikt'); else go('sms'); },
   smsMasterGo(el) { SmsHost.mview = el.dataset.v; if (S.view === 'smsinnst' && SmsHost.aid === '__master') { const w = SmsHost.win(); if (w && w.LPP_go) w.LPP_go(el.dataset.v); renderRail(); } else go('smsinnst'); },
-  adsNew() { S.ui.ads.form = { type: adsTypes()[0], dept: Ads.manager() ? '' : Ads.leads()[0], owner: Ads.manager() ? 'opsjef' : 'dept', review: lppDay((365)), v: '1.0', readReq: false, readDepts: [] }; S.ui.ads.file = null; renderMain(); },
+  adsNew() { S.ui.ads.form = { type: adsTypes()[0], dept: Ads.manager() ? '' : Ads.leads()[0], owner: Ads.manager() ? 'smgr' : 'dept', review: lppDay((365)), v: '1.0', readReq: false, readDepts: [] }; S.ui.ads.file = null; renderMain(); },
   adsCancel() { S.ui.ads.form = null; S.ui.ads.file = null; renderMain(); },
   adsIntroAdd(el) { const f = S.ui.ads.form, k = el.dataset.k; (f.intro = f.intro || []).push({ id: 'in' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: k, title: '', n: { insp: 1, check: 30, drill: 30, req: 12, board: 3 }[k], link: '', dept: k === 'board' ? '' : (f.dept || '') }); renderMain(); },
   adsIntroDel(el) { S.ui.ads.form.intro.splice(+el.dataset.i, 1); renderMain(); },
@@ -1887,7 +1898,7 @@ const Actions = {
   adsToggle(el) { S.ui.ads.open = S.ui.ads.open === el.dataset.id ? null : el.dataset.id; renderMain(); },
   adsJump(el) { S.ui.ads.open = el.dataset.id; renderMain(); const n = document.getElementById('ads-' + el.dataset.id); if (n) n.scrollIntoView({ block: 'center' }); },
   adsReadDept(el) { const f = S.ui.ads.form, v = el.dataset.v; f.readDepts = (f.readDepts || []).includes(v) ? f.readDepts.filter(x => x !== v) : [...(f.readDepts || []), v]; renderMain(); },
-  adsEdit(el) { const d = Ads.docs().find(x => x.id === el.dataset.id); S.ui.ads.form = { id: d.id, title: d.title, type: d.type, dept: d.dept, owner: d.owner, review: d.review, readReq: !!d.readReq, readDepts: [...(d.readDepts || [])], intro: clone(d.intro || []) }; renderMain(); window.scrollTo({ top: 0 }); },
+  adsEdit(el) { const d = Ads.docs().find(x => x.id === el.dataset.id); S.ui.ads.form = { id: d.id, title: d.title, type: d.type, dept: d.dept, owner: adsOwner(d.owner), review: d.review, readReq: !!d.readReq, readDepts: [...(d.readDepts || [])], intro: clone(d.intro || []) }; renderMain(); window.scrollTo({ top: 0 }); },
   adsNewVer(el) { const d = Ads.docs().find(x => x.id === el.dataset.id), v = Ads.cur(d); const n = v ? String(v.v).replace(/(\d+)(?!.*\d)/, m => String(+m + 1)) : '1.0'; S.ui.ads.form = { id: d.id, mode: 'ver', v: n, review: d.review, note: '' }; S.ui.ads.file = null; renderMain(); window.scrollTo({ top: 0 }); },
   async adsSave() {
     const f = S.ui.ads.form, file = S.ui.ads.file, me = ME(), by = me ? me.id : '', byName = me ? (me.name || me.username) : '';
@@ -1955,7 +1966,7 @@ const Changes = {
     const me = ME(), by = me ? me.id : '', byName = me ? me.name || me.username : ''; let n = 0;
     for (const r of list) { const typ = types.find(t => t.toLowerCase() === get(r, 'type').toLowerCase()) || 'Annet', pl = get(r, 'plassering');
       const text = `Dette dokumentet er lest inn fra dokumentlisten i tidligere system ${fmtDate(adsToday())}.${pl ? ' Filen ligger her: ' + pl + '.' : ''} Last opp filen som ny versjon.`;
-      const d = { id: 'doc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: get(r, 'tittel').slice(0, 190), type: typ, dept: '', owner: 'opsjef', review: dato(get(r, 'gyldig til')), readReq: false, readDepts: [], reads: {}, createdAt: nowIso(), updatedAt: nowIso(), imported: true,
+      const d = { id: 'doc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: get(r, 'tittel').slice(0, 190), type: typ, dept: '', owner: 'smgr', review: dato(get(r, 'gyldig til')), readReq: false, readDepts: [], reads: {}, createdAt: nowIso(), updatedAt: nowIso(), imported: true,
         versions: [{ id: 'v' + Date.now().toString(36) + n, v: get(r, 'versjon') || '1.0', date: adsToday(), note: 'Lest inn fra tidligere system', by, byName, text }] };
       adsStamp(d, d.versions[0], me); try { await Ads.save(d, null); n++; } catch (e) { Toast.err(`Stoppet etter ${n} dokumenter: ${dbMsg(e)}`); break; } }
     Toast.ok(`${n} dokumenter er lest inn. Last opp filene som ny versjon.`); renderMain();
