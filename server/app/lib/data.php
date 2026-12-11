@@ -38,7 +38,13 @@ final class Landingsplasser {
     if ($p['bsl'] && !Sentralt::bslPaa() && !($gammel && self::profil($gammel)['bsl'])) feil('invalid', 'Nasjonal godkjenning (BSL) er ikke slått på. Master Admin slår det på under Sikkerhetskopi og lagring.');
     $o->regelverk = array_keys(array_filter($p));
     self::rensProfil($o, $p);
-    if ($p['bsl']) self::rensBsl($o); else foreach (self::BSL_FELT as $k) unset($o->$k);
+    if ($p['bsl']) self::rensBsl($o); else foreach (self::BSL_FELT as $k) if ($k !== 'plasstype') unset($o->$k);
+    /* Plasstype gjelder alle regelverk (K16): flyplass eller helikopterplass. EASA-sertifisert plass er alltid flyplass. */
+    if (!$p['bsl']) $o->plasstype = $p['easa'] ? 'fly' : (in_array(felt($o, 'plasstype'), ['fly', 'heli'], true) ? $o->plasstype : 'fly');
+    /* Kunden plassen hører til (K8). */
+    $k = (string)felt($o, 'kunde', felt($gammel, 'kunde', '')); if ($k === '') $k = Kunder::standard();
+    if (!Kunder::finnes($k)) feil('invalid', 'Velg en kunde som finnes.');
+    $o->kunde = $k;
     if ($o->easa) {
       $o->certNo = mb_substr(trim((string)felt($o, 'certNo', '')), 0, 60);
       $o->lessComplex = (bool)felt($o, 'lessComplex', false); $o->lessComplexRef = mb_substr(trim((string)felt($o, 'lessComplexRef', '')), 0, 300);
@@ -143,3 +149,38 @@ final class Poster {
     return (int)Db::verdi('SELECT COUNT(*) FROM sms_poster WHERE landingsplass_id=? AND samling=?' . ($status === null ? '' : ' AND status=?'), $status === null ? [$aid, $samling] : [$aid, $samling, $status]);
   }
 }
+
+/* Kunder (K8): en kunde har avtale og databehandleravtale med Eitland Gruppen, og en eller flere landingsplasser.
+   Bare Master Admin oppretter og endrer kunder. Andre ser navnet på kunden til sine egne plasser. */
+final class Kunder {
+  public const FELT = ['orgnr' => 20, 'avtale' => 300, 'dba' => 300, 'kontakt' => 190, 'kontaktEpost' => 190, 'notat' => 1000];
+  private static function tabell(): bool { static $f = null; if ($f === null) { try { Db::verdi('SELECT 1 FROM kunder LIMIT 1'); $f = true; } catch (Throwable $e) { $f = false; } } return $f; }
+  public static function standard(): string { return 'k1'; }
+  public static function finnes(string $id): bool { if (!self::tabell()) return $id === self::standard(); return Db::verdi('SELECT 1 FROM kunder WHERE id=?', [$id]) !== null; }
+  public static function alle(): array {
+    if (!self::tabell()) return [];
+    $o = []; foreach (Db::rader('SELECT id, navn, doc, created_at, updated_at FROM kunder ORDER BY navn') as $r) { $d = JD($r['doc']) ?: new stdClass(); $d->id = $r['id']; $d->navn = $r['navn']; $d->createdAt = $r['created_at']; $d->updatedAt = $r['updated_at']; $o[] = $d; }
+    return $o;
+  }
+  public static function liste(array $me): array {
+    $alle = self::alle(); if ($me['rolle'] === 'admin') return $alle;
+    $mine = []; foreach (Landingsplasser::synlige($me) as $a) $mine[(string)felt($a, 'kunde', self::standard())] = true;
+    return array_values(array_map(fn($k) => (object)['id' => $k->id, 'navn' => $k->navn], array_filter($alle, fn($k) => isset($mine[$k->id]))));
+  }
+  public static function lagre(array $me, $k): object {
+    Tilgang::krevAdmin($me);
+    if (!self::tabell()) feil('unavailable', 'Databasen er ikke oppdatert ennå.', 503);
+    if (!er_obj($k)) feil('invalid', 'Ugyldig kunde.');
+    $id = (string)felt($k, 'id', ''); $ny = $id === '';
+    if ($ny) $id = ny_id('k'); elseif (!self::finnes($id)) feil('not_found', 'Kunden finnes ikke.', 404);
+    $navn = trim((string)felt($k, 'navn', '')); if ($navn === '' || mb_strlen($navn) > 190) feil('invalid', 'Kunden må ha et navn (høyst 190 tegn).');
+    $d = new stdClass(); foreach (self::FELT as $f => $max) $d->$f = mb_substr(trim((string)felt($k, $f, '')), 0, $max);
+    $d->militaer = (bool)felt($k, 'militaer', false);
+    if ($d->kontaktEpost !== '' && !filter_var($d->kontaktEpost, FILTER_VALIDATE_EMAIL)) feil('invalid', 'Skriv en gyldig e-postadresse for kontaktpersonen.');
+    if ($ny) Db::q('INSERT INTO kunder (id, navn, doc, created_at, updated_at) VALUES (?,?,?,?,?)', [$id, $navn, J($d), naa(), naa()]);
+    else Db::q('UPDATE kunder SET navn=?, doc=?, updated_at=? WHERE id=?', [$navn, J($d), naa(), $id]);
+    Logg::skriv($ny ? 'kunde.create' : 'kunde.update', 'kunder', $id, ['navn' => $navn], $me);
+    $d->id = $id; $d->navn = $navn; return $d;
+  }
+}
+

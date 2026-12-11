@@ -17,7 +17,7 @@ final class Rollekombinasjoner {
     $p = [];
     foreach (Brukere::alle() as $u) {
       if ($u['disabled'] || (!Tilgang::har($u, $aid) && !($overstyr && $overstyr['id'] === $u['id']))) continue;
-      $funcs = ($overstyr && $overstyr['id'] === $u['id']) ? $overstyr['funcs'] : Brukere::rensFuncs($u['rolle'], $u['funcs']);
+      $funcs = ($overstyr && $overstyr['id'] === $u['id']) ? ($overstyr['funcsAt'][$aid] ?? []) : Roller::paa($u, $aid);
       foreach ($funcs as $f) if (isset(self::FUNC_ROLLE[$f])) $p[$u['id']][self::FUNC_ROLLE[$f]] = true;
     }
     foreach ((array)felt($reg, 'depts', []) as $d) foreach ((array)felt($d, 'duties', []) as $du) foreach ((array)felt($du, 'holders', []) as $h) if (is_string($h) && is_string(felt($du, 'id'))) $p[$h][$du->id] = true;
@@ -51,10 +51,11 @@ final class Rollekombinasjoner {
     foreach ($nye as $b) Logg::skriv('rollekombinasjon.vilkar', 'sms', $aid, $b, $u);
   }
   /* Kalles før ledelsesfunksjonene på en bruker endres. */
-  public static function sjekkFuncs(array $me, array $t, array $funcs, array $aids): void {
-    foreach ($aids as $aid) {
-      $reg = Register::data('sms', $aid);
-      $for = self::brudd($aid, $reg); $etter = self::brudd($aid, $reg, ['id' => $t['id'], 'funcs' => $funcs]);
+  /* $plan = [plass => [funksjoner]] for personen etter endringen (K2: roller per plass). */
+  public static function sjekkFuncs(array $me, array $t, array $plan): void {
+    foreach ($plan as $aid => $funcs) {
+      $reg = Register::data('sms', (string)$aid);
+      $for = self::brudd((string)$aid, $reg); $etter = self::brudd((string)$aid, $reg, ['id' => $t['id'], 'funcsAt' => $plan]);
       $nye = self::nye($for, $etter);
       foreach ($nye as $b) if ($b['stopp']) feil('rollekombinasjon', self::melding($b), 409);
       foreach ($nye as $b) Logg::skriv('rollekombinasjon.vilkar', 'users', $t['id'], $b + ['landingsplass' => $aid], $me);

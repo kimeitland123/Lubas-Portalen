@@ -32,6 +32,8 @@ final class Api {
       case 'klient': { $j = @file_get_contents(LPP_APP . '/klient.json'); if ($j === false) feil('unavailable', 'Portalen er ikke ferdig installert. Filen klient.json mangler i lpp-app.', 503); return json_decode($j); }
       case 'start': try { Tjenester::dagligKopi(); } catch (Throwable $e) { error_log('LPP daglig kopi: ' . $e->getMessage()); }
         return ['user' => Brukere::pub($me), 'airports' => (object)Landingsplasser::synlige($me), 'meta' => (object)array_diff_key(Sentralt::alle(), ['logo' => 1])] + Brukeradmin::stab($me);
+      case 'kunder': return Kunder::liste($me);
+      case 'kundePut': return Kunder::lagre($me, felt($a, 'k'));
       case 'airportsPut': return Tjenester::lagreLandingsplasser($me, self::liste($a, 'items'));
       case 'airportsDel': Tjenester::slettLandingsplasser($me, self::liste($a, 'ids')); return ['ok' => true];
       case 'airportMods': return Tjenester::moduler($me, self::s($a, 'aid', 60), felt($a, 'mods'));

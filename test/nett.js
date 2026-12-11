@@ -9,6 +9,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FEIL ') + m); 
 const smsFrame = async p => { for (let t = 0; t < 60; t++) { for (const f of p.frames()) { if (f === p.mainFrame()) continue; try { if (await f.evaluate(() => typeof S !== 'undefined' && Array.isArray(S.checks))) return f; } catch { /* lastes */ } } await p.waitForTimeout(250); } return null; };
 const b32 = s => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = ''; for (const c of s.replace(/[\s=]/g, '').toUpperCase()) bits += A.indexOf(c).toString(2).padStart(5, '0'); const out = []; for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2)); return Buffer.from(out); };
 const totp = (secret, off = 0) => { const c = Buffer.alloc(8); c.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) + off)); const h = crypto.createHmac('sha1', b32(secret)).update(c).digest(); const o = h[h.length - 1] & 15; return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0'); };
+// Kundens bestilling (K8) fylles ut når skjemaet ber om den.
+const best = async p => { if (await p.$('#apBestAv')) { await p.fill('#apBestAv', 'Kari Kunde, daglig leder'); await p.fill('#apBestRef', 'Avtale 2026-01'); } };
 const NEWPW = 'Lange-ord-paa-rullebanen-2026';
 (async () => {
   const b = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: process.env.CHROME_CHANNEL || 'chrome' }), args: ['--disable-background-networking', '--disable-component-update'] });
@@ -49,13 +51,13 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   for (const [n, i] of [['Testplass Nord', 'ZZTN'], ['Testplass Sør', 'ZZTS']]) {
     await a.evaluate(() => { location.hash = 'flyplasser'; }); await a.waitForTimeout(700);
     await a.click('[data-act="apNew"]'); await a.waitForTimeout(400); await a.fill('#apName', n); await a.fill('#apIcao', i);
-    await a.click('[data-act="apSave"]'); await a.waitForTimeout(1500);
+    await best(a); await a.click('[data-act="apSave"]'); await a.waitForTimeout(1500);
   }
   const aps = await a.evaluate(() => Object.values(S.data.airports).map(x => [x.id, x.name, x.mil]));
   ok(aps.length === 2 && aps.every(x => x[2] === true), 'To landingsplasser lagret med militær profil ' + JSON.stringify(aps.map(x => x[1])));
   const nord = aps.find(x => x[1] === 'Testplass Nord')[0], sor = aps.find(x => x[1] === 'Testplass Sør')[0];
   // Brukere via portalens egen brukeradministrasjon
-  const mk = (email, name, role, aids, funcs) => a.evaluate(async ([email, name, role, aids, funcs]) => { const j = await UserSvc.create({ username: email, name, role, airportIds: aids, funcs }); return j.tempPassword; }, [email, name, role, aids, funcs]);
+  const mk = (email, name, role, aids, funcs) => a.evaluate(async ([email, name, role, aids, funcs]) => { const j = await UserSvc.create({ username: email, name, role, airportIds: aids, funcs, henvisning: funcs.length ? "Flyplassmanual 1.3" : "" }); return j.tempPassword; }, [email, name, role, aids, funcs]);
   const pw = {};
   pw.sm = await mk('sm@test.no', 'Sara Safety', 'mgmt', [nord], ['smgr']);
   pw.user = await mk('bruker@test.no', 'Bjørn Bruker', 'user', [nord], []);
@@ -156,7 +158,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     if (!mil) await a.uncheck('input[data-bind="ui.airports.draft.mil"]');
     if (easa) { await a.check('input[data-bind="ui.airports.draft.easa"]'); await a.waitForTimeout(300); await a.fill('#apCert', 'NO.ADR.' + icao); await a.selectOption('#apCode', String(code));
       if (less) { await a.check('input[data-bind="ui.airports.draft.lessComplex"]'); await a.waitForTimeout(300); } }
-    await a.click('[data-act="apSave"]'); await a.waitForTimeout(1500);
+    await best(a); await a.click('[data-act="apSave"]'); await a.waitForTimeout(1500);
     return a.evaluate(n => Object.values(S.data.airports).find(x => x.name === n), name);
   }
   const none = await newAp('Testplass Ingen', 'ZZTX', false, false);
@@ -307,7 +309,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   const bt = await a.textContent('#main');
   ok(bt.includes('H2') && bt.includes('Stor helikopterplass') && bt.includes('BSL E 3-6'), 'Kategori, størrelse og utformingsforskrift regnes ut fra flytypene');
   await a.screenshot({ path: OUT + 'n-bsl-skjema.png', fullPage: true });
-  await a.click('[data-act="apSave"]'); await a.waitForTimeout(1500);
+  await best(a); await a.click('[data-act="apSave"]'); await a.waitForTimeout(1500);
   const fox = await a.evaluate(() => Object.values(S.data.airports).find(x => x.name === 'Testplass Foxtrot'));
   ok(fox && fox.regelverk.join() === 'bsl' && fox.godkjenning === 'tog' && fox.flytyper.length === 1 && !fox.mil && !fox.easa && fox.konsesjonTil === konsTil && fox.baner.length === 1 && fox.baner[0].innflyging === 'ikke-presisjon' && fox.drift === 'dag' && fox.plasstype === 'heli', 'BSL-plass lagret med feltene, plassprofilen og utløpsdatoen ' + JSON.stringify(fox && { k: fox.konsesjonTil, b: fox.baner, d: fox.drift }));
   ok((await a.textContent('#main')).includes('Nasjonal godkjenning (BSL)'), 'Registeret viser BSL-profilen');

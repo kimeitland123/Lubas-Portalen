@@ -58,6 +58,8 @@ final class Migrering {
           /* Kjøres en fil på nytt etter et avbrudd, er det som alt finnes, i orden: kolonne (1060), indeks (1061) eller tabell (1050). */
           try { Db::pdo()->exec($s); } catch (PDOException $e) { if (!in_array((int)($e->errorInfo[1] ?? 0), [1050, 1060, 1061], true)) throw $e; }
         }
+        /* Flytting av data som ikke kan uttrykkes i SQL på både MySQL og MariaDB, ligger i en PHP-fil med samme navn. */
+        $php = substr($fil, 0, -4) . '.php'; if (is_file($php)) (static function (string $f) { require $f; })($php);
         $ms = (int)round((microtime(true) - $t0) * 1000);
         $kol = array_column(Db::rader('SHOW COLUMNS FROM skjemaversjon'), 'Field');
         if (in_array('navn', $kol, true)) Db::q('INSERT IGNORE INTO skjemaversjon (versjon, laget, navn, kopi, ms) VALUES (?,?,?,?,?)', [$v, naa(), basename($fil, '.sql'), $navn, $ms]);

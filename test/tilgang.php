@@ -23,11 +23,13 @@ T::nektet($halv, 'totp', ['code' => '000000'], 'feil tofaktorkode', 401);
 echo "== Master Admin\n";
 $adm = new Klient('admin'); $adm->loggInn($adminEpost, $adminPw);
 T::sjekk($adm->user['role'] === 'admin', 'Master Admin er logget inn med tofaktor og nytt passord');
-$lp = fn($id, $navn, $x) => array_merge(['id' => $id, 'name' => $navn, 'icao' => ''], $x);
+$best = ['av' => 'Kari Kunde, daglig leder', 'henvisning' => 'Avtale 2026-01'];
+$lp = fn($id, $navn, $x) => array_merge(['id' => $id, 'name' => $navn, 'icao' => '', 'bestilling' => $best], $x);
 T::tillatt($adm, 'airportsPut', ['items' => [$lp('lp-a', 'Alfa', ['mil' => true]), $lp('lp-b', 'Bravo', ['easa' => true, 'codeNumber' => 3, 'certNo' => 'NO.ADR.999']), $lp('lp-c', 'Charlie', ['mil' => true, 'easa' => true, 'codeNumber' => 2])]], 'oppretter tre landingsplasser');
 T::nektet($adm, 'airportsPut', ['items' => [$lp('lp-x', 'Uten profil', [])]], 'landingsplass uten regelverk avvises', 400);
+T::nektet($adm, 'airportsPut', ['items' => [['id' => 'lp-z', 'name' => 'Uten bestilling', 'icao' => '', 'mil' => true]]], 'ny landingsplass uten kundens bestilling avvises', 400);
 T::nektet($adm, 'airportsPut', ['items' => [$lp('lp-y', 'Mindre kompleks uten avklaring', ['easa' => true, 'lessComplex' => true])]], 'mindre kompleks krever avklaring', 400);
-$ny = function ($epost, $navn, $rolle, $aids, $funcs = []) use ($adm) { return $adm->kall('userCreate', ['b' => ['email' => $epost, 'name' => $navn, 'role' => $rolle, 'airportIds' => $aids, 'funcs' => $funcs]]); };
+$ny = function ($epost, $navn, $rolle, $aids, $funcs = []) use ($adm) { return $adm->kall('userCreate', ['b' => ['email' => $epost, 'name' => $navn, 'role' => $rolle, 'airportIds' => $aids, 'funcs' => $funcs, 'henvisning' => 'Flyplassmanual 1.3']]); };
 $pw = [];
 foreach ([['sm.a@test.no', 'Sara Alfa', 'mgmt', ['lp-a'], ['smgr']], ['bruker.a@test.no', 'Bjørn Alfa', 'user', ['lp-a']], ['leser.a@test.no', 'Lise Alfa', 'reader', ['lp-a']],
   ['gammel.rolle@test.no', 'Mona Gammel', 'reader', ['lp-a']], ['sm.b@test.no', 'Siv Bravo', 'mgmt', ['lp-b'], ['smgr']], ['am.b@test.no', 'Arne Bravo', 'mgmt', ['lp-b'], ['am']]] as $rad) { [$e, $n, $r, $a, $f] = array_pad($rad, 5, []); $x = $ny($e, $n, $r, $a, $f); $pw[$e] = $x->tempPassword; }
@@ -40,6 +42,17 @@ $k = []; foreach ($pw as $e => $p) { $k[$e] = new Klient($e); $k[$e]->loggInn($e
 /* Myndighetene bruker ikke portalen. En bruker med en eldre rolle som ikke finnes lenger, beholdes, men får ingen data. */
 T::nektet($adm, 'userCreate', ['b' => ['email' => 'ny.myndighet@test.no', 'name' => 'Ny', 'role' => 'mlfm', 'airportIds' => []]], 'en rolle som ikke finnes, kan ikke opprettes', 400);
 $pdo->prepare("UPDATE brukere SET rolle='mlfm' WHERE epost=?")->execute(['gammel.rolle@test.no']);
+
+echo "== Roller per landingsplass (K2)\n";
+T::nektet($adm, 'userUpdate', ['id' => $smA->user['id'], 'b' => ['role' => 'mgmt', 'airportIds' => ['lp-a'], 'funcsAt' => ['lp-a' => ['smgr', 'opsjef']]]], 'ny rolle uten henvisning til dokument avvises', 400);
+T::tillatt($adm, 'userUpdate', ['id' => $smA->user['id'], 'b' => ['role' => 'mgmt', 'airportIds' => ['lp-a', 'lp-c'], 'funcsAt' => ['lp-a' => ['smgr'], 'lp-c' => ['lpsjef']], 'henvisning' => 'Flyplassmanual 1.3']], 'Sara får tilgang til Charlie med en annen rolle der');
+$su = $smA->kall('start')->user; T::sjekk((array)$su->funcsAt->{'lp-a'} === ['smgr'] && (array)$su->funcsAt->{'lp-c'} === ['lpsjef'], 'rollene gjelder per landingsplass');
+$r = $pdo->query("SELECT henvisning FROM roller WHERE landingsplass_id='lp-c' AND funksjon='lpsjef' AND til IS NULL")->fetchColumn(); T::sjekk($r === 'Flyplassmanual 1.3', 'rollen lagres med henvisning til dokumentet');
+T::nektet($smA, 'userUpdate', ['id' => $uA->user['id'], 'b' => ['role' => 'mgmt', 'airportIds' => ['lp-a'], 'funcsAt' => ['lp-c' => ['smgr']]]], 'roller gis ikke på en plass personen ikke har tilgang til', 400);
+T::nektet($smA, 'userUpdate', ['id' => $uA->user['id'], 'b' => ['role' => 'mgmt', 'airportIds' => ['lp-a', 'lp-c'], 'funcsAt' => ['lp-c' => ['smgr']]]], 'Safety Manager på Alfa deler ikke ut tilgang eller roller på Charlie');
+T::tillatt($adm, 'userUpdate', ['id' => $smA->user['id'], 'b' => ['role' => 'mgmt', 'airportIds' => ['lp-a'], 'funcsAt' => ['lp-a' => ['smgr']]]], 'Sara mister tilgangen til Charlie');
+$r = $pdo->query("SELECT COUNT(*) FROM roller WHERE landingsplass_id='lp-c' AND til IS NULL")->fetchColumn(); T::sjekk((int)$r === 0, 'rollen på Charlie avsluttes, men historikken beholdes');
+$r = $pdo->query("SELECT COUNT(*) FROM roller WHERE landingsplass_id='lp-c'")->fetchColumn(); T::sjekk((int)$r === 1, 'den avsluttede rollen står fortsatt i historikken');
 
 echo "== Hver landingsplass ser bare egne data\n";
 $s = $uA->kall('start'); T::sjekk(array_keys((array)$s->airports) === ['lp-a'], 'bruker på Alfa ser bare Alfa i registeret');
@@ -180,10 +193,10 @@ if (function_exists('imagecreatetruecolor')) {
 }
 
 echo "== Rollekombinasjoner (EASA)\n";
-T::nektet($adm, 'userUpdate', ['id' => $amB->user['id'], 'b' => ['role' => 'mgmt', 'airportIds' => ['lp-b'], 'funcs' => ['am', 'smgr']]], 'accountable manager og Safety Manager stoppes på plass som ikke er mindre kompleks', 409);
-T::tillatt($adm, 'userUpdate', ['id' => $smB->user['id'], 'b' => ['role' => 'mgmt', 'airportIds' => ['lp-b'], 'funcs' => ['smgr', 'cmm']]], 'compliance monitoring manager og Safety Manager godtas (vilkår)');
+T::nektet($adm, 'userUpdate', ['id' => $amB->user['id'], 'b' => ['role' => 'mgmt', 'airportIds' => ['lp-b'], 'funcs' => ['am', 'smgr'], 'henvisning' => 'Utnevnelse 2026']], 'accountable manager og Safety Manager stoppes på plass som ikke er mindre kompleks', 409);
+T::tillatt($adm, 'userUpdate', ['id' => $smB->user['id'], 'b' => ['role' => 'mgmt', 'airportIds' => ['lp-b'], 'funcs' => ['smgr', 'cmm'], 'henvisning' => 'Utnevnelse 2026']], 'compliance monitoring manager og Safety Manager godtas (vilkår)');
 T::tillatt($adm, 'airportsPut', ['items' => [$lp('lp-b', 'Bravo', ['easa' => true, 'codeNumber' => 3, 'certNo' => 'NO.ADR.999', 'lessComplex' => true, 'lessComplexRef' => 'Brev fra Luftfartstilsynet 1.12.2026'])]], 'Master Admin merker Bravo som mindre kompleks');
-T::tillatt($adm, 'userUpdate', ['id' => $amB->user['id'], 'b' => ['role' => 'mgmt', 'airportIds' => ['lp-b'], 'funcs' => ['am', 'smgr']]], 'samme kombinasjon godtas på mindre kompleks plass');
+T::tillatt($adm, 'userUpdate', ['id' => $amB->user['id'], 'b' => ['role' => 'mgmt', 'airportIds' => ['lp-b'], 'funcs' => ['am', 'smgr'], 'henvisning' => 'Utnevnelse 2026']], 'samme kombinasjon godtas på mindre kompleks plass');
 $reg = ['depts' => [['id' => 'd-ops', 'name' => 'Drift', 'duties' => [['id' => 'c-ops', 'title' => 'Utpekt leder for operative tjenester', 'holders' => [$smB->user['id']]]]]]];
 $kb = []; foreach ($reg as $kk => $vv) $kb[$kk] = ['t' => 'set', 'v' => $vv];
 T::tillatt($smB, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-b', 'patch' => $patch(['version' => ['t' => 'set', 'v' => 4]])], 'SMS tas i bruk på Bravo');

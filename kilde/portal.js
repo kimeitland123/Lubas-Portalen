@@ -115,14 +115,16 @@ const anyBsl = () => Object.values(S.data.airports || {}).some(a => apProf(a).bs
 const funcEntries = sel => Object.entries(FUNC_LABEL).filter(([k]) => !EASA_FUNCS.includes(k) || anyEasa() || (k === 'am' && anyBsl()) || (sel || []).includes(k))
   .map(([k, l]) => anyBsl() && k === 'lpsjef' ? [k, l + ' / flyplassjef'] : anyBsl() && k === 'am' ? [k, anyEasa() ? l + ' / ansvarlig leder' : 'Ansvarlig leder'] : [k, l]);
 /* Rollen «sm» heter nå Lokal administrator, og Safety Manager er en funksjon. Brukere fra før endringen (uten fv) som hadde rollen, får funksjonen. */
-const effFuncs = u => !u ? [] : (!u.fv && u.role === 'sm' ? [...(u.funcs || []), 'smgr'] : (u.funcs || []));
+/* Rollene gjelder per landingsplass (funcsAt). Uten landingsplass gis alle rollene personen har et sted, til menyer og visning. Serveren sjekker rollen på plassen. */
+const funcsOn = (u, aid) => !u ? [] : aid && u.funcsAt && typeof u.funcsAt === 'object' ? (Array.isArray(u.funcsAt[aid]) ? u.funcsAt[aid] : []) : (u.funcs || []);
+const effFuncs = (u, aid) => !u ? [] : (!u.fv && u.role === 'sm' ? [...funcsOn(u, aid), 'smgr'] : funcsOn(u, aid));
 /* tilgangen «lokal administrator» finnes ikke lenger. Safety Manager (funksjonen smgr, eller stedfortrederen i perioden) har oppgavene.
    «Full SMS-meny» (u.full = {on, from, to}) gis av Safety Manager og gir det samme i SMS, men ikke tilganger, deaktivering og sletting. */
 const inPeriod = p => { const t = lppDay(); return !p || ((!p.from || p.from <= t) && (!p.to || p.to >= t)); };
 const hasFull = u => !!u && !!u.full && u.full.on !== false && inPeriod(u.full);
 /* Stedfortreder for Safety Manager (satt under Avdelinger og roller, med periode) har Safety Managers rettigheter i perioden, også i portalen. */
-const smDepNow = u => { try { return !!u && (u.airportIds || []).some(aid => { const a = S.data.airports[aid], mc = a && ModCache.get(a), st = mc && mc.sms; if (!st) return false; const per = (st.deputiesP || {}).smgr || {}; return (st.deputies || {}).smgr === u.id && inPeriod(per); }); } catch { return false; } };
-const isSmUser = u => !!u && ((u.role === 'admin' && MA_AS_SM) || (u.role !== 'admin' && (effFuncs(u).includes('smgr') || smDepNow(u))));
+const smDepNow = (u, only) => { try { return !!u && (u.airportIds || []).filter(x => !only || x === only).some(aid => { const a = S.data.airports[aid], mc = a && ModCache.get(a), st = mc && mc.sms; if (!st) return false; const per = (st.deputiesP || {}).smgr || {}; return (st.deputies || {}).smgr === u.id && inPeriod(per); }); } catch { return false; } };
+const isSmUser = (u, aid) => !!u && ((u.role === 'admin' && MA_AS_SM) || (u.role !== 'admin' && (effFuncs(u, aid).includes('smgr') || smDepNow(u, aid))));
 const isMgmt = u => !!u && (u.role === 'mgmt' || effFuncs(u).length > 0);
 /* Avdelinger brukeren leder (eller er stedfortreder for nå) på landingsplassen, fra SMS-dataene i ModCache. */
 function ledDeptsOf(u, aid) { const a = S.data.airports[aid]; const mc = a && ModCache.get(a); const L = (typeof UserOrg !== 'undefined' && UserOrg.depts && UserOrg.depts[aid]) || (mc && mc.sms && Array.isArray(mc.sms.depts) ? mc.sms.depts : []); const t = lppDay(); return L.filter(d => !d.mgmt && (d.leader === u.id || (d.deputy === u.id && (!d.deputyFrom || d.deputyFrom <= t) && (!d.deputyTo || d.deputyTo >= t)))); }
@@ -132,16 +134,16 @@ const orgAll = u => !!u && (u.role === 'admin' || isMgmt(u) || hasFull(u));
 /* Master Admin har alle rettighetene til Safety Manager på alle landingsplassene fram til v.1.0. Settes til false i v.1.0. */
 const MA_AS_SM = false; /* Master Admin har ikke lenger Safety Managers rettigheter (firøyneprinsippet) */
 const cleanFuncs = (role, f) => role !== 'mgmt' ? [] : [...new Set((Array.isArray(f) ? f : []).filter(x => FUNC_LABEL[x]))];
-const myFuncs = () => { const me = ME(); return !me ? [] : me.role === 'admin' && MA_AS_SM ? ['smgr'] : cleanFuncs(me.role, me.funcs); };
+const myFuncs = aid => { const me = ME(); return !me ? [] : me.role === 'admin' && MA_AS_SM ? ['smgr'] : cleanFuncs(me.role, funcsOn(me, aid)); };
 /* Hvem kan endre: SMS og dokumentasjonen alle unntatt lesetilgang. Master Admin endrer ikke SMS (firøyneprinsippet). */
 function modCanEdit(mod, role, funcs) { if (role === 'reader') return false; if (mod === 'sms') return role !== 'admin' || MA_AS_SM; /* Master Admin er systemeier og endrer ikke SMS på landingsplassene */ return true; }
 /* Safety Manager per landingsplass (navn), til visning på landingsplassene. */
 function staffOf(users) {
-  const out = {}; Object.values(users || {}).filter(u => !u.disabled && u.role !== 'admin').forEach(u => (u.airportIds || []).forEach(a => { (out[a] = out[a] || []).push({ id: u.id, name: u.name || u.username, username: u.username || '', role: u.role, funcs: cleanFuncs(u.role, effFuncs(u)), full: hasFull(u) }); }));
+  const out = {}; Object.values(users || {}).filter(u => !u.disabled && u.role !== 'admin').forEach(u => (u.airportIds || []).forEach(a => { (out[a] = out[a] || []).push({ id: u.id, name: u.name || u.username, username: u.username || '', role: u.role, funcs: cleanFuncs(u.role, effFuncs(u, a)), full: hasFull(u) }); }));
   return out;
 }
 function smContacts(users) {
-  const out = {}; Object.values(users || {}).filter(u => effFuncs(u).includes('smgr') && !u.disabled).forEach(u => (u.airportIds || []).forEach(a => { (out[a] = out[a] || []).push(u.name || u.username); }));
+  const out = {}; Object.values(users || {}).filter(u => !u.disabled).forEach(u => (u.airportIds || []).forEach(a => { if (effFuncs(u, a).includes('smgr')) (out[a] = out[a] || []).push(u.name || u.username); }));
   return out;
 }
 /* Brukeradministrasjonen går mot serveren (ServerUsers i web.js). */
@@ -218,7 +220,7 @@ const SmsHost = {
   bridge(aid, key, extraCtx) {
     const host = this;
     return {
-      ctx: () => { const role = host.role(), a = S.data.airports[aid] || {}; return { master: host.master(), airportId: aid, airportName: a.name || aid, icao: a.icao || '', prevLogin: (AUTHUSER && AUTHUSER.prevLogin) || null, firstLogin: !!(AUTHUSER && !AUTHUSER.prevLogin), user: modUser(role), people: modPeople(aid), funcLabels: FUNC_LABEL, canEdit: modCanEdit('sms', role), canManage: isSmUser(ME()) || hasFull(ME()), isAdmin: role === 'admin', ...(extraCtx || {}) }; },
+      ctx: () => { const role = host.role(), a = S.data.airports[aid] || {}; return { master: host.master(), airportId: aid, airportName: a.name || aid, icao: a.icao || '', prevLogin: (AUTHUSER && AUTHUSER.prevLogin) || null, firstLogin: !!(AUTHUSER && !AUTHUSER.prevLogin), user: modUser(role, aid), people: modPeople(aid), funcLabels: FUNC_LABEL, canEdit: modCanEdit('sms', role), canManage: isSmUser(ME(), aid) || hasFull(ME()), isAdmin: role === 'admin', ...(extraCtx || {}) }; },
       load: () => Store.smsGet(aid),
       patch: p => Store.smsPatch(aid, p),
       subscribe: cb => { if (host.aid !== key) return; host.unwatch && host.unwatch(); host.unwatch = Store.smsWatch(aid, cb); },
@@ -302,7 +304,7 @@ const SmsHost = {
   win() { try { return this.frame && this.frame.contentWindow; } catch { return null; } }
 };
 /* Innlogget bruker og brukerne på landingsplassen, slik SMS får dem. */
-function modUser(role) { const me = ME(); return { full: hasFull(me), id: me ? me.id : '', name: me ? (me.name || me.username) : 'Bruker', username: me ? me.username : '', role, roleLabel: [...(['user', 'mgmt'].includes(role) && myFuncs().length ? [] : [ROLE_LABEL[role] || role]), ...myFuncs().map(f => FUNC_LABEL[f])].join(', '), funcs: myFuncs() }; }
+function modUser(role, aid) { const me = ME(), mf = myFuncs(aid); return { full: hasFull(me), id: me ? me.id : '', name: me ? (me.name || me.username) : 'Bruker', username: me ? me.username : '', role, roleLabel: [...(['user', 'mgmt'].includes(role) && mf.length ? [] : [ROLE_LABEL[role] || role]), ...mf.map(f => FUNC_LABEL[f])].join(', '), funcs: mf }; }
 function modPeople(aid) { return clone((S.staff || {})[aid] || []); }
 const Store = {
   b: null, unsub: null,
@@ -403,7 +405,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.4.0 (testfase)';
+const VER = 'LuBaS 1.5.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -600,8 +602,8 @@ const Ads = {
   deptName(id) { return (this.depts().find(d => d.id === id) || {}).name || ''; },
   me() { const m = ME(); return m ? m.id : ''; },
   isDep(f) { return (((this.sms || {}).deputies) || {})[f] === this.me(); },
-  hasF(f) { return myFuncs().includes(f) || this.isDep(f); },
-  manager() { const m = ME(); return S.role.canAdmin || isSmUser(m) || hasFull(m) || this.hasF('opsjef') || this.hasF('smgr'); },
+  hasF(f) { return myFuncs(this.aid).includes(f) || this.isDep(f); },
+  manager() { const m = ME(); return S.role.canAdmin || isSmUser(m, this.aid) || hasFull(m) || this.hasF('opsjef') || this.hasF('smgr'); },
   leads() { const id = this.me(); return this.depts().filter(d => id && (d.leader === id || d.deputy === id)).map(d => d.id); },
   canNew() { return !S.role.readOnly && (this.manager() || this.leads().length > 0); },
   canEdit(doc) { return !S.role.readOnly && (this.manager() || (!!doc.dept && this.leads().includes(doc.dept))); },
@@ -823,7 +825,7 @@ function keyPeopleForm(d) {
       ${h ? `<p class="text-xs text-muted mt-1">${h}</p>` : ''}</div>`).join('')}</div>`}
   </fieldset>`;
 }
-async function applyKeyPeople(aid, kp, nu) {
+async function applyKeyPeople(aid, kp, nu, henv) {
   kp = { ...(kp || {}) }; const secrets = [], made = {};
   /* Nye brukere opprettes først. Samme brukernavn i flere felt gir én bruker med alle funksjonene. */
   for (const [k] of KEY_PEOPLE) {
@@ -833,7 +835,7 @@ async function applyKeyPeople(aid, kp, nu) {
     const funcs = KEY_PEOPLE.filter(([f]) => f !== 'admin' && kp[f] === 'new' && String(((nu || {})[f] || {}).username || '').trim().toLowerCase() === un).map(([f]) => f);
     const isAdm = kp.admin === 'new' && String(((nu || {}).admin || {}).username || '').trim().toLowerCase() === un;
     if (isAdm && !funcs.includes('smgr')) funcs.push('smgr');
-    try { const j = await UserSvc.create({ username: un, name: String(x.name).trim(), email: '', role: isAdm || funcs.length ? 'mgmt' : 'user', airportIds: [aid], funcs });
+    try { const j = await UserSvc.create({ username: un, name: String(x.name).trim(), email: '', role: isAdm || funcs.length ? 'mgmt' : 'user', airportIds: [aid], funcsAt: { [aid]: funcs }, henvisning: henv || '' });
       made[un] = j.user.id; kp[k] = j.user.id; S.ui.users.list = [...(S.ui.users.list || []), j.user]; secrets.push({ name: j.user.name, username: j.user.username, pw: j.tempPassword }); }
     catch (e) { kp[k] = ''; Toast.err(`${un} ble ikke opprettet: ${dbMsg(e)}`); }
   }
@@ -843,9 +845,9 @@ async function applyKeyPeople(aid, kp, nu) {
   const done = [];
   for (const id of ids) {
     const x = (S.ui.users.list || []).find(y => y.id === id); if (!x) continue;
-    const funcs = new Set(x.funcs || []); ['lpsjef', 'smgr'].forEach(f => { if (kp[f] === id) funcs.add(f); }); if (kp.admin === id) funcs.add('smgr');
+    const funcs = new Set(funcsOn(x, aid)); ['lpsjef', 'smgr'].forEach(f => { if (kp[f] === id) funcs.add(f); }); if (kp.admin === id) funcs.add('smgr');
     const role = funcs.size && ['user', 'reader'].includes(x.role) ? 'mgmt' : x.role;
-    try { const j = await UserSvc.update(id, { role, airportIds: [...new Set([...(x.airportIds || []), aid])], funcs: [...funcs] }); S.ui.users.list = S.ui.users.list.map(y => y.id === id ? j.user : y); done.push(x.name || x.username); }
+    try { const j = await UserSvc.update(id, { role, airportIds: [...new Set([...(x.airportIds || []), aid])], funcsAirport: aid, funcs: [...funcs], henvisning: henv || '' }); S.ui.users.list = S.ui.users.list.map(y => y.id === id ? j.user : y); done.push(x.name || x.username); }
     catch (e) { Toast.err(`${x.name || x.username} ble ikke oppdatert: ${dbMsg(e)}`); }
   }
   await refreshStaff();
@@ -913,7 +915,7 @@ function apIcaoForm(d) {
     <td><button type="button" class="btn btn-sm" data-act="apBaneDel" data-i="${i}" aria-label="Fjern ${esc(b.navn || 'banen')}">Fjern</button></td></tr>`;
   return `<fieldset class="flex flex-col gap-3 mt-2"><legend class="label">Plassprofil (ICAO)</legend>
     <div class="grid gap-3 sm:grid-cols-3">
-      ${sel('plasstype', [['fly', 'Flyplass'], ['heli', 'Helikopterplass']], 'Plasstype', 'apPt', d.bsl ? '' : 'Velg …')}
+      ${sel('plasstype', d.easa ? [['fly', 'Flyplass']] : [['fly', 'Flyplass'], ['heli', 'Helikopterplass']], 'Plasstype', 'apPt', d.bsl || d.easa ? '' : 'Velg …')}
       ${heli ? sel('fatoTlof', [['samlet', 'TLOF ligger i FATO'], ['skilt', 'Egen FATO og egen TLOF']], 'FATO og TLOF', 'apFato', d.bsl ? '' : 'Velg …') + `<div><label class="label" for="apD">D-verdi (m)</label><input id="apD" class="input" type="number" min="0" step="0.1" data-bind="ui.airports.draft.dVerdi" value="${esc(d.dVerdi ?? '')}"></div>`
         : sel('codeNumber', [1, 2, 3, 4].map(n => [String(n), String(n)]), 'Kodetall', 'apCode', 'Velg …') + sel('kodebokstav', ['A', 'B', 'C', 'D', 'E', 'F'].map(n => [n, n]), 'Kodebokstav', 'apKb', 'Velg …')}
       ${sel('ifr', [['VFR', 'VFR'], ['IFR', 'IFR']], 'Flygeregler', 'apIfr', d.bsl ? '' : 'Velg …')}
@@ -975,7 +977,47 @@ function apProfileForm(d, isNew) {
     ${!isNew && !was ? '<p class="text-xs text-muted">Landingsplassen er i drift. Når EASA krysses av nå, kommer EASA-innholdet som forslag. Safety Manager tar det i bruk.</p>' : ''}` : ''}
   </fieldset>${d.mil || d.easa || d.bsl ? apIcaoForm(d) : ''}`;
 }
+/* Kunder (K8): hvem som eier landingsplassene og har bestilt dem. Master Admin registrerer kundene. */
+function loadKunder(force) { const k = S.ui.kunder || (S.ui.kunder = { list: null, loading: false, form: null }); if ((k.list && !force) || k.loading) return; k.loading = true; Api.call('kunder').then(l => { k.list = l || []; }).catch(e => { k.list = []; Toast.err(dbMsg(e)); }).finally(() => { k.loading = false; if (S.view === 'flyplasser') renderMain(); }); }
+const kundeNavn = id => (((S.ui.kunder || {}).list || []).find(k => k.id === id) || {}).navn || id || '–';
+/* Hva i skjemaet som krever kundens bestilling: ny plass, endret regelverk, endret kunde eller mindre kompleks organisasjon. */
+function apOrderWhy(d, isNew) {
+  if (isNew) return ['ny plass'];
+  const prev = S.data.airports[S.ui.airports.editing] || {}, out = [];
+  if (JSON.stringify([...(prev.regelverk || [])].sort()) !== JSON.stringify([...regsOfDraft(d)].sort())) out.push('regelverk');
+  if ((prev.kunde || 'k1') !== (d.kunde || 'k1')) out.push('kunde');
+  if (!!prev.lessComplex !== !!(d.easa && d.lessComplex)) out.push('mindre kompleks organisasjon');
+  return out;
+}
+function apKundeForm(d, isNew) {
+  const k = S.ui.kunder || {}, list = k.list || [], why = apOrderWhy(d, isNew);
+  return `<fieldset class="flex flex-col gap-2"><legend class="label">Kunde og bestilling</legend>
+    <div class="grid gap-3 sm:grid-cols-2"><div><label class="label" for="apKunde">Kunde</label>${list.length ? `<select id="apKunde" class="select" data-bind="ui.airports.draft.kunde" data-change="apProfile">${list.map(x => `<option value="${esc(x.id)}" ${(d.kunde || 'k1') === x.id ? 'selected' : ''}>${esc(x.navn)}</option>`).join('')}</select>` : '<p class="text-sm text-muted">Henter kunder …</p>'}</div></div>
+    ${why.length ? `<p class="text-xs text-muted">Kunden må ha bedt om dette (${esc(why.join(', '))}). Skriv hvem som ba om det, og henvis til bestillingen eller avtalen.</p>
+    <div class="grid gap-3 sm:grid-cols-2"><div><label class="label" for="apBestAv">Bestilt av</label><input id="apBestAv" class="input" maxlength="190" data-bind="ui.airports.draft.bestAv" value="${esc(d.bestAv || '')}" placeholder="Navn og stilling hos kunden"></div>
+      <div><label class="label" for="apBestRef">Henvisning til bestillingen</label><input id="apBestRef" class="input" maxlength="300" data-bind="ui.airports.draft.bestRef" value="${esc(d.bestRef || '')}" placeholder="F.eks. avtale, e-post eller brev med dato"></div></div>` : ''}
+    ${!isNew && (S.data.airports[S.ui.airports.editing] || {}).bestillinger && (S.data.airports[S.ui.airports.editing] || {}).bestillinger.length ? `<details class="text-sm"><summary class="cursor-pointer">Tidligere bestillinger</summary><ul class="mt-1 text-xs">${(S.data.airports[S.ui.airports.editing].bestillinger || []).slice().reverse().map(b => `<li>${esc(fmtDate(b.registrert))}: ${esc((b.hva || []).join(', '))}. Bestilt av ${esc(b.av)} (${esc(b.henvisning)}). Registrert av ${esc(b.registrertAv || '')}.</li>`).join('')}</ul></details>` : ''}
+  </fieldset>`;
+}
+function kunderSection() {
+  const k = S.ui.kunder || {}, list = k.list || [], f = k.form;
+  const tall = id => allAirports().filter(a => (a.kunde || 'k1') === id).length;
+  return `<section class="card min-w-0"><div class="p-4 flex flex-wrap items-start justify-between gap-3"><div><h2 class="h-display text-xl">Kunder</h2><p class="text-sm text-muted max-w-[70ch]">Hver landingsplass hører til en kunde. Kunden bestiller nye plasser og endringer i regelverk. Avtale og databehandleravtale føres her.</p></div>${f ? '' : '<button class="btn" data-act="kundeNew">Legg til kunde</button>'}</div>
+    ${f ? `<div class="p-4 pt-0 grid gap-3 sm:grid-cols-2">
+      <div><label class="label" for="kuNavn">Navn</label><input id="kuNavn" class="input" maxlength="190" data-bind="ui.kunder.form.navn" value="${esc(f.navn || '')}"></div>
+      <div><label class="label" for="kuOrg">Organisasjonsnummer</label><input id="kuOrg" class="input font-mono" maxlength="20" data-bind="ui.kunder.form.orgnr" value="${esc(f.orgnr || '')}"></div>
+      <div><label class="label" for="kuAvt">Avtale</label><input id="kuAvt" class="input" maxlength="300" data-bind="ui.kunder.form.avtale" value="${esc(f.avtale || '')}" placeholder="Avtale, dato og referanse"></div>
+      <div><label class="label" for="kuDba">Databehandleravtale</label><input id="kuDba" class="input" maxlength="300" data-bind="ui.kunder.form.dba" value="${esc(f.dba || '')}" placeholder="Dato og referanse"></div>
+      <div><label class="label" for="kuKon">Kontaktperson</label><input id="kuKon" class="input" maxlength="190" data-bind="ui.kunder.form.kontakt" value="${esc(f.kontakt || '')}"></div>
+      <div><label class="label" for="kuKonE">E-post til kontaktpersonen</label><input id="kuKonE" class="input" type="email" maxlength="190" data-bind="ui.kunder.form.kontaktEpost" value="${esc(f.kontaktEpost || '')}"></div>
+      <label class="check sm:col-span-2"><input type="checkbox" data-bind="ui.kunder.form.militaer" ${f.militaer ? 'checked' : ''}><span>Militær kunde (får eget driftsmiljø)</span></label>
+      <div class="sm:col-span-2"><label class="label" for="kuNot">Notat</label><textarea id="kuNot" class="textarea" rows="2" maxlength="1000" data-bind="ui.kunder.form.notat">${esc(f.notat || '')}</textarea></div>
+      <div class="flex gap-2 sm:col-span-2"><button class="btn btn-primary" data-act="kundeSave">Lagre kunde</button><button class="btn" data-act="kundeCancel">Avbryt</button></div></div>` : ''}
+    ${list.length ? `<div class="tbl-wrap divider"><table class="tbl"><thead><tr><th>Kunde</th><th>Avtale</th><th>Databehandleravtale</th><th>Kontakt</th><th>Plasser</th><th><span class="sr-only">Handling</span></th></tr></thead><tbody>${list.map(x => `<tr><td class="font-semibold">${esc(x.navn)}${x.orgnr ? ` <span class="text-xs text-muted font-mono">${esc(x.orgnr)}</span>` : ''}</td><td class="text-sm">${esc(x.avtale || '–')}</td><td class="text-sm">${esc(x.dba || '–')}</td><td class="text-sm">${esc([x.kontakt, x.kontaktEpost].filter(Boolean).join(', ') || '–')}</td><td class="tabnum">${tall(x.id)}</td><td><button class="btn btn-sm" data-act="kundeEdit" data-id="${esc(x.id)}">Endre</button></td></tr>`).join('')}</tbody></table></div>` : k.loading ? '<div class="empty divider"><p>Henter kunder …</p></div>' : ''}
+  </section>`;
+}
 function viewAirports() {
+  if (!S.ui.kunder || (!S.ui.kunder.list && !S.ui.kunder.loading)) setTimeout(loadKunder, 0);
   const as = airportList(), arch = allAirports().filter(a => a.archived), u = S.ui.airports, d = u.draft;
   const form = d ? `<section class="card p-5 flex flex-col gap-3 min-w-0">
       <h2 class="h-display text-xl">${u.editing === 'new' ? 'Ny landingsplass' : 'Rediger landingsplass'}</h2>
@@ -983,6 +1025,7 @@ function viewAirports() {
         <div><label class="label" for="apName">Navn</label><input id="apName" class="input" data-bind="ui.airports.draft.name" value="${esc(d.name)}" placeholder="F.eks. Flystasjon Nord"></div>
         <div><label class="label" for="apIcao">ICAO</label><input id="apIcao" class="input font-mono uppercase" maxlength="4" data-bind="ui.airports.draft.icao" value="${esc(d.icao)}" placeholder="ENXX"></div>
       </div>
+      ${apKundeForm(d, u.editing === 'new')}
       ${apProfileForm(d, u.editing === 'new')}
       ${u.editing === 'new' ? keyPeopleForm(d) : ''}
       <div class="flex gap-2"><button class="btn btn-primary" data-act="apSave">Lagre landingsplass</button><button class="btn" data-act="apCancel">Avbryt</button></div>
@@ -995,13 +1038,14 @@ function viewAirports() {
   ${form}
   <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
     ${as.length ? as.map(a => `<article class="card p-4 flex flex-col gap-3 min-w-0">
-      <div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-semibold text-[15px] truncate">${esc(a.name)}</div><div class="text-xs text-muted">${esc(apProfileLabel(a))}</div></div>${a.icao ? `<span class="sign">${esc(a.icao)}</span>` : ''}</div>
+      <div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-semibold text-[15px] truncate">${esc(a.name)}</div><div class="text-xs text-muted">${esc(apProfileLabel(a))} · ${esc(kundeNavn(a.kunde || 'k1'))}</div></div>${a.icao ? `<span class="sign">${esc(a.icao)}</span>` : ''}</div>
       ${setupLine(a)}
       ${u.confirmDel === a.id
         ? `<div class="flex flex-wrap items-center gap-2"><span class="text-sm">Arkivere landingsplassen? Den skjules for alle brukere, men SMS og dokumentasjonen beholdes. Du kan gjenopprette den her.</span><button class="btn btn-sm btn-danger-solid" data-act="apArchive" data-id="${a.id}">Ja, arkiver</button><button class="btn btn-sm" data-act="apCancelDel">Avbryt</button></div>`
         : `<div class="flex flex-wrap gap-1.5"><button class="btn btn-sm" data-act="apEdit" data-id="${a.id}">✏️ Endre</button><button class="btn btn-sm btn-danger" data-act="apAskDel" data-id="${a.id}">Arkiver</button></div>`}
     </article>`).join('') : `<div class="card empty sm:col-span-2 xl:col-span-3"><h3>Ingen landingsplasser</h3><p>Legg til landingsplassene som skal bruke portalen.</p></div>`}
   </section>
+  ${kunderSection()}
   ${arch.length ? `<section class="card min-w-0"><div class="p-4 pb-2"><h2 class="h-display text-xl">Arkiverte landingsplasser</h2><p class="text-sm text-muted">Skjult for alle brukere. SMS og dokumentasjonen er tatt vare på og kommer tilbake ved gjenoppretting.</p></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Landingsplass</th><th>Arkivert</th><th><span class="sr-only">Handling</span></th></tr></thead><tbody>${arch.map(a => `<tr><td class="font-semibold">${esc(a.name)}${a.icao ? ` <span class="font-mono text-xs">${esc(a.icao)}</span>` : ''}</td><td class="text-sm">${esc(fmtDate(a.archived))}${a.archivedBy ? ' av ' + esc(a.archivedBy) : ''}</td>
       <td><div class="flex flex-wrap gap-1.5 justify-end">${u.confirmDel === a.id ? `<span class="text-sm">Slette for godt fra registeret? Dette kan ikke angres. Ta en sikkerhetskopi først.</span><button class="btn btn-sm btn-danger-solid" data-act="apDelete" data-id="${a.id}">Ja, slett for godt</button><button class="btn btn-sm" data-act="apCancelDel">Avbryt</button>` : `<button class="btn btn-sm" data-act="apRestore" data-id="${a.id}">Gjenopprett</button><button class="btn btn-sm btn-danger" data-act="apAskDel" data-id="${a.id}">Slett for godt</button>`}</div></td></tr>`).join('')}</tbody></table></div></section>` : ''}`;
@@ -1030,7 +1074,7 @@ function viewFeedbackHandleModal(m) {
 }
 /* ===== Hjelp: veiledningen for rollen. Teksten ligger i filen (template#help-*), bygget fra src/help/*.md. ===== */
 const HELP_GUIDES = [['bruker', 'Veiledning for bruker'], ['leder', 'Veiledning for avdelingsleder'], ['sm', 'Veiledning for Safety Manager og ledelsen'], ['admin', 'Veiledning for Master Admin'], ['oppstart', 'Sett opp systemet klart til bruk']];
-const isLps = u => !!u && u.role === 'mgmt' && (u.funcs || []).includes('lpsjef');
+const isLps = u => !!u && u.role === 'mgmt' && (u.funcs || []).includes('lpsjef'); /* lpsjef på minst én plass (veiledning) */
 function helpGuide() {
   const me = ME(); if (!me) return 'bruker';
   if (me.role === 'admin') return 'admin';
@@ -1250,6 +1294,22 @@ function airportToggles(selected, act, extra) {
   const as = airportList();
   return as.length ? `<div class="flex flex-wrap gap-1">${as.map(a => `<button type="button" class="ctog" aria-pressed="${selected.includes(a.id)}" data-act="${act}" ${extra} data-a="${esc(a.id)}" title="${esc(a.name)}">${esc(a.name)}</button>`).join('')}</div>` : '<span class="text-sm text-muted">Ingen landingsplasser registrert</span>';
 }
+/* Roller per landingsplass (K2): ett sett funksjoner for hver plass brukeren har tilgang til. */
+const funcsAtOf = x => Object.fromEntries((x.airportIds || []).map(a => [a, [...funcsOn(x, a)]]));
+const userDraft = x => ({ role: x.role, airportIds: [...x.airportIds], funcsAt: funcsAtOf(x), henvisning: '' });
+const anyFuncs = fa => Object.values(fa || {}).some(f => (f || []).length);
+function funcsPerAirport(d, act, extra, canA) {
+  const aids = (d.airportIds || []).filter(a => !canA || canA(a));
+  if (!aids.length) return '';
+  return aids.map(a => `<div class="mt-2"><div class="text-xs font-semibold">${esc((S.data.airports[a] || {}).name || a)}</div>${funcToggles('mgmt', (d.funcsAt || {})[a] || [], act, `${extra} data-a="${esc(a)}"`)}</div>`).join('');
+}
+function funcsText(x) { return (x.airportIds || []).map(a => { const f = funcsOn(x, a); return f.length ? `${(S.data.airports[a] || {}).name || a}: ${f.map(k => FUNC_LABEL[k]).join(', ')}` : ''; }).filter(Boolean).join(' · '); }
+/* K10: en ny rolle registreres med henvisning til dokumentet der personen er utpekt. Feltet vises når en rolle legges til. */
+function henvField(d, id, orig) {
+  const ny = Object.entries(d.funcsAt || {}).some(([a, f]) => (f || []).some(k => !funcsOn(orig || {}, a).includes(k)));
+  if (!ny) return '';
+  return `<label class="label mt-2" for="henv-${esc(id)}">Henvisning til dokumentet rollen er utpekt i</label><input id="henv-${esc(id)}" class="input" data-change="userHenv" data-id="${esc(id)}" value="${esc(d.henvisning || '')}" placeholder="f.eks. Flyplassmanual kap. 1.3">`;
+}
 /* Loggen: hvem som gjorde hva. Master Admin ser alt under Generelt → Logg; lokal administrator ser loggen for sine brukere under Brukere og organisasjon. */
 function auditSection(u) {
   /* forklaring og filter på bruker og type hendelse. */
@@ -1307,7 +1367,7 @@ function viewUsers() {
   const status = x => x.disabled ? '<span class="chip tone-na">Deaktivert</span>' : x.lockedUntil > Date.now() ? '<span class="chip tone-bad">Låst etter feil passord</span>' : x.mustChange ? '<span class="chip tone-warn">Må bytte passord</span>' : '<span class="chip tone-ok">Aktiv</span>';
   u.picked = u.picked || [];
   /* brukerne grupperes etter avdeling med ledelsen øverst, og kan søkes i. Master Admin (alle landingsplasser) ser den flate listen. */
-  const q = (u.q || '').trim().toLowerCase(), ap0 = !isAdm && orgAirport(), grpOf = x => { if (!ap0) return ''; if (x.role === 'admin') return 'Master Admin'; if (x.role === 'mgmt' || x.role === 'sm' || (x.funcs || []).length) return 'Landingsplassledelse'; const o = UserOrg.of(x.id, ap0.id); return o ? o.name : 'Uten avdeling'; };
+  const q = (u.q || '').trim().toLowerCase(), ap0 = !isAdm && orgAirport(), grpOf = x => { if (!ap0) return ''; if (x.role === 'admin') return 'Master Admin'; if (x.role === 'mgmt' || x.role === 'sm' || funcsOn(x, ap0.id).length) return 'Landingsplassledelse'; const o = UserOrg.of(x.id, ap0.id); return o ? o.name : 'Uten avdeling'; };
   const inMine = x => !myDepts || x.id === me.id || myDepts.some(d => (d.members || []).includes(x.id) || d.leader === x.id || d.deputy === x.id || (d.duties || []).some(dd => (dd.holders || []).includes(x.id)));
   const listed = (u.list || []).filter(x => inMine(x) && (!q || [x.name, x.username, x.email, ROLE_LABEL[x.role], grpOf(x)].some(v => String(v || '').toLowerCase().includes(q))));
   const order = g => g === 'Landingsplassledelse' ? '0' : g === 'Uten avdeling' ? '2' : g === 'Master Admin' ? '3' : '1' + g;
@@ -1315,10 +1375,10 @@ function viewUsers() {
   let lastG = null;
   const rows = sorted.map(x => {
     const g = grpOf(x), gh = ap0 && g !== lastG ? `<tr class="is-group"><td colspan="5" class="text-xs font-semibold text-muted" style="letter-spacing:.06em;text-transform:uppercase;background:rgb(var(--surface2))">${esc(g)}</td></tr>` : ''; lastG = g;
-    const d = u.drafts[x.id] || { role: x.role, airportIds: [...x.airportIds], funcs: [...(x.funcs || [])] }; const dirty = !!u.drafts[x.id], isMe = x.id === me.id, locked = (isMe && !isAdm) || !smFull;
-    return `${gh}<tr class="${x.disabled ? 'is-muted' : ''}"><td class="w-4">${isMe || !smFull ? '' : `<input type="checkbox" data-change="userPick" data-id="${esc(x.id)}" ${u.picked.includes(x.id) ? 'checked' : ''} aria-label="Velg ${esc(x.name || x.username)}">`}</td><td class="min-w-[14rem]"><div class="font-semibold">${esc(x.name || x.username || x.email)}</div><div class="text-xs text-muted">${x.username ? '${UNL()}: <b class="font-mono">' + esc(x.username) + '</b>' : esc(x.email || '')}${isMe ? ' · deg' : ''}</div><div class="mt-1">${status(x)}</div>${UserOrg.summary(x)}${UserOrg.picker(x, orgWide && local && !(isMe && !isAdm))}${fullLine(x)}<div class="text-xs text-muted mt-1">${x.lastLogin ? 'Sist innlogget ' + fmtDate(x.lastLogin) : 'Har ikke logget inn ennå'}</div></td>
-      <td>${locked ? `<span class="text-sm">${esc(ROLE_LABEL[x.role] || x.role)}</span>` : `<select class="select" data-change="userRole" data-id="${esc(x.id)}" aria-label="Tilgang for ${esc(x.username || x.email || x.name)}">${roles.filter(k => k !== 'mgmt' || d.role === 'mgmt' || (d.funcs || []).length).map(k => `<option value="${k}" ${d.role === k ? 'selected' : ''}>${ROLE_LABEL[k]}</option>`).join('')}</select>`}</td>
-      <td class="min-w-[16rem]">${d.role === 'admin' ? '<span class="text-sm text-muted">Har tilgang til alle landingsplasser</span>' : locked ? `<span class="text-sm">${esc(x.airportIds.map(a => (S.data.airports[a] || {}).name || a).join(', ') || '–')}${(x.funcs || []).length ? ' · ' + esc((x.funcs || []).map(k => FUNC_LABEL[k]).join(', ')) : ''}</span>${isMe && isSmUser(me) ? funcToggles(d.role, d.funcs, 'userFunc', `data-id="${esc(x.id)}"`) + '<p class="text-xs text-muted mt-1">Tilgang og landingsplasser endres av Master Admin.</p>' : ''}` : airportToggles(d.airportIds, 'userAirport', `data-id="${esc(x.id)}"`) + funcToggles(['user', 'mgmt'].includes(d.role) ? 'mgmt' : d.role, d.funcs, 'userFunc', `data-id="${esc(x.id)}"`)}</td>
+    const d = u.drafts[x.id] || userDraft(x); const dirty = !!u.drafts[x.id], isMe = x.id === me.id, locked = (isMe && !isAdm) || !smFull;
+    return `${gh}<tr class="${x.disabled ? 'is-muted' : ''}"><td class="w-4">${isMe || !smFull ? '' : `<input type="checkbox" data-change="userPick" data-id="${esc(x.id)}" ${u.picked.includes(x.id) ? 'checked' : ''} aria-label="Velg ${esc(x.name || x.username)}">`}</td><td class="min-w-[14rem]"><div class="font-semibold">${esc(x.name || x.username || x.email)}</div><div class="text-xs text-muted">${x.username ? UNL() + ': <b class="font-mono">' + esc(x.username) + '</b>' : esc(x.email || '')}${isMe ? ' · deg' : ''}</div><div class="mt-1">${status(x)}</div>${UserOrg.summary(x)}${UserOrg.picker(x, orgWide && local && !(isMe && !isAdm))}${fullLine(x)}<div class="text-xs text-muted mt-1">${x.lastLogin ? 'Sist innlogget ' + fmtDate(x.lastLogin) : 'Har ikke logget inn ennå'}</div></td>
+      <td>${locked ? `<span class="text-sm">${esc(ROLE_LABEL[x.role] || x.role)}</span>` : `<select class="select" data-change="userRole" data-id="${esc(x.id)}" aria-label="Tilgang for ${esc(x.username || x.email || x.name)}">${roles.filter(k => k !== 'mgmt' || d.role === 'mgmt' || anyFuncs(d.funcsAt)).map(k => `<option value="${k}" ${d.role === k ? 'selected' : ''}>${ROLE_LABEL[k]}</option>`).join('')}</select>`}</td>
+      <td class="min-w-[16rem]">${d.role === 'admin' ? '<span class="text-sm text-muted">Har tilgang til alle landingsplasser</span>' : locked ? `<span class="text-sm">${esc(x.airportIds.map(a => (S.data.airports[a] || {}).name || a).join(', ') || '–')}${funcsText(x) ? ' · ' + esc(funcsText(x)) : ''}</span>${isMe && isSmUser(me) && d.role === 'mgmt' ? funcsPerAirport(d, 'userFunc', `data-id="${esc(x.id)}"`, a => isSmUser(me, a)) + henvField(d, x.id, x) + '<p class="text-xs text-muted mt-1">Tilgang og landingsplasser endres av Master Admin.</p>' : ''}` : airportToggles(d.airportIds, 'userAirport', `data-id="${esc(x.id)}"`) + (['user', 'mgmt'].includes(d.role) ? funcsPerAirport(d, 'userFunc', `data-id="${esc(x.id)}"`, isAdm ? null : a => isSmUser(me, a)) + henvField(d, x.id, x) : '')}</td>
       <td class="min-w-[11rem]">${dirty ? `<div class="flex gap-1.5"><button class="btn btn-sm btn-primary" data-act="userSave" data-id="${esc(x.id)}">Lagre</button><button class="btn btn-sm" data-act="userReset" data-id="${esc(x.id)}">Angre</button></div>`
         : u.confirmDel === x.id ? `<div class="flex flex-col gap-1.5"><span class="text-sm">Slette ${esc(x.username || x.name)} for godt? Loggen beholdes, men brukeren forsvinner fra avdelinger og roller. Deaktiver i stedet hvis brukeren har historikk.</span><div class="flex gap-1.5"><button class="btn btn-sm btn-danger-solid" data-act="userDelete" data-id="${esc(x.id)}">Ja, slett</button><button class="btn btn-sm" data-act="userCancelDel">Avbryt</button></div></div>`
         : `<div class="flex flex-wrap gap-1.5">${x.local && !isMe && smFull ? `<button class="btn btn-sm" data-act="userResetPw" data-id="${esc(x.id)}">Lag nytt passord</button>` : ''}${x.totp && !isMe && smFull ? `<button class="btn btn-sm" data-act="userResetTotp" data-id="${esc(x.id)}">Nullstill tofaktor</button>` : ''}${isMe || !smFull ? '' : `<button class="btn btn-sm" data-act="userToggle" data-id="${esc(x.id)}">${x.disabled ? 'Aktiver' : 'Deaktiver'}</button><button class="btn btn-sm btn-danger" data-act="userAskDel" data-id="${esc(x.id)}" title="Slett">🗑️</button>`}</div>`}</td></tr>`;
@@ -1331,7 +1391,7 @@ function viewUsers() {
       <div><label class="label" for="nuName">Navn</label><input id="nuName" class="input" data-bind="ui.users.form.name" value="${esc(f.name)}" placeholder="Ola Nordmann"></div>
     </div>
     <fieldset><legend class="label">Tilgang</legend><div class="grid gap-2 sm:grid-cols-2 ${roles.length > 3 ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}">${roles.filter(k => k !== 'mgmt').map(k => [k, ROLE_LABEL[k]]).map(([k, l]) => `<label class="radio-card"><input type="radio" name="nuRole" value="${k}" data-bind="ui.users.form.role" data-change="userFormRole" ${f.role === k ? 'checked' : ''}><span><span class="font-semibold text-sm">${l}</span><span class="block text-xs text-muted mt-0.5">${ROLE_DESC[k]}</span></span></label>`).join('')}</div></fieldset>
-    ${f.role === 'admin' ? '' : `<fieldset><legend class="label">Landingsplasser (velg én eller flere${isAdm ? '' : ' av dine'})</legend>${airportToggles(f.airportIds, 'userNewAirport', '')}${roles.includes('mgmt') && f.role !== 'reader' ? funcToggles('mgmt', f.funcs, 'userNewFunc', '') + '<p class="text-xs text-muted mt-1">Velges en ledelsesfunksjon, får brukeren tilgangen Landingsplassledelse.</p>' : ''}</fieldset>${f.role === 'reader' ? '' : UserOrg.formBlock(f)}`}
+    ${f.role === 'admin' ? '' : `<fieldset><legend class="label">Landingsplasser (velg én eller flere${isAdm ? '' : ' av dine'})</legend>${airportToggles(f.airportIds, 'userNewAirport', '')}${roles.includes('mgmt') && f.role !== 'reader' ? funcsPerAirport(f, 'userNewFunc', '', isAdm ? null : a => isSmUser(me, a)) + henvField(f, 'ny', null) + '<p class="text-xs text-muted mt-1">Velges en ledelsesfunksjon, får brukeren tilgangen Landingsplassledelse på den plassen.</p>' : ''}</fieldset>${f.role === 'reader' ? '' : UserOrg.formBlock(f)}`}
     <p class="text-xs text-muted">Brukeren får et midlertidig passord som vises én gang etter at du har trykket «Opprett». Gi det til brukeren på en sikker måte. Passordet må byttes ved første innlogging (minst ${u.minLength || 12} tegn).</p>
     <div class="flex gap-2"><button class="btn btn-primary" data-act="userCreate">Opprett bruker</button><button class="btn" data-act="userNewCancel">Avbryt</button></div>
   </section>` : '';
@@ -1342,6 +1402,7 @@ function viewUsers() {
     return `<section class="card p-5 flex flex-col gap-3 min-w-0">
     <div class="flex flex-wrap items-end justify-between gap-3"><h2 class="h-display text-xl">Flere brukere</h2>${own.length > 1 ? `<label class="text-sm">Landingsplass <select class="select !w-auto" data-change="userRowsAid">${own.map(a => `<option value="${esc(a.id)}" ${a.id === aid ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>` : `<span class="text-sm text-muted">${esc((own[0] || {}).name || '')}</span>`}</div>
     <p class="text-sm text-muted">Fyll inn én rad per person. Alle feil vises før noen opprettes. Etter opprettelsen får du en passordliste til utskrift.</p>
+    ${canFunc && u.rows.some(r => r.func) ? `<div class="max-w-xl"><label class="label" for="rowsHenv">Henvisning til dokumentet ledelsesfunksjonene er utpekt i</label><input id="rowsHenv" class="input" data-bind="ui.users.rowsHenv" value="${esc(u.rowsHenv || '')}" placeholder="f.eks. Flyplassmanual kap. 1.3"></div>` : ''}
     ${!L ? '<p class="text-sm"><span class="chip tone-warn">SMS er ikke tatt i bruk på landingsplassen</span> Avdelingen kan settes etterpå under Avdelinger og roller.</p>' : ''}
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Navn</th><th>${UNL()}</th><th>Avdeling</th><th>Tilgang</th><th>Ledelsesfunksjon</th><th>Airside Safety gjennomført</th><th>ellers oppfølging innen</th><th></th></tr></thead><tbody>
       ${u.rows.map((r, i) => `<tr><td><input class="input" data-bind="ui.users.rows.${i}.name" data-input="userRows" value="${esc(r.name)}" placeholder="Ola Nordmann" aria-label="Navn rad ${i + 1}"></td>
@@ -1390,6 +1451,7 @@ function userRowsProblems(rows, aid) {
   rows.forEach((r, i) => {
     const un = String(r.username || '').trim().toLowerCase(), nm = String(r.name || '').trim(); if (!un && !nm) return;
     if (!nm) out.push(`Rad ${i + 1}: navn mangler.`);
+    if (r.func && !String(S.ui.users.rowsHenv || '').trim()) out.push(`Rad ${i + 1}: skriv hvilket dokument ledelsesfunksjonen er utpekt i.`);
     if (!un) out.push(`Rad ${i + 1}: brukernavn mangler.`);
     else if (!USERNAME_RX.test(un)) out.push(`Rad ${i + 1}: «${un}» er ikke en gyldig e-postadresse.`);
     else if (have.has(un)) out.push(`Rad ${i + 1}: brukernavnet «${un}» er allerede i bruk.`);
@@ -1515,7 +1577,7 @@ const Actions = {
   async userToggle(el) {
     const u = S.ui.users, x = u.list.find(y => y.id === el.dataset.id);
     if (!x.disabled && !el.dataset.moved) { let open; try { open = await Reassign.collect(x); } catch (e) { return Toast.err('Kunne ikke lese oppgavene til brukeren, så brukeren er ikke deaktivert: ' + dbMsg(e)); } if (open.length) { S.ui.modal = { kind: 'reassign', userId: x.id, groups: open }; renderModal(); return; } }
-    try { const j = await UserSvc.update(x.id, { role: x.role, airportIds: x.airportIds, funcs: x.funcs || [], disabled: !x.disabled }); u.list = u.list.map(y => y.id === x.id ? j.user : y); Toast.ok(`${x.username || x.name} er ${j.user.disabled ? 'deaktivert' : 'aktivert'}.`); renderMain(); }
+    try { const j = await UserSvc.update(x.id, { role: x.role, airportIds: x.airportIds, disabled: !x.disabled }); u.list = u.list.map(y => y.id === x.id ? j.user : y); Toast.ok(`${x.username || x.name} er ${j.user.disabled ? 'deaktivert' : 'aktivert'}.`); renderMain(); }
     catch (e) { Toast.err(dbMsg(e)); }
   },
   async reassignGo() { const m = S.ui.modal, x = (S.ui.users.list || []).find(y => y.id === m.userId); if (!x) return;
@@ -1534,7 +1596,7 @@ const Actions = {
   async userBulk(el) {
     const u = S.ui.users, v = el.dataset.v, ids = [...u.picked]; let n = 0, err = null;
     for (const id of ids) { const x = (u.list || []).find(y => y.id === id); if (!x) continue;
-      try { if (v === 'del') { await UserSvc.remove(id); u.list = u.list.filter(y => y.id !== id); } else { const j = await UserSvc.update(id, { role: x.role, airportIds: x.airportIds, funcs: x.funcs || [], disabled: v === 'off' }); u.list = u.list.map(y => y.id === id ? j.user : y); } n++; }
+      try { if (v === 'del') { await UserSvc.remove(id); u.list = u.list.filter(y => y.id !== id); } else { const j = await UserSvc.update(id, { role: x.role, airportIds: x.airportIds, disabled: v === 'off' }); u.list = u.list.map(y => y.id === id ? j.user : y); } n++; }
       catch (e) { err = dbMsg(e); } }
     u.picked = []; u.confirmBulk = false; await refreshStaff();
     if (err) Toast.warn(`${n} av ${ids.length} ble ${v === 'del' ? 'slettet' : v === 'off' ? 'deaktivert' : 'aktivert'}. Siste feil: ${err}`); else Toast.ok(`${n} brukere er ${v === 'del' ? 'slettet' : v === 'off' ? 'deaktivert' : 'aktivert'}.`);
@@ -1549,7 +1611,7 @@ const Actions = {
     if (probs.length) { Toast.err(probs[0]); return; }
     const made = []; let err = null;
     for (const r of rows) {
-      try { const j = await UserSvc.create({ username: r.username.trim().toLowerCase(), name: r.name.trim(), role: r.func && (r.role || 'user') === 'user' ? 'mgmt' : (r.role || 'user'), airportIds: [aid], funcs: r.func ? [r.func] : [] });
+      try { const j = await UserSvc.create({ username: r.username.trim().toLowerCase(), name: r.name.trim(), role: r.func && (r.role || 'user') === 'user' ? 'mgmt' : (r.role || 'user'), airportIds: [aid], funcsAt: { [aid]: r.func ? [r.func] : [] }, henvisning: r.func ? String(u.rowsHenv || '').trim() : '' });
         made.push({ name: j.user.name, username: j.user.username, pw: j.tempPassword, id: j.user.id, dept: r.dept, asf: r.asf, asfDue: r.asfDue });
         u.list = [...(u.list || []), j.user]; }
       catch (e) { err = `${r.username}: ${dbMsg(e)}`; break; }
@@ -1562,18 +1624,20 @@ const Actions = {
     renderMain(); window.scrollTo({ top: 0, behavior: 'smooth' });
   },
   userSecretsClose() { S.ui.users.secrets = null; renderMain(); },
-  userAirport(el) { const u = S.ui.users, x = u.list.find(y => y.id === el.dataset.id); const d = u.drafts[x.id] || (u.drafts[x.id] = { role: x.role, airportIds: [...x.airportIds], funcs: [...(x.funcs || [])] }); const a = el.dataset.a; d.airportIds = d.airportIds.includes(a) ? d.airportIds.filter(v => v !== a) : [...d.airportIds, a]; renderMain(); },
+  userAirport(el) { const u = S.ui.users, x = u.list.find(y => y.id === el.dataset.id); const d = u.drafts[x.id] || (u.drafts[x.id] = userDraft(x)); const a = el.dataset.a; d.airportIds = d.airportIds.includes(a) ? d.airportIds.filter(v => v !== a) : [...d.airportIds, a]; if (!d.airportIds.includes(a) && d.funcsAt) delete d.funcsAt[a]; renderMain(); },
   userReset(el) { delete S.ui.users.drafts[el.dataset.id]; renderMain(); },
-  userFunc(el) { const u = S.ui.users, x = u.list.find(y => y.id === el.dataset.id); const d = u.drafts[x.id] || (u.drafts[x.id] = { role: x.role, airportIds: [...x.airportIds], funcs: [...(x.funcs || [])] }); const f = el.dataset.f; d.funcs = (d.funcs || []).includes(f) ? d.funcs.filter(y => y !== f) : [...(d.funcs || []), f]; d.role = d.funcs.length ? 'mgmt' : (d.role === 'mgmt' ? 'user' : d.role); renderMain(); },
-  userNewFunc(el) { const f = S.ui.users.form, k = el.dataset.f; f.funcs = (f.funcs || []).includes(k) ? f.funcs.filter(y => y !== k) : [...(f.funcs || []), k]; if (f.funcs.length && f.role === 'user') f.role = 'mgmt'; else if (!f.funcs.length && f.role === 'mgmt') f.role = 'user'; renderMain(); },
-  userNew() { const own = S.role.canAdmin ? [] : airportList().map(a => a.id); S.ui.users.form = { username: '', name: '', email: '', role: 'user', airportIds: own.length === 1 ? own : [], funcs: [] }; renderMain(); const i = $('#nuUser'); i && i.focus(); },
+  userFunc(el) { const u = S.ui.users, x = u.list.find(y => y.id === el.dataset.id); const d = u.drafts[x.id] || (u.drafts[x.id] = userDraft(x)); const f = el.dataset.f, a = el.dataset.a, cur = (d.funcsAt = d.funcsAt || {})[a] || []; d.funcsAt[a] = cur.includes(f) ? cur.filter(y => y !== f) : [...cur, f]; d.role = anyFuncs(d.funcsAt) ? 'mgmt' : (d.role === 'mgmt' ? 'user' : d.role); renderMain(); },
+  userHenv(el) { const id = el.dataset.id, d = id === 'ny' ? S.ui.users.form : S.ui.users.drafts[id]; if (d) d.henvisning = el.value; },
+  userNewFunc(el) { const f = S.ui.users.form, k = el.dataset.f, a = el.dataset.a, cur = (f.funcsAt = f.funcsAt || {})[a] || []; f.funcsAt[a] = cur.includes(k) ? cur.filter(y => y !== k) : [...cur, k]; if (anyFuncs(f.funcsAt) && f.role === 'user') f.role = 'mgmt'; else if (!anyFuncs(f.funcsAt) && f.role === 'mgmt') f.role = 'user'; renderMain(); },
+  userNew() { const own = S.role.canAdmin ? [] : airportList().map(a => a.id); S.ui.users.form = { username: '', name: '', email: '', role: 'user', airportIds: own.length === 1 ? own : [], funcsAt: {}, henvisning: '' }; renderMain(); const i = $('#nuUser'); i && i.focus(); },
   userNewCancel() { S.ui.users.form = null; renderMain(); },
   userNewOrgRole(el) { const f = S.ui.users.form, o = (f.org = f.org || {})[el.dataset.a] || {}, r = el.dataset.r; o.roles = (o.roles || []).includes(r) ? o.roles.filter(x => x !== r) : [...(o.roles || []), r]; f.org[el.dataset.a] = o; renderMain(); },
-  userNewAirport(el) { const f = S.ui.users.form, a = el.dataset.a; f.airportIds = f.airportIds.includes(a) ? f.airportIds.filter(x => x !== a) : [...f.airportIds, a]; renderMain(); },
+  userNewAirport(el) { const f = S.ui.users.form, a = el.dataset.a; f.airportIds = f.airportIds.includes(a) ? f.airportIds.filter(x => x !== a) : [...f.airportIds, a]; if (!f.airportIds.includes(a) && f.funcsAt) delete f.funcsAt[a]; renderMain(); },
   async userCreate() {
     const u = S.ui.users, f = u.form;
-    if ((f.funcs || []).length && f.role === 'user') f.role = 'mgmt';
-    try { const j = await UserSvc.create(f); await refreshStaff(); try { await UserOrg.apply(j.user.id, f.org); } catch (e) { Toast.err('Brukeren er opprettet, men avdelingen ble ikke lagret: ' + dbMsg(e)); } u.list = [...(u.list || []), j.user].sort((a, b) => String(a.name || a.username).localeCompare(String(b.name || b.username), 'nb')); u.form = null; u.secret = { name: j.user.name, username: j.user.username, pw: j.tempPassword, kind: 'ny' }; Toast.ok(`${j.user.username} er opprettet.`); renderMain(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (anyFuncs(f.funcsAt) && f.role === 'user') f.role = 'mgmt';
+    const fa = Object.fromEntries((f.airportIds || []).map(a => [a, (f.funcsAt || {})[a] || []]));
+    try { const j = await UserSvc.create({ ...f, funcsAt: fa }); await refreshStaff(); try { await UserOrg.apply(j.user.id, f.org); } catch (e) { Toast.err('Brukeren er opprettet, men avdelingen ble ikke lagret: ' + dbMsg(e)); } u.list = [...(u.list || []), j.user].sort((a, b) => String(a.name || a.username).localeCompare(String(b.name || b.username), 'nb')); u.form = null; u.secret = { name: j.user.name, username: j.user.username, pw: j.tempPassword, kind: 'ny' }; Toast.ok(`${j.user.username} er opprettet.`); renderMain(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     catch (e) { Toast.err(dbMsg(e)); }
   },
   async userResetPw(el) {
@@ -1592,14 +1656,20 @@ const Actions = {
   async userSecretCopy() { const sc = S.ui.users.secret; try { await navigator.clipboard.writeText(sc.pw); Toast.ok('Passordet er kopiert.'); } catch { Toast.warn('Kunne ikke kopiere automatisk. Merk teksten og kopier den.'); } },
   async userSave(el) {
     const u = S.ui.users, id = el.dataset.id, d = u.drafts[id];
-    try { const j = await UserSvc.update(id, d); await refreshStaff(); u.list = u.list.map(x => x.id === id ? j.user : x); delete u.drafts[id]; Toast.ok(`${j.user.name || j.user.email} er oppdatert.`); renderMain(); }
+    const body = { role: d.role, airportIds: d.airportIds, funcsAt: Object.fromEntries((d.airportIds || []).map(a => [a, (d.funcsAt || {})[a] || []])), henvisning: d.henvisning || '' };
+    try { const j = await UserSvc.update(id, body); await refreshStaff(); u.list = u.list.map(x => x.id === id ? j.user : x); delete u.drafts[id]; Toast.ok(`${j.user.name || j.user.email} er oppdatert.`); renderMain(); }
     catch (e) { Toast.err(dbMsg(e)); }
   },
-  apNew() { S.ui.airports.editing = 'new'; S.ui.airports.draft = { name: '', icao: '', mil: true, easa: false, certNo: '', codeNumber: '', lessComplex: false, lessComplexRef: '', keyPeople: {}, newUsers: {} }; if (!S.ui.users.list && !S.ui.users.loading) loadUsers().then(() => S.view === 'flyplasser' && renderMain()); renderMain(); const n = $('#apName'); n && n.focus(); },
+  apNew() { S.ui.airports.editing = 'new'; S.ui.airports.draft = { name: '', icao: '', mil: true, easa: false, certNo: '', codeNumber: '', lessComplex: false, lessComplexRef: '', kunde: (((S.ui.kunder || {}).list || [])[0] || { id: 'k1' }).id, bestAv: '', bestRef: '', keyPeople: {}, newUsers: {} }; if (!S.ui.users.list && !S.ui.users.loading) loadUsers().then(() => S.view === 'flyplasser' && renderMain()); renderMain(); const n = $('#apName'); n && n.focus(); },
   apEdit(el) { if (el.dataset.go && S.view !== 'flyplasser') { location.hash = 'flyplasser'; } const a = S.data.airports[el.dataset.id]; S.ui.airports.editing = a.id; const ap = apProf(a), pr = { mil: ap.mil, easa: ap.easa, bsl: ap.bsl, ...clone(Object.fromEntries([...PROFIL_FELT, ...EASA_PROFIL, ...MIL_PROFIL, ...BSL_FELT].filter(k => a[k] !== undefined && a[k] !== null).map(k => [k, a[k]]))) };
     /* Plass fra før 1.4.0: lavsikt, vinterbane og forplasstjeneste står på til noen tar dem av. Da vises alle kravene som før. */
     if (ap.easa) ['lavsikt', 'vinterbane', 'ams'].forEach(k => { if (a[k] === undefined) pr[k] = true; });
-    S.ui.airports.draft = { name: a.name, icao: a.icao || '', ...pr, certNo: a.certNo || '', codeNumber: a.codeNumber ? String(a.codeNumber) : '', lessComplex: !!a.lessComplex, lessComplexRef: a.lessComplexRef || '' }; renderMain(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+    S.ui.airports.draft = { name: a.name, icao: a.icao || '', ...pr, certNo: a.certNo || '', codeNumber: a.codeNumber ? String(a.codeNumber) : '', lessComplex: !!a.lessComplex, lessComplexRef: a.lessComplexRef || '', kunde: a.kunde || 'k1', bestAv: '', bestRef: '' }; renderMain(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+  kundeNew() { S.ui.kunder.form = { navn: '', militaer: false }; renderMain(); const n = $('#kuNavn'); n && n.focus(); },
+  kundeEdit(el) { const x = (S.ui.kunder.list || []).find(k => k.id === el.dataset.id); if (!x) return; S.ui.kunder.form = clone(x); renderMain(); const n = $('#kuNavn'); n && n.focus(); },
+  kundeCancel() { S.ui.kunder.form = null; renderMain(); },
+  async kundeSave() { const k = S.ui.kunder, f = k.form; if (!String(f.navn || '').trim()) return Toast.warn('Kunden må ha et navn.');
+    try { await Api.call('kundePut', { k: f }); k.form = null; Toast.ok(`${f.navn.trim()} lagret.`); loadKunder(true); } catch (e) { Toast.err(dbMsg(e)); } },
   apSecretsClose() { S.ui.airports.secrets = null; renderMain(); },
   apCancel() { S.ui.airports.editing = null; S.ui.airports.draft = null; renderMain(); },
   apTypeAdd() { const d = S.ui.airports.draft; d.flytyper = d.flytyper || []; d.flytyper.push({ slag: d.plasstype === 'fly' ? 'fly' : 'heli', navn: '', lengde: '', skrog: '', seter: '', masse: '' }); renderMain(); },
@@ -1612,6 +1682,8 @@ const Actions = {
     if (!d.mil && !d.easa && !d.bsl) return Toast.warn('Kryss av for minst ett regelverk.');
     if (d.bsl && d.easa) return Toast.warn('En plass kan ikke være både EASA-sertifisert og ha nasjonal godkjenning (BSL).');
     if (d.easa && d.lessComplex && !String(d.lessComplexRef || '').trim()) return Toast.warn('Før opp hvor avklaringen med Luftfartstilsynet er dokumentert.');
+    const why = apOrderWhy(d, u.editing === 'new');
+    if (why.length && (!String(d.bestAv || '').trim() || !String(d.bestRef || '').trim())) return Toast.warn('Skriv hvem hos kunden som ba om dette, og henvis til bestillingen.');
     const id = u.editing === 'new' ? uid('a') : u.editing; const prev = S.data.airports[id] || {};
     const a = { ...prev, id, name: d.name.trim(), icao: d.icao.trim().toUpperCase(), regelverk: regsOfDraft(d), mil: !!d.mil, easa: !!d.easa, updatedAt: nowIso(), createdAt: prev.createdAt || nowIso() };
     if (d.easa) Object.assign(a, { certNo: String(d.certNo || '').trim(), lessComplex: !!d.lessComplex, lessComplexRef: d.lessComplex ? String(d.lessComplexRef || '').trim() : '' }); else { delete a.certNo; delete a.lessComplex; delete a.lessComplexRef; }
@@ -1627,11 +1699,13 @@ const Actions = {
     BSL_FELT.forEach(k => delete a[k]);
     if (d.bsl) { BSL_FELT.forEach(k => { if (d[k] !== undefined && d[k] !== '') a[k] = clone(d[k]); }); a.flytyper = (d.flytyper || []).filter(t => String(t.navn || '').trim() || +t.lengde).map(t => ({ slag: t.slag === 'heli' ? 'heli' : 'fly', navn: String(t.navn || '').trim(), lengde: +t.lengde || 0, skrog: +t.skrog || 0, seter: +t.seter || 0, masse: +t.masse || 0 })); }
     if (d.easa && !prev.easa && u.editing !== 'new') a.easaAuto = false; else if (d.easa && u.editing === 'new') a.easaAuto = true;
-    const isNew = u.editing === 'new', kp = d.keyPeople || {}, nu = d.newUsers || {};
+    a.kunde = d.kunde || 'k1';
+    if (why.length) a.bestilling = { av: String(d.bestAv).trim(), henvisning: String(d.bestRef).trim() }; else delete a.bestilling;
+    const isNew = u.editing === 'new', kp = d.keyPeople || {}, nu = d.newUsers || {}, henv = why.length ? 'Bestilling: ' + String(d.bestRef).trim() : '';
     for (const [k, l] of KEY_PEOPLE) if (isNew && kp[k] === 'new') { const x = nu[k] || {}; if (!USERNAME_RX.test(String(x.username || '').trim().toLowerCase())) return Toast.warn(`Skriv e-postadressen til ny ${l.toLowerCase()}.`); if (!String(x.name || '').trim()) return Toast.warn(`Skriv navnet på ny ${l.toLowerCase()}.`); }
-    try { await Store.put('airports', a); S.data.airports[id] = a; u.editing = null; u.draft = null; ensureAirport(); Toast.ok(`${a.name} lagret.`); renderAll(); }
+    try { await Store.put('airports', a); delete a.bestilling; S.data.airports[id] = S.data.airports[id] || a; u.editing = null; u.draft = null; ensureAirport(); Toast.ok(`${a.name} lagret.`); renderAll(); }
     catch (e) { return Toast.err('Lagring feilet: ' + dbMsg(e)); }
-    if (isNew) await applyKeyPeople(id, kp, nu);
+    if (isNew) await applyKeyPeople(id, kp, nu, henv);
   },
   helpOpen(el) { S.ui.modal = { kind: 'help', guide: (el && el.dataset.v) || helpGuide() }; renderModal(); setTimeout(() => { const h = $('#helpBody'); if (!h) return; const lps = S.ui.modal.guide === 'sm' && isLps(ME()) && !isSmUser(ME()) ? [...h.querySelectorAll('h2')].find(x => /Landingsplassjef/.test(x.textContent)) : null; (lps || h).scrollIntoView({ block: 'start' }); const c = $('#helpClose'); c && c.focus(); }, 0); },
   helpPick(el) { Actions.helpOpen(el); },
@@ -1766,7 +1840,7 @@ const Changes = {
   apProfile() { const d = S.ui.airports.draft; if (d && d.bsl && !d.plasstype) Object.assign(d, { plasstype: 'heli', godkjenning: 'konsesjon', ifr: 'VFR', fatoTlof: 'samlet', flytyper: d.flytyper || [] }); renderMain(); },
   adsSrc(el) { S.ui.ads.form.src = el.value; renderMain(); },
   feedbackKind(el) { const m = S.ui.modal; if (m && m.kind === 'feedback') { m.draft.kind = el.value; renderModal(); } },
-  userRole(el) { const u = S.ui.users, x = u.list.find(y => y.id === el.dataset.id); const d = u.drafts[x.id] || (u.drafts[x.id] = { role: x.role, airportIds: [...x.airportIds], funcs: [...(x.funcs || [])] }); d.role = el.value; renderMain(); },
+  userRole(el) { const u = S.ui.users, x = u.list.find(y => y.id === el.dataset.id); const d = u.drafts[x.id] || (u.drafts[x.id] = userDraft(x)); d.role = el.value; renderMain(); },
   userFormRole() { renderMain(); },
   adsFilter() { renderMain(); },
   adsFile(el) { S.ui.ads.file = el.files && el.files[0] || null; },

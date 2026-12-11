@@ -62,10 +62,10 @@ function ServerBackend() {
   const ver = {}; /* siste kjente versjon per modul og landingsplass */
   const key = (m, a) => m + ':' + a;
   function take(r) {
-    const before = AUTHUSER ? JSON.stringify([AUTHUSER.role, AUTHUSER.airportIds, AUTHUSER.funcs]) : '';
+    const before = AUTHUSER ? JSON.stringify([AUTHUSER.role, AUTHUSER.airportIds, AUTHUSER.funcs, AUTHUSER.funcsAt]) : '';
     AUTHUSER = { ...(AUTHUSER || {}), ...r.user, local: true };
     if (r.admins != null) ADMIN_N = r.admins;
-    if (before && before !== JSON.stringify([AUTHUSER.role, AUTHUSER.airportIds, AUTHUSER.funcs])) { S.role.canAdmin = AUTHUSER.role === 'admin'; S.role.readOnly = AUTHUSER.role === 'reader'; }
+    if (before && before !== JSON.stringify([AUTHUSER.role, AUTHUSER.airportIds, AUTHUSER.funcs, AUTHUSER.funcsAt])) { S.role.canAdmin = AUTHUSER.role === 'admin'; S.role.readOnly = AUTHUSER.role === 'reader'; }
     const s = JSON.stringify([r.airports, r.meta, r.staff, r.contacts, AUTHUSER]);
     if (s === sig) return; sig = s;
     onDataCb && onDataCb({ airports: r.airports || {}, meta: r.meta || {}, contacts: r.contacts || {}, staff: r.staff || {} }, true);
@@ -699,8 +699,8 @@ function viewMinKalender() {
   if (MinKal.mndHentet !== ym && !MinKal.loading) setTimeout(() => minKalLast(ym), 0);
   const MN = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
   const skift = n => { const d = new Date(Date.UTC(y, mo - 1 + n, 1)); return d.toISOString().slice(0, 7); };
-  const me = ME(), leder = me && ((me.funcs || []).includes('smgr') || (me.funcs || []).includes('lpsjef'));
-  const profil = leder ? airportList().flatMap(a => plassFrister(a).map(x => ({ ...x, aid: a.id, site: a.name, open: '' }))) : [];
+  const me = ME(), lederPaa = a => !!me && ['smgr', 'lpsjef'].some(f => funcsOn(me, a.id).includes(f)), leder = airportList().some(lederPaa);
+  const profil = leder ? airportList().filter(lederPaa).flatMap(a => plassFrister(a).map(x => ({ ...x, aid: a.id, site: a.name, open: '' }))) : [];
   const L = [...(MinKal.mndHentet === ym ? MinKal.data || [] : []), ...profil].filter(x => String(x.date).slice(0, 7) === ym).sort((a, b) => a.date.localeCompare(b.date) || String(a.site).localeCompare(String(b.site), 'nb'));
   const tone = t => t === 'crit' ? 'bad' : t === 'warn' ? 'warn' : '';
   const nav = `<div class="flex flex-wrap gap-2"><button type="button" class="btn btn-sm" data-act="minKalMnd" data-v="${skift(-1)}">Vis ${MN[(mo + 10) % 12]}</button><button type="button" class="btn btn-sm" data-act="minKalMnd" data-v="${lppDay().slice(0, 7)}">Vis denne måneden</button><button type="button" class="btn btn-sm" data-act="minKalMnd" data-v="${skift(1)}">Vis ${MN[mo % 12]}</button></div>`;
@@ -713,7 +713,13 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.4.0 (testfase)', date: '11.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.5.0 (testfase)', date: '11.12.2026', items: [
+  'Roller gjelder per landingsplass. En person kan være Safety Manager på én plass og landingsplassjef på en annen. Serveren sjekker rollen på plassen.',
+  'En ny ledelsesrolle registreres med henvisning til dokumentet personen er utpekt i, for eksempel flyplassmanualen. Henvisningen står i loggen, og en rolle som tas bort, beholdes i historikken.',
+  'Kunder: hver landingsplass hører til en kunde. Master Admin fører avtale, databehandleravtale og kontaktperson under Landingsplassregister → Kunder.',
+  'Ny plass, endret regelverk, endret kunde og «mindre kompleks organisasjon» krever at det står hvem hos kunden som ba om det, og en henvisning til bestillingen.',
+  'Plasstype (flyplass eller helikopterplass) gjelder alle plasser. EASA-plasser er alltid flyplass.'
+] }, { v: 'LuBaS 1.4.0 (testfase)', date: '11.12.2026', items: [
   'Militær landingsplass følger bare forskrift om militære landingsplasser (FOR-2025-11-25-2328). Innhold fra Luftforsvarets bestemmelser, ORM-prosedyren, AATMP-01 og BL 3911/3912 er tatt ut.',
   'Ingen data er slettet. Innhold fra før står som plassens eget, merket «Lokal · fra før 1.4.0». Vurderinger mot punkter som ikke finnes lenger, vises under «Vurderinger fra tidligere register».',
   'Generelt innhold: landingsplassjef og Safety Manager (§ 6), ledelsens gjennomgang med generell agenda (§ 7), årsrapport og endringsrapport til myndigheten (§ 16). Hyppigheter settes lokalt.',

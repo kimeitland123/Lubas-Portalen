@@ -84,7 +84,7 @@ final class Sms {
       $gammel = Register::data('sms', $aid, true);
       $ny = !er_obj($gammel) || !count(get_object_vars($gammel));
       $sm = !$admin && Tilgang::smAt($u, $aid, $gammel);
-      $ledelse = !$admin && ($sm || Tilgang::isMgmt($u) || Tilgang::hasFull($u));
+      $ledelse = !$admin && ($sm || Tilgang::isMgmtAt($u, $aid) || Tilgang::hasFull($u));
       $leder = !$admin && Tilgang::lederAt($u, $aid, $gammel);
       $ignorert = [];
       foreach (get_object_vars($patch->keys) as $k => $op) {
@@ -136,7 +136,7 @@ final class Sms {
 
   /* Sikkerhetsmelding til en annen landingsplass: legges i innboksen der, uten at avsenderen får tilgang til landingsplassen. */
   public static function innboks(array $u, string $fra, string $til, $msg): void {
-    if (!Tilgang::kanSkrive($u, $fra) || !(Tilgang::isMgmt($u) || Tilgang::smAt($u, $fra) || Tilgang::hasFull($u))) nekt('Bare ledelsen kan sende sikkerhetsmeldinger til andre landingsplasser.');
+    if (!Tilgang::kanSkrive($u, $fra) || !(Tilgang::isMgmtAt($u, $fra) || Tilgang::smAt($u, $fra) || Tilgang::hasFull($u))) nekt('Bare ledelsen kan sende sikkerhetsmeldinger til andre landingsplasser.');
     if (!Landingsplasser::finnes($til) || $til === $fra) feil('not_found', 'Mottakeren finnes ikke.', 404);
     if (!er_obj($msg) || strlen(J($msg)) > 200000) feil('invalid', 'Ugyldig melding.');
     $m = kopi($msg); $m->id = 'in-' . substr(bin2hex(random_bytes(6)), 0, 10); $m->fromAid = $fra; $m->fromName = (string)felt(Landingsplasser::hent($fra), 'name', $fra);

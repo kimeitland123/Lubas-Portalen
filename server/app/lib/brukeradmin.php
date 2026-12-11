@@ -23,6 +23,37 @@ final class Brukeradmin {
   }
   private static function aktiveAdmin(): int { return (int)Db::verdi("SELECT COUNT(*) FROM brukere WHERE rolle='admin' AND disabled=0"); }
 
+  /* Ledelsesroller per plass (K2): [plass => [funksjoner]] etter endringen.
+     funcsAt = {plass: [...]} setter rollene per plass. funcsAirport = plass setter funcs på den ene plassen.
+     Uten noen av dem gjelder funcs alle plassene der den som endrer, kan sette roller (som før 1.5.0).
+     Bare Master Admin og Safety Manager på plassen kan endre rollene der. */
+  private static function rolleplan(array $me, string $rolle, $b, array $aids, ?array $t): array {
+    $for = $t ? ($t['funcsAt'] ?? []) : [];
+    $kan = fn($a) => $me['rolle'] === 'admin' || Tilgang::smAt($me, $a);
+    $plan = [];
+    foreach ($aids as $a) $plan[$a] = $rolle === 'mgmt' ? array_values($for[$a] ?? []) : [];
+    if ($rolle !== 'mgmt') return $plan;
+    $fa = felt($b, 'funcsAt'); $fp = felt($b, 'funcsAirport');
+    if (er_obj($fa)) { foreach (get_object_vars($fa) as $a => $f) { if (!isset($plan[$a])) feil('invalid', 'Roller kan bare gis på landingsplasser personen har tilgang til.'); $plan[$a] = Brukere::rensFuncs('mgmt', $f); } }
+    elseif (is_string($fp) && $fp !== '') { if (isset($plan[$fp])) $plan[$fp] = Brukere::rensFuncs('mgmt', felt($b, 'funcs', [])); }
+    elseif (is_array(felt($b, 'funcs'))) { $f = Brukere::rensFuncs('mgmt', felt($b, 'funcs', [])); foreach ($aids as $a) if ($kan($a)) $plan[$a] = $f; }
+    $ny = false;
+    foreach ($plan as $a => $f) {
+      $g = array_values($for[$a] ?? []); sort($g); $n = $f; sort($n);
+      if ($g !== $n && !$kan($a)) nekt('Bare Master Admin og Safety Manager på plassen kan endre ledelsesrollene der.');
+      if (array_diff($n, $g)) $ny = true;
+    }
+    /* K10: en rolle registreres med henvisning til dokumentet der den er utpekt (manual, utnevnelse eller bestilling). */
+    if ($ny && trim((string)felt($b, 'henvisning', '')) === '') feil('invalid', 'Skriv hvilket dokument rollen er utpekt i, for eksempel «Flyplassmanual kap. 1.3».');
+    return $plan;
+  }
+  private static function lagreRoller(string $id, array $plan, array $me, $b): void {
+    $info = ['henvisning' => (string)felt($b, 'henvisning', '')];
+    foreach ($plan as $a => $f) Roller::sett($id, $a, $f, $me, $info);
+    Roller::rydd($id);
+  }
+  private static function samlet(array $plan): array { $o = []; foreach ($plan as $f) foreach ($f as $x) $o[$x] = true; $o = array_keys($o); sort($o); return $o; }
+
   public static function liste(array $me): array {
     if (!Tilgang::kanOpprette($me) && $me['rolle'] !== 'admin') nekt('Du har ikke tilgang til brukeradministrasjon.');
     $seAlle = $me['rolle'] === 'admin' || Tilgang::isSmUser($me) || Tilgang::orgAll($me) || Tilgang::isLeader($me);
@@ -38,17 +69,18 @@ final class Brukeradmin {
     $rolle = (string)felt($b, 'role', ''); if (!in_array($rolle, Brukere::ROLLER, true)) feil('invalid', 'Ugyldig rolle.');
     $aids = self::aids($rolle, felt($b, 'airportIds', []));
     Tilgang::sjekkTildeling($me, $rolle, $aids);
-    $funcs = Brukere::rensFuncs($rolle, felt($b, 'funcs', []));
+    $plan = self::rolleplan($me, $rolle, $b, $aids, null); $funcs = self::samlet($plan);
     if (Brukere::hentEpost($epost)) feil('exists', 'E-postadressen er allerede i bruk.', 409);
     $navn = trim((string)felt($b, 'name', '')) ?: $epost; if (mb_strlen($navn) > 190) feil('invalid', 'Navnet er for langt.');
     $id = ny_id('u');
-    Rollekombinasjoner::sjekkFuncs($me, ['id' => $id], $funcs, $aids);
+    Rollekombinasjoner::sjekkFuncs($me, ['id' => $id], $plan);
     $pw = Innlogging::midlertidig();
-    Db::tx(function () use ($id, $epost, $navn, $rolle, $funcs, $pw, $me, $aids) {
+    Db::tx(function () use ($id, $epost, $navn, $rolle, $funcs, $pw, $me, $aids, $plan, $b) {
       Db::q('INSERT INTO brukere (id, epost, navn, rolle, funcs, pw_hash, must_change, created_at, created_by) VALUES (?,?,?,?,?,?,1,?,?)', [$id, $epost, $navn, $rolle, J($funcs), Innlogging::hash($pw), naa(), $me['id']]);
       Brukere::settTilgang($id, $aids);
+      self::lagreRoller($id, $plan, $me, $b);
     });
-    Logg::skriv('user.create', 'users', $id, ['epost' => $epost, 'role' => $rolle, 'airportIds' => $aids, 'funcs' => $funcs], $me);
+    Logg::skriv('user.create', 'users', $id, ['epost' => $epost, 'role' => $rolle, 'airportIds' => $aids, 'funcsAt' => $plan, 'henvisning' => (string)felt($b, 'henvisning', '')], $me);
     return ['user' => Brukere::pub(Brukere::hent($id)), 'tempPassword' => $pw];
   }
 
@@ -69,13 +101,14 @@ final class Brukeradmin {
     Tilgang::sjekkTildeling($me, $rolle, $aids);
     if ($t['rolle'] === 'admin' && !$t['disabled'] && ($rolle !== 'admin' || $deaktiver) && self::aktiveAdmin() <= 1) feil('last_admin', 'Kan ikke fjerne eller deaktivere den siste Master Admin.', 409);
     if ($deaktiver && $id === $me['id']) feil('self', 'Du kan ikke deaktivere deg selv.', 403);
-    $funcs = (is_array(felt($b, 'funcs')) || $rolle !== 'mgmt') ? Brukere::rensFuncs($rolle, felt($b, 'funcs', [])) : Brukere::rensFuncs($t['rolle'], $t['funcs']);
-    Rollekombinasjoner::sjekkFuncs($me, $t, $funcs, $aids);
-    Db::tx(function () use ($id, $rolle, $funcs, $av, $aids) {
+    $plan = self::rolleplan($me, $rolle, $b, $aids, $t); $funcs = self::samlet($plan);
+    Rollekombinasjoner::sjekkFuncs($me, $t, $plan);
+    Db::tx(function () use ($id, $rolle, $funcs, $av, $aids, $plan, $me, $b) {
       Db::q('UPDATE brukere SET rolle=?, funcs=?' . (is_bool($av) ? ', disabled=' . ($av ? 1 : 0) : '') . ' WHERE id=?', [$rolle, J($funcs), $id]);
       Brukere::settTilgang($id, $aids);
+      self::lagreRoller($id, $plan, $me, $b);
     });
-    Logg::skriv('user.update', 'users', $id, ['epost' => $t['epost'], 'role' => $rolle, 'airportIds' => $aids, 'funcs' => $funcs, 'disabled' => $av], $me);
+    Logg::skriv('user.update', 'users', $id, ['epost' => $t['epost'], 'role' => $rolle, 'airportIds' => $aids, 'funcsAt' => $plan, 'disabled' => $av, 'henvisning' => (string)felt($b, 'henvisning', '')], $me);
     return ['user' => Brukere::pub(Brukere::hent($id))];
   }
 
@@ -97,7 +130,7 @@ final class Brukeradmin {
     $t = self::maal($me, $id);
     if ($id === $me['id']) feil('self', 'Du kan ikke slette deg selv.', 403);
     if ($t['rolle'] === 'admin' && !$t['disabled'] && self::aktiveAdmin() <= 1) feil('last_admin', 'Kan ikke slette den siste Master Admin.', 409);
-    Db::tx(function () use ($id) { Db::q('DELETE FROM tilgang WHERE bruker_id=?', [$id]); Db::q('DELETE FROM brukere WHERE id=?', [$id]); });
+    Db::tx(function () use ($id) { Db::q('DELETE FROM tilgang WHERE bruker_id=?', [$id]); Roller::rydd($id); Db::q('DELETE FROM brukere WHERE id=?', [$id]); });
     Logg::skriv('user.delete', 'users', $id, ['epost' => $t['epost']], $me);
     return ['ok' => true];
   }
@@ -110,7 +143,7 @@ final class Brukeradmin {
       if ($u['disabled'] || !in_array($u['rolle'], ['mgmt', 'user', 'reader'], true)) continue;
       foreach ($u['airportIds'] as $a) {
         if ($me['rolle'] !== 'admin' && !Tilgang::har($me, $a)) continue;
-        $funcs = Brukere::rensFuncs($u['rolle'], $u['funcs']);
+        $funcs = Roller::paa($u, $a);
         $staff[$a][] = ['id' => $u['id'], 'name' => $u['navn'], 'username' => $u['epost'], 'role' => $u['rolle'], 'funcs' => $funcs, 'full' => Tilgang::hasFull($u)];
         if (in_array('smgr', $funcs, true)) $contacts[$a][] = $u['navn'];
       }

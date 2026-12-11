@@ -15,6 +15,7 @@ final class Brukere {
     $r['funcs'] = JD($r['funcs']) ?: []; $r['full_meny'] = JD($r['full_meny']);
     foreach (['must_change', 'disabled', 'owner'] as $k) $r[$k] = (bool)$r[$k];
     $r['airportIds'] = array_column(Db::rader('SELECT landingsplass_id FROM tilgang WHERE bruker_id=? ORDER BY landingsplass_id', [$r['id']]), 'landingsplass_id');
+    $r['funcsAt'] = Roller::perPlass($r);
     return $r;
   }
   public static function hent(string $id): ?array { return self::fyll(Db::rad('SELECT * FROM brukere WHERE id=?', [$id])); }
@@ -24,7 +25,7 @@ final class Brukere {
   /* Det nettleseren får vite om en bruker. Aldri passord-hash eller tofaktornøkkel. */
   public static function pub(array $u): array {
     return ['id' => $u['id'], 'username' => $u['epost'], 'name' => $u['navn'], 'email' => $u['epost'], 'role' => $u['rolle'], 'airportIds' => $u['airportIds'] ?? [],
-      'funcs' => self::rensFuncs($u['rolle'], $u['funcs']), 'full' => $u['full_meny'], 'createdAt' => $u['created_at'], 'lastLogin' => $u['last_login'], 'prevLogin' => $u['prev_login'],
+      'funcs' => self::rensFuncs($u['rolle'], $u['funcs']), 'funcsAt' => (object)($u['funcsAt'] ?? []), 'full' => $u['full_meny'], 'createdAt' => $u['created_at'], 'lastLogin' => $u['last_login'], 'prevLogin' => $u['prev_login'],
       'mustChange' => (bool)$u['must_change'], 'disabled' => (bool)$u['disabled'], 'lockedUntil' => (int)$u['locked_until'], 'totp' => !empty($u['totp_secret']), 'owner' => (bool)$u['owner']];
   }
   public static function settTilgang(string $uid, array $aids): void {
@@ -33,17 +34,75 @@ final class Brukere {
   }
 }
 
+/* Ledelsesroller per person og plass (LuBaS 1.5.0, K2). En rolle gjelder bare på plassen den er registrert for.
+   brukere.funcs fylles fortsatt med alle plassenes roller samlet, så forrige versjon virker med databasen. */
+final class Roller {
+  private static ?bool $finnes = null;
+  public static function tabell(): bool {
+    if (self::$finnes === null) { try { Db::verdi('SELECT 1 FROM roller LIMIT 1'); self::$finnes = true; } catch (Throwable $e) { self::$finnes = false; } }
+    return self::$finnes;
+  }
+  /* Rollene som gjelder i dag: [plass => [funksjoner]]. Bare ledelsen (mgmt) har roller. */
+  public static function perPlass(array $u): array {
+    if ($u['rolle'] !== 'mgmt') return [];
+    if (!self::tabell()) { $f = Brukere::rensFuncs('mgmt', $u['funcs']); $o = []; foreach ($u['airportIds'] ?? [] as $a) $o[$a] = $f; return $o; }
+    $t = idag(); $o = [];
+    foreach (Db::rader('SELECT landingsplass_id, funksjon, fra, til FROM roller WHERE bruker_id=? ORDER BY landingsplass_id, funksjon', [$u['id']]) as $r) {
+      if (!in_array($r['landingsplass_id'], $u['airportIds'] ?? [], true) || !isset(Brukere::FUNCS[$r['funksjon']])) continue;
+      if (($r['fra'] ?? '') !== '' && $r['fra'] > $t) continue;
+      if (($r['til'] ?? '') !== '' && $r['til'] < $t) continue;
+      $o[$r['landingsplass_id']][] = $r['funksjon'];
+    }
+    return $o;
+  }
+  public static function paa(?array $u, string $aid): array { if (!$u) return []; return array_values(array_unique(($u['funcsAt'] ?? self::perPlass($u))[$aid] ?? [])); }
+  /* Rollene på én plass for en person, med detaljer (fra, til, henvisning). */
+  public static function detaljer(string $uid, string $aid): array {
+    if (!self::tabell()) return [];
+    return Db::rader('SELECT funksjon, fra, til, henvisning, registrert_av, registrert_at FROM roller WHERE bruker_id=? AND landingsplass_id=? ORDER BY funksjon', [$uid, $aid]);
+  }
+  private static function igaar(): string { return idag(-1); }
+  private static function aktiv(array $r): bool { $t = idag(); return (($r['fra'] ?? '') === '' || $r['fra'] <= $t) && (($r['til'] ?? '') === '' || $r['til'] >= $t); }
+  /* Setter rollene til en person på én plass. En rolle som tas bort, får til-dato i går. Ingenting slettes, så historikken står. */
+  public static function sett(string $uid, string $aid, array $funcs, ?array $me, array $info = []): void {
+    if (!self::tabell()) return;
+    $funcs = array_values(array_unique(array_filter($funcs, fn($x) => is_string($x) && isset(Brukere::FUNCS[$x]))));
+    $rader = []; foreach (Db::rader('SELECT funksjon, fra, til FROM roller WHERE bruker_id=? AND landingsplass_id=?', [$uid, $aid]) as $r) $rader[$r['funksjon']] = $r;
+    $henv = mb_substr(trim((string)($info['henvisning'] ?? '')), 0, 300);
+    foreach ($rader as $f => $r) if (self::aktiv($r) && !in_array($f, $funcs, true)) Db::q('UPDATE roller SET til=? WHERE bruker_id=? AND landingsplass_id=? AND funksjon=?', [self::igaar(), $uid, $aid, $f]);
+    foreach ($funcs as $f) {
+      if (isset($rader[$f]) && self::aktiv($rader[$f])) { if ($henv !== '') Db::q('UPDATE roller SET henvisning=? WHERE bruker_id=? AND landingsplass_id=? AND funksjon=?', [$henv, $uid, $aid, $f]); continue; }
+      if (isset($rader[$f])) Db::q('UPDATE roller SET fra=?, til=NULL, henvisning=?, registrert_av=?, registrert_at=? WHERE bruker_id=? AND landingsplass_id=? AND funksjon=?', [idag(), $henv !== '' ? $henv : null, $me['id'] ?? null, naa(), $uid, $aid, $f]);
+      else Db::q('INSERT INTO roller (bruker_id, landingsplass_id, funksjon, fra, henvisning, registrert_av, registrert_at) VALUES (?,?,?,?,?,?,?)', [$uid, $aid, $f, idag(), $henv !== '' ? $henv : null, $me['id'] ?? null, naa()]);
+    }
+  }
+  /* Avslutter roller på plasser personen ikke lenger har tilgang til, og fyller brukere.funcs med de aktive rollene samlet. */
+  public static function rydd(string $uid): void {
+    if (!self::tabell()) return;
+    $aids = array_column(Db::rader('SELECT landingsplass_id FROM tilgang WHERE bruker_id=?', [$uid]), 'landingsplass_id');
+    $alle = [];
+    foreach (Db::rader('SELECT landingsplass_id, funksjon, fra, til FROM roller WHERE bruker_id=?', [$uid]) as $r) {
+      if (!self::aktiv($r)) continue;
+      if (!in_array($r['landingsplass_id'], $aids, true)) { Db::q('UPDATE roller SET til=? WHERE bruker_id=? AND landingsplass_id=? AND funksjon=?', [self::igaar(), $uid, $r['landingsplass_id'], $r['funksjon']]); continue; }
+      $alle[$r['funksjon']] = true;
+    }
+    $alle = array_keys($alle); sort($alle); Db::q('UPDATE brukere SET funcs=? WHERE id=?', [J($alle), $uid]);
+  }
+}
+
 final class Tilgang {
   public static function har(array $u, string $aid): bool { return in_array($aid, $u['airportIds'] ?? [], true); }
   public static function hasFull(?array $u): bool { if (!$u || !$u['full_meny']) return false; $f = $u['full_meny']; return felt($f, 'on') !== false && i_periode($f); }
   public static function isMgmt(?array $u): bool { return $u && ($u['rolle'] === 'mgmt' || count(Brukere::rensFuncs($u['rolle'], $u['funcs'])) > 0); }
+  /* Ledelsen på én plass: tilgangen «ledelse» og tilgang til plassen. Rollene (Safety Manager osv.) sjekkes med Roller::paa. */
+  public static function isMgmtAt(?array $u, string $aid): bool { return $u && $u['rolle'] === 'mgmt' && self::har($u, $aid); }
   /* Stedfortreder for en ledelsesfunksjon står i SMS-registeret (deputies, deputiesP). */
   public static function stedfortreder(string $uid, string $func, $reg): bool {
     if (!$reg) return false; $d = felt(felt($reg, 'deputies'), $func); return $d === $uid && i_periode(felt(felt($reg, 'deputiesP'), $func));
   }
   public static function smAt(?array $u, string $aid, $reg = false): bool {
     if (!$u || !in_array($u['rolle'], ['mgmt', 'user'], true) || !self::har($u, $aid)) return false;
-    if (in_array('smgr', Brukere::rensFuncs($u['rolle'], $u['funcs']), true)) return true;
+    if (in_array('smgr', Roller::paa($u, $aid), true)) return true;
     if ($reg === false) $reg = Register::data('sms', $aid);
     return self::stedfortreder($u['id'], 'smgr', $reg);
   }
@@ -70,7 +129,9 @@ final class Tilgang {
 
   /* Brukeradministrasjon (v.19 UserScope). */
   public static function innenfor(array $me, array $ids): bool { if (!$ids) return false; foreach ($ids as $a) if (!self::har($me, $a)) return false; return true; }
-  public static function administrerbar(array $me, array $t): bool { return $me['rolle'] === 'admin' || (self::isSmUser($me) && in_array($t['rolle'], Brukere::ROLLER, true) && $t['rolle'] !== 'admin' && self::innenfor($me, $t['airportIds'])); }
+  /* Safety Manager administrerer brukere bare på plasser der vedkommende selv er Safety Manager (K2). */
+  public static function smPaaAlle(array $me, array $ids): bool { if (!$ids) return false; foreach ($ids as $a) if (!self::smAt($me, $a)) return false; return true; }
+  public static function administrerbar(array $me, array $t): bool { return $me['rolle'] === 'admin' || (self::isSmUser($me) && in_array($t['rolle'], Brukere::ROLLER, true) && $t['rolle'] !== 'admin' && self::smPaaAlle($me, $t['airportIds'])); }
   public static function kanOpprette(array $me): bool { return $me['rolle'] === 'admin' || self::isSmUser($me) || self::orgAll($me) || self::isLeader($me); }
   public static function roller(array $me): array { return $me['rolle'] === 'admin' ? Brukere::ROLLER : (self::isSmUser($me) || self::orgAll($me) ? ['mgmt', 'user', 'reader'] : ['user']); }
   public static function sjekkTildeling(array $me, string $rolle, array $aids): void {
