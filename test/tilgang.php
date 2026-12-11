@@ -94,7 +94,7 @@ T::sjekk($raa->reports[0]->jc->cls === '', 'vanlig bruker kan ikke sette rettfer
 T::sjekk($raa->matrix->scale === 'LF', 'vanlig bruker kan ikke endre risikomatrisen (ignorert)');
 T::sjekk($r->data->reports[0]->reporter === 'Bjørn Alfa', 'rapportøren ser sitt eget navn på egen anonym sak');
 $v = $rA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data;
-T::sjekk($v->reports[0]->reporter === '' && $v->reports[0]->reporterId === '' && $v->reports[0]->flow[0]->by === 'Anonym rapportør' && $v->log[0]->user === 'Anonym rapportør', 'lesetilgang ser ikke hvem som rapporterte');
+T::sjekk($v->reports[0]->reporter === '' && $v->reports[0]->reporterId === '' && $v->reports[0]->flow[0]->by === 'Konfidensiell rapportør' && $v->log[0]->user === 'Konfidensiell rapportør', 'lesetilgang ser ikke hvem som rapporterte');
 $v = $smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data;
 T::sjekk($v->reports[0]->reporter === 'Bjørn Alfa', 'Safety Manager ser anonym rapportør');
 $sak = $v->reports[0]; $base = json_decode(json_encode($sak)); $sak->jc = ['cls' => 'Ærlig feil', 'note' => 'vurdert', 'q' => ['q1' => 'nei']];
@@ -315,6 +315,24 @@ T::sjekk(!array_filter((array)$mu, fn($x) => $x->aid !== 'lp-a'), 'Safety Manage
 T::sjekk((array)T::tillatt($adm, 'myCalendar', ['from' => $fra, 'to' => $til], 'Master Admin kaller kalenderen') === [], 'Master Admin får ingen frister fra plassene');
 T::nektet($kal, 'myCalendar', ['from' => 'i går', 'to' => $til], 'ugyldig periode avvises', 400);
 T::sjekk(!array_filter((array)$mk, fn($x) => isset($x->desc) || isset($x->by)), 'kalenderen sender ikke saksinnhold eller navn');
+
+echo "== K19: eksport og sletting av landingsplass\n";
+T::nektet($smB, 'airportExport', ['aid' => 'lp-a'], 'Safety Manager på en annen plass kan ikke eksportere plassen');
+T::nektet($smA, 'airportExport', ['aid' => 'lp-c'], 'landingsplassjef uten Safety Manager-rollen kan ikke eksportere plassen');
+$ex = T::tillatt($opC, 'airportExport', ['aid' => 'lp-c'], 'administratoren for operatøren eksporterer plassen');
+T::sjekk($ex && isset($ex->landingsplass) && property_exists($ex, 'sms') && property_exists($ex, 'adm') && property_exists($ex, 'samsvar') && is_array($ex->luftfartstilsynet), 'eksporten har plassen, SMS, dokumenter, samsvar og rapporter');
+$dc = $pdo->query("SELECT doc FROM landingsplasser WHERE id='lp-c'")->fetchColumn(); $dc = json_decode($dc);
+T::sjekk(isset($dc->eksportert->at) && $dc->eksportert->av === 'Ola Operatør', 'serveren fører hvem som eksporterte');
+$dc->archived = '2026-12-11T12:00:00.000Z'; unset($dc->eksportert); $dc->bestilling = $best;
+T::tillatt($adm, 'airportsPut', ['items' => [$dc]], 'Master Admin arkiverer Charlie');
+$dc2 = json_decode($pdo->query("SELECT doc FROM landingsplasser WHERE id='lp-c'")->fetchColumn());
+T::sjekk(isset($dc2->eksportert->at), 'eksportmerket kan ikke fjernes fra nettleseren');
+T::nektet($adm, 'airportsDel', ['ids' => ['lp-c']], 'sletting uten kundens bekreftelse avvises', 400);
+$dc2->slettBekreftet = ['ref' => 'E-post fra kunden 11.12.2026']; $dc2->bestilling = $best;
+T::tillatt($adm, 'airportsPut', ['items' => [$dc2]], 'Master Admin fører kundens bekreftelse');
+$dc3 = json_decode($pdo->query("SELECT doc FROM landingsplasser WHERE id='lp-c'")->fetchColumn());
+T::sjekk(($dc3->slettBekreftet->av ?? '') !== '' && isset($dc3->slettBekreftet->at), 'serveren fører hvem som førte bekreftelsen');
+$dc3->archived = null; $dc3->bestilling = $best; T::tillatt($adm, 'airportsPut', ['items' => [$dc3]], 'Charlie gjenopprettes');
 
 echo "== Fase 3: egne tabeller og testdata\n";
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM sms_poster WHERE landingsplass_id='lp-a' AND samling='reports'")->fetchColumn() > 0, 'sakene på Alfa har egne rader i sms_poster');

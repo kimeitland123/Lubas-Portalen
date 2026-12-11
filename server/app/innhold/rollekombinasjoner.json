@@ -186,16 +186,16 @@
   },
   {
    "id": "rk15",
-   "regelverk": "bsl",
-   "regel": "vilkar",
    "a": [
     "c-sm"
    ],
    "b": [
     "drift:bsl"
    ],
-   "henvisning": "FOR-2003-08-21-1068 § 6 (4); BSL A 1-1 pkt. 4.5–4.6",
+   "regel": "vilkar",
    "tekst": "Sikkerhetsstyringsfunksjonen skal være uavhengig av linjeorganisasjonen og rapportere direkte til det høyeste nivå. Er organisasjonen så liten at kombinasjonen hindrer uavhengighet, skal det etableres uavhengige tilleggsordninger. Gjelder landingsplasser til allmenn bruk (§ 2 (1)).",
+   "henvisning": "FOR-2003-08-21-1068 § 6 (4); BSL A 1-1 pkt. 4.5–4.6",
+   "regelverk": "bsl",
    "vilkar": "allmenn"
   }
  ]

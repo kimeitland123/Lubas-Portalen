@@ -35,6 +35,7 @@ final class Api {
       case 'kunder': return Kunder::liste($me);
       case 'kundePut': return Kunder::lagre($me, felt($a, 'k'));
       case 'airportsPut': return Tjenester::lagreLandingsplasser($me, self::liste($a, 'items'));
+      case 'airportExport': return Tjenester::eksporterPlass($me, self::s($a, 'aid', 60));
       case 'airportsDel': Tjenester::slettLandingsplasser($me, self::liste($a, 'ids')); return ['ok' => true];
       case 'airportMods': return Tjenester::moduler($me, self::s($a, 'aid', 60), felt($a, 'mods'));
       case 'airportNames':

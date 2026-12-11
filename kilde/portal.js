@@ -200,7 +200,7 @@ const SmsHost = {
   src() { if (this._src == null) { const el = document.getElementById('lpp-sms-src'); this._src = el ? el.textContent.replace(/<\\(\/?)script/gi, '<$1script') : ''; } return this._src; },
   role() { const me = ME(); if (me) return me.role; return S.role.canAdmin ? 'admin' : S.role.readOnly ? 'reader' : 'user'; },
   /* Master-innstillingene (Master Admin) åpnes i samme ramme, men uten landingsplass. De lagres i meta/smsmaster. */
-  MASTER_VIEWS: { m_atm: 'Saker: ATM-områder', m_frist: 'Saker: frister og eskalering', m_fare: 'Risiko: farebibliotek', m_krit: 'Risiko: kriterier', m_kontroller: 'Kontroller og øvelser', m_forum: 'Møter: forum', m_rev: 'Revisjoner', m_avd: 'Organisasjon: avdelinger', m_roller: 'Organisasjon: roller og kompetansekrav', m_ind: 'Indikatorer', m_rapp: 'Rapporter' },
+  MASTER_VIEWS: { m_atm: 'Saker: områder', m_frist: 'Saker: frister og eskalering', m_fare: 'Risiko: farebibliotek', m_krit: 'Risiko: kriterier', m_kontroller: 'Kontroller og øvelser', m_forum: 'Møter: forum', m_rev: 'Revisjoner', m_avd: 'Organisasjon: avdelinger', m_roller: 'Organisasjon: roller og kompetansekrav', m_ind: 'Indikatorer', m_rapp: 'Rapporter' },
   mview: 'm_krit',
   master() { const m = S.data.meta.smsmaster; if (!m) return null; const { id, updatedAt, updatedBy, ...rest } = m; return clone(rest); },
   mountMaster(main) {
@@ -407,7 +407,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.7.0 (testfase)';
+const VER = 'LuBaS 1.8.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -487,7 +487,7 @@ function renderRail() {
     const pages = dagN && sty.length ? `<div class="nav-sub-head nav-grp-rail" role="presentation">Daglig</div>${dag.join('')}<div class="nav-sub-head nav-grp-rail" role="presentation">Styring</div>${sty.join('')}` : items.join('');
     const many = S.role.canAdmin || airportList().length > 1;
     return `${many ? back('#hub', 'Landingsplasser') : ''}
-      <div class="nav-mod ${MOD_CLS[curMod.id] || ''}"><span class="nav-dot"></span><span class="nav-mod-code">${esc(curMod.short)}</span><span class="nav-mod-name truncate">${esc(curMod.name.replace(/^[A-Z]+ – /, ''))}</span></div>
+      <div class="nav-mod ${MOD_CLS[curMod.id] || ''}"><span class="nav-dot"></span>${(() => { const sa = curAirport() || {}; return `<span class="nav-mod-code">${esc(sa.icao || curMod.short)}</span><span class="nav-mod-name truncate">${esc(sa.name || curMod.name.replace(/^[A-Z]+ – /, ''))}</span>`; })()}</div>
       ${pages ? `<div class="nav-sub nav-pages">${pages}</div>` : ''}`;
   };
   /* Nivå 1: landingsplassene (og Master Admin for systemeier). */
@@ -511,7 +511,7 @@ function renderRail() {
     </nav>
     ${(() => { /* På mobil vises sidene i SMS som en egen rad under menyen, i stedet for en lang liste. */
       if (!['sms', 'adm'].includes(S.view) || !SmsHost.views || !Object.keys(SmsHost.views).length) return '';
-      return `<div class="mob-sub" role="navigation" aria-label="Sider i SMS">${Object.entries(SmsHost.views).map(([k, v]) => `<button type="button" class="${S.view === 'sms' && SmsHost.view === k ? 'is-active' : ''}" data-act="smsGo" data-v="${esc(k)}">${esc(v[0])}</button>`).join('')}<button type="button" class="${S.view === 'adm' ? 'is-active' : ''}" data-act="admGo">Dokumentasjon</button></div>`; })()}
+      return `<div class="mob-sub" role="navigation" aria-label="Sider for landingsplassen">${Object.entries(SmsHost.views).map(([k, v]) => `<button type="button" class="${S.view === 'sms' && SmsHost.view === k ? 'is-active' : ''}" data-act="smsGo" data-v="${esc(k)}">${esc(v[0])}</button>`).join('')}<button type="button" class="${S.view === 'adm' ? 'is-active' : ''}" data-act="admGo">Dokumentasjon</button></div>`; })()}
     <div class="rail-foot">
       ${me ? `<div class="flex items-center justify-between gap-2"><span class="min-w-0"><b class="block truncate">${esc(me.name || me.username || me.email)}</b><span>${esc(ROLE_LABEL[me.role] || me.role)}</span> · <a class="underline" href="#" data-act="gateChangeOpen">Bytt passord</a> · <a class="underline" href="#" data-act="myData">Last ned mine data</a></span><button type="button" class="btn btn-sm rail-btn" data-act="logout">Logg ut</button></div>` : ''}
       <div class="flex items-center justify-between gap-2"><a href="#om" class="text-xs" style="color:inherit">Om portalen</a><span class="lpp-version" title="Versjon av LuBaS-portalen">${esc(VER)}</span></div>
@@ -536,7 +536,7 @@ function viewHub() {
     <div>${statusChip(r)}</div>
     ${ME() ? staffLine(a, false) : ''}
     ${r && r.inUse ? `<div class="flex flex-col gap-1">${r.venter ? tall('Venter på din beslutning', r.venter, true) : ''}${tall('Åpne saker', r.open)}${tall('Tiltak over frist', r.overdue, true)}${tall('Risiko høy eller intolerabel, ikke akseptert', r.risikoHoy, true)}${tall('Møter forfalt', r.meetings, true)}</div>` : ''}
-    <div class="relative flex flex-wrap gap-2 mt-auto"><button class="btn btn-primary btn-sm" data-act="hubOpen" data-id="${esc(a.id)}">Åpne ${esc(a.name)}</button></div>
+    <div class="relative flex flex-wrap gap-2 mt-auto"><button class="btn btn-primary btn-sm" data-act="hubOpen" data-id="${esc(a.id)}">Åpne ${esc(a.name)}</button>${isUserAdm(ME(), a.id) ? `<button class="btn btn-sm" data-act="apExport" data-id="${esc(a.id)}">Last ned alle data</button>` : ''}</div>
   </article>`; }).join('')}</section>`;
 }
 /* Startside for ledelsen (D11): svarer på «Er vi trygge, og hva må jeg beslutte?» på én side. Bare egne plasser. */
@@ -915,9 +915,38 @@ function setupSection(a, mc) {
   const steps = setupSteps(a, mc && mc.sms); if (mc === null && modOn('sms')) return '';
   const left = steps.filter(x => !x[1]).length; if (!left) return '';
   return `<section class="card p-4 flex flex-col gap-3 min-w-0" style="border-color:rgb(var(--warn) / .6)"><div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="h-display text-xl">Oppstart av landingsplassen</h2><span class="text-sm text-muted">${steps.length - left} av ${steps.length} er på plass</span></div>
-    <ol class="flex flex-col gap-1.5 text-sm">${steps.map(([l, ok, to]) => `<li class="flex flex-wrap items-center gap-2"><span class="chip ${ok ? 'tone-ok' : 'tone-na'}">${ok ? 'Ferdig' : 'Gjenstår'}</span><span>${esc(l)}</span>${ok ? '' : to === 'avd' ? `<button type="button" class="link text-muted" data-act="openOrg" data-id="${esc(a.id)}">Brukere og organisasjon → Avdelinger og roller</button>` : `<a class="underline text-muted" href="#${to}">${to === 'brukere' ? 'Brukere og organisasjon' : 'Åpne SMS'}</a>`}</li>`).join('')}</ol>
+    <ol class="flex flex-col gap-1.5 text-sm">${steps.map(([l, ok, to]) => `<li class="flex flex-wrap items-center gap-2"><span class="chip ${ok ? 'tone-ok' : 'tone-na'}">${ok ? 'Ferdig' : 'Gjenstår'}</span><span>${esc(l)}</span>${ok ? '' : to === 'avd' ? `<button type="button" class="link text-muted" data-act="openOrg" data-id="${esc(a.id)}">Brukere og organisasjon → Avdelinger og roller</button>` : `<a class="underline text-muted" href="#${to}">${to === 'brukere' ? 'Brukere og organisasjon' : 'Åpne landingsplassen'}</a>`}</li>`).join('')}</ol>
+    ${copySetupForm(a)}
     <p class="text-xs text-muted">Landingsplassjef og Safety Manager settes som ledelsesfunksjoner på brukeren. Avdelinger, ledere, stedfortredere og roller settes av Safety Manager under Brukere og organisasjon → Avdelinger og roller.</p></section>`;
 }
+/* K19 (1.8.0): kopier oppsettet fra en annen plass. Bare for Safety Manager på begge plassene, og bare til en plass som er under oppsett.
+   Det kopieres innstillinger uten personer: avdelinger (navn og områder), lokale forum, kontroller og farer, hvilke kontroller som er i bruk,
+   frister, eskalering, indikatorer og områder. Akseptkriterier kopieres ikke: de skal vise til manualen på plassen. */
+const COPY_KEYS = ['atmLocal', 'esk', 'indLocal', 'indCustom'];
+const copySources = a => S.role.canAdmin ? [] : airportList().filter(x => x.id !== a.id && isSmUser(ME(), x.id) && isSmUser(ME(), a.id));
+function copySetupForm(a) {
+  const src = copySources(a); if (!src.length) return '';
+  return `<div class="flex flex-wrap items-end gap-2"><div><label class="label" for="cpFra">Kopier oppsettet fra</label><select id="cpFra" class="select">${src.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></div>
+    <button type="button" class="btn" data-act="copySetup" data-id="${esc(a.id)}">Kopier oppsett</button>
+    <p class="text-xs text-muted basis-full">Kopierer avdelinger uten personer, lokale forum, kontroller og farer, hvilke kontroller som er i bruk, eskalering, indikatorer og områder. Akseptkriterier og personer kopieres ikke. Bare mulig mens plassen er under oppsett.</p></div>`;
+}
+async function copySetup(fraId, tilId) {
+  const [fra, til] = await Promise.all([Store.smsGet(fraId), Store.smsGet(tilId)]);
+  if (!fra || !Object.keys(fra).length) throw { message: 'Plassen du kopierer fra, har ikke tatt systemet i bruk.' };
+  if (til && til.onboard && til.onboard.doneAt) throw { message: 'Plassen er tatt i bruk. Oppsettet kan bare kopieres mens plassen er under oppsett.' };
+  const keys = {}, cl = x => JSON.parse(JSON.stringify(x)), set = (k, v) => { keys[k] = { t: 'set', v }; };
+  COPY_KEYS.forEach(k => { if (fra[k] !== undefined) set(k, cl(fra[k])); });
+  if (Array.isArray(fra.depts)) set('depts', fra.depts.map(d => ({ id: d.id, name: d.name, mgmt: !!d.mgmt, leader: '', deputy: '', members: [], areas: cl(d.areas || []), canClose: !!d.canClose, duties: cl(d.duties || []) })));
+  const lokal = (k, id) => { const egne = (fra[k] || []).filter(x => x && x.source === 'lokal'); if (!egne.length && !(k === 'checks')) return;
+    const cur = (til && til[k]) || [], ids = new Set(egne.map(x => x[id]));
+    let liste = [...cur.filter(x => !ids.has(x[id])), ...egne.map(x => { const y = cl(x); if (k === 'checks') { y.records = []; y.owner = ''; } return y; })];
+    if (k === 'checks') { const pa = new Map((fra.checks || []).map(c => [c.id, c.active])); liste = liste.map(c => pa.has(c.id) ? { ...c, active: pa.get(c.id) } : c); }
+    set(k, liste); };
+  lokal('boards', 'code'); lokal('checks', 'id'); lokal('hazLib', 'id');
+  keys.log = { t: 'log', add: [{ ts: nowIso().slice(0, 19), user: (ME() || {}).name || '', msg: 'Oppsett kopiert fra ' + ((S.data.airports[fraId] || {}).name || fraId), ref: '' }] };
+  await Store.smsPatch(tilId, { v: 1, keys });
+}
+
 
 /* Regelverksprofil: militær landingsplass, EASA-sertifisert eller begge. Profilen styrer roller, kontroller, farer, myndighet, samsvarsovervåking og rapporter. */
 /* Felles plassprofil med ICAO-begreper (fra 1.4.0). Gjelder alle plasser. BSL bruker de samme feltene. */
@@ -1070,7 +1099,9 @@ function viewAirports() {
   ${kunderSection()}
   ${arch.length ? `<section class="card min-w-0"><div class="p-4 pb-2"><h2 class="h-display text-xl">Arkiverte landingsplasser</h2><p class="text-sm text-muted">Skjult for alle brukere. SMS og dokumentasjonen er tatt vare på og kommer tilbake ved gjenoppretting.</p></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Landingsplass</th><th>Arkivert</th><th><span class="sr-only">Handling</span></th></tr></thead><tbody>${arch.map(a => `<tr><td class="font-semibold">${esc(a.name)}${a.icao ? ` <span class="font-mono text-xs">${esc(a.icao)}</span>` : ''}</td><td class="text-sm">${esc(fmtDate(a.archived))}${a.archivedBy ? ' av ' + esc(a.archivedBy) : ''}</td>
-      <td><div class="flex flex-wrap gap-1.5 justify-end">${u.confirmDel === a.id ? `<span class="text-sm">Slette for godt fra registeret? Dette kan ikke angres. Ta en sikkerhetskopi først.</span><button class="btn btn-sm btn-danger-solid" data-act="apDelete" data-id="${a.id}">Ja, slett for godt</button><button class="btn btn-sm" data-act="apCancelDel">Avbryt</button>` : `<button class="btn btn-sm" data-act="apRestore" data-id="${a.id}">Gjenopprett</button><button class="btn btn-sm btn-danger" data-act="apAskDel" data-id="${a.id}">Slett for godt</button>`}</div></td></tr>`).join('')}</tbody></table></div></section>` : ''}`;
+      <td><div class="flex flex-wrap gap-1.5 justify-end">${u.confirmDel === a.id ? (!a.eksportert || !(a.slettBekreftet || {}).ref ? `<div class="flex flex-col gap-1.5 text-sm" style="max-width:34rem"><span>Før sletting: ${a.eksportert ? `${chipT('Eksportert', 'ok')} ${esc(fmtDate(a.eksportert.at))} av ${esc(a.eksportert.av || '')}` : `${chipT('Ikke eksportert', 'warn')} Safety Manager eller administratoren for operatøren laster ned alle data fra kortet for plassen. Gjenopprett plassen så de ser den.`}</span>
+          <span class="flex flex-wrap items-end gap-1.5"><label class="sr-only" for="sb-${a.id}">Kundens bekreftelse</label><input id="sb-${a.id}" class="input" style="max-width:18rem" placeholder="Kundens bekreftelse, f.eks. e-post 12.12.2026" value="${esc((a.slettBekreftet || {}).ref || '')}"><button class="btn btn-sm" data-act="apDelConfirm" data-id="${a.id}">Lagre bekreftelsen</button><button class="btn btn-sm" data-act="apCancelDel">Avbryt</button></span></div>`
+          : `<span class="text-sm">Slette for godt fra registeret? Eksportert ${esc(fmtDate(a.eksportert.at))}. Kunden bekreftet: ${esc(a.slettBekreftet.ref)}. Dette kan ikke angres.</span><button class="btn btn-sm btn-danger-solid" data-act="apDelete" data-id="${a.id}">Ja, slett for godt</button><button class="btn btn-sm" data-act="apCancelDel">Avbryt</button>`) : `<button class="btn btn-sm" data-act="apRestore" data-id="${a.id}">Gjenopprett</button><button class="btn btn-sm btn-danger" data-act="apAskDel" data-id="${a.id}">Slett for godt</button>`}</div></td></tr>`).join('')}</tbody></table></div></section>` : ''}`;
 }
 
 /* Hvilke tilbakemeldinger lokal administrator ser: forslag til egne landingsplasser, og det hen selv har sendt videre. */
@@ -1523,13 +1554,13 @@ function viewAbout() {
       <li>Tilgangen avgjøres på serveren. Nettleseren får bare data fra landingsplassene brukeren har tilgang til.</li>
       <li>Siden har en sikkerhetsregel (Content-Security-Policy) som nettleseren håndhever: den kan bare snakke med sin egen server, og bare skriptene som er bygget inn, kan kjøre. De er låst med kontrollsum (SHA-256).</li>
       <li>Journal og logg kan ikke endres eller slettes fra portalen.</li>
-      <li>Navnet i en anonym melding er kryptert i databasen. Bare Safety Manager og stedfortreder kan se det.</li>
+      <li>Navnet i en konfidensiell melding er kryptert i databasen. Bare Safety Manager og stedfortreder kan se det.</li>
     </ul>
     <h2 class="h-display text-xl mt-2">Faste regler</h2>
     <p class="text-sm">Reglene ligger fast i portalen og kan ikke slås av.</p>
     <ul class="text-sm leading-relaxed" style="list-style:disc;padding-left:20px">
       <li>Master Admin og Eitland Gruppen ser ikke innholdet i meldingene. Oversikten viser bare status og antall, og tall fra 1 til 4 vises som «under 5».</li>
-      <li>Navnet i en anonym melding er kryptert. Bare Safety Manager og stedfortreder kan åpne det.</li>
+      <li>Navnet i en konfidensiell melding er kryptert. Bare Safety Manager og stedfortreder kan åpne det.</li>
       <li>Myndigheten får aldri navnet på den som meldte.</li>
       <li>LuBaS gir aldri klarering. Fartøysjefen avgjør.</li>
       <li>Stengt går alltid foran.</li>
@@ -1601,6 +1632,14 @@ const Reassign = {
   }
 };
 const Actions = {
+  async apExport(el) { const aid = el.dataset.id, a = S.data.airports[aid] || {};
+    try { const d = await Api.call('airportExport', { aid }); const blob = new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), url = URL.createObjectURL(blob), l = document.createElement('a');
+      l.href = url; l.download = `LuBaS-${(a.icao || a.name || aid).replace(/[^A-Za-z0-9æøåÆØÅ_-]+/g, '-')}-${lppDay()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+      Toast.ok('Alle data for plassen er lastet ned. Opplastede filer er ikke med.'); } catch (e) { Toast.err(dbMsg(e)); } },
+  async apDelConfirm(el) { const a = S.data.airports[el.dataset.id]; if (!a) return; const v = ((document.getElementById('sb-' + a.id) || {}).value || '').trim(); if (!v) return Toast.warn('Skriv hvor kunden bekreftet slettingen.');
+    try { const [ny] = await Api.call('airportsPut', { items: [{ ...a, slettBekreftet: { ref: v } }] }); if (ny) S.data.airports[a.id] = ny; Toast.ok('Kundens bekreftelse er lagret.'); renderMain(); } catch (e) { Toast.err(dbMsg(e)); } },
+  async copySetup(el) { const til = el.dataset.id, fra = (document.getElementById('cpFra') || {}).value; if (!fra) return;
+    try { await copySetup(fra, til); Toast.ok('Oppsettet er kopiert. Sjekk avdelingene og sett inn personer.'); renderMain(); } catch (e) { Toast.err(e && e.message ? e.message : dbMsg(e)); } },
   openOrg(el) { S.ui.users.tab = 'avd'; S.ui.users.orgAid = el.dataset.id; go('brukere'); },
   async userToggle(el) {
     const u = S.ui.users, x = u.list.find(y => y.id === el.dataset.id);

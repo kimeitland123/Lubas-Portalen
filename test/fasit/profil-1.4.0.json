@@ -75,9 +75,9 @@
    ],
    "boards": [
     {
-     "code": "LÅG",
+     "code": "LG",
      "name": "Ledelsens gjennomgang",
-     "no": "Gjennomgang av styringssystemet",
+     "no": "Ledelsens gjennomgang av styringssystemet",
      "freqMonths": null,
      "chair": "Landingsplassjef",
      "source": "sentral",
@@ -124,8 +124,8 @@
      ],
      "invitees": [],
      "mandate": [
-      "Går gjennom om styringssystemet virker etter hensikten",
-      "Grunnlaget er de faste agendapunktene; resultatet gir ledelsen beslutningsgrunnlag",
+      "Ledelsen går gjennom om styringssystemet virker etter hensikten",
+      "Grunnlaget er de faste agendapunktene. Resultatet er vedtak om forbedringer",
       "Referatet er grunnlaget for rapporten «Ledelsens gjennomgang»"
      ],
      "regelverk": [
@@ -1066,6 +1066,67 @@
     }
    ],
    "boards": [
+    {
+     "code": "LG",
+     "name": "Ledelsens gjennomgang",
+     "no": "Ledelsens gjennomgang av styringssystemet",
+     "freqMonths": null,
+     "chair": "Accountable manager",
+     "source": "sentral",
+     "ref": "ADR.OR.D.005(b)(7)",
+     "mr": true,
+     "required": true,
+     "topics": [
+      [
+       "a",
+       "Revisjoner, tilsyn og undersøkelser: resultater og oppfølging"
+      ],
+      [
+       "b",
+       "Rapporter fra avdelingene og andre aktører"
+      ],
+      [
+       "c",
+       "Sikkerhetsnivå: saker, indikatorer og trender"
+      ],
+      [
+       "d",
+       "Måloppnåelse"
+      ],
+      [
+       "e",
+       "Sikkerhetskultur"
+      ],
+      [
+       "f",
+       "Det systematiske sikkerhetsarbeidet"
+      ],
+      [
+       "g",
+       "Oppfølging av oppdrag fra forrige gjennomgang"
+      ],
+      [
+       "h",
+       "Endringer som kan påvirke styringssystemet og målene"
+      ],
+      [
+       "i",
+       "Forslag til forbedring"
+      ]
+     ],
+     "invitees": [],
+     "mandate": [
+      "Ledelsen går gjennom om styringssystemet virker etter hensikten",
+      "Grunnlaget er de faste agendapunktene. Resultatet er vedtak om forbedringer",
+      "Referatet er grunnlaget for rapporten «Ledelsens gjennomgang»"
+     ],
+     "regelverk": [
+      "easa"
+     ],
+     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+     "henvisning": "ADR.OR.D.005(b)(7)",
+     "freq": "Settes lokalt"
+    },
     {
      "code": "VKO",
      "name": "Snøkomité",
@@ -2967,13 +3028,13 @@
    ],
    "boards": [
     {
-     "code": "LÅG",
+     "code": "LG",
      "name": "Ledelsens gjennomgang",
-     "no": "Gjennomgang av styringssystemet",
+     "no": "Ledelsens gjennomgang av styringssystemet",
      "freqMonths": null,
      "chair": "Landingsplassjef",
      "source": "sentral",
-     "ref": "Forskriften § 7",
+     "ref": "Forskriften § 7 · ADR.OR.D.005(b)(7)",
      "mr": true,
      "required": true,
      "topics": [
@@ -3016,16 +3077,18 @@
      ],
      "invitees": [],
      "mandate": [
-      "Går gjennom om styringssystemet virker etter hensikten",
-      "Grunnlaget er de faste agendapunktene; resultatet gir ledelsen beslutningsgrunnlag",
+      "Ledelsen går gjennom om styringssystemet virker etter hensikten",
+      "Grunnlaget er de faste agendapunktene. Resultatet er vedtak om forbedringer",
       "Referatet er grunnlaget for rapporten «Ledelsens gjennomgang»"
      ],
      "regelverk": [
-      "mil"
+      "mil",
+      "easa"
      ],
      "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
      "henvisning": "Forskriften § 7",
-     "freq": "Settes lokalt"
+     "freq": "Settes lokalt",
+     "refEasa": "ADR.OR.D.005(b)(7)"
     },
     {
      "code": "VKO",
@@ -4916,6 +4979,67 @@
     }
    ],
    "boards": [
+    {
+     "code": "LG",
+     "name": "Ledelsens gjennomgang",
+     "no": "Ledelsens gjennomgang av styringssystemet",
+     "freqMonths": null,
+     "chair": "Accountable manager",
+     "source": "sentral",
+     "ref": "ADR.OR.D.005(b)(7)",
+     "mr": true,
+     "required": true,
+     "topics": [
+      [
+       "a",
+       "Revisjoner, tilsyn og undersøkelser: resultater og oppfølging"
+      ],
+      [
+       "b",
+       "Rapporter fra avdelingene og andre aktører"
+      ],
+      [
+       "c",
+       "Sikkerhetsnivå: saker, indikatorer og trender"
+      ],
+      [
+       "d",
+       "Måloppnåelse"
+      ],
+      [
+       "e",
+       "Sikkerhetskultur"
+      ],
+      [
+       "f",
+       "Det systematiske sikkerhetsarbeidet"
+      ],
+      [
+       "g",
+       "Oppfølging av oppdrag fra forrige gjennomgang"
+      ],
+      [
+       "h",
+       "Endringer som kan påvirke styringssystemet og målene"
+      ],
+      [
+       "i",
+       "Forslag til forbedring"
+      ]
+     ],
+     "invitees": [],
+     "mandate": [
+      "Ledelsen går gjennom om styringssystemet virker etter hensikten",
+      "Grunnlaget er de faste agendapunktene. Resultatet er vedtak om forbedringer",
+      "Referatet er grunnlaget for rapporten «Ledelsens gjennomgang»"
+     ],
+     "regelverk": [
+      "easa"
+     ],
+     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+     "henvisning": "ADR.OR.D.005(b)(7)",
+     "freq": "Settes lokalt"
+    },
     {
      "code": "VKO",
      "name": "Snøkomité",
@@ -6817,13 +6941,13 @@
    ],
    "boards": [
     {
-     "code": "LÅG",
+     "code": "LG",
      "name": "Ledelsens gjennomgang",
-     "no": "Gjennomgang av styringssystemet",
+     "no": "Ledelsens gjennomgang av styringssystemet",
      "freqMonths": null,
      "chair": "Landingsplassjef",
      "source": "sentral",
-     "ref": "Forskriften § 7",
+     "ref": "Forskriften § 7 · ADR.OR.D.005(b)(7)",
      "mr": true,
      "required": true,
      "topics": [
@@ -6866,16 +6990,18 @@
      ],
      "invitees": [],
      "mandate": [
-      "Går gjennom om styringssystemet virker etter hensikten",
-      "Grunnlaget er de faste agendapunktene; resultatet gir ledelsen beslutningsgrunnlag",
+      "Ledelsen går gjennom om styringssystemet virker etter hensikten",
+      "Grunnlaget er de faste agendapunktene. Resultatet er vedtak om forbedringer",
       "Referatet er grunnlaget for rapporten «Ledelsens gjennomgang»"
      ],
      "regelverk": [
-      "mil"
+      "mil",
+      "easa"
      ],
      "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
      "henvisning": "Forskriften § 7",
-     "freq": "Settes lokalt"
+     "freq": "Settes lokalt",
+     "refEasa": "ADR.OR.D.005(b)(7)"
     },
     {
      "code": "VKO",
@@ -8794,13 +8920,13 @@
    ],
    "boards": [
     {
-     "code": "LÅG",
+     "code": "LG",
      "name": "Ledelsens gjennomgang",
-     "no": "Gjennomgang av styringssystemet",
+     "no": "Ledelsens gjennomgang av styringssystemet",
      "freqMonths": null,
      "chair": "Landingsplassjef",
      "source": "sentral",
-     "ref": "Forskriften § 7",
+     "ref": "Forskriften § 7 · ADR.OR.D.005(b)(7)",
      "mr": true,
      "required": true,
      "topics": [
@@ -8843,16 +8969,18 @@
      ],
      "invitees": [],
      "mandate": [
-      "Går gjennom om styringssystemet virker etter hensikten",
-      "Grunnlaget er de faste agendapunktene; resultatet gir ledelsen beslutningsgrunnlag",
+      "Ledelsen går gjennom om styringssystemet virker etter hensikten",
+      "Grunnlaget er de faste agendapunktene. Resultatet er vedtak om forbedringer",
       "Referatet er grunnlaget for rapporten «Ledelsens gjennomgang»"
      ],
      "regelverk": [
-      "mil"
+      "mil",
+      "easa"
      ],
      "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
      "henvisning": "Forskriften § 7",
-     "freq": "Settes lokalt"
+     "freq": "Settes lokalt",
+     "refEasa": "ADR.OR.D.005(b)(7)"
     },
     {
      "code": "VKO",
@@ -10744,6 +10872,67 @@
    ],
    "boards": [
     {
+     "code": "LG",
+     "name": "Ledelsens gjennomgang",
+     "no": "Ledelsens gjennomgang av styringssystemet",
+     "freqMonths": null,
+     "chair": "Accountable manager",
+     "source": "sentral",
+     "ref": "ADR.OR.D.005(b)(7)",
+     "mr": true,
+     "required": true,
+     "topics": [
+      [
+       "a",
+       "Revisjoner, tilsyn og undersøkelser: resultater og oppfølging"
+      ],
+      [
+       "b",
+       "Rapporter fra avdelingene og andre aktører"
+      ],
+      [
+       "c",
+       "Sikkerhetsnivå: saker, indikatorer og trender"
+      ],
+      [
+       "d",
+       "Måloppnåelse"
+      ],
+      [
+       "e",
+       "Sikkerhetskultur"
+      ],
+      [
+       "f",
+       "Det systematiske sikkerhetsarbeidet"
+      ],
+      [
+       "g",
+       "Oppfølging av oppdrag fra forrige gjennomgang"
+      ],
+      [
+       "h",
+       "Endringer som kan påvirke styringssystemet og målene"
+      ],
+      [
+       "i",
+       "Forslag til forbedring"
+      ]
+     ],
+     "invitees": [],
+     "mandate": [
+      "Ledelsen går gjennom om styringssystemet virker etter hensikten",
+      "Grunnlaget er de faste agendapunktene. Resultatet er vedtak om forbedringer",
+      "Referatet er grunnlaget for rapporten «Ledelsens gjennomgang»"
+     ],
+     "regelverk": [
+      "easa"
+     ],
+     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+     "henvisning": "ADR.OR.D.005(b)(7)",
+     "freq": "Settes lokalt"
+    },
+    {
      "code": "VKO",
      "name": "Snøkomité",
      "no": "Snøkomité",
@@ -11933,9 +12122,9 @@
    ],
    "boards": [
     {
-     "code": "LÅG",
+     "code": "LG",
      "name": "Ledelsens gjennomgang",
-     "no": "Gjennomgang av styringssystemet",
+     "no": "Ledelsens gjennomgang av styringssystemet",
      "freqMonths": null,
      "chair": "Landingsplassjef",
      "source": "sentral",
@@ -11982,8 +12171,8 @@
      ],
      "invitees": [],
      "mandate": [
-      "Går gjennom om styringssystemet virker etter hensikten",
-      "Grunnlaget er de faste agendapunktene; resultatet gir ledelsen beslutningsgrunnlag",
+      "Ledelsen går gjennom om styringssystemet virker etter hensikten",
+      "Grunnlaget er de faste agendapunktene. Resultatet er vedtak om forbedringer",
       "Referatet er grunnlaget for rapporten «Ledelsens gjennomgang»"
      ],
      "regelverk": [
@@ -12924,6 +13113,67 @@
     }
    ],
    "boards": [
+    {
+     "code": "LG",
+     "name": "Ledelsens gjennomgang",
+     "no": "Ledelsens gjennomgang av styringssystemet",
+     "freqMonths": null,
+     "chair": "Accountable manager",
+     "source": "sentral",
+     "ref": "ADR.OR.D.005(b)(7)",
+     "mr": true,
+     "required": true,
+     "topics": [
+      [
+       "a",
+       "Revisjoner, tilsyn og undersøkelser: resultater og oppfølging"
+      ],
+      [
+       "b",
+       "Rapporter fra avdelingene og andre aktører"
+      ],
+      [
+       "c",
+       "Sikkerhetsnivå: saker, indikatorer og trender"
+      ],
+      [
+       "d",
+       "Måloppnåelse"
+      ],
+      [
+       "e",
+       "Sikkerhetskultur"
+      ],
+      [
+       "f",
+       "Det systematiske sikkerhetsarbeidet"
+      ],
+      [
+       "g",
+       "Oppfølging av oppdrag fra forrige gjennomgang"
+      ],
+      [
+       "h",
+       "Endringer som kan påvirke styringssystemet og målene"
+      ],
+      [
+       "i",
+       "Forslag til forbedring"
+      ]
+     ],
+     "invitees": [],
+     "mandate": [
+      "Ledelsen går gjennom om styringssystemet virker etter hensikten",
+      "Grunnlaget er de faste agendapunktene. Resultatet er vedtak om forbedringer",
+      "Referatet er grunnlaget for rapporten «Ledelsens gjennomgang»"
+     ],
+     "regelverk": [
+      "easa"
+     ],
+     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+     "henvisning": "ADR.OR.D.005(b)(7)",
+     "freq": "Settes lokalt"
+    },
     {
      "code": "VKO",
      "name": "Snøkomité",
@@ -14825,13 +15075,13 @@
    ],
    "boards": [
     {
-     "code": "LÅG",
+     "code": "LG",
      "name": "Ledelsens gjennomgang",
-     "no": "Gjennomgang av styringssystemet",
+     "no": "Ledelsens gjennomgang av styringssystemet",
      "freqMonths": null,
      "chair": "Landingsplassjef",
      "source": "sentral",
-     "ref": "Forskriften § 7",
+     "ref": "Forskriften § 7 · ADR.OR.D.005(b)(7)",
      "mr": true,
      "required": true,
      "topics": [
@@ -14874,16 +15124,18 @@
      ],
      "invitees": [],
      "mandate": [
-      "Går gjennom om styringssystemet virker etter hensikten",
-      "Grunnlaget er de faste agendapunktene; resultatet gir ledelsen beslutningsgrunnlag",
+      "Ledelsen går gjennom om styringssystemet virker etter hensikten",
+      "Grunnlaget er de faste agendapunktene. Resultatet er vedtak om forbedringer",
       "Referatet er grunnlaget for rapporten «Ledelsens gjennomgang»"
      ],
      "regelverk": [
-      "mil"
+      "mil",
+      "easa"
      ],
      "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
      "henvisning": "Forskriften § 7",
-     "freq": "Settes lokalt"
+     "freq": "Settes lokalt",
+     "refEasa": "ADR.OR.D.005(b)(7)"
     },
     {
      "code": "VKO",
@@ -16091,9 +16343,9 @@
    ],
    "boards": [
     {
-     "code": "LÅG",
+     "code": "LG",
      "name": "Ledelsens gjennomgang",
-     "no": "Gjennomgang av styringssystemet",
+     "no": "Ledelsens gjennomgang av styringssystemet",
      "freqMonths": null,
      "chair": "Landingsplassjef",
      "source": "sentral",
@@ -16140,8 +16392,8 @@
      ],
      "invitees": [],
      "mandate": [
-      "Går gjennom om styringssystemet virker etter hensikten",
-      "Grunnlaget er de faste agendapunktene; resultatet gir ledelsen beslutningsgrunnlag",
+      "Ledelsen går gjennom om styringssystemet virker etter hensikten",
+      "Grunnlaget er de faste agendapunktene. Resultatet er vedtak om forbedringer",
       "Referatet er grunnlaget for rapporten «Ledelsens gjennomgang»"
      ],
      "regelverk": [

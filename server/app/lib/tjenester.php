@@ -13,6 +13,10 @@ final class Tjenester {
         $best = felt($o, 'bestilling');
         $a = Landingsplasser::rens(kopi($o), $gammel);
         unset($a->bestilling);
+        /* K19: eksporten føres bare av serveren. Kundens bekreftelse av sletting føres av Master Admin, med hvem og når. */
+        unset($a->eksportert); if ($gammel && er_obj(felt($gammel, 'eksportert'))) $a->eksportert = $gammel->eksportert;
+        $sb = felt($o, 'slettBekreftet'); $gsb = $gammel ? felt($gammel, 'slettBekreftet') : null; unset($a->slettBekreftet);
+        if (er_obj($sb) && trim((string)felt($sb, 'ref', '')) !== '') $a->slettBekreftet = (er_obj($gsb) && (string)felt($gsb, 'ref', '') === trim((string)$sb->ref)) ? $gsb : (object)['ref' => mb_substr(trim((string)$sb->ref), 0, 300), 'at' => naa(), 'av' => $me['navn']];
         /* Kundens bestilling (K8): ny plass, endret regelverk, endret kunde eller «mindre kompleks organisasjon» krever at det står hvem hos kunden som ba om det. */
         $a->bestillinger = $gammel ? (array)felt($gammel, 'bestillinger', []) : [];
         $hva = [];
@@ -43,9 +47,30 @@ final class Tjenester {
     Logg::skriv(count($liste) > 1 ? 'bulk_put' : 'put', 'airports', count($liste) === 1 ? (string)$out[0]->id : null, count($liste) > 1 ? ['count' => count($liste)] : null, $me);
     return $out;
   }
+  /* K19 (1.8.0): eksport av alt på én landingsplass før sletting. Safety Manager eller administrator for operatøren laster ned.
+     Med: plassen, SMS-registeret slik brukeren ser det, dokumentregisteret, samsvar og rapporter til Luftfartstilsynet. Opplastede filer er ikke med.
+     Serveren fører hvem som eksporterte og når på plassen. */
+  public static function eksporterPlass(array $me, string $aid): array {
+    if (!Tilgang::adminAt($me, $aid)) nekt('Bare Safety Manager eller administratoren for operatøren kan eksportere landingsplassen.');
+    $a = Landingsplasser::hent($aid); if (!$a) feil('not_found', 'Landingsplassen finnes ikke.', 404);
+    $ut = ['laget' => naa(), 'av' => $me['navn'], 'landingsplass' => $a];
+    foreach (['sms', 'adm', 'samsvar'] as $m) $ut[$m] = self::hentModul($me, $m, $aid);
+    $ut['luftfartstilsynet'] = array_map(fn($r) => JD($r['data']), Db::rader("SELECT data FROM mlfm_saker WHERE landingsplass_id=? AND myndighet='LT'", [$aid]));
+    Db::tx(function () use ($aid, $me) {
+      $r = Db::rad('SELECT doc FROM landingsplasser WHERE id=? FOR UPDATE', [$aid]); if (!$r) return;
+      $d = JD($r['doc']); $d->eksportert = (object)['at' => naa(), 'av' => $me['navn'], 'avId' => $me['id']];
+      Db::q('UPDATE landingsplasser SET doc=?, updated_at=? WHERE id=?', [J($d), naa(), $aid]);
+    });
+    Logg::skriv('export', 'airports', $aid, [], $me);
+    return $ut;
+  }
   public static function slettLandingsplasser(array $me, array $ids): void {
     Tilgang::krevAdmin($me);
     foreach ($ids as $id) { $a = Landingsplasser::hent((string)$id); if ($a && !felt($a, 'archived')) feil('invalid', 'Arkiver landingsplassen før den slettes for godt.'); }
+    /* K19: plassen må være eksportert, og kunden må ha bekreftet slettingen (henvisning til e-post eller brev), før den slettes for godt. */
+    foreach ($ids as $id) { $a = Landingsplasser::hent((string)$id); if (!$a) continue;
+      if (!er_obj(felt($a, 'eksportert'))) feil('invalid', 'Landingsplassen må eksporteres av Safety Manager eller administratoren for operatøren før den slettes.');
+      if (trim((string)felt(felt($a, 'slettBekreftet', new stdClass()), 'ref', '')) === '') feil('invalid', 'Før opp kundens bekreftelse av slettingen før landingsplassen slettes.'); }
     Db::tx(function () use ($ids) { foreach ($ids as $id) { Db::q('DELETE FROM landingsplasser WHERE id=?', [$id]); Db::q('DELETE FROM tilgang WHERE landingsplass_id=?', [$id]); } });
     Logg::skriv('delete', 'airports', count($ids) === 1 ? (string)$ids[0] : null, ['count' => count($ids)], $me);
   }
@@ -213,7 +238,7 @@ final class Tjenester {
       $d = JD($r['data']);
       if (!Tilgang::kanSkrive($me, $r['landingsplass_id'])) nekt('Rapporten gjelder ikke din landingsplass.');
       if (!Tilgang::smAt($me, $r['landingsplass_id'])) nekt('Bare Safety Manager oppdaterer rapporter til Luftfartstilsynet.');
-      foreach (['status', 'updatedAt', 'ltRef', 'ltDate', 'ltDue', 'note'] as $k) if (er_obj($patch) && property_exists($patch, $k)) $d->$k = is_scalar($patch->$k) ? (string)$patch->$k : null;
+      foreach (['status', 'updatedAt', 'ltRef', 'ltDate', 'ltDue', 'note', 'kvittering'] as $k) if (er_obj($patch) && property_exists($patch, $k)) $d->$k = is_scalar($patch->$k) ? (string)$patch->$k : null;
       if (er_obj($entry)) { $e = (object)['at' => naa(), 'by' => $me['navn'], 'what' => mb_substr((string)felt($entry, 'what', ''), 0, 200), 'text' => mb_substr((string)felt($entry, 'text', ''), 0, 5000)]; $d->log = array_merge((array)felt($d, 'log', []), [$e]); }
       Db::q('UPDATE mlfm_saker SET data=? WHERE id=?', [J($d), $id]);
       Logg::skriv('lt.set', 'lt', $id, ['status' => felt($patch, 'status')], $me);

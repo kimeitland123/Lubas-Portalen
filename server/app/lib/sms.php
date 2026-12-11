@@ -12,7 +12,7 @@ final class Sms {
   /* Master Admin (brukeradministrasjon: flytte oppgaver når en bruker slettes) får bare endre disse, og bare med enkeltposter. */
   const ADMIN_OP = ['reports', 'tasks', 'checks', 'risks', 'meetings', 'changes', 'depts'];
   const SAKER = ['reports', 'deletedReports'];
-  const ANONYM = 'Anonym rapportør';
+  const ANONYM = 'Konfidensiell rapportør';
   const JC_TOM = ['cls' => '', 'note' => '', 'q' => []];
 
   private static function jcTom(): object { return (object)['cls' => '', 'note' => '', 'q' => new stdClass()]; }
