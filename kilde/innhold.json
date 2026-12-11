@@ -108,21 +108,28 @@
    "id": "c-el",
    "key": "el",
    "title": "Leder elektrotjeneste",
-   "ref": "BSL E 4-3 § 4 (venter på kildetekst)",
-   "duties": [],
+   "ref": "BSL E 4-3 § 4 (2)",
+   "duties": [
+    "Leder elektrotjenesten, som drifter og vedlikeholder lysanlegget med forsynings- og fordelingsanlegg (§ 4 (1))",
+    "Utpekes av flyplassoperatøren og er underlagt flyplassjefen (§ 4 (2))",
+    "Har daglig tjeneste på flyplassen ved store flyplasser, ellers tilgjengelig i den grad det trengs (§ 4 (2))"
+   ],
    "reqs": [],
    "source": "sentral",
    "regelverk": [
     "bsl"
    ],
-   "kilde": "BSL E 4-3",
-   "henvisning": "BSL E 4-3 § 4 (venter på kildetekst)",
+   "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
+   "henvisning": "BSL E 4-3 § 4 (2)",
    "bsl": {
     "title": "Leder elektrotjeneste",
-    "ref": "BSL E 4-3 § 4 (venter på kildetekst)",
-    "duties": [],
-    "venter": true,
-    "kilde": "BSL E 4-3"
+    "ref": "BSL E 4-3 § 4 (2)",
+    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
+    "duties": [
+     "Leder elektrotjenesten, som drifter og vedlikeholder lysanlegget med forsynings- og fordelingsanlegg (§ 4 (1))",
+     "Utpekes av flyplassoperatøren og er underlagt flyplassjefen (§ 4 (2))",
+     "Har daglig tjeneste på flyplassen ved store flyplasser, ellers tilgjengelig i den grad det trengs (§ 4 (2))"
+    ]
    }
   },
   {
@@ -135,20 +142,27 @@
    "id": "c-lpt",
    "key": "lpt",
    "title": "Leder plasstjeneste",
-   "ref": "BSL E 4-2 § 4 (venter på kildetekst)",
-   "duties": [],
+   "ref": "BSL E 4-2 § 4 (2)",
+   "duties": [
+    "Leder plasstjenesten, som drifter og vedlikeholder ferdselsområdet, sikkerhetsområdene, hinderfriheten, skilt og merking (§ 4 (1))",
+    "Utpekes av flyplassoperatøren og er underlagt flyplassjefen (§ 4 (2))",
+    "Har daglig tjeneste på flyplassen ved store flyplasser, ellers tilgjengelig i den grad det trengs (§ 4 (2))"
+   ],
    "reqs": [],
    "source": "sentral",
    "regelverk": [
     "bsl"
    ],
-   "kilde": "BSL E 4-2",
-   "henvisning": "BSL E 4-2 § 4 (venter på kildetekst)",
+   "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
+   "henvisning": "BSL E 4-2 § 4 (2)",
    "bsl": {
-    "ref": "BSL E 4-2 § 4 (venter på kildetekst)",
-    "duties": [],
-    "venter": true,
-    "kilde": "BSL E 4-2"
+    "ref": "BSL E 4-2 § 4 (2)",
+    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
+    "duties": [
+     "Leder plasstjenesten, som drifter og vedlikeholder ferdselsområdet, sikkerhetsområdene, hinderfriheten, skilt og merking (§ 4 (1))",
+     "Utpekes av flyplassoperatøren og er underlagt flyplassjefen (§ 4 (2))",
+     "Har daglig tjeneste på flyplassen ved store flyplasser, ellers tilgjengelig i den grad det trengs (§ 4 (2))"
+    ]
    }
   },
   {
