@@ -486,7 +486,9 @@ ROUTES.samsvar = { group: 'client', label: 'SMS – Samsvarsovervåking' };
 MOD_CLS.samsvar = 'm-sms'; ROUTE_MOD.samsvar = 'sms';
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.2.0 (testfase)', date: '11.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.2.1 (testfase)', date: '11.12.2026', items: [
+  'Sidemenyen i SMS er delt i Daglig og Styring, som menyen inne i SMS.',
+]}, { v: 'LuBaS 1.2.0 (testfase)', date: '11.12.2026', items: [
   'Oppstartsveiviser for nye landingsplasser: alt starter som «Ikke aktivert», med startdato per punkt, begrunnelse ved bortvalg og påminnelse etter 30 dager.',
   'Ny veiledning: «Sett opp systemet klart til bruk».',
   'Plass med bare EASA: «risikovurdering» i stedet for ORM overalt. Endringer følger ADR.OR.B.040, og arbeid på bevegelsesområdet følger ADR.OPS.B.070.',

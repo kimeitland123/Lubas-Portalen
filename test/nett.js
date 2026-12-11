@@ -101,6 +101,8 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     ok(top ? (m.h < 260 && !m.pages && m.chips) : (m.w < 400 && m.pages), `Menyen ved ${w} px: ${top ? 'kort rad øverst med chips' : 'sidemeny'} ` + JSON.stringify(m));
   }
   await sm.setViewportSize({ width: 1360, height: 900 }); await sm.screenshot({ path: OUT + 'n-sm-sms.png' });
+  const rg = await sm.evaluate(() => { renderRail(); const p = document.querySelector('.nav-pages'); if (!p) return {}; const t = [...p.children].map(e => e.textContent.trim()); const d = t.indexOf('Daglig'), s = t.indexOf('Styring'); return { d, s, dag: t.slice(d + 1, s), sty: t.slice(s + 1) }; });
+  ok(rg.d === 0 && rg.s > 1 && rg.sty.includes('Dokumentasjon') && !rg.sty.some(x => /Kalender|Journal/.test(x)), 'Sidemenyen i portalen er delt i Daglig og Styring ' + JSON.stringify(rg));
   const other = await sm.evaluate(async aid => { try { await Store.smsGet(aid); return 'fikk data'; } catch (e) { return e.code; } }, sor);
   ok(other === 'forbidden', 'Safety Manager får ikke lese SMS på en annen landingsplass (' + other + ')');
 

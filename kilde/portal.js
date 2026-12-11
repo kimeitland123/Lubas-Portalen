@@ -400,7 +400,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.2.0 (testfase)';
+const VER = 'LuBaS 1.2.1 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -471,7 +471,13 @@ function renderRail() {
     items.splice(at >= 0 ? at + 1 : items.length, 0, docBtn);
     /* Nettversjonen: samsvarsovervåking på EASA-sertifiserte landingsplasser */
     const cap = curAirport(); if (cap && (cap.easa || cap.type === 'Sivil' || cap.type === 'Kombinert') && ROUTES.samsvar) items.push(`<a href="#samsvar" class="nav-item ${S.view === 'samsvar' ? 'is-active' : ''}">${lppIco('check', 'nav-ico')}<span>Samsvarsovervåking</span></a>`);
-    const pages = items.join('');
+    /* Samme deling som #nav i SMS (MENU_DAILY): Daglig og Styring. */
+    const DAG = ['kalender', 'rapporter', 'sikring', 'arbeid', 'journal'];
+    const dagN = entries.filter(([k]) => DAG.includes(k)).length;
+    const dagSet = new Set(entries.filter(([k]) => DAG.includes(k)).map(([k]) => `data-v="${esc(k)}"`));
+    const isDag = html => [...dagSet].some(a => html.includes(a));
+    const dag = items.filter(isDag), sty = items.filter(x => !isDag(x));
+    const pages = dagN && sty.length ? `<div class="nav-sub-head nav-grp-rail" role="presentation">Daglig</div>${dag.join('')}<div class="nav-sub-head nav-grp-rail" role="presentation">Styring</div>${sty.join('')}` : items.join('');
     const many = S.role.canAdmin || airportList().length > 1;
     return `${many ? back('#hub', 'Landingsplasser') : ''}
       <div class="nav-mod ${MOD_CLS[curMod.id] || ''}"><span class="nav-dot"></span><span class="nav-mod-code">${esc(curMod.short)}</span><span class="nav-mod-name truncate">${esc(curMod.name.replace(/^[A-Z]+ – /, ''))}</span></div>
