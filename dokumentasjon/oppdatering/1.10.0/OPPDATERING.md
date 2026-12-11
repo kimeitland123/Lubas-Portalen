@@ -8,7 +8,7 @@ Del 1 og 2 tar rundt 10 minutter. Del 3 kan du gjøre senere.
 
 1. Pakk ut `LuBaS-1.10.0-oppdatering.zip` på PC-en. Bruk mappen `ny`.
 2. Gå til `lpp-app` på begge sider (venstre: `ny/lpp-app`).
-3. Dra mappene `migrasjoner`, `lib` og `cli` over. Trykk **Ja til alle**.
+3. Dra mappene `migrasjoner`, `innhold`, `lib` og `cli` over. Trykk **Ja til alle**.
 4. Dra `klient.json` over. Overskriv. Merk så `portal.csp` og `portal.html`, og dra dem over samtidig.
 
 ## Del 2: Sjekk at oppdateringen virker

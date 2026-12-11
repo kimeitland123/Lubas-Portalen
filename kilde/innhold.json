@@ -8250,7 +8250,77 @@
    "easaRef": "(EU) 376/2014",
    "milRef": "",
    "kontrollert": "Ikke kontrollert ordrett",
+   "merknad": "BSL A 1-3 gjelder fortsatt (FOR-2016-07-01-868, sist endret 2024). Den erstatter ikke (EU) 376/2014, men gjennomfører listen over rapporteringspliktige tilfeller og legger til varslingsplikt. Se bsl:a13-punktene."
+  },
+  {
+   "id": "bsl:a13-p1",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-3 § 1",
+   "tittel": "Tilfeller som skal rapporteres, klassifiseres etter listen i (EU) 2015/1018. Risikoklassifisering etter (EU) 2020/2034 og 2021/2082.",
+   "kilde": "BSL A 1-3 (FOR-2016-07-01-868)",
+   "modul": "Saker",
+   "dekning": "Ikke vurdert",
+   "vilkar": [],
+   "easaRef": "ADR.OR.C.030",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "merknad": "Utfyller (EU) 376/2014."
+  },
+  {
+   "id": "bsl:a13-p6",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-3 § 6",
+   "tittel": "Luftfartsulykke: ansatte i bakketjenesten varsler straks nærmeste enhet av lufttrafikktjenesten, nærmeste politimyndighet eller Hovedredningssentralen. Varselet gis per telefon eller annet egnet middel, med opplysningene i § 6 andre ledd a–k så langt det er praktisk mulig. Varslingen må ikke forsinkes fordi opplysninger mangler.",
+   "kilde": "BSL A 1-3 (FOR-2016-07-01-868)",
+   "modul": "Saker og beredskap",
+   "dekning": "Ikke vurdert",
+   "vilkar": [],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "merknad": "Varslingsplan i flyplasshåndboken."
+  },
+  {
+   "id": "bsl:a13-p7",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-3 § 7",
+   "tittel": "Alvorlig luftfartshendelse: ansatte i bakketjenesten varsler straks Statens havarikommisjon, per telefon eller annet egnet middel, med opplysningene i § 6 andre ledd så langt det er praktisk mulig.",
+   "kilde": "BSL A 1-3 (FOR-2016-07-01-868)",
+   "modul": "Saker og beredskap",
+   "dekning": "Ikke vurdert",
+   "vilkar": [],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
    "merknad": ""
+  },
+  {
+   "id": "bsl:a13-p8",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-3 § 8",
+   "tittel": "Alvorlige tekniske feil ved produkter eller utstyr som brukes i bakketjenesten, og som kan gi tiltak på alle produkter av samme type, varsles snarest til Luftfartstilsynet per telefon eller annet egnet middel.",
+   "kilde": "BSL A 1-3 (FOR-2016-07-01-868)",
+   "modul": "Saker",
+   "dekning": "Ikke vurdert",
+   "vilkar": [],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "merknad": ""
+  },
+  {
+   "id": "bsl:a13-p2",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-3 § 2 annet ledd",
+   "tittel": "Forskriften gjelder også bakkepersonell på helikopterdekk på innretninger og fartøy innenfor norsk område.",
+   "kilde": "BSL A 1-3 (FOR-2016-07-01-868)",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "vilkar": [],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "merknad": "Gjelder offshore helikopterdekk (BSL D 5-1), som holdes utenfor foreløpig."
   }
  ],
  "kravTidligere": [
@@ -9285,6 +9355,12 @@
    "regelverk": "bsl",
    "punkt": "BSL A 1-9 § 18",
    "tittel": "Dispensasjon"
+  },
+  {
+   "id": "bsl:a1-3-x",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-3",
+   "tittel": "Rapportering og varsling av luftfartsulykker og -hendelser, og (EU) 376/2014"
   }
  ],
  "rollekombinasjoner": [
