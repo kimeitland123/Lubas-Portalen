@@ -8,7 +8,8 @@ Bruk: python3 innhold/lag_innhold.py <mappe med CSV-filene>
 """
 import csv, json, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from bsl_krav import bsl_kravregister, bsl_innhold
+from bsl_krav import bsl_innhold
+from mil_forskrift import bruk as bruk_forskriften
 
 ROT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV = sys.argv[1] if len(sys.argv) > 1 else '/mnt/project-files'
@@ -23,11 +24,9 @@ def les(navn, hopp):
     raise SystemExit('Fant ikke ' + navn)
 
 
-# 1 Militære standardpunkter fra sms.html (uendret tekst). Hentes ut ved å kjøre centralDefaults() i Node.
-sms = open(os.path.join(ROT, 'kilde', 'sms.html'), encoding='utf8').read()
-start = sms.index('const LAG_TOPICS'); slutt = sms.index('function localBoardsDefault0')
-js = sms[start:slutt] + '\nprocess.stdout.write(JSON.stringify(centralDefaults()));'
-mil = json.loads(subprocess.run(['node', '-e', js], capture_output=True, text=True, check=True).stdout)
+# 1 Grunnlaget fra v.19: de militære standardpunktene slik de var i 1.3.0 (centralDefaults i sms.html), lagret i innhold/grunnlag-v19-militaert.json.
+#   Brukes bare som utgangspunkt for punkter som også finnes i EASA-innholdet. Militær tekst fra Luftforsvarets bestemmelser fjernes i trinn 2c (1.4.0).
+mil = json.load(open(os.path.join(ROT, 'innhold', 'grunnlag-v19-militaert.json'), encoding='utf8'))
 
 KILDE = [('Landingsplassbestemmelsen', 'Landingsplassbestemmelsen'), ('Plasstjenestebestemmelsen', 'Plasstjenestebestemmelsen'), ('BR-bestemmelsen', 'BR-bestemmelsen'),
          ('Prosedyre for risikohåndtering', 'Prosedyre for risikohåndtering i LF'), ('FOR-2004', 'Forskrift om elektrotjeneste')]
@@ -78,12 +77,14 @@ alle = {'id': 'c-e-alle', 'key': 'e-alle', 'title': 'Alt personell (EASA)', 'ref
         'auto': 'all', 'source': 'sentral', 'regelverk': ['easa'], 'kilde': EAR, 'henvisning': 'ADR.OR.D.017; ADR.OR.D.005(b)(8)', 'klarert': 'ja', 'deputy': '', 'reportsTo': '', 'directAccess': False, 'skillCheck': False, 'note': 'Laget for nettversjonen: samler kravene som gjelder alt personell.'}
 innhold['roles'].append(alle); idx['roles']['c-e-alle'] = alle
 airside_krav = []
+# Kompetansekrav som var felles med et militært krav i 1.3.0. Id-en beholdes, så registrert kompetanse følger med.
+FELLES_KRAV = {'kp-rffs-med': 'brp8'}
 # Kompetansekrav
 for r in (x for x in rader if x['Type'] == 'Kompetanse'):
     iv = dager(r); e = easa_del(r)
     q = {'id': r['Nøkkel'], 'name': r['Navn'], 'ref': e['ref'], 'source': 'sentral', 'required': True, 'validMonths': round(iv / 30.44) if iv else None, 'freq': r['Hyppighet'],
          'regelverk': ['easa'], 'kilde': EAR, 'henvisning': e['ref'], 'klarert': 'ja', 'easa': e}
-    felles = r['Forhold'] == 'Felles punkt' and re.match(r'^([a-z]+\d+)\b', r['Militært punkt i v.19'] or '')
+    felles = re.match(r'^([a-z]+\d+)$', FELLES_KRAV.get(r['Nøkkel'], ''))
     for rid in KRAV_TIL.get(r['Nøkkel'], []):
         if rid == 'c-airside': airside_krav.append(q); continue
         rolle = idx['roles'][rid]
@@ -119,32 +120,29 @@ for r in (x for x in rader if x['Type'] == 'Fare'):
     if r['Nøkkel'] in idx['hazLib']:
         x = idx['hazLib'][r['Nøkkel']]; x['regelverk'] = ['mil', 'easa']; x['easa'] = e
     else:
-        x = {'id': r['Nøkkel'], 'm5': r['Kategori'], 'title': r['Navn'], 'cause': e['cause'], 'consequence': '', 'controls': e['controls'], 'ref': e['ref'], 'source': 'sentral',
+        x = {'id': r['Nøkkel'], 'title': r['Navn'], 'cause': e['cause'], 'consequence': '', 'controls': e['controls'], 'ref': e['ref'], 'source': 'sentral',
              'regelverk': ['easa'], 'kilde': EAR, 'henvisning': e['ref'], 'klarert': 'ja', 'easa': e}
         innhold['hazLib'].append(x); idx['hazLib'][x['id']] = x
 
 # 2b BSL-varianten (nasjonale landingsplasser). Se innhold/bsl_krav.py.
 bsl_innhold(innhold)
 
+# 2c 1.4.0: militære plasser følger bare forskriften (FOR-2025-11-25-2328). Se innhold/mil_forskrift.py.
+fjernet_mil = bruk_forskriften(innhold)
+
 # 3 Kravregisteret (samsvarsovervåking)
-krav = [{'punkt': r['Punkt'], 'tittel': r['Tittel'], 'portal': r['Hva portalen må støtte'], 'modul': r['Modul i portalen'], 'dekning': r['Dekning i v.19'], 'prioritet': r['Prioritet'],
+krav = [{'punkt': r['Punkt'], 'tittel': r['Tittel'], 'portal': r['Hva portalen må støtte'], 'modul': r['Modul i portalen'], 'dekning': r['Dekning i LuBaS'], 'prioritet': r['Prioritet'],
          'gjelderFra': r.get('Gjelder fra (EAR mars 2026)', ''), 'merknad': r.get('Merknad', '')} for r in les('LPP-web-easa-kravregister', 0) if r.get('Punkt', '').strip()]
 
-# 3b Militært kravregister: de klarerte punktene i klareringslisten som er krav (ikke rene tekster i brukerflaten).
-MIL_TYPER = {'Rolle med plikter': 'Organisasjon', 'Rolle': 'Organisasjon', 'Kompetansekrav': 'Organisasjon og kompetanse', 'Kontroll/øvelse med hyppighet': 'Kontroller',
-             'Møteforum (mandat, hyppighet, tema)': 'Møter', 'Regel i brukerflaten': 'SMS', 'Rapportmal': 'Rapporter', 'Endringskategorier': 'Endringer',
-             'Risikomatrise': 'Risiko', 'Akseptnivå': 'Risiko', 'ORM-nivåer': 'Risiko', 'Rettferdig kultur': 'Saker'}
-alle_punkter = {x.get('id', x.get('key')): x for k in ('roles', 'checks', 'boards', 'hazLib') for x in innhold[k]}
-for x in innhold['roles']:
-    for q in x.get('reqs', []) or []: alle_punkter.setdefault(q.get('id'), q)
-krav_mil, sett = [], set()
-for r in les('LPP-web-klareringsliste', 0):
-    if r.get('Klarert') != 'Klarert' or r.get('Type') not in MIL_TYPER: continue
-    kid = r.get('Kode-id', '').strip(); nokkel = 'mil:' + (kid if re.match(r'^[A-Za-z0-9_.-]+$', kid) and kid not in sett else 'nr' + r['Nr'])
-    sett.add(kid)
-    felles = alle_punkter.get(kid, {}); e = felles.get('easa') or {}
-    krav_mil.append({'id': nokkel, 'regelverk': 'mil', 'punkt': r['Henvisning'], 'tittel': r['Innhold'], 'kilde': r['Kilde'], 'modul': MIL_TYPER[r['Type']],
-                     'dekning': 'Støttet', 'easaRef': e.get('ref', '') if 'easa' in (felles.get('regelverk') or []) else '', 'klarert': r.get('Dato klarert', '')})
+# 3b Militært kravregister: fanen «Forskrift militær» (forskriften §§ 4–19, uten § 15). Godkjent av systemeier 11.12.2026.
+FORSKRIFT = 'Forskrift om militære landingsplasser (FOR-2025-11-25-2328)'
+krav_mil = [{'id': r['ID'], 'regelverk': 'mil', 'punkt': 'Forskriften ' + r['Punkt'], 'tittel': r['Krav'], 'kilde': FORSKRIFT, 'modul': r['Modul i LuBaS'], 'dekning': r['Dekning'],
+             'easaRef': '', 'kontrollert': r.get('Kvalitetssikret av systemeier', ''), 'merknad': r.get('Merknad', '')} for r in les('LPP-web-forskrift-militaer', 0) if r.get('ID', '').strip()]
+# 3c BSL-kravregister: fanen «BSL-kravregister». Vilkårene styrer hvilke punkter som gjelder plassen (bslGjelder i web.js).
+krav_bsl = [{'id': r['ID'], 'regelverk': 'bsl', 'punkt': r['Punkt'], 'tittel': r['Krav'], 'kilde': r['Kilde'], 'modul': r['Modul i LuBaS'], 'dekning': r['Dekning'],
+             'vilkar': [v.strip() for v in r.get('Gjelder for (vilkår)', '').split(',') if v.strip()], 'easaRef': r.get('Overlapp EASA', ''), 'milRef': '',
+             'kontrollert': r.get('Status kildetekst', ''), 'merknad': r.get('Merknad fra systemeier', ''), **({'venter': True} if r.get('Status kildetekst', '').startswith('Venter') else {})}
+            for r in les('LPP-web-bsl-kravregister', 0) if r.get('ID', '').strip()]
 for k in krav: k['id'] = k['punkt']; k['regelverk'] = 'easa'
 
 # 4 Rollekombinasjoner (til godkjenning)
@@ -156,19 +154,24 @@ komb = []
 for i, r in enumerate(les('LPP-web-rollekombinasjoner', 2)):
     a, b = roller_i(r['Rolle']), roller_i(r['Kombinert med'])
     if r['Rolle'].startswith('c-am') and 'dep:c-am' in b: a, b = ['dep:c-am'], ['dep:c-am']  # stedfortreder for AM: vilkår når noen er satt
+    if r['Kombinert med'].startswith('Driftsroller på militær plass'): b = ['drift:mil']  # forskriften § 6: Safety Manager har ikke ansvar innenfor drift
     if not a or not b: continue  # «Revisor» og «samme rolle hos annen operatør» sjekkes per revisjon og per avtale, ikke per tildeling
-    komb.append({'id': 'rk%02d' % (i + 1), 'a': a, 'b': b, 'regel': REGEL.get(r['Regel'], 'vilkar'), 'tekst': r['Vilkår og merknad'], 'henvisning': r['Henvisning'], 'grunnlag': r['Grunnlag'], 'status': 'Godkjent av systemeier 10.12.2026'})
+    komb.append({'id': 'rk%02d' % (i + 1), 'a': a, 'b': b, 'regel': REGEL.get(r['Regel'], 'vilkar'), 'tekst': r['Vilkår og merknad'], 'henvisning': r['Henvisning'], 'grunnlag': r['Grunnlag'],
+                 'regelverk': 'mil' if r['Grunnlag'] == 'Forskrift' else 'easa', 'status': r.get('Status') or 'Godkjent av systemeier 11.12.2026'})
 
-ut = {'merknad': 'Militært innhold fra Luftforsvarets bestemmelser (klarert av Luftforsvaret 10.12.2026). EASA-innhold fra ' + EAR + ', godkjent av systemeier 10.12.2026. BSL-innhold fra BSL E 4-4 (ordrett tekst fra Lovdata 11.12.2026), til kvalitetssikring hos systemeier. Andre BSL-forskrifter venter på kildetekst.',
-      'versjon': '2026-12-10', 'roles': innhold['roles'], 'boards': innhold['boards'], 'checks': innhold['checks'], 'hazLib': innhold['hazLib'], 'airsideEasa': airside_krav, 'kravregister': krav, 'kravregisterMil': krav_mil, 'kravregisterBsl': bsl_kravregister(),
-      'rollekombinasjoner': komb}
+# Punkter fra 1.3.0 som ikke finnes lenger. Vurderinger mot dem slettes ikke; portalen viser dem som tidligere punkter.
+_naa = {k['id'] for k in krav + krav_mil + krav_bsl}
+krav_tidligere = [k for k in json.load(open(os.path.join(ROT, 'innhold', 'kravregister-1.3.0.json'), encoding='utf-8')) if k['id'] not in _naa]
+ut = {'merknad': 'Militært innhold fra forskrift om militære landingsplasser (FOR-2025-11-25-2328). EASA-innhold fra ' + EAR + ', godkjent av systemeier 10.12.2026. BSL-kravregisteret er ordrett fra Lovdata 11.12.2026, til kvalitetssikring hos systemeier.',
+      'versjon': '2026-12-11', 'roles': innhold['roles'], 'boards': innhold['boards'], 'checks': innhold['checks'], 'hazLib': innhold['hazLib'], 'airsideEasa': airside_krav, 'kravregister': krav, 'kravregisterMil': krav_mil, 'kravregisterBsl': krav_bsl,
+      'kravTidligere': krav_tidligere, 'rollekombinasjoner': komb}
 open(os.path.join(ROT, 'kilde', 'innhold.json'), 'w', encoding='utf8').write(json.dumps(ut, ensure_ascii=False, indent=1))
 os.makedirs(os.path.join(ROT, 'server', 'app', 'innhold'), exist_ok=True)
-open(os.path.join(ROT, 'server', 'app', 'innhold', 'rollekombinasjoner.json'), 'w', encoding='utf8').write(json.dumps({'merknad': 'Reglene er godkjent av systemeier 10.12.2026.', 'regler': komb}, ensure_ascii=False, indent=1))
+open(os.path.join(ROT, 'server', 'app', 'innhold', 'rollekombinasjoner.json'), 'w', encoding='utf8').write(json.dumps({'merknad': 'Reglene er godkjent av systemeier 11.12.2026.', 'regler': komb}, ensure_ascii=False, indent=1))
 tell = lambda k, rv: sum(1 for x in innhold[k] if x['regelverk'] == rv)
 print('Roller: %d militære, %d felles, %d EASA' % (tell('roles', ['mil']), tell('roles', ['mil', 'easa']), tell('roles', ['easa'])))
 print('Kontroller: %d militære, %d felles, %d EASA' % (tell('checks', ['mil']), tell('checks', ['mil', 'easa']), tell('checks', ['easa'])))
 print('Møteforum: %d militære, %d felles, %d EASA' % (tell('boards', ['mil']), tell('boards', ['mil', 'easa']), tell('boards', ['easa'])))
 print('Farer: %d militære, %d felles, %d EASA' % (tell('hazLib', ['mil']), tell('hazLib', ['mil', 'easa']), tell('hazLib', ['easa'])))
 print('BSL: %d roller og %d kontroller' % (sum(1 for x in innhold['roles'] if 'bsl' in x['regelverk']), sum(1 for x in innhold['checks'] if 'bsl' in x['regelverk'])))
-print('Kravregister: %d EASA-punkter, %d militære. Rollekombinasjoner: %d regler' % (len(krav), len(krav_mil), len(komb)))
+print('Kravregister: %d EASA-punkter, %d militære, %d BSL. Rollekombinasjoner: %d regler' % (len(krav), len(krav_mil), len(krav_bsl), len(komb)))

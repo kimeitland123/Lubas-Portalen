@@ -37,10 +37,10 @@ final class Landingsplasser {
     if ($p['bsl'] && $p['easa']) feil('invalid', 'En plass kan ikke være både EASA-sertifisert og ha nasjonal godkjenning (BSL). BSL E 1-2, E 3-2 og A 1-9 gjelder ikke EASA-sertifiserte plasser.');
     if ($p['bsl'] && !Sentralt::bslPaa() && !($gammel && self::profil($gammel)['bsl'])) feil('invalid', 'Nasjonal godkjenning (BSL) er ikke slått på. Master Admin slår det på under Sikkerhetskopi og lagring.');
     $o->regelverk = array_keys(array_filter($p));
+    self::rensProfil($o, $p);
     if ($p['bsl']) self::rensBsl($o); else foreach (self::BSL_FELT as $k) unset($o->$k);
     if ($o->easa) {
       $o->certNo = mb_substr(trim((string)felt($o, 'certNo', '')), 0, 60);
-      $k = felt($o, 'codeNumber'); $o->codeNumber = in_array((int)$k, [1, 2, 3, 4], true) ? (int)$k : null;
       $o->lessComplex = (bool)felt($o, 'lessComplex', false); $o->lessComplexRef = mb_substr(trim((string)felt($o, 'lessComplexRef', '')), 0, 300);
       if ($o->lessComplex && $o->lessComplexRef === '') feil('invalid', 'Før opp hvor avklaringen med Luftfartstilsynet om mindre kompleks organisasjon er dokumentert.');
       /* EASA krysset av på en eksisterende landingsplass: EASA-innholdet kommer som forslag (Safety Manager velger). */
@@ -49,18 +49,38 @@ final class Landingsplasser {
     }
     return $o;
   }
+  /* Felles plassprofil med ICAO-begreper (fra 1.4.0), for alle plasser. Tomme felt fjernes ikke fra plasser som har dem; de settes til tomt. */
+  public const EASA_PROFIL = ['lavsikt', 'vinterbane', 'ams', 'heliPaaFlyplass'];
+  public const INNFLYGING = ['ikke-instrument', 'ikke-presisjon', 'cat1', 'cat2', 'cat3'];
+  private static function rensProfil(object $o, array $p): void {
+    $valg = fn($k, array $lov, string $std) => in_array(felt($o, $k), $lov, true) ? felt($o, $k) : $std;
+    $b = $p['bsl'];
+    $o->plasstype = $valg('plasstype', ['heli', 'fly'], $b ? 'heli' : '');
+    $o->ifr = $valg('ifr', ['VFR', 'IFR'], $b ? 'VFR' : '');
+    $o->fatoTlof = $valg('fatoTlof', ['samlet', 'skilt'], $b ? 'samlet' : '');
+    $o->kodebokstav = $valg('kodebokstav', ['A', 'B', 'C', 'D', 'E', 'F'], '');
+    $o->drift = $valg('drift', ['dag', 'dagnatt'], '');
+    $o->rffKategori = $valg('rffKategori', ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'H1', 'H2', 'H3'], ''); if ($b) unset($o->rffKategori); /* BSL: regnes ut fra flytypene */
+    $d = felt($o, 'dVerdi'); $o->dVerdi = is_numeric($d) && $d > 0 && $d < 200 ? round((float)$d, 1) : null;
+    $k = felt($o, 'codeNumber'); $o->codeNumber = $o->plasstype !== 'heli' && in_array((int)$k, [1, 2, 3, 4], true) ? (int)$k : null;
+    $baner = felt($o, 'baner', []); if (!is_array($baner)) $baner = [];
+    if (count($baner) > 12) feil('invalid', 'Høyst 12 baner.');
+    $o->baner = array_values(array_filter(array_map(fn($x) => er_obj($x) && trim((string)felt($x, 'navn', '')) !== '' ? (object)['navn' => mb_substr(trim((string)felt($x, 'navn', '')), 0, 20), 'innflyging' => in_array(felt($x, 'innflyging'), self::INNFLYGING, true) ? felt($x, 'innflyging') : 'ikke-instrument'] : null, $baner)));
+    if ($p['easa']) {
+      foreach (self::EASA_PROFIL as $f) if (property_exists($o, $f)) $o->$f = (bool)felt($o, $f, false);
+      foreach ($o->baner as $x) if (in_array($x->innflyging, ['cat2', 'cat3'], true)) $o->lavsikt = true;
+    } else foreach (self::EASA_PROFIL as $f) unset($o->$f);
+    if ($p['mil']) { if (property_exists($o, 'sivilFlyplass')) $o->sivilFlyplass = (bool)felt($o, 'sivilFlyplass', false); } else unset($o->sivilFlyplass);
+  }
   /* Feltene for nasjonal godkjenning. Kategori og størrelse lagres ikke: de regnes ut fra flytypene. */
-  public const BSL_FELT = ['plasstype', 'godkjenning', 'ifr', 'fatoTlof', 'dVerdi', 'kodebokstav', 'lysanlegg', 'allmenn', 'flytyper'];
+  public const BSL_FELT = ['godkjenning', 'lysanlegg', 'allmenn', 'ats', 'rute', 'bygning', 'flytyper', 'konsesjonTil', 'godkjenningTil'];
   private static function rensBsl(object $o): void {
     $valg = fn($k, array $lov, string $std) => in_array(felt($o, $k), $lov, true) ? felt($o, $k) : $std;
-    $o->plasstype = $valg('plasstype', ['heli', 'fly'], 'heli');
+    $dato = fn($k) => is_string(felt($o, $k)) && preg_match('/^\d{4}-\d{2}-\d{2}$/', felt($o, $k)) ? felt($o, $k) : null;
     $o->godkjenning = $valg('godkjenning', ['konsesjon', 'tog'], 'konsesjon');
-    $o->ifr = $valg('ifr', ['VFR', 'IFR'], 'VFR');
-    $o->fatoTlof = $valg('fatoTlof', ['samlet', 'skilt'], 'samlet');
-    $d = felt($o, 'dVerdi'); $o->dVerdi = is_numeric($d) && $d > 0 && $d < 200 ? round((float)$d, 1) : null;
-    $o->kodebokstav = $valg('kodebokstav', ['A', 'B', 'C', 'D', 'E', 'F'], '');
-    if ($o->plasstype === 'fly') { $k = felt($o, 'codeNumber'); $o->codeNumber = in_array((int)$k, [1, 2, 3, 4], true) ? (int)$k : null; }
+    $o->konsesjonTil = $dato('konsesjonTil'); $o->godkjenningTil = $o->godkjenning === 'tog' ? $dato('godkjenningTil') : null;
     $o->lysanlegg = (bool)felt($o, 'lysanlegg', false); $o->allmenn = (bool)felt($o, 'allmenn', false);
+    $o->ats = (bool)felt($o, 'ats', false); $o->rute = (bool)felt($o, 'rute', false); $o->bygning = $o->plasstype === 'heli' && (bool)felt($o, 'bygning', false);
     $typer = felt($o, 'flytyper', []); if (!is_array($typer)) $typer = [];
     if (count($typer) > 50) feil('invalid', 'Høyst 50 fly- og helikoptertyper.');
     $tall = fn($t, $k, $max) => is_numeric(felt($t, $k)) && felt($t, $k) >= 0 && felt($t, $k) <= $max ? round((float)felt($t, $k), 1) : 0;

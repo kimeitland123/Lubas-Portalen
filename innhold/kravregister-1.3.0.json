@@ -1,0 +1,1184 @@
+[
+ {
+  "id": "mil:c-lbr",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 2, 6.1.2",
+  "tittel": "Leder brann og redning"
+ },
+ {
+  "id": "mil:lbr1",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.1.2",
+  "tittel": "Leder brann og redning: Kompetanse til å lede avdelingen effektivt og trygt"
+ },
+ {
+  "id": "mil:c-url",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 4.2.1, 6.1.3",
+  "tittel": "Utrykningsleder"
+ },
+ {
+  "id": "mil:url1",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.1.3",
+  "tittel": "Utrykningsleder: Godkjent utrykningsleder"
+ },
+ {
+  "id": "mil:url2",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.1.3",
+  "tittel": "Utrykningsleder: Minimum tre års erfaring fra fagfeltet"
+ },
+ {
+  "id": "mil:url3",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.1.3",
+  "tittel": "Utrykningsleder: Godkjent røykdykker (bør)"
+ },
+ {
+  "id": "mil:c-rdl",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 4.2.2, 6.1.4",
+  "tittel": "Røykdykkerleder"
+ },
+ {
+  "id": "mil:rdl1",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.1.4",
+  "tittel": "Røykdykkerleder: Godkjent røykdykker"
+ },
+ {
+  "id": "mil:rdl2",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.1.4",
+  "tittel": "Røykdykkerleder: Minimum to års erfaring"
+ },
+ {
+  "id": "mil:rdl3",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.1.4",
+  "tittel": "Røykdykkerleder: Godkjent utrykningsleder (bør)"
+ },
+ {
+  "id": "mil:c-brp",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.1.1, 6.1.5, 6.2–6.3",
+  "tittel": "Beredskapspersonell brann og redning"
+ },
+ {
+  "id": "mil:brp1",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.1.1",
+  "tittel": "Beredskapspersonell brann og redning: Luftforsvarets grunnkurs i brann- og redningstjeneste"
+ },
+ {
+  "id": "mil:brp2",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.1.1",
+  "tittel": "Beredskapspersonell brann og redning: Oppdateringskurs i brann- og redningstjeneste"
+ },
+ {
+  "id": "mil:brp3",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.1.5",
+  "tittel": "Beredskapspersonell brann og redning: Godkjent brannkonstabel"
+ },
+ {
+  "id": "mil:brp4",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.1.5",
+  "tittel": "Beredskapspersonell brann og redning: Godkjent røykdykker"
+ },
+ {
+  "id": "mil:brp5",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.1.5",
+  "tittel": "Beredskapspersonell brann og redning: Godkjent kjemikaliedykker"
+ },
+ {
+  "id": "mil:brp6",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.1.1",
+  "tittel": "Beredskapspersonell brann og redning: Kurs «Kommunikasjon for ferdsel i manøvreringsområdet» og «Airside safety»"
+ },
+ {
+  "id": "mil:brp7",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.2",
+  "tittel": "Beredskapspersonell brann og redning: Bestått årlig fysisk test for røykdykkertjeneste"
+ },
+ {
+  "id": "mil:brp8",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.3",
+  "tittel": "Beredskapspersonell brann og redning: Bestått utvidet helseundersøkelse for røykdykkertjeneste"
+ },
+ {
+  "id": "mil:c-bvf",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.1.5",
+  "tittel": "Brannvognfører"
+ },
+ {
+  "id": "mil:bvf1",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.1.5 a",
+  "tittel": "Brannvognfører: Førerkort klasse C"
+ },
+ {
+  "id": "mil:bvf2",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.1.5 b",
+  "tittel": "Brannvognfører: Utrykningssertifikat kode 160"
+ },
+ {
+  "id": "mil:bvf3",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.1.5 c",
+  "tittel": "Brannvognfører: Operatør brannvogn (grunnkurs militær vognfører og brannvognførerkurs modul 1 og 2)"
+ },
+ {
+  "id": "mil:k-br0",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 5.3.1",
+  "tittel": "Brann og redning: Test og kontroll av utrykningskjøretøy med utstyr (Daglig)"
+ },
+ {
+  "id": "mil:k-br1",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.4.2 a",
+  "tittel": "Brann og redning: Påkledningsdrill (Minst månedlig)"
+ },
+ {
+  "id": "mil:k-br2",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.4.2 a",
+  "tittel": "Brann og redning: Utrykningsøvelse (Minst månedlig)"
+ },
+ {
+  "id": "mil:k-br3",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.4.2 a",
+  "tittel": "Brann og redning: Slukkeøvelse (Minst månedlig)"
+ },
+ {
+  "id": "mil:k-br4",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.4.2 b",
+  "tittel": "Brann og redning: Kjentmannsrunde indre og ytre perimeter (Minst kvartalsvis)"
+ },
+ {
+  "id": "mil:k-br5",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.4.2 b",
+  "tittel": "Brann og redning: Røykdykkerøvelse (Minst kvartalsvis)"
+ },
+ {
+  "id": "mil:k-br6",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.5.1",
+  "tittel": "Brann og redning: Teoretisk og praktisk gjennomgang av luftfartøytypene (Minst kvartalsvis)"
+ },
+ {
+  "id": "mil:k-br7",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.4.2 c",
+  "tittel": "Brann og redning: Sanitetsøvelse (Minst halvårlig)"
+ },
+ {
+  "id": "mil:k-br8",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.4.2 c",
+  "tittel": "Brann og redning: Flyfartøykjennskap (Minst halvårlig)"
+ },
+ {
+  "id": "mil:k-br9",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.4.2 c",
+  "tittel": "Brann og redning: Brannvognkjennskap (Minst halvårlig)"
+ },
+ {
+  "id": "mil:k-br10",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.4.2 c",
+  "tittel": "Brann og redning: Varmtdykk (Minst halvårlig)"
+ },
+ {
+  "id": "mil:k-br11",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.4.2 d, 3.3",
+  "tittel": "Brann og redning: Øvelse på havariplan (Minst årlig)"
+ },
+ {
+  "id": "mil:k-br12",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.4.2 d",
+  "tittel": "Brann og redning: Øvelse i akutt forurensning (Minst årlig)"
+ },
+ {
+  "id": "mil:k-br13",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.4.2 d",
+  "tittel": "Brann og redning: Varmtdykk i mørke (Minst årlig)"
+ },
+ {
+  "id": "mil:k-br14",
+  "regelverk": "mil",
+  "punkt": "BR-bestemmelsen 6.4.2, 3.2",
+  "tittel": "Brann og redning: Samvirkeøvelse med lokale nødetater (Minst annethvert år)"
+ },
+ {
+  "id": "mil:nr40",
+  "regelverk": "mil",
+  "punkt": "",
+  "tittel": "Kontroller som skjer flere ganger i døgnet, kan dokumenteres i daglig logg eller SAP. Registrer da minst én samlet gjennomføring per døgn her. Øvelser i brann o"
+ },
+ {
+  "id": "mil:nr41",
+  "regelverk": "mil",
+  "punkt": "",
+  "tittel": ""
+ },
+ {
+  "id": "mil:c-lps",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 3.1 a, 3.2",
+  "tittel": "Landingsplassjef (LPS)"
+ },
+ {
+  "id": "mil:lps1",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 3.2",
+  "tittel": "Landingsplassjef (LPS): Grunnkurs landingsplassdrift"
+ },
+ {
+  "id": "mil:lps2",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 3.2 a–g",
+  "tittel": "Landingsplassjef (LPS): Lokal kunnskap (felles tekst LOCAL_KNOW)"
+ },
+ {
+  "id": "mil:c-lpos",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 3.1 b, 3.3",
+  "tittel": "Landingsplassoperativ sjef (LPOS)"
+ },
+ {
+  "id": "mil:lpos1",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 3.3",
+  "tittel": "Landingsplassoperativ sjef (LPOS): Grunnkurs landingsplassdrift"
+ },
+ {
+  "id": "mil:lpos3",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 3.3",
+  "tittel": "Landingsplassoperativ sjef (LPOS): Videregående kurs landingsplassdrift"
+ },
+ {
+  "id": "mil:lpos2",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 3.3 a–g",
+  "tittel": "Landingsplassoperativ sjef (LPOS): Lokal kunnskap (felles tekst LOCAL_KNOW)"
+ },
+ {
+  "id": "mil:c-sm",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 3.1 c, 3.4",
+  "tittel": "Ansvarlig for styringssystemet (Safety Manager)"
+ },
+ {
+  "id": "mil:sm1",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 3.4",
+  "tittel": "Ansvarlig for styringssystemet (Safety Manager): Grunnkurs landingsplassdrift"
+ },
+ {
+  "id": "mil:sm4",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 3.4",
+  "tittel": "Ansvarlig for styringssystemet (Safety Manager): Videregående kurs landingsplassdrift"
+ },
+ {
+  "id": "mil:sm3",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 3.4 d–j",
+  "tittel": "Ansvarlig for styringssystemet (Safety Manager): Lokal kunnskap (felles tekst LOCAL_KNOW)"
+ },
+ {
+  "id": "mil:sm2",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 3.4 a–c",
+  "tittel": "Ansvarlig for styringssystemet (Safety Manager): Lokal kunnskap: risikostyring, revisjonsledelse og endringsledelse"
+ },
+ {
+  "id": "mil:c-el",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 3.1 d, 5.13",
+  "tittel": "Ansvarlig for elektriske systemer"
+ },
+ {
+  "id": "mil:el1",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 5.13",
+  "tittel": "Ansvarlig for elektriske systemer: Kvalifisert iht. forskrift om elektrotjeneste (FOR-2004-08-26-1245)"
+ },
+ {
+  "id": "mil:c-marsh",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 5.4",
+  "tittel": "Marshaller"
+ },
+ {
+  "id": "mil:marsh1",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 5.4",
+  "tittel": "Marshaller: Dokumentert utdanning og kompetanse i marshalling"
+ },
+ {
+  "id": "mil:nr58",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 3.4 i",
+  "tittel": "Ledelsens årlige gjennomgang"
+ },
+ {
+  "id": "mil:LPF",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 3.10",
+  "tittel": "Landingsplassforum"
+ },
+ {
+  "id": "mil:k-el1",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 5.13 a",
+  "tittel": "Elektro: Funksjonstest av alle operative lys (Minst 2 ganger per døgn)"
+ },
+ {
+  "id": "mil:k-el2",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 5.13 b",
+  "tittel": "Elektro: Test av nødstrømsystemer (Minst én gang per uke)"
+ },
+ {
+  "id": "mil:k-el3",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 5.13 c",
+  "tittel": "Elektro: Synlighetstest av belysning: lysintensitet, vinkling og NVG-kompatibilitet (Minst hver tredje måned)"
+ },
+ {
+  "id": "mil:nr74",
+  "regelverk": "mil",
+  "punkt": "",
+  "tittel": "if (nv.length) return `Avviket kan ikke lukkes før alle tiltak er verifisert (LPB 3.9 e). tiltak gjenstår.`;"
+ },
+ {
+  "id": "mil:nr79",
+  "regelverk": "mil",
+  "punkt": "",
+  "tittel": "Kompetansekravene legges til med «+ Krav» i listen. Ferdighetssjekk (LPB 3.7) legges inn som krav med gyldighet 12 måneder."
+ },
+ {
+  "id": "mil:nr80",
+  "regelverk": "mil",
+  "punkt": "",
+  "tittel": "/* ---- Roller hører til en standardavdeling og har kompetansekrav. Ferdighetssjekk (LPB 3.7) er tre krav på rollen."
+ },
+ {
+  "id": "mil:AIRSIDE_ROLE",
+  "regelverk": "mil",
+  "punkt": "Landingsplassbestemmelsen 5.4",
+  "tittel": "Ferdsel på flyoperative flater (Airside Safety)"
+ },
+ {
+  "id": "mil:nr82",
+  "regelverk": "mil",
+  "punkt": "",
+  "tittel": "const SKILL_REQS = () => SKILL_CATS.map(([c, l]) => ({id:'fsk-' + c, name:'Ferdighetssjekk: ' + l, ref:'Landingsplassbestemmelsen 3.7', source:'sentral', requir"
+ },
+ {
+  "id": "mil:c-lpt",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 2, 6.2",
+  "tittel": "Leder plasstjeneste"
+ },
+ {
+  "id": "mil:lpt1",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 6.2",
+  "tittel": "Leder plasstjeneste: Kompetanse i fagfeltet: vinter- og sommervedlikehold, fugl og vilt, ferdsel og flymottak"
+ },
+ {
+  "id": "mil:c-broy",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 4.2, 6.3",
+  "tittel": "Brøyteleder"
+ },
+ {
+  "id": "mil:broy1",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 6.3",
+  "tittel": "Brøyteleder: Godkjent brøyteleder (brøytelederkurs)"
+ },
+ {
+  "id": "mil:broy2",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 6.3",
+  "tittel": "Brøyteleder: Minimum tre års erfaring fra fagfeltet"
+ },
+ {
+  "id": "mil:c-wild",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 4.8",
+  "tittel": "Wildlife manager"
+ },
+ {
+  "id": "mil:c-ppers",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 6.1, 6.4",
+  "tittel": "Personell i plasstjenesten"
+ },
+ {
+  "id": "mil:pp1",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 6.1",
+  "tittel": "Personell i plasstjenesten: Luftforsvarets plasstjenestekurs"
+ },
+ {
+  "id": "mil:pp2",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 6.1",
+  "tittel": "Personell i plasstjenesten: Kurs «Kommunikasjon for ferdsel i manøvreringsområdet»"
+ },
+ {
+  "id": "mil:pp3",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 6.1",
+  "tittel": "Personell i plasstjenesten: Kurs «Airside safety»"
+ },
+ {
+  "id": "mil:pp4",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 6.1",
+  "tittel": "Personell i plasstjenesten: Dokumentert opplæring i lokal ferdsel og kommunikasjon med lufttrafikktjenesten"
+ },
+ {
+  "id": "mil:pp5",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 6.4 a",
+  "tittel": "Personell i plasstjenesten: Førerkort for kjøretøyklassene som føres i tjenesten"
+ },
+ {
+  "id": "mil:pp6",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 6.4 b",
+  "tittel": "Personell i plasstjenesten: Kompetansebevis for maskinene som føres i tjenesten"
+ },
+ {
+  "id": "mil:pp7",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 6.4 c",
+  "tittel": "Personell i plasstjenesten: Dokumentert opplæring på kjøretøy og materiell"
+ },
+ {
+  "id": "mil:VKO",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 4.5.3–4.5.4",
+  "tittel": "Vinterkoordinering"
+ },
+ {
+  "id": "mil:VEV",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 4.5.3, 3.1",
+  "tittel": "Vinterevaluering"
+ },
+ {
+  "id": "mil:k-pt1",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 4.4 a",
+  "tittel": "Plasstjeneste: Dagens første bane- og områdeinspeksjon; banerapport til LTT minst 1 time før første flybevegelse (Hver operasjonsdag)"
+ },
+ {
+  "id": "mil:k-pt2",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 4.4 b–c",
+  "tittel": "Plasstjeneste: Inspeksjon av ferdselsområdet og tilstøtende områder (Minst 2 per 12. time ved lufttrafikktjeneste)"
+ },
+ {
+  "id": "mil:k-pt3",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 4.8",
+  "tittel": "Plasstjeneste: Inspeksjon av ferdselsområdet for fugl og vilt (Minst daglig, og på forespørsel fra LTT)"
+ },
+ {
+  "id": "mil:k-pt4",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 5.3.1",
+  "tittel": "Plasstjeneste: Test og kontroll av plasstjenestekjøretøy og materiell før bruk (Daglig før bruk)"
+ },
+ {
+  "id": "mil:k-pt5",
+  "regelverk": "mil",
+  "punkt": "Plasstjenestebestemmelsen 4.5.4",
+  "tittel": "Plasstjeneste: Gjennomgang og revisjon av brøyteprioriteringslisten (Årlig)"
+ },
+ {
+  "id": "mil:CHANGE_CATS",
+  "regelverk": "mil",
+  "punkt": "AATMP-01 0111",
+  "tittel": "Endringer som krever sikkerhetsanalyse"
+ },
+ {
+  "id": "mil:PRESETS",
+  "regelverk": "mil",
+  "punkt": "ORM-prosedyren 3.3.2",
+  "tittel": "Fargeplassering av cellene i matrisene"
+ },
+ {
+  "id": "mil:LF_AUTHORITY",
+  "regelverk": "mil",
+  "punkt": "ORM-prosedyren 3.3.2",
+  "tittel": "Hvem som aksepterer risiko på hvert nivå, med grad og stilling (Sjef Luftforsvaret, oberst, maj/oblt)"
+ },
+ {
+  "id": "mil:ORM_LEVELS",
+  "regelverk": "mil",
+  "punkt": "ORM-prosedyren 2.2",
+  "tittel": "Tre situasjonsavhengige ORM-nivåer"
+ },
+ {
+  "id": "mil:changeReport",
+  "regelverk": "mil",
+  "punkt": "BL 3911 B vedlegg B",
+  "tittel": "Endringsmelding til MLFM: felt og oppsett (vedlegg B)"
+ },
+ {
+  "id": "mil:annualReport",
+  "regelverk": "mil",
+  "punkt": "BL 3912 B vedlegg C",
+  "tittel": "Årsrapport til MLFM: overskrifter og oppsett (vedlegg C)"
+ },
+ {
+  "id": "mil:nr142",
+  "regelverk": "mil",
+  "punkt": "(ingen)",
+  "tittel": "Klasser, oppfølging og spørsmål for vurdering av rettferdig kultur"
+ },
+ {
+  "id": "bsl:e44-p4-1",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 4 (1)",
+  "tittel": "Flyplassoperatøren skal etablere en brann- og redningstjeneste."
+ },
+ {
+  "id": "bsl:e44-p4-2",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 4 (2)",
+  "tittel": "Utpek leder for brann- og redningstjenesten, underlagt flyplassjefen. På store plasser har lederen daglig tjeneste på plassen."
+ },
+ {
+  "id": "bsl:e44-p4-3",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 4 (3)",
+  "tittel": "Utrykningsstyrken ledes av en utrykningsleder, med utpekt stedfortreder til enhver tid."
+ },
+ {
+  "id": "bsl:e44-p5-1",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 5 (1)",
+  "tittel": "Lederen utarbeider og vedlikeholder prosedyrer, dokumentasjon og havariplan, kontrollerer at de følges og øves, og sikrer opplæring og øving."
+ },
+ {
+  "id": "bsl:e44-p5-2",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 5 (2)",
+  "tittel": "Prosedyrene og havariplanen tar hensyn til den menneskelige faktor."
+ },
+ {
+  "id": "bsl:e44-p6-2",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 6 (2)",
+  "tittel": "Store plasser: brann- og redningstjenesten er bemannet etter § 16."
+ },
+ {
+  "id": "bsl:e44-p6-3",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 6 (3)",
+  "tittel": "Plasser uten krav om bemanning: slokke- og redningsutstyret står lett synlig og tilgjengelig, og stedet og utstyret er tydelig merket."
+ },
+ {
+  "id": "bsl:e44-p7-1",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 7 (1)",
+  "tittel": "Havariplan som samsvarer med trafikken og koordinerer tiltakene ved en nødsituasjon."
+ },
+ {
+  "id": "bsl:e44-p7-3",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 7 (3)",
+  "tittel": "Havariplanen omfatter alle aktuelle instanser og koordineres med politiets planer."
+ },
+ {
+  "id": "bsl:e44-p7-4",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 7 (4)",
+  "tittel": "Havariplanen øves minst hvert halvår. Flyplassjefen ber politiet om katastrofeøvelse minst hvert annet år."
+ },
+ {
+  "id": "bsl:e44-p8-1",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 8 (1)",
+  "tittel": "Brann- og redningstjenesten er dimensjonert etter trafikken som skal tillates."
+ },
+ {
+  "id": "bsl:e44-p8-4",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 8 (4)",
+  "tittel": "Store plasser: brann- og redningskategori etter tabell 1 (fly) eller tabell 2 (helikopter), ut fra de største typene som bruker plassen. Ett trinn opp hvis skroget er bredere enn tabellen."
+ },
+ {
+  "id": "bsl:e44-p8-5",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 8 (5)",
+  "tittel": "Store plasser: kunngjør brann- og redningskategorien i AIP Norge AD 2."
+ },
+ {
+  "id": "bsl:e44-p9-1",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 9 (1)",
+  "tittel": "Slokke- og redningsutstyr i samsvar med trafikken som tillates."
+ },
+ {
+  "id": "bsl:e44-p10-1",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 10 (1)",
+  "tittel": "Store plasser: primære og sekundære slokkemidler (skum og pulver)."
+ },
+ {
+  "id": "bsl:e44-p10-2–-3",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 10 (2)–(3)",
+  "tittel": "Mengde slokkemidler og tømmekapasitet etter kunngjort kategori og tabell 4 eller 5."
+ },
+ {
+  "id": "bsl:e44-p11-1",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 11 (1)",
+  "tittel": "Stor flyplass: innsatstid til første kjøretøy helst høyst 90 sekunder, aldri over 120 sekunder. Øvrige kjøretøy innen 60 sekunder etter at slokkingen startet."
+ },
+ {
+  "id": "bsl:e44-p11-2",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 11 (2)",
+  "tittel": "Stor helikopterplass: innsatstid høyst 120 sekunder. Resten av slokkemidlene innen 60 sekunder etter at slokkingen startet."
+ },
+ {
+  "id": "bsl:e44-p16-1",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 16 (1)",
+  "tittel": "Alt personell har opplæring og øving, med regelmessige praktiske øvelser tilpasset luftfartøyene og utstyret."
+ },
+ {
+  "id": "bsl:e44-p16-2",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 16 (2)",
+  "tittel": "Store plasser: utrykningsstyrke når trafikk pågår, som overholder innsatstiden og bemanner kjøretøyene for kategorien."
+ },
+ {
+  "id": "bsl:e44-p16-3",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 16 (3)",
+  "tittel": "Flyplassoperatøren fastsetter hvor mange som inngår i utrykningsstyrken for hver kategori."
+ },
+ {
+  "id": "bsl:e44-p16-5",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 16 (5)",
+  "tittel": "Minstekrav til fysisk og psykisk helse for personellet."
+ },
+ {
+  "id": "bsl:e44-p16-6",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 16 (6)",
+  "tittel": "Plan for oppfølging av personell som har deltatt i brann- og redningsarbeid."
+ },
+ {
+  "id": "bsl:e44-p17",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-4 § 17",
+  "tittel": "Dispensasjon: Luftfartstilsynet kan dispensere når særlige grunner tilsier det."
+ },
+ {
+  "id": "bsl:e1-1-p3",
+  "regelverk": "bsl",
+  "punkt": "BSL E 1-1 § 3",
+  "tittel": "Konsesjonsplikt"
+ },
+ {
+  "id": "bsl:e1-1-p5",
+  "regelverk": "bsl",
+  "punkt": "BSL E 1-1 § 5",
+  "tittel": "Teknisk/operativ godkjenning"
+ },
+ {
+  "id": "bsl:e1-1-p14",
+  "regelverk": "bsl",
+  "punkt": "BSL E 1-1 § 14",
+  "tittel": "Søknad om fornyelse av konsesjon"
+ },
+ {
+  "id": "bsl:e1-1-p15",
+  "regelverk": "bsl",
+  "punkt": "BSL E 1-1 § 15",
+  "tittel": "Konsesjonens varighet"
+ },
+ {
+  "id": "bsl:e1-1-p16",
+  "regelverk": "bsl",
+  "punkt": "BSL E 1-1 § 16",
+  "tittel": "Varslingsplikt"
+ },
+ {
+  "id": "bsl:e1-1-p17",
+  "regelverk": "bsl",
+  "punkt": "BSL E 1-1 § 17",
+  "tittel": "Spesielle konsesjonsvilkår"
+ },
+ {
+  "id": "bsl:e1-1-p19",
+  "regelverk": "bsl",
+  "punkt": "BSL E 1-1 § 19",
+  "tittel": "Dispensasjon"
+ },
+ {
+  "id": "bsl:e1-2-4",
+  "regelverk": "bsl",
+  "punkt": "BSL E 1-2 4",
+  "tittel": "Teknisk/operativ godkjenning"
+ },
+ {
+  "id": "bsl:e1-2-5",
+  "regelverk": "bsl",
+  "punkt": "BSL E 1-2 5",
+  "tittel": "Søknad"
+ },
+ {
+  "id": "bsl:e1-2-6",
+  "regelverk": "bsl",
+  "punkt": "BSL E 1-2 6",
+  "tittel": "Dispensasjon"
+ },
+ {
+  "id": "bsl:e3-6-p7",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-6 § 7",
+  "tittel": "Landings- og startområde"
+ },
+ {
+  "id": "bsl:e3-6-p8",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-6 § 8",
+  "tittel": "Sikkerhetsområde"
+ },
+ {
+  "id": "bsl:e3-6-p10-11",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-6 § 10–11",
+  "tittel": "Inn- og utflygingsflate og sideflater"
+ },
+ {
+  "id": "bsl:e3-6-p12-13",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-6 § 12–13",
+  "tittel": "Begrensning, fjerning og merking av hinder"
+ },
+ {
+  "id": "bsl:e3-6-p14-19",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-6 § 14–19",
+  "tittel": "Merking"
+ },
+ {
+  "id": "bsl:e3-6-p20-23",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-6 § 20–23",
+  "tittel": "Lys"
+ },
+ {
+  "id": "bsl:e3-6-p24",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-6 § 24",
+  "tittel": "Vindpølse"
+ },
+ {
+  "id": "bsl:e3-6-p25",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-6 § 25",
+  "tittel": "Inngjerding"
+ },
+ {
+  "id": "bsl:e3-6-p26-32",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-6 § 26–32",
+  "tittel": "Helikopterplassdata"
+ },
+ {
+  "id": "bsl:e3-6-p33",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-6 § 33",
+  "tittel": "Dispensasjon"
+ },
+ {
+  "id": "bsl:e3-6-p34",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-6 § 34",
+  "tittel": "Kompenserende tiltak"
+ },
+ {
+  "id": "bsl:e3-5-p7-8",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-5 § 7–8",
+  "tittel": "Landings- og startområde, settings- og løfteområde"
+ },
+ {
+  "id": "bsl:e3-5-p9",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-5 § 9",
+  "tittel": "Sikkerhetsområde"
+ },
+ {
+  "id": "bsl:e3-5-p10",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-5 § 10",
+  "tittel": "Hinderfritt stigeområde"
+ },
+ {
+  "id": "bsl:e3-5-p11-15",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-5 § 11–15",
+  "tittel": "Taksebane, lufttaksebane og minsteavstander"
+ },
+ {
+  "id": "bsl:e3-5-p16-29",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-5 § 16–29",
+  "tittel": "Hinderflater"
+ },
+ {
+  "id": "bsl:e3-5-p30-33",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-5 § 30–33",
+  "tittel": "Hinder og merking av hinder"
+ },
+ {
+  "id": "bsl:e3-5-p34-46",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-5 § 34–46",
+  "tittel": "Merking"
+ },
+ {
+  "id": "bsl:e3-5-p47-54",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-5 § 47–54",
+  "tittel": "Lys"
+ },
+ {
+  "id": "bsl:e3-5-p55",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-5 § 55",
+  "tittel": "Vindpølse"
+ },
+ {
+  "id": "bsl:e3-5-p56",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-5 § 56",
+  "tittel": "Inngjerding"
+ },
+ {
+  "id": "bsl:e3-5-p57-65",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-5 § 57–65",
+  "tittel": "Helikopterplassdata"
+ },
+ {
+  "id": "bsl:e3-5-p66",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-5 § 66",
+  "tittel": "Dispensasjon"
+ },
+ {
+  "id": "bsl:e3-5-p67",
+  "regelverk": "bsl",
+  "punkt": "BSL E 3-5 § 67",
+  "tittel": "Kompenserende tiltak"
+ },
+ {
+  "id": "bsl:e4-1-p3",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-1 § 3",
+  "tittel": "Generelle bestemmelser"
+ },
+ {
+  "id": "bsl:e4-1-p4",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-1 § 4",
+  "tittel": "Flyplassjef"
+ },
+ {
+  "id": "bsl:e4-1-p5",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-1 § 5",
+  "tittel": "Kvalitetssystem og sikkerhetsstyring"
+ },
+ {
+  "id": "bsl:e4-1-p6",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-1 § 6",
+  "tittel": "Regulering av aktiviteten"
+ },
+ {
+  "id": "bsl:e4-1-p7",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-1 § 7",
+  "tittel": "Miljøhensyn"
+ },
+ {
+  "id": "bsl:e4-1-p8",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-1 § 8",
+  "tittel": "Merking av hinder"
+ },
+ {
+  "id": "bsl:e4-1-p9",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-1 § 9",
+  "tittel": "Restriksjonsområder"
+ },
+ {
+  "id": "bsl:e4-1-p10",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-1 § 10",
+  "tittel": "Tiltak mot fugler og dyr"
+ },
+ {
+  "id": "bsl:e4-1-p11",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-1 § 11",
+  "tittel": "Dispensasjon"
+ },
+ {
+  "id": "bsl:e4-1-Vedlegg2",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-1 Vedlegg 2",
+  "tittel": "Flyplasshåndbok"
+ },
+ {
+  "id": "bsl:e4-2-p4",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-2 § 4",
+  "tittel": "Organisering"
+ },
+ {
+  "id": "bsl:e4-2-p5",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-2 § 5",
+  "tittel": "Lederens ansvar"
+ },
+ {
+  "id": "bsl:e4-2-p6",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-2 § 6",
+  "tittel": "Inspeksjoner"
+ },
+ {
+  "id": "bsl:e4-2-p7",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-2 § 7",
+  "tittel": "Rapportering"
+ },
+ {
+  "id": "bsl:e4-2-p8",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-2 § 8",
+  "tittel": "Vedlikehold av ferdselsområdet"
+ },
+ {
+  "id": "bsl:e4-2-p10",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-2 § 10",
+  "tittel": "Sikkerhetsområdene"
+ },
+ {
+  "id": "bsl:e4-2-p11",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-2 § 11",
+  "tittel": "Hinderfrihet"
+ },
+ {
+  "id": "bsl:e4-2-p13",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-2 § 13",
+  "tittel": "Skilt og merking"
+ },
+ {
+  "id": "bsl:e4-2-p14",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-2 § 14",
+  "tittel": "Arbeider på flyplassområdet"
+ },
+ {
+  "id": "bsl:e4-2-p15-20",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-2 § 15–20",
+  "tittel": "Merking av ferdselsområdet, stengte og ubrukbare områder"
+ },
+ {
+  "id": "bsl:e4-2-p21",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-2 § 21",
+  "tittel": "Dispensasjon"
+ },
+ {
+  "id": "bsl:e4-3-p4",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-3 § 4",
+  "tittel": "Oppgaver og organisering"
+ },
+ {
+  "id": "bsl:e4-3-p5",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-3 § 5",
+  "tittel": "Lederens ansvar"
+ },
+ {
+  "id": "bsl:e4-3-p6",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-3 § 6",
+  "tittel": "Inspeksjoner"
+ },
+ {
+  "id": "bsl:e4-3-p7",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-3 § 7",
+  "tittel": "Kontroll og tilsyn"
+ },
+ {
+  "id": "bsl:e4-3-p8",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-3 § 8",
+  "tittel": "Lysanleggenes brukbarhet"
+ },
+ {
+  "id": "bsl:e4-3-p9",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-3 § 9",
+  "tittel": "Rapportering"
+ },
+ {
+  "id": "bsl:e4-3-p10",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-3 § 10",
+  "tittel": "Krav til utstyr"
+ },
+ {
+  "id": "bsl:e4-3-p11",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-3 § 11",
+  "tittel": "System for forebyggende vedlikehold"
+ },
+ {
+  "id": "bsl:e4-3-p12",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-3 § 12",
+  "tittel": "Reservedeler"
+ },
+ {
+  "id": "bsl:e4-3-p13",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-3 § 13",
+  "tittel": "Dokumentasjon"
+ },
+ {
+  "id": "bsl:e4-3-p14",
+  "regelverk": "bsl",
+  "punkt": "BSL E 4-3 § 14",
+  "tittel": "Dispensasjon"
+ },
+ {
+  "id": "bsl:a1-9-p4",
+  "regelverk": "bsl",
+  "punkt": "BSL A 1-9 § 4",
+  "tittel": "Generelt"
+ },
+ {
+  "id": "bsl:a1-9-p5",
+  "regelverk": "bsl",
+  "punkt": "BSL A 1-9 § 5",
+  "tittel": "Krav til systemets innhold"
+ },
+ {
+  "id": "bsl:a1-9-p6",
+  "regelverk": "bsl",
+  "punkt": "BSL A 1-9 § 6",
+  "tittel": "Krav til tjenesteleverandørens organisasjon"
+ },
+ {
+  "id": "bsl:a1-9-p7",
+  "regelverk": "bsl",
+  "punkt": "BSL A 1-9 § 7",
+  "tittel": "Kompetanse"
+ },
+ {
+  "id": "bsl:a1-9-p9",
+  "regelverk": "bsl",
+  "punkt": "BSL A 1-9 § 9",
+  "tittel": "Intern rapportering og behandling av uønskede hendelser"
+ },
+ {
+  "id": "bsl:a1-9-p10",
+  "regelverk": "bsl",
+  "punkt": "BSL A 1-9 § 10",
+  "tittel": "Risikoevaluering og risikoreduksjon"
+ },
+ {
+  "id": "bsl:a1-9-p11",
+  "regelverk": "bsl",
+  "punkt": "BSL A 1-9 § 11",
+  "tittel": "Kvalitetsrevisjon av sikkerhetsarbeidet"
+ },
+ {
+  "id": "bsl:a1-9-p12",
+  "regelverk": "bsl",
+  "punkt": "BSL A 1-9 § 12",
+  "tittel": "Overvåking av sikkerheten"
+ },
+ {
+  "id": "bsl:a1-9-p13",
+  "regelverk": "bsl",
+  "punkt": "BSL A 1-9 § 13",
+  "tittel": "Dokumentasjon"
+ },
+ {
+  "id": "bsl:a1-9-p14",
+  "regelverk": "bsl",
+  "punkt": "BSL A 1-9 § 14",
+  "tittel": "Erfaringsutveksling"
+ },
+ {
+  "id": "bsl:a1-9-p15",
+  "regelverk": "bsl",
+  "punkt": "BSL A 1-9 § 15",
+  "tittel": "Forbedring"
+ },
+ {
+  "id": "bsl:a1-9-p18",
+  "regelverk": "bsl",
+  "punkt": "BSL A 1-9 § 18",
+  "tittel": "Dispensasjon"
+ },
+ {
+  "id": "bsl:a1-3-x",
+  "regelverk": "bsl",
+  "punkt": "BSL A 1-3",
+  "tittel": "Rapportering og varsling av luftfartsulykker og -hendelser, og (EU) 376/2014"
+ }
+]

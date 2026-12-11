@@ -1,6 +1,6 @@
-// Fasittest for regelverksprofilen: militær, EASA og begge skal gi nøyaktig samme innhold som i 1.2.1.
-// Bruk: node test/profil-fasit.js           sammenligner med test/fasit/profil-1.2.1.json
-//       node test/profil-fasit.js --lag     lager fasiten (bare med koden fra 1.2.1)
+// Fasittest for regelverksprofilen: militær, EASA og begge skal gi nøyaktig samme innhold som i 1.4.0.
+// Bruk: node test/profil-fasit.js           sammenligner med test/fasit/profil-1.4.0.json
+//       node test/profil-fasit.js --lag     lager fasiten (etter en bevisst endring av innholdet)
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const R = path.join(__dirname, '..');
@@ -28,13 +28,13 @@ for (const [k, p] of Object.entries(PLASSER)) {
   const pr = profileOf(p);
   res[k] = { profil: { mil: pr.mil, easa: pr.easa, codeNumber: pr.codeNumber, lessComplex: pr.lessComplex, easaAuto: pr.easaAuto }, innhold: contentFor(p) };
 }
-const F = path.join(__dirname, 'fasit/profil-1.2.1.json');
+const F = path.join(__dirname, 'fasit/profil-1.4.0.json');
 if (process.argv.includes('--lag')) { fs.mkdirSync(path.dirname(F), { recursive: true }); fs.writeFileSync(F, JSON.stringify(res, null, 1)); console.log('Fasit lagret: ' + F); process.exit(0); }
 const fasit = JSON.parse(fs.readFileSync(F, 'utf8'));
 let feil = 0;
 for (const k of Object.keys(fasit)) {
   const n = JSON.stringify(JSON.parse(JSON.stringify(res[k]))), f = JSON.stringify(fasit[k]);
-  if (n === f) console.log(`OK   Profil «${k}» gir samme innhold som i 1.2.1`);
-  else { feil++; let i = 0; while (i < n.length && n[i] === f[i]) i++; console.log(`FEIL Profil «${k}» avviker fra 1.2.1 ved tegn ${i}: …${f.slice(Math.max(0, i - 80), i + 80)}… ble …${n.slice(Math.max(0, i - 80), i + 80)}…`); }
+  if (n === f) console.log(`OK   Profil «${k}» gir samme innhold som i 1.4.0`);
+  else { feil++; let i = 0; while (i < n.length && n[i] === f[i]) i++; console.log(`FEIL Profil «${k}» avviker fra 1.4.0 ved tegn ${i}: …${f.slice(Math.max(0, i - 80), i + 80)}… ble …${n.slice(Math.max(0, i - 80), i + 80)}…`); }
 }
 process.exit(feil ? 1 : 0);

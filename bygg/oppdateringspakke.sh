@@ -15,6 +15,7 @@ kopier() { # $1 = kildemappe (repo), $2 = mål
   local S="$1/server"; mkdir -p "$2/lpp-app" "$2/intern"
   cp -r "$S/app/lib" "$S/app/cli" "$2/lpp-app/"
   [ -d "$S/app/migrasjoner" ] && cp -r "$S/app/migrasjoner" "$2/lpp-app/"
+  [ -d "$S/app/innhold" ] && cp -r "$S/app/innhold" "$2/lpp-app/"
   cp "$S/app/bootstrap.php" "$S/app/schema.sql" "$S/app/portal.html" "$S/app/portal.csp" "$S/app/klient.json" "$2/lpp-app/"
   cp "$S/public/api.php" "$S/public/index.php" "$2/intern/"
 }

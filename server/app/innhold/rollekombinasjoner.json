@@ -1,5 +1,5 @@
 {
- "merknad": "Reglene er godkjent av systemeier 10.12.2026.",
+ "merknad": "Reglene er godkjent av systemeier 11.12.2026.",
  "regler": [
   {
    "id": "rk01",
@@ -13,7 +13,8 @@
    "tekst": "Ordningen må passe organisasjonen og hvor kompleks driften er. Kan vises med samlet tittel, for eksempel «Operational Services and Maintenance Manager».",
    "henvisning": "AMC1 ADR.OR.D.015(b)(a)(5)",
    "grunnlag": "EASA",
-   "status": "Godkjent av systemeier 10.12.2026"
+   "regelverk": "easa",
+   "status": "Godkjent"
   },
   {
    "id": "rk02",
@@ -28,7 +29,8 @@
    "tekst": "Safety Manager må kunne handle uavhengig av andre ledere, ha kunnskapen i AMC1 (c) og direkte tilgang til accountable manager.",
    "henvisning": "AMC1 ADR.OR.D.015(c)(d)",
    "grunnlag": "EASA",
-   "status": "Godkjent av systemeier 10.12.2026"
+   "regelverk": "easa",
+   "status": "Godkjent"
   },
   {
    "id": "rk03",
@@ -42,7 +44,8 @@
    "tekst": "Samme vilkår som over.",
    "henvisning": "AMC1 ADR.OR.D.015(c)(d)",
    "grunnlag": "EASA",
-   "status": "Godkjent av systemeier 10.12.2026"
+   "regelverk": "easa",
+   "status": "Godkjent"
   },
   {
    "id": "rk04",
@@ -56,7 +59,8 @@
    "tekst": "Accountable manager sikrer nok ressurser til begge funksjonene.",
    "henvisning": "AMC1 ADR.OR.D.005(b)(11)(b)(1)",
    "grunnlag": "EASA",
-   "status": "Godkjent av systemeier 10.12.2026"
+   "regelverk": "easa",
+   "status": "Godkjent"
   },
   {
    "id": "rk05",
@@ -70,7 +74,8 @@
    "tekst": "",
    "henvisning": "AMC2 ADR.OR.D.005(b)(11)(a)(2)",
    "grunnlag": "EASA",
-   "status": "Godkjent av systemeier 10.12.2026"
+   "regelverk": "easa",
+   "status": "Godkjent"
   },
   {
    "id": "rk06",
@@ -85,7 +90,8 @@
    "tekst": "Gjelder også på mindre kompleks plass.",
    "henvisning": "AMC2 ADR.OR.D.005(b)(11)(a)(2)",
    "grunnlag": "EASA",
-   "status": "Godkjent av systemeier 10.12.2026"
+   "regelverk": "easa",
+   "status": "Godkjent"
   },
   {
    "id": "rk09",
@@ -99,7 +105,8 @@
    "tekst": "Daglig ansvar kan delegeres ved fravær. Ansvaret blir hos accountable manager.",
    "henvisning": "AMC1 ADR.OR.D.015(a)(b)(2)",
    "grunnlag": "EASA",
-   "status": "Godkjent av systemeier 10.12.2026"
+   "regelverk": "easa",
+   "status": "Godkjent"
   },
   {
    "id": "rk10",
@@ -110,27 +117,14 @@
     "c-am"
    ],
    "regel": "tillatt",
-   "tekst": "EAR regulerer ikke dette. Foreslås som standard på plass med begge avkrysninger.",
+   "tekst": "På plass med begge profilene kan landingsplassjefen være accountable manager.",
    "henvisning": "–",
    "grunnlag": "Forslag",
-   "status": "Godkjent av systemeier 10.12.2026"
+   "regelverk": "easa",
+   "status": "Godkjent"
   },
   {
    "id": "rk11",
-   "a": [
-    "c-lpos"
-   ],
-   "b": [
-    "c-ops"
-   ],
-   "regel": "tillatt",
-   "tekst": "EAR regulerer ikke dette. Foreslås som standard på plass med begge avkrysninger.",
-   "henvisning": "–",
-   "grunnlag": "Forslag",
-   "status": "Godkjent av systemeier 10.12.2026"
-  },
-  {
-   "id": "rk12",
    "a": [
     "c-el"
    ],
@@ -141,24 +135,11 @@
    "tekst": "EAR regulerer ikke dette.",
    "henvisning": "–",
    "grunnlag": "Forslag",
-   "status": "Godkjent av systemeier 10.12.2026"
+   "regelverk": "easa",
+   "status": "Godkjent"
   },
   {
-   "id": "rk13",
-   "a": [
-    "c-cmm"
-   ],
-   "b": [
-    "c-lpos"
-   ],
-   "regel": "ikke",
-   "tekst": "Følger av regelen for c-cmm og c-ops når LPOS er utpekt leder for operative tjenester.",
-   "henvisning": "AMC2 ADR.OR.D.005(b)(11)(a)(2)",
-   "grunnlag": "Avledet",
-   "status": "Godkjent av systemeier 10.12.2026"
-  },
-  {
-   "id": "rk14",
+   "id": "rk12",
    "a": [
     "c-cmm"
    ],
@@ -169,24 +150,11 @@
    "tekst": "Følger av regelen for c-cmm og c-am når LPS er accountable manager.",
    "henvisning": "AMC2 ADR.OR.D.005(b)(11)(a)(2)",
    "grunnlag": "Avledet",
-   "status": "Godkjent av systemeier 10.12.2026"
+   "regelverk": "easa",
+   "status": "Godkjent"
   },
   {
-   "id": "rk15",
-   "a": [
-    "c-sm"
-   ],
-   "b": [
-    "dep:c-lpos"
-   ],
-   "regel": "mindre",
-   "tekst": "v.19 lar Safety Manager være stedfortreder for LPOS. Når LPOS er utpekt leder for operative tjenester, gjør stedfortrederrollen Safety Manager til en utpekt person.",
-   "henvisning": "AMC1 ADR.OR.D.015(c)(d); v.19 c-sm",
-   "grunnlag": "Avledet",
-   "status": "Godkjent av systemeier 10.12.2026"
-  },
-  {
-   "id": "rk16",
+   "id": "rk13",
    "a": [
     "c-trm"
    ],
@@ -198,7 +166,23 @@
    "tekst": "EAR regulerer ikke dette. Training manager er ikke en utpekt person etter ADR.OR.D.015(b), men en delegering fra accountable manager. Ansvaret blir hos accountable manager.",
    "henvisning": "AMC1 ADR.OR.D.015(a)(b)(3)",
    "grunnlag": "EASA",
-   "status": "Godkjent av systemeier 10.12.2026"
+   "regelverk": "easa",
+   "status": "Godkjent"
+  },
+  {
+   "id": "rk14",
+   "a": [
+    "c-sm"
+   ],
+   "b": [
+    "drift:mil"
+   ],
+   "regel": "ikke",
+   "tekst": "Safety Manager rapporterer direkte til landingsplassjefen og har ikke ansvar innenfor drift.",
+   "henvisning": "FOR-2025-11-25-2328 § 6",
+   "grunnlag": "Forskrift",
+   "regelverk": "mil",
+   "status": "Til godkjenning"
   }
  ]
 }

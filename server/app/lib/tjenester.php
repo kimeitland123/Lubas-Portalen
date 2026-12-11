@@ -235,7 +235,7 @@ final class Tjenester {
     $fiks('reports', function ($r) use ($ref, $til, $flytt, $apen, $tell) { $c = false; foreach ((array)felt($r, 'capa', []) as $t) if (er_obj($t) && felt($t, 'owner') === $ref && $apen(felt($t, 'status'))) { $tell('Tiltak'); if ($flytt) $t->owner = $til; $c = true; } return $flytt && $c; });
     $fiks('tasks', function ($t) use ($ref, $til, $flytt, $tell) { if (felt($t, 'owner') === $ref && !felt($t, 'done')) { $tell('Oppgaver'); if ($flytt) { $t->owner = $til; return true; } } return false; });
     $fiks('checks', function ($c) use ($ref, $til, $flytt, $tell) { if (felt($c, 'active') && felt($c, 'owner') === $ref) { $tell('Kontroller'); if ($flytt) { $c->owner = $til; return true; } } return false; });
-    $fiks('risks', function ($k) use ($ref, $til, $flytt, $tell) { if (felt($k, 'owner') === $ref && !in_array(felt($k, 'status'), ['Avsluttet', 'Avvist'], true)) { $tell('ORM-saker'); if ($flytt) { $k->owner = $til; return true; } } return false; });
+    $fiks('risks', function ($k) use ($ref, $til, $flytt, $tell) { if (felt($k, 'owner') === $ref && !in_array(felt($k, 'status'), ['Avsluttet', 'Avvist'], true)) { $tell('Risikovurderinger'); if ($flytt) { $k->owner = $til; return true; } } return false; });
     $fiks('meetings', function ($x) use ($ref, $til, $flytt, $tell) { $c = false; foreach (array_merge((array)felt($x, 'actions', []), (array)felt($x, 'goals', [])) as $g) if (er_obj($g) && felt($g, 'owner') === $ref && !felt($g, 'done')) { $tell('Punkter fra møter'); if ($flytt) $g->owner = $til; $c = true; } return $flytt && $c; });
     $fiks('changes', function ($c) use ($ref, $til, $flytt, $tell) { if (felt($c, 'owner') === $ref && !in_array(felt($c, 'step'), ['Evaluert', 'Avvist'], true)) { $tell('Endringer'); if ($flytt) { $c->owner = $til; return true; } } return false; });
     $fiks('depts', function ($d) use ($uid, $til, $flytt, $tell) {
@@ -406,5 +406,82 @@ final class Personvern {
     Logg::skriv('personvern.eksport', 'brukere', $me['id'], null, $me);
     return ['format' => 'lubas-mine-data', 'laget' => naa(), 'bruker' => $u, 'landingsplasser' => $plasser, 'logg' => $logg,
       'merknad' => 'Passord og tofaktornøkkel lagres bare som sikre verdier og er ikke med. Saker du har meldt, ser du i SMS.'];
+  }
+}
+
+/* «Min kalender» (fra 1.4.0): fristene som er brukerens egne, samlet fra alle landingsplassene brukeren har tilgang til.
+   Serveren leser bare plasser brukeren har tilgang til, og sender bare type, nummer, tittel, dato og plass. Master Admin får ingenting fra plassene.
+   Logikken følger «Bare mine» i kalenderen i SMS (calItems og whoUsers). Ikke arkiverte plasser. */
+final class Kalender {
+  private static function dagPlus(string $d, int $n): string { $x = new DateTime($d . ' 12:00', new DateTimeZone('Europe/Oslo')); $x->modify(($n >= 0 ? '+' : '') . $n . ' days'); return $x->format('Y-m-d'); }
+  private static function stedfortrederAktiv(object $d): bool {
+    $id = (string)felt($d, 'deputy', ''); if ($id === '') return false;
+    $fra = (string)felt($d, 'deputyFrom', ''); $til = (string)felt($d, 'deputyTo', ''); $i = idag();
+    return ($fra === '' || $fra <= $i) && ($til === '' || $til >= $i);
+  }
+  /* Er brukeren ansvarlig for referansen (u:, r:, f:, d:, l:)? */
+  private static function min($ref, string $uid, array $funcs, object $st): bool {
+    if (!is_string($ref) || strlen($ref) < 3 || $ref[1] !== ':') return false;
+    $t = $ref[0]; $id = substr($ref, 2); $depts = array_values(array_filter((array)felt($st, 'depts', []), 'er_obj'));
+    $dep = felt($st, 'deputies'); $depP = felt($st, 'deputiesP');
+    $funcDep = function (string $f) use ($dep, $depP, $uid): bool {
+      $id = (string)felt($dep, $f, ''); if ($id !== $uid) return false; $p = felt($depP, $f); $i = idag();
+      return !$p || ((string)felt($p, 'from', '') <= $i && ((string)felt($p, 'to', '') === '' || (string)felt($p, 'to', '') >= $i));
+    };
+    if ($t === 'u') {
+      if ($id === $uid) return true;
+      foreach ($depts as $d) if (felt($d, 'leader') === $id && felt($d, 'deputy') === $uid && self::stedfortrederAktiv($d)) return true;
+      return false;
+    }
+    if ($t === 'r') { foreach ($depts as $d) foreach ((array)felt($d, 'duties', []) as $u) if (er_obj($u) && felt($u, 'id') === $id && in_array($uid, (array)felt($u, 'holders', []), true)) return true; return false; }
+    if ($t === 'f') return in_array($id, $funcs, true) || $funcDep($id);
+    foreach ($depts as $d) {
+      if ($t === 'l' && $id !== '*' && felt($d, 'id') !== $id) continue;
+      if ($t === 'l' && $id === '*' && felt($d, 'mgmt')) continue;
+      if ($t === 'd' && felt($d, 'id') !== $id) continue;
+      if (felt($d, 'leader') === $uid || (self::stedfortrederAktiv($d) && felt($d, 'deputy') === $uid)) return true;
+      if ($t === 'd') { if (in_array($uid, (array)felt($d, 'members', []), true)) return true; foreach ((array)felt($d, 'duties', []) as $u) if (er_obj($u) && in_array($uid, (array)felt($u, 'holders', []), true)) return true; }
+    }
+    return false;
+  }
+  /* Neste frist for en kontroll, som checkStatus i SMS. */
+  private static function kontrollFrist(object $c): string {
+    $lok = felt($c, 'localDays'); $iv = felt($c, 'intervalDays');
+    $dager = is_numeric($lok) && $lok > 0 ? (float)$lok : (is_numeric($iv) ? (float)$iv : null);
+    if ($dager === null || $dager < 1) return '';
+    $n = max(1, (int)round($dager)); $sist = '';
+    foreach ((array)felt($c, 'records', []) as $r) { $d = (string)felt($r, 'date', ''); if ($d > $sist) $sist = $d; }
+    $onb = felt($c, 'onb'); $fra = er_obj($onb) && felt($onb, 'state') === 'on' ? (string)felt($onb, 'from', '') : '';
+    if ($sist === '' && $fra !== '') return $fra > idag() ? $fra : self::dagPlus($fra, $n);
+    if ($sist === '') return idag();
+    return self::dagPlus(substr($sist, 0, 10), $n);
+  }
+  public static function mine(array $me, string $fra, string $til): array {
+    if ($me['rolle'] === 'admin') return [];
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fra) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $til) || $til < $fra) feil('invalid', 'Ugyldig periode.');
+    $uid = $me['id']; $funcs = Brukere::rensFuncs($me['rolle'], $me['funcs'] ?? []); $out = [];
+    foreach ($me['airportIds'] ?? [] as $aid) {
+      if (!Tilgang::har($me, (string)$aid)) continue;
+      $a = Landingsplasser::hent((string)$aid); if (!$a || felt($a, 'archived')) continue;
+      $st = Register::data('sms', (string)$aid); if (!er_obj($st)) continue;
+      $navn = (string)felt($a, 'name', $aid);
+      $add = function ($dato, string $type, string $tekst, string $apne, string $tone = '') use (&$out, $aid, $navn, $fra, $til) {
+        $d = substr((string)$dato, 0, 10); if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) || $d < $fra || $d > $til) return;
+        $out[] = ['date' => $d, 'kind' => $type, 'text' => mb_substr($tekst, 0, 200), 'aid' => (string)$aid, 'site' => $navn, 'open' => $apne, 'tone' => $tone !== '' ? $tone : ($d < idag() ? 'crit' : '')];
+      };
+      $min = fn($ref) => self::min($ref, $uid, $funcs, $st);
+      foreach ((array)felt($st, 'reports', []) as $r) if (er_obj($r)) foreach ((array)felt($r, 'capa', []) as $c) if (er_obj($c) && !in_array(felt($c, 'status'), ['Fullført', 'Verifisert'], true) && $min(felt($c, 'owner'))) $add(felt($c, 'due'), 'Tiltak', felt($r, 'id') . ': ' . felt($c, 'action', ''), 'report:' . felt($r, 'id'));
+      foreach ((array)felt($st, 'tasks', []) as $t) if (er_obj($t) && !felt($t, 'done') && $min(felt($t, 'owner'))) $add(felt($t, 'due'), 'Oppgave', (string)felt($t, 'text', ''), 'task:' . felt($t, 'id'));
+      foreach ((array)felt($st, 'meetings', []) as $m) if (er_obj($m)) {
+        if (felt($m, 'status') === 'Planlagt' && in_array($uid, (array)felt($m, 'parts', []), true)) $add(felt($m, 'date'), 'Møte', felt($m, 'board', '') . ' ' . felt($m, 'id', ''), 'meeting:' . felt($m, 'id'), 'accent');
+        foreach (array_merge((array)felt($m, 'actions', []), (array)felt($m, 'goals', [])) as $g) if (er_obj($g) && !felt($g, 'done') && $min(felt($g, 'owner'))) $add(felt($g, 'due'), 'Fra møte', (string)felt($g, 'text', ''), 'meeting:' . felt($m, 'id'));
+      }
+      foreach ((array)felt($st, 'checks', []) as $c) if (er_obj($c) && felt($c, 'active') && ($min(felt($c, 'owner')) || ((string)felt($c, 'dept', '') !== '' && $min('l:' . felt($c, 'dept'))))) $add(self::kontrollFrist($c), felt($c, 'debrief') ? 'Øvelse' : 'Kontroll', (string)felt($c, 'title', ''), '');
+      foreach ((array)felt($st, 'risks', []) as $k) if (er_obj($k) && felt($k, 'reviewDate') && !felt($k, 'temp') && !in_array(felt($k, 'status'), ['Avsluttet', 'Avvist'], true) && $min(felt($k, 'owner'))) $add(felt($k, 'reviewDate'), 'Revurdering', felt($k, 'id') . ': ' . felt($k, 'title', ''), 'risk:' . felt($k, 'id'));
+      foreach ((array)felt($st, 'changes', []) as $c) if (er_obj($c) && felt($c, 'plannedDate') && !in_array(felt($c, 'step'), ['Innført', 'Evaluert', 'Avvist'], true) && $min(felt($c, 'owner'))) $add(felt($c, 'plannedDate'), 'Endring', felt($c, 'id') . ': ' . felt($c, 'title', ''), 'change:' . felt($c, 'id'));
+      foreach ((array)felt($st, 'revs', []) as $v) if (er_obj($v) && felt($v, 'status') === 'Planlagt' && (felt($v, 'lead') === $uid || in_array($uid, (array)felt($v, 'team', []), true))) $add(felt($v, 'date'), 'Revisjon', felt($v, 'id') . ': ' . felt($v, 'name', ''), 'rev:' . felt($v, 'id'), 'accent');
+    }
+    usort($out, fn($x, $y) => strcmp($x['date'], $y['date']) ?: strcmp($x['site'], $y['site']));
+    return array_slice($out, 0, 2000);
   }
 }

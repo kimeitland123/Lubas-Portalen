@@ -1,0 +1,1244 @@
+{
+ "roles": [
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [
+    "LPF"
+   ],
+   "skillCheck": false,
+   "note": "Stedfortreder kan fungere i inntil 60 dager sammenhengende uten å være godkjent av militær luftfartsmyndighet.",
+   "id": "c-lps",
+   "key": "lps",
+   "title": "Landingsplassjef (LPS)",
+   "ref": "Landingsplassbestemmelsen 3.1 a, 3.2",
+   "duties": [
+    "Har det overordnede ansvaret for sikkerheten og for tekniske og operative forhold",
+    "Sørger for at tjenester og aktiviteter er bemannet og har nødvendige ressurser",
+    "Sørger for samsvar med bestemmelser, godkjenninger og landingsplassens manualer",
+    "Sikrer at involvert personell forstår sikkerhetskrav, kvalitetsstandarder og drift",
+    "Delegerer myndighet og ansvar ved eget fravær",
+    "Utpeker leder for plasstjenesten og leder for brann- og redningsberedskapen",
+    "Stenger hele eller deler av landingsplassen ved unødig risiko for flytrafikken"
+   ],
+   "reqs": [
+    {
+     "id": "lps1",
+     "name": "Grunnkurs landingsplassdrift",
+     "ref": "Landingsplassbestemmelsen 3.2",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "lps2",
+     "name": "Lokal kunnskap: sikkerhetsstyring og styringssystemet, utforming, navigasjonsutstyr, godkjenningsgrunnlaget, kart og kunngjøring, krisehåndteringsplaner, aktiviteter og tjenester",
+     "ref": "Landingsplassbestemmelsen 3.2 a–g",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    }
+   ],
+   "source": "sentral"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [
+    "LPF",
+    "VKO",
+    "VEV"
+   ],
+   "skillCheck": false,
+   "note": "",
+   "id": "c-lpos",
+   "key": "lpos",
+   "title": "Landingsplassoperativ sjef (LPOS)",
+   "ref": "Landingsplassbestemmelsen 3.1 b, 3.3",
+   "duties": [
+    "Leder landingsplassens daglige drift",
+    "Overvåker og leder landingsplassens utforming og tjenester",
+    "Dokumenterer utbygginger, utbedringer og anskaffelser",
+    "Har tilgjengelig planer, kontrakter, avtaler og godkjenninger",
+    "Gjennomfører løpende risikovurderinger for forhold som påvirker driften",
+    "Sørger for opplæring, trening og egnethet hos personellet",
+    "Vurderer operative begrensninger eller stenging",
+    "Overtar ved fravær av landingsplassjef eller ansvarlig for styringssystemet"
+   ],
+   "reqs": [
+    {
+     "id": "lpos1",
+     "name": "Grunnkurs landingsplassdrift",
+     "ref": "Landingsplassbestemmelsen 3.3",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "lpos3",
+     "name": "Videregående kurs landingsplassdrift",
+     "ref": "Landingsplassbestemmelsen 3.3",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "lpos2",
+     "name": "Lokal kunnskap: sikkerhetsstyring og styringssystemet, utforming, navigasjonsutstyr, godkjenningsgrunnlaget, kart og kunngjøring, krisehåndteringsplaner, aktiviteter og tjenester",
+     "ref": "Landingsplassbestemmelsen 3.3 a–g",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    }
+   ],
+   "source": "sentral"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [
+    "LPF"
+   ],
+   "skillCheck": false,
+   "note": "",
+   "id": "c-sm",
+   "key": "sm",
+   "title": "Ansvarlig for styringssystemet (Safety Manager)",
+   "ref": "Landingsplassbestemmelsen 3.1 c, 3.4",
+   "duties": [
+    "Administrerer og vedlikeholder styringssystemet",
+    "Identifiserer, analyserer og gir veiledning om farer (ORM)",
+    "Utarbeider periodiske rapporter for driften",
+    "Vedlikeholder dokumentasjonsstrukturen og oppbevarer opplæringsdokumentasjon",
+    "Deltar i sikkerhetsfora, revisjoner og undersøkelser",
+    "Holder relevant personell informert om hendelser og avvik",
+    "Reviderer aktiviteter og tjenester på landingsplassen",
+    "Gjennomfører ledelsens gjennomgang",
+    "Følger opp endringer og endringsledelse",
+    "Kan være stedfortreder for LPOS"
+   ],
+   "reqs": [
+    {
+     "id": "sm1",
+     "name": "Grunnkurs landingsplassdrift",
+     "ref": "Landingsplassbestemmelsen 3.4",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "sm4",
+     "name": "Videregående kurs landingsplassdrift",
+     "ref": "Landingsplassbestemmelsen 3.4",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "sm3",
+     "name": "Lokal kunnskap: sikkerhetsstyring og styringssystemet, utforming, navigasjonsutstyr, godkjenningsgrunnlaget, kart og kunngjøring, krisehåndteringsplaner, aktiviteter og tjenester",
+     "ref": "Landingsplassbestemmelsen 3.4 d–j",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "sm2",
+     "name": "Lokal kunnskap: risikostyring, revisjonsledelse og endringsledelse",
+     "ref": "Landingsplassbestemmelsen 3.4 a–c",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    }
+   ],
+   "source": "sentral"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": true,
+   "note": "",
+   "id": "c-el",
+   "key": "el",
+   "title": "Ansvarlig for elektriske systemer",
+   "ref": "Landingsplassbestemmelsen 3.1 d, 5.13",
+   "duties": [
+    "Ivaretar ansvaret for elektriske systemer knyttet til luftfartsoperasjoner",
+    "Sørger for daglig inspeksjon og vedlikehold av belysningsanlegget",
+    "Rapporterer feil på kritiske lyskomponenter umiddelbart til landingsplassledelsen"
+   ],
+   "reqs": [
+    {
+     "id": "el1",
+     "name": "Kvalifisert iht. forskrift om elektrotjeneste (FOR-2004-08-26-1245)",
+     "ref": "Landingsplassbestemmelsen 5.13",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    }
+   ],
+   "source": "sentral"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [
+    "LPF",
+    "VKO",
+    "VEV"
+   ],
+   "skillCheck": true,
+   "note": "",
+   "id": "c-lpt",
+   "key": "lpt",
+   "title": "Leder plasstjeneste",
+   "ref": "Plasstjenestebestemmelsen 2, 6.2",
+   "duties": [
+    "Leder plasstjenesten",
+    "Sørger for lokale planer for sommer- og vintervedlikehold",
+    "Følger opp konsept og prosedyrer for plasstjenesten"
+   ],
+   "reqs": [
+    {
+     "id": "lpt1",
+     "name": "Kompetanse i fagfeltet: vinter- og sommervedlikehold, fugl og vilt, ferdsel og flymottak",
+     "ref": "Plasstjenestebestemmelsen 6.2",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    }
+   ],
+   "source": "sentral"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": true,
+   "note": "",
+   "id": "c-broy",
+   "key": "broy",
+   "title": "Brøyteleder",
+   "ref": "Plasstjenestebestemmelsen 4.2, 6.3",
+   "duties": [
+    "Leder sommer- og vintervedlikeholdet",
+    "Er bindeleddet mellom lufttrafikktjenesten og plasstjenestepersonellet",
+    "Kontrollerer at ferdselsområdet er klargjort før banerapport",
+    "Anslår friksjon og rapporterer til lufttrafikktjenesten"
+   ],
+   "reqs": [
+    {
+     "id": "broy1",
+     "name": "Godkjent brøyteleder (brøytelederkurs)",
+     "ref": "Plasstjenestebestemmelsen 6.3",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "broy2",
+     "name": "Minimum tre års erfaring fra fagfeltet",
+     "ref": "Plasstjenestebestemmelsen 6.3",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    }
+   ],
+   "source": "sentral"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": false,
+   "note": "",
+   "id": "c-wild",
+   "key": "wild",
+   "title": "Wildlife manager",
+   "ref": "Plasstjenestebestemmelsen 4.8",
+   "duties": [
+    "Har overordnet ansvar for prosedyrer, skremmetiltak og forebyggende arbeid med fugl og vilt"
+   ],
+   "reqs": [],
+   "source": "sentral"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": true,
+   "note": "",
+   "id": "c-ppers",
+   "key": "ppers",
+   "title": "Personell i plasstjenesten",
+   "ref": "Plasstjenestebestemmelsen 6.1, 6.4",
+   "duties": [
+    "Utfører plasstjenesteoperasjoner: inspeksjon, vedlikehold og fugl- og viltkontroll"
+   ],
+   "reqs": [
+    {
+     "id": "pp1",
+     "name": "Luftforsvarets plasstjenestekurs",
+     "ref": "Plasstjenestebestemmelsen 6.1",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "pp2",
+     "name": "Kurs «Kommunikasjon for ferdsel i manøvreringsområdet»",
+     "ref": "Plasstjenestebestemmelsen 6.1",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "pp3",
+     "name": "Kurs «Airside safety»",
+     "ref": "Plasstjenestebestemmelsen 6.1",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "pp4",
+     "name": "Dokumentert opplæring i lokal ferdsel og kommunikasjon med lufttrafikktjenesten",
+     "ref": "Plasstjenestebestemmelsen 6.1",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "pp5",
+     "name": "Førerkort for kjøretøyklassene som føres i tjenesten",
+     "ref": "Plasstjenestebestemmelsen 6.4 a",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "pp6",
+     "name": "Kompetansebevis for maskinene som føres i tjenesten",
+     "ref": "Plasstjenestebestemmelsen 6.4 b",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "pp7",
+     "name": "Dokumentert opplæring på kjøretøy og materiell",
+     "ref": "Plasstjenestebestemmelsen 6.4 c",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    }
+   ],
+   "source": "sentral"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [
+    "LPF"
+   ],
+   "skillCheck": false,
+   "note": "",
+   "id": "c-lbr",
+   "key": "lbr",
+   "title": "Leder brann og redning",
+   "ref": "BR-bestemmelsen 2, 6.1.2",
+   "duties": [
+    "Leder brann- og redningsberedskapen",
+    "Sørger for lokale prosedyrer, havariplan, treningsprogram og øvingsplan",
+    "Sikrer kompetanse og trening hos personellet"
+   ],
+   "reqs": [
+    {
+     "id": "lbr1",
+     "name": "Kompetanse til å lede avdelingen effektivt og trygt",
+     "ref": "BR-bestemmelsen 6.1.2",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    }
+   ],
+   "source": "sentral"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": false,
+   "note": "",
+   "id": "c-url",
+   "key": "url",
+   "title": "Utrykningsleder",
+   "ref": "BR-bestemmelsen 4.2.1, 6.1.3",
+   "duties": [
+    "Skal alltid være utpekt, med stedfortreder",
+    "Er innsatsleder til politiet overtar"
+   ],
+   "reqs": [
+    {
+     "id": "url1",
+     "name": "Godkjent utrykningsleder",
+     "ref": "BR-bestemmelsen 6.1.3",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "url2",
+     "name": "Minimum tre års erfaring fra fagfeltet",
+     "ref": "BR-bestemmelsen 6.1.3",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "url3",
+     "name": "Godkjent røykdykker (bør)",
+     "ref": "BR-bestemmelsen 6.1.3",
+     "source": "sentral",
+     "required": false,
+     "validMonths": null
+    }
+   ],
+   "source": "sentral"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": false,
+   "note": "",
+   "id": "c-rdl",
+   "key": "rdl",
+   "title": "Røykdykkerleder",
+   "ref": "BR-bestemmelsen 4.2.2, 6.1.4",
+   "duties": [
+    "Leder røykdykkerinnsatsen fra brann- og redningskategori 5",
+    "Er bindeleddet mellom utrykningsleder og røykdykkere"
+   ],
+   "reqs": [
+    {
+     "id": "rdl1",
+     "name": "Godkjent røykdykker",
+     "ref": "BR-bestemmelsen 6.1.4",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "rdl2",
+     "name": "Minimum to års erfaring",
+     "ref": "BR-bestemmelsen 6.1.4",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "rdl3",
+     "name": "Godkjent utrykningsleder (bør)",
+     "ref": "BR-bestemmelsen 6.1.4",
+     "source": "sentral",
+     "required": false,
+     "validMonths": null
+    }
+   ],
+   "source": "sentral"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": false,
+   "note": "",
+   "id": "c-brp",
+   "key": "brp",
+   "title": "Beredskapspersonell brann og redning",
+   "ref": "BR-bestemmelsen 6.1.1, 6.1.5, 6.2–6.3",
+   "duties": [
+    "Inngår i beredskapen for å overholde innsatstid og brann- og redningskategori"
+   ],
+   "reqs": [
+    {
+     "id": "brp1",
+     "name": "Luftforsvarets grunnkurs i brann- og redningstjeneste",
+     "ref": "BR-bestemmelsen 6.1.1",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "brp2",
+     "name": "Oppdateringskurs i brann- og redningstjeneste",
+     "ref": "BR-bestemmelsen 6.1.1",
+     "source": "sentral",
+     "required": true,
+     "validMonths": 48
+    },
+    {
+     "id": "brp3",
+     "name": "Godkjent brannkonstabel",
+     "ref": "BR-bestemmelsen 6.1.5",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "brp4",
+     "name": "Godkjent røykdykker",
+     "ref": "BR-bestemmelsen 6.1.5",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "brp5",
+     "name": "Godkjent kjemikaliedykker",
+     "ref": "BR-bestemmelsen 6.1.5",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "brp6",
+     "name": "Kurs «Kommunikasjon for ferdsel i manøvreringsområdet» og «Airside safety»",
+     "ref": "BR-bestemmelsen 6.1.1",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "brp7",
+     "name": "Bestått årlig fysisk test for røykdykkertjeneste",
+     "ref": "BR-bestemmelsen 6.2",
+     "source": "sentral",
+     "required": true,
+     "validMonths": 12
+    },
+    {
+     "id": "brp8",
+     "name": "Bestått utvidet helseundersøkelse for røykdykkertjeneste",
+     "ref": "BR-bestemmelsen 6.3",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    }
+   ],
+   "source": "sentral"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": false,
+   "note": "",
+   "id": "c-bvf",
+   "key": "bvf",
+   "title": "Brannvognfører",
+   "ref": "BR-bestemmelsen 6.1.5",
+   "duties": [
+    "Fører brannvogn i beredskapen"
+   ],
+   "reqs": [
+    {
+     "id": "bvf1",
+     "name": "Førerkort klasse C",
+     "ref": "BR-bestemmelsen 6.1.5 a",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "bvf2",
+     "name": "Utrykningssertifikat kode 160",
+     "ref": "BR-bestemmelsen 6.1.5 b",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    },
+    {
+     "id": "bvf3",
+     "name": "Operatør brannvogn (grunnkurs militær vognfører og brannvognførerkurs modul 1 og 2)",
+     "ref": "BR-bestemmelsen 6.1.5 c",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    }
+   ],
+   "source": "sentral"
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": true,
+   "note": "",
+   "id": "c-marsh",
+   "key": "marsh",
+   "title": "Marshaller",
+   "ref": "Landingsplassbestemmelsen 5.4",
+   "duties": [
+    "Gir marshalling og sikrer at krav til sikkerhetsavstander etterleves"
+   ],
+   "reqs": [
+    {
+     "id": "marsh1",
+     "name": "Dokumentert utdanning og kompetanse i marshalling",
+     "ref": "Landingsplassbestemmelsen 5.4",
+     "source": "sentral",
+     "required": true,
+     "validMonths": null
+    }
+   ],
+   "source": "sentral"
+  }
+ ],
+ "boards": [
+  {
+   "code": "LÅG",
+   "name": "Ledelsens årlige gjennomgang",
+   "no": "Årlig gjennomgang av styringssystemet",
+   "freqMonths": 12,
+   "chair": "Landingsplassjef",
+   "source": "sentral",
+   "ref": "Landingsplassbestemmelsen 3.4 i",
+   "mr": true,
+   "required": true,
+   "topics": [
+    [
+     "a",
+     "a. Resultater fra og oppfølging av revisjoner, tilsyn og undersøkelser"
+    ],
+    [
+     "b",
+     "b. Rapporter fra underavdelinger og andre relevante aktører"
+    ],
+    [
+     "c",
+     "c. Vurdering av sikkerhetsnivå (hendelsesstatistikker, trender og utfordringer)"
+    ],
+    [
+     "d",
+     "d. Vurdering av måloppnåelse innen sikring og trygging"
+    ],
+    [
+     "e",
+     "e. Vurdering av sikkerhetskultur"
+    ],
+    [
+     "f",
+     "f. Vurdering av det systematiske sikkerhetsarbeidet"
+    ],
+    [
+     "g",
+     "g. Status på oppdrag gitt i tidligere LÅG"
+    ],
+    [
+     "h",
+     "h. Endringer som kan innvirke på system og måloppnåelse for sikring og trygging"
+    ],
+    [
+     "i",
+     "i. Anbefalinger for forbedring"
+    ]
+   ],
+   "invitees": [],
+   "mandate": [
+    "Ledelsen går gjennom om styringssystemet virker etter hensikten",
+    "Vurderer sikkerhetsytelsen mot sikkerhetsmålene",
+    "Fastsetter sikkerhetsmål og ressurser for neste periode",
+    "Referatet er grunnlaget for rapporten «Ledelsens gjennomgang»"
+   ]
+  },
+  {
+   "code": "LPF",
+   "name": "Landingsplassforum",
+   "no": "Halvårlig landingsplassmøte",
+   "freqMonths": 6,
+   "chair": "Landingsplassjef",
+   "source": "sentral",
+   "ref": "Landingsplassbestemmelsen 3.10",
+   "mr": false,
+   "required": true,
+   "topics": [
+    [
+     "t1",
+     "Kunngjøring og landingsplassdata"
+    ],
+    [
+     "t2",
+     "Sikkerhet ved fly- og bakkeoperasjoner"
+    ],
+    [
+     "t3",
+     "Ferdsel, FOD, fugl og vilt"
+    ]
+   ],
+   "invitees": [],
+   "mandate": [
+    "Behandler minst de tre faste temaene hvert halvår",
+    "Inngår i møtestrukturen som skal forebygge luftfartsulykker og hendelser (3.1 e)",
+    "Landingsplassledelsen initierer og styrer møtet og involverer berørte parter (3.9 c)"
+   ]
+  },
+  {
+   "code": "VKO",
+   "name": "Vinterkoordinering",
+   "no": "Koordineringsmøte før vintersesongen",
+   "freqMonths": 12,
+   "chair": "Leder plasstjeneste",
+   "source": "sentral",
+   "ref": "Plasstjenestebestemmelsen 4.5.3–4.5.4",
+   "mr": false,
+   "topics": [
+    [
+     "v1",
+     "Gjennomgang og revisjon av brøytekart og brøyteprioriteringsliste"
+    ]
+   ],
+   "invitees": [
+    "Leder plasstjeneste",
+    "Landingsplassoperativ sjef",
+    "Stasjonens flytryggingsrådgiver",
+    "Stasjonens bakketryggingsrådgiver",
+    "Lufttrafikktjenesten og flynavigasjonstjenesten",
+    "Lokalt bakkevedlikeholdsverksted",
+    "Lokalt bakkeutstyr",
+    "Forsvarsbygg",
+    "Sivile aktører for sivil lufttrafikk (ved behov)",
+    "Lokale luftoperative avdelinger",
+    "Andre med påvirkning på lufttrafikken"
+   ],
+   "mandate": [
+    "Gjennomføres i forkant av vintersesongen",
+    "Alle på invitasjonslisten skal være invitert",
+    "Brøyteprioriteringslisten gjennomgås og revideres årlig"
+   ]
+  },
+  {
+   "code": "VEV",
+   "name": "Vinterevaluering",
+   "no": "Evalueringsmøte etter vintersesongen",
+   "freqMonths": 12,
+   "chair": "Leder plasstjeneste",
+   "source": "sentral",
+   "ref": "Plasstjenestebestemmelsen 4.5.3, 3.1",
+   "mr": false,
+   "topics": [
+    [
+     "e1",
+     "Evaluering av vintersesongen og vintervedlikeholdsplanen"
+    ]
+   ],
+   "invitees": [
+    "Leder plasstjeneste",
+    "Landingsplassoperativ sjef",
+    "Stasjonens flytryggingsrådgiver",
+    "Stasjonens bakketryggingsrådgiver",
+    "Lufttrafikktjenesten og flynavigasjonstjenesten",
+    "Lokalt bakkevedlikeholdsverksted",
+    "Lokalt bakkeutstyr",
+    "Forsvarsbygg",
+    "Sivile aktører for sivil lufttrafikk (ved behov)",
+    "Lokale luftoperative avdelinger",
+    "Andre med påvirkning på lufttrafikken"
+   ],
+   "mandate": [
+    "Gjennomføres i etterkant av vintersesongen",
+    "Alle på invitasjonslisten skal være invitert",
+    "Vintervedlikeholdsplanen evalueres og revideres ved behov"
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "id": "k-el1",
+   "service": "Elektro",
+   "title": "Funksjonstest av alle operative lys",
+   "intervalDays": 0.5,
+   "freq": "Minst 2 ganger per døgn",
+   "ref": "Landingsplassbestemmelsen 5.13 a",
+   "source": "sentral",
+   "owner": "Ansvarlig for elektriske systemer",
+   "docWhere": "",
+   "debrief": false,
+   "records": []
+  },
+  {
+   "id": "k-el2",
+   "service": "Elektro",
+   "title": "Test av nødstrømsystemer",
+   "intervalDays": 7,
+   "freq": "Minst én gang per uke",
+   "ref": "Landingsplassbestemmelsen 5.13 b",
+   "source": "sentral",
+   "owner": "Ansvarlig for elektriske systemer",
+   "docWhere": "",
+   "debrief": false,
+   "records": []
+  },
+  {
+   "id": "k-el3",
+   "service": "Elektro",
+   "title": "Synlighetstest av belysning: lysintensitet, vinkling og NVG-kompatibilitet",
+   "intervalDays": 91,
+   "freq": "Minst hver tredje måned",
+   "ref": "Landingsplassbestemmelsen 5.13 c",
+   "source": "sentral",
+   "owner": "Ansvarlig for elektriske systemer",
+   "docWhere": "",
+   "debrief": false,
+   "records": []
+  },
+  {
+   "id": "k-pt1",
+   "service": "Plasstjeneste",
+   "title": "Dagens første bane- og områdeinspeksjon; banerapport til LTT minst 1 time før første flybevegelse",
+   "intervalDays": 1,
+   "freq": "Hver operasjonsdag",
+   "ref": "Plasstjenestebestemmelsen 4.4 a",
+   "source": "sentral",
+   "owner": "Brøyteleder",
+   "docWhere": "",
+   "debrief": false,
+   "records": []
+  },
+  {
+   "id": "k-pt2",
+   "service": "Plasstjeneste",
+   "title": "Inspeksjon av ferdselsområdet og tilstøtende områder",
+   "intervalDays": 0.5,
+   "freq": "Minst 2 per 12. time ved lufttrafikktjeneste",
+   "ref": "Plasstjenestebestemmelsen 4.4 b–c",
+   "source": "sentral",
+   "owner": "Brøyteleder",
+   "docWhere": "",
+   "debrief": false,
+   "records": []
+  },
+  {
+   "id": "k-pt3",
+   "service": "Plasstjeneste",
+   "title": "Inspeksjon av ferdselsområdet for fugl og vilt",
+   "intervalDays": 1,
+   "freq": "Minst daglig, og på forespørsel fra LTT",
+   "ref": "Plasstjenestebestemmelsen 4.8",
+   "source": "sentral",
+   "owner": "Wildlife manager",
+   "docWhere": "",
+   "debrief": false,
+   "records": []
+  },
+  {
+   "id": "k-pt4",
+   "service": "Plasstjeneste",
+   "title": "Test og kontroll av plasstjenestekjøretøy og materiell før bruk",
+   "intervalDays": 1,
+   "freq": "Daglig før bruk",
+   "ref": "Plasstjenestebestemmelsen 5.3.1",
+   "source": "sentral",
+   "owner": "Leder plasstjeneste",
+   "docWhere": "",
+   "debrief": false,
+   "records": []
+  },
+  {
+   "id": "k-pt5",
+   "service": "Plasstjeneste",
+   "title": "Gjennomgang og revisjon av brøyteprioriteringslisten",
+   "intervalDays": 365,
+   "freq": "Årlig",
+   "ref": "Plasstjenestebestemmelsen 4.5.4",
+   "source": "sentral",
+   "owner": "Leder plasstjeneste",
+   "docWhere": "",
+   "debrief": false,
+   "records": []
+  },
+  {
+   "id": "k-br0",
+   "service": "Brann og redning",
+   "title": "Test og kontroll av utrykningskjøretøy med utstyr",
+   "intervalDays": 1,
+   "freq": "Daglig",
+   "ref": "BR-bestemmelsen 5.3.1",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": false,
+   "records": []
+  },
+  {
+   "id": "k-br1",
+   "service": "Brann og redning",
+   "title": "Påkledningsdrill",
+   "intervalDays": 30,
+   "freq": "Minst månedlig",
+   "ref": "BR-bestemmelsen 6.4.2 a",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": []
+  },
+  {
+   "id": "k-br2",
+   "service": "Brann og redning",
+   "title": "Utrykningsøvelse",
+   "intervalDays": 30,
+   "freq": "Minst månedlig",
+   "ref": "BR-bestemmelsen 6.4.2 a",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": []
+  },
+  {
+   "id": "k-br3",
+   "service": "Brann og redning",
+   "title": "Slukkeøvelse",
+   "intervalDays": 30,
+   "freq": "Minst månedlig",
+   "ref": "BR-bestemmelsen 6.4.2 a",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": []
+  },
+  {
+   "id": "k-br4",
+   "service": "Brann og redning",
+   "title": "Kjentmannsrunde indre og ytre perimeter",
+   "intervalDays": 91,
+   "freq": "Minst kvartalsvis",
+   "ref": "BR-bestemmelsen 6.4.2 b",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": []
+  },
+  {
+   "id": "k-br5",
+   "service": "Brann og redning",
+   "title": "Røykdykkerøvelse",
+   "intervalDays": 91,
+   "freq": "Minst kvartalsvis",
+   "ref": "BR-bestemmelsen 6.4.2 b",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": []
+  },
+  {
+   "id": "k-br6",
+   "service": "Brann og redning",
+   "title": "Teoretisk og praktisk gjennomgang av luftfartøytypene",
+   "intervalDays": 91,
+   "freq": "Minst kvartalsvis",
+   "ref": "BR-bestemmelsen 6.5.1",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": []
+  },
+  {
+   "id": "k-br7",
+   "service": "Brann og redning",
+   "title": "Sanitetsøvelse",
+   "intervalDays": 182,
+   "freq": "Minst halvårlig",
+   "ref": "BR-bestemmelsen 6.4.2 c",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": []
+  },
+  {
+   "id": "k-br8",
+   "service": "Brann og redning",
+   "title": "Flyfartøykjennskap",
+   "intervalDays": 182,
+   "freq": "Minst halvårlig",
+   "ref": "BR-bestemmelsen 6.4.2 c",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": []
+  },
+  {
+   "id": "k-br9",
+   "service": "Brann og redning",
+   "title": "Brannvognkjennskap",
+   "intervalDays": 182,
+   "freq": "Minst halvårlig",
+   "ref": "BR-bestemmelsen 6.4.2 c",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": []
+  },
+  {
+   "id": "k-br10",
+   "service": "Brann og redning",
+   "title": "Varmtdykk",
+   "intervalDays": 182,
+   "freq": "Minst halvårlig",
+   "ref": "BR-bestemmelsen 6.4.2 c",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": []
+  },
+  {
+   "id": "k-br11",
+   "service": "Brann og redning",
+   "title": "Øvelse på havariplan",
+   "intervalDays": 365,
+   "freq": "Minst årlig",
+   "ref": "BR-bestemmelsen 6.4.2 d, 3.3",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": []
+  },
+  {
+   "id": "k-br12",
+   "service": "Brann og redning",
+   "title": "Øvelse i akutt forurensning",
+   "intervalDays": 365,
+   "freq": "Minst årlig",
+   "ref": "BR-bestemmelsen 6.4.2 d",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": []
+  },
+  {
+   "id": "k-br13",
+   "service": "Brann og redning",
+   "title": "Varmtdykk i mørke",
+   "intervalDays": 365,
+   "freq": "Minst årlig",
+   "ref": "BR-bestemmelsen 6.4.2 d",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": []
+  },
+  {
+   "id": "k-br14",
+   "service": "Brann og redning",
+   "title": "Samvirkeøvelse med lokale nødetater",
+   "intervalDays": 730,
+   "freq": "Minst annethvert år",
+   "ref": "BR-bestemmelsen 6.4.2, 3.2",
+   "source": "sentral",
+   "owner": "Leder brann og redning",
+   "docWhere": "",
+   "debrief": true,
+   "records": []
+  }
+ ],
+ "hazLib": [
+  {
+   "id": "hl1",
+   "m5": "Media",
+   "title": "Fugl eller vilt på eller ved ferdselsområdet",
+   "cause": "Trekkperiode, vegetasjon, åpninger i gjerdet",
+   "consequence": "Kollisjon med luftfartøy, motor- eller rotorskade",
+   "controls": [
+    "Inspeksjon for fugl og vilt minst daglig",
+    "Skremmetiltak ved behov",
+    "Vegetasjonsklipping etter ornitologens anbefaling",
+    "Koordinering av tiltak med lufttrafikktjenesten"
+   ],
+   "ref": "Landingsplassbestemmelsen 5.5, Plasstjenestebestemmelsen 4.8",
+   "source": "sentral"
+  },
+  {
+   "id": "hl2",
+   "m5": "Machine",
+   "title": "FOD på ferdselsområdet",
+   "cause": "Løse deler fra kjøretøy og utstyr, slitt dekke, friksjonsmidler med fremmedlegemer",
+   "consequence": "Skade på motor, rotor eller dekk",
+   "controls": [
+    "Rutinemessige inspeksjoner av ferdselsområdet",
+    "Håndtering av FOD-funn etter fastsatt prosedyre",
+    "Lagring av friksjonsmidler fri for FOD"
+   ],
+   "ref": "Landingsplassbestemmelsen 3.9 j, Plasstjenestebestemmelsen 4.4, 4.6.4",
+   "source": "sentral"
+  },
+  {
+   "id": "hl3",
+   "m5": "Man",
+   "title": "Ukontrollert ferdsel på manøvreringsområdet",
+   "cause": "Manglende klarering, misforstått instruks, redusert sikt",
+   "consequence": "Rullebaneinntrengning eller kollisjon med luftfartøy",
+   "controls": [
+    "Ferdsel kun etter tillatelse fra TWR/AFIS",
+    "Kurs i kommunikasjon for ferdsel og Airside safety",
+    "Radio for toveis kommunikasjon i kjøretøy",
+    "Blink- eller roterende varsellys på kjøretøy"
+   ],
+   "ref": "Landingsplassbestemmelsen 5.2, 5.6",
+   "source": "sentral"
+  },
+  {
+   "id": "hl4",
+   "m5": "Media",
+   "title": "Redusert friksjon på grunn av snø, is eller slaps",
+   "cause": "Vinterforhold, sen brøyting",
+   "consequence": "Utforkjøring eller tap av kontroll under taksing, avgang eller landing",
+   "controls": [
+    "Brøyting etter brøyteprioriteringsliste",
+    "Friksjonsmåling og banerapport til LTT",
+    "Reservebeholdning av friksjonsfremmende midler"
+   ],
+   "ref": "Plasstjenestebestemmelsen 4.5–4.6",
+   "source": "sentral"
+  },
+  {
+   "id": "hl5",
+   "m5": "Machine",
+   "title": "Brann ved tanking eller motorstart",
+   "cause": "Drivstofflekkasje, statisk elektrisitet, varme komponenter",
+   "consequence": "Brann i luftfartøy, personskade",
+   "controls": [
+    "Slokkeutstyr lett tilgjengelig og synlig",
+    "Brann- og redningsberedskap iht. kategori ved tanking med passasjerer om bord",
+    "Røykeforbud på ferdselsområdet"
+   ],
+   "ref": "Landingsplassbestemmelsen 5.3, BR-bestemmelsen 4.4",
+   "source": "sentral"
+  },
+  {
+   "id": "hl6",
+   "m5": "Management",
+   "title": "Midlertidig redusert brann- og redningsberedskap",
+   "cause": "Brannvogn i ustand, redusert bemanning eller slokkemiddel",
+   "consequence": "Utilstrekkelig innsats ved havari",
+   "controls": [
+    "Prosedyre med kompenserende tiltak",
+    "Varsling etter lokale prosedyrer",
+    "NOTAM",
+    "Risikoanalyse"
+   ],
+   "ref": "BR-bestemmelsen 4.3",
+   "source": "sentral"
+  },
+  {
+   "id": "hl7",
+   "m5": "Media",
+   "title": "Lys som reduserer NVG-ytelsen",
+   "cause": "Feil lysbilde, belysning som ikke er slukket eller dempet",
+   "consequence": "Tap av situasjonsforståelse under NVG-operasjoner",
+   "controls": [
+    "NVG lyskontrollplan",
+    "Kun strengt nødvendig personell på manøvreringsområdet",
+    "Normalt lysbilde kan gjenopprettes innen 15 sekunder"
+   ],
+   "ref": "Landingsplassbestemmelsen 5.8",
+   "source": "sentral"
+  },
+  {
+   "id": "hl8",
+   "m5": "Media",
+   "title": "Bevegelige eller midlertidige hinder",
+   "cause": "Kjøretøy, sperremateriell eller anleggsarbeid",
+   "consequence": "Kollisjon med hinder under taksing, landing eller avgang",
+   "controls": [
+    "Synlig merking og varsellys",
+    "Hinderlys på sperremateriell",
+    "Koordinering av anleggsarbeid"
+   ],
+   "ref": "Landingsplassbestemmelsen 5.6",
+   "source": "sentral"
+  },
+  {
+   "id": "hl9",
+   "m5": "Media",
+   "title": "Uønsket utslipp av drivstoff eller kjemikalier",
+   "cause": "Lekkasje, søl ved tanking, feil bruk av kjemikalier",
+   "consequence": "Forurensning av ytre miljø",
+   "controls": [
+    "Prosedyrer og utstyr for utslipp",
+    "Rapportering til miljøansvarlig og myndighet",
+    "Bruk av kjemikalier kun innenfor tillatelser"
+   ],
+   "ref": "Landingsplassbestemmelsen 5.9",
+   "source": "sentral"
+  },
+  {
+   "id": "hl10",
+   "m5": "Man",
+   "title": "Feil ved marshalling og oppstilling",
+   "cause": "Uklare signaler, manglende oppstillingsplan",
+   "consequence": "Kollisjon mellom luftfartøy, kjøretøy eller personell",
+   "controls": [
+    "Dokumentert utdanning for marshallere",
+    "Oppstillingsplan for luftfartøy",
+    "Bremseklosser og fortøyningsmateriell"
+   ],
+   "ref": "Landingsplassbestemmelsen 5.4",
+   "source": "sentral"
+  },
+  {
+   "id": "hl11",
+   "m5": "Machine",
+   "title": "Bortfall av kritiske lyskomponenter",
+   "cause": "Strømbrudd, komponentfeil",
+   "consequence": "Redusert visuell veiledning under mørke- eller dårligværsoperasjoner",
+   "controls": [
+    "Funksjonstest av operative lys 2 ganger per døgn",
+    "Ukentlig test av nødstrøm",
+    "Umiddelbar rapportering av feil"
+   ],
+   "ref": "Landingsplassbestemmelsen 5.13",
+   "source": "sentral"
+  },
+  {
+   "id": "hl12",
+   "m5": "Media",
+   "title": "Drift i redusert sikt",
+   "cause": "Tåke, nedbør, mørke",
+   "consequence": "Rullebaneinntrengning eller kollisjon",
+   "controls": [
+    "Prosedyrer for drift i redusert sikt, publisert i AIP",
+    "Kryssing av rullebane kun på fastsatte steder"
+   ],
+   "ref": "Landingsplassbestemmelsen 5.7, 5.2",
+   "source": "sentral"
+  }
+ ]
+}

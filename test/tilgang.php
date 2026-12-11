@@ -222,12 +222,13 @@ T::nektet($adm, 'metaPut', ['items' => [['id' => 'bsl', 'paa' => true]]], 'bryte
 T::nektet($smA, 'bslSet', ['on' => true], 'Safety Manager slår ikke på BSL');
 T::tillatt($adm, 'bslSet', ['on' => true], 'Master Admin slår på BSL');
 T::nektet($adm, 'airportsPut', ['items' => [$lp('lp-x', 'BSL og EASA', ['regelverk' => ['easa', 'bsl']])]], 'BSL og EASA på samme plass avvises', 400);
-T::tillatt($adm, 'airportsPut', ['items' => [$lp('lp-d', 'Delta', ['regelverk' => ['bsl'], 'mil' => false, 'easa' => false, 'plasstype' => 'heli', 'godkjenning' => 'tog', 'ifr' => 'VFR', 'fatoTlof' => 'samlet', 'dVerdi' => 16.7, 'lysanlegg' => true,
+T::tillatt($adm, 'airportsPut', ['items' => [$lp('lp-d', 'Delta', ['regelverk' => ['bsl'], 'mil' => false, 'easa' => false, 'plasstype' => 'heli', 'godkjenning' => 'tog', 'ifr' => 'VFR', 'fatoTlof' => 'samlet', 'dVerdi' => 16.7, 'lysanlegg' => true, 'konsesjonTil' => '2027-06-30', 'godkjenningTil' => 'snart', 'drift' => 'natt', 'baner' => [['navn' => 'FATO 1', 'innflyging' => 'cat2'], ['navn' => '', 'innflyging' => 'cat1'], ['navn' => 'FATO 2', 'innflyging' => 'x']], 'lavsikt' => true,
   'flytyper' => [['slag' => 'heli', 'navn' => 'AW169', 'lengde' => 14.65, 'seter' => 10], ['slag' => 'x', 'navn' => '<b>Feil</b>', 'lengde' => 'mye', 'seter' => -3]], 'type' => 'Militær']),
   $lp('lp-e', 'Echo', ['regelverk' => ['mil', 'bsl'], 'plasstype' => 'fly', 'godkjenning' => 'konsesjon'])]], 'Master Admin oppretter BSL-plass og militær plass med BSL');
 $d = $adm->kall('start')->airports->{'lp-d'};
 T::sjekk($d->regelverk === ['bsl'] && $d->mil === false && $d->easa === false && !isset($d->type), 'BSL-plass lagres uten mil, easa og type, så eldre versjoner ikke viser den som militær');
 T::sjekk(count($d->flytyper) === 2 && $d->flytyper[1]->slag === 'fly' && $d->flytyper[1]->lengde == 0 && $d->flytyper[1]->seter == 0 && $d->flytyper[1]->navn === '<b>Feil</b>' && $d->flytyper[0]->lengde == 14.7 && !isset($d->rffKategori), 'flytypene renses, og kategorien lagres ikke (regnes ut)');
+T::sjekk($d->konsesjonTil === '2027-06-30' && $d->godkjenningTil === null && $d->drift === '' && count($d->baner) === 2 && $d->baner[1]->innflyging === 'ikke-instrument' && !isset($d->lavsikt), 'plassprofilen renses: dato, drift, baner, og EASA-felt bare på EASA-plass');
 T::nektet($adm, 'bslSet', ['on' => false], 'BSL kan ikke slås av når en plass har BSL', 400);
 $smD = new Klient('smD'); $smD->loggInn('sm.d@test.no', $ny('sm.d@test.no', 'Dina Delta', 'mgmt', ['lp-d'], ['smgr'])->tempPassword);
 T::tillatt($smD, 'ltAdd', ['x' => ['airportId' => 'lp-d', 'authority' => 'LT', 'reportId' => 'R-1', 'title' => 'Hendelse']], 'Safety Manager på BSL-plass registrerer rapport til Luftfartstilsynet');
@@ -237,6 +238,21 @@ T::tillatt($smA, 'modPatch', ['mod' => 'samsvar', 'aid' => 'lp-a', 'patch' => $p
 $uA2 = new Klient('uA2'); $uA2->loggInn('bruker2.a@test.no', $ny('bruker2.a@test.no', 'Bent Alfa', 'user', ['lp-a'])->tempPassword);
 T::nektet($uA2, 'modPatch', ['mod' => 'samsvar', 'aid' => 'lp-a', 'patch' => $patch(['vurd' => ['t' => 'set', 'v' => []]])], 'vanlig bruker endrer ikke samsvarsovervåkingen');
 T::nektet($smB, 'modPatch', ['mod' => 'samsvar', 'aid' => 'lp-a', 'patch' => $patch(['vurd' => ['t' => 'set', 'v' => []]])], 'Safety Manager på Bravo endrer ikke samsvar på Alfa');
+
+echo "== Min kalender\n";
+$kx = $ny('kal@test.no', 'Kari Kalender', 'user', ['lp-a', 'lp-b']); $kal = new Klient('kal@test.no'); $kal->loggInn('kal@test.no', $kx->tempPassword);
+$kid = $kal->user['id'];
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['tasks' => ['t' => 'set', 'v' => [['id' => 'T-1', 'text' => 'Kalibrer vindmåler', 'owner' => 'u:' . $kid, 'due' => idag(2), 'done' => false], ['id' => 'T-2', 'text' => 'Ikke min', 'owner' => 'u:annen', 'due' => idag(2), 'done' => false], ['id' => 'T-3', 'text' => 'Ferdig', 'owner' => 'u:' . $kid, 'due' => idag(2), 'done' => true]]]])], 'oppgaver på Alfa');
+T::tillatt($smB, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-b', 'patch' => $patch(['tasks' => ['t' => 'set', 'v' => [['id' => 'T-9', 'text' => 'Bravo-oppgave', 'owner' => 'u:' . $kid, 'due' => idag(3), 'done' => false]]]])], 'oppgave på Bravo');
+$fra = idag(-40); $til = idag(40);
+$mk = T::tillatt($kal, 'myCalendar', ['from' => $fra, 'to' => $til], 'brukeren henter sin kalender');
+$tekster = array_map(fn($x) => $x->text, (array)$mk);
+T::sjekk(in_array('Kalibrer vindmåler', $tekster, true) && in_array('Bravo-oppgave', $tekster, true) && !in_array('Ikke min', $tekster, true) && !in_array('Ferdig', $tekster, true), 'kalenderen samler egne åpne frister fra begge plassene');
+$mu = T::tillatt($smA, 'myCalendar', ['from' => $fra, 'to' => $til], 'Safety Manager på Alfa henter sin kalender');
+T::sjekk(!array_filter((array)$mu, fn($x) => $x->aid !== 'lp-a'), 'Safety Manager på Alfa får ingenting fra andre plasser');
+T::sjekk((array)T::tillatt($adm, 'myCalendar', ['from' => $fra, 'to' => $til], 'Master Admin kaller kalenderen') === [], 'Master Admin får ingen frister fra plassene');
+T::nektet($kal, 'myCalendar', ['from' => 'i går', 'to' => $til], 'ugyldig periode avvises', 400);
+T::sjekk(!array_filter((array)$mk, fn($x) => isset($x->desc) || isset($x->by)), 'kalenderen sender ikke saksinnhold eller navn');
 
 echo "== Fase 3: egne tabeller og testdata\n";
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM sms_poster WHERE landingsplass_id='lp-a' AND samling='reports'")->fetchColumn() > 0, 'sakene på Alfa har egne rader i sms_poster');

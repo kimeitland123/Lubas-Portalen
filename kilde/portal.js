@@ -165,7 +165,7 @@ const canUsers = () => { const me = ME(); return S.role.canAdmin || (!!me && (is
 /* Bare Safety Manager (og Master Admin) endrer tilgang, deaktiverer og sletter. */
 const canUsersFull = () => { const me = ME(); return S.role.canAdmin || (!!me && isSmUser(me)); };
 /* Master Admin har ikke innsyn i innholdet på landingsplassene (UI-punkt 1): ingen SMS, dokumentasjon eller samsvar. */
-const AP_ROUTES = ['sms', 'adm', 'samsvar'];
+const AP_ROUTES = ['sms', 'adm', 'samsvar', 'kalender'];
 const routeOk = id => (S.role.canAdmin ? !AP_ROUTES.includes(id) : !ROUTES[id] || ROUTES[id].group !== 'admin' || (id === 'brukere' && canUsers()));
 /* Skjermene før innlogging. Innloggingen (e-post, passord og tofaktor) ligger i WebGate i web.js. */
 const PW_MIN = 12;
@@ -403,7 +403,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.3.0 (testfase)';
+const VER = 'LuBaS 1.4.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -427,7 +427,7 @@ const modClsOf = id => MOD_CLS[ROUTE_MOD[id] || id] || '';
 applyLogo(null);
 /* én modul per landingsplass, SMS. Dokumentasjonen (ADM) er en del av SMS og vises i SMS-menyen. ACM og AAM er fjernet. */
 const MODULES = [
-  { id: 'sms', short: 'SMS', name: 'SMS – Safety Management System', status: 'aktiv', admin: 'smsinnst', desc: 'Sikkerhetsstyring for landingsplassen: Min oversikt, sikkerhetsbilde, saker, risiko (ORM), endringer, kontroller, møter, arbeid, journal, revisjoner, sikkerhetsmeldinger, dokumentasjon, organisasjon og kompetanse, og rapporter.' },
+  { id: 'sms', short: 'SMS', name: 'SMS – Safety Management System', status: 'aktiv', admin: 'smsinnst', desc: 'Sikkerhetsstyring for landingsplassen: Min oversikt, sikkerhetsbilde, saker, risiko, endringer, kontroller, møter, arbeid, journal, revisjoner, sikkerhetsmeldinger, dokumentasjon, organisasjon og kompetanse, og rapporter.' },
   { id: 'adm', short: 'SMS', name: 'SMS – Dokumentasjon', status: 'aktiv', admin: 'adminnst', inSms: true, desc: 'Landingsplassens dokumenter: flyplasshåndbok, prosedyrer, instrukser og kart, med versjoner, godkjenning, revisjonsfrister og «lest og forstått».' }
 ];
 const NAV_MODULES = MODULES.filter(m => !m.inSms);
@@ -489,6 +489,7 @@ function renderRail() {
   /* Nivå 1: landingsplassene (og Master Admin for systemeier). */
   const topMenu = () => `${adminMenu()}
       <a href="#hub" class="nav-item nav-top ${S.view === 'hub' ? 'is-active' : ''}">Landingsplasser<span class="nav-count tabnum">${airportList().length}</span></a>
+      ${typeof minKalPaa === 'function' && minKalPaa() ? `<a href="#kalender" class="nav-item nav-top ${S.view === 'kalender' ? 'is-active' : ''}">Min kalender</a>` : ''}
       ${S.view === 'hub' || !isAdminRoute ? `<div class="nav-sub">${airportList().map(a => `<button type="button" class="nav-item nav-ap" data-act="hubOpen" data-id="${esc(a.id)}"><span class="truncate">${esc(a.name)}</span></button>`).join('') || '<div class="nav-empty">Ingen landingsplasser</div>'}</div>` : ''}`;
   const body = ap && curMod ? moduleMenu() : topMenu();
   /* «Min oversikt» øverst på alle nivåer for alle med en landingsplass: SMS-oversikten med oppgaver fra alle modulene. Tallet er uleste varsler. */
@@ -574,16 +575,19 @@ function airportTasks(a, mc) {
    revisjonsdato og versjoner. «Lest og forstått» kan kreves for hele landingsplassen eller valgte avdelinger.
    Endres av lokal administrator, LPOS, Safety Manager (og stedfortrederne deres) og lederne for avdelingene (egne dokumenter). Alle kan lese. */
 const adsToday = () => lppDay();
-const ADS_TYPES = ['Flyplasshåndbok', 'Standing Orders Flying (SOF)', 'Prosedyre', 'Instruks', 'Håndbok', 'Beredskapsplan', 'Kart', 'Sikkerhetsrapport', 'Ledelsens gjennomgang', 'Årsrapport til MLFM', 'SMS-rapport', 'Godkjenning (MLFM)', 'Tilsynsrapport', 'Annet'];
+const ADS_TYPES = ['Flyplasshåndbok', 'AIP', 'Prosedyre', 'Instruks', 'Håndbok', 'Beredskapsplan', 'Kart', 'Sikkerhetsrapport', 'Ledelsens gjennomgang', 'Årsrapport', 'SMS-rapport', 'Godkjenning (MLFM)', 'Tilsynsrapport', 'Annet'];
+/* AIP: landingsplassdata skal kunngjøres og til enhver tid ajourføres i AIP Norge. Portalen minner om revisjonen. Militært supplement støttes ikke (beslutning 11.12.2026). */
+const ADS_AIP = 'AIP';
+const adsAipRef = a => { const p = apProf(a || curAirport()); return p.mil ? 'forskriften § 14' : p.easa ? 'ADR.OPS.A.005' : ''; };
 /* dokumenter som bare landingsplassjef godkjenner (uten landingsplassjef: Safety Manager). Andre godkjennes av LPS, LPOS eller Safety Manager. */
-const ADS_LPS_TYPES = ['Flyplasshåndbok', 'Standing Orders Flying (SOF)', 'Sikkerhetspolicy', 'Beredskapsplan'];
+const ADS_LPS_TYPES = ['Flyplasshåndbok', 'AIP', 'Standing Orders Flying (SOF)', 'Sikkerhetspolicy', 'Beredskapsplan'];
 const adsVOk = v => !!v && (!v.status || v.status === 'Godkjent');
 const ADS_OWN = { dept: 'Lederen for avdelingen', lpsjef: 'Landingsplassjef', opsjef: 'Landingsplassoperativ sjef', smgr: 'Safety Manager' };
 /* tekstdokumenter skrevet i portalen er gyldige i N dager (Master Admin → SMS → Dokumentasjon; standard 7). */
 const adsTextDays = () => { const m = S.data.meta.admmaster || {}; const n = parseInt(m.textValidDays, 10); return n > 0 ? n : 7; };
-const adsTypes = () => { const m = S.data.meta.admmaster || S.data.meta.adsmaster, t = m && Array.isArray(m.types) && m.types.length ? m.types : ADS_TYPES; const loc = Ads.sms && Array.isArray(Ads.sms.docTypesLocal) ? Ads.sms.docTypesLocal : []; const all = [...new Set([...t, ...loc])]; const out = all.includes('Sikkerhetspolicy') ? all : [...all, 'Sikkerhetspolicy']; if (apProf(curAirport()).mil) return out; const used = new Set(Ads.docs().map(d => d.type)); return out.filter(t => !ADS_MIL_TYPES.includes(t) || used.has(t)); };
+const adsTypes = () => { const m = S.data.meta.admmaster || S.data.meta.adsmaster, t = m && Array.isArray(m.types) && m.types.length ? m.types : ADS_TYPES; const loc = Ads.sms && Array.isArray(Ads.sms.docTypesLocal) ? Ads.sms.docTypesLocal : []; const all = [...new Set([...t, ...loc])]; const out0 = all.includes('Sikkerhetspolicy') ? all : [...all, 'Sikkerhetspolicy']; const used = new Set(Ads.docs().map(d => d.type).filter(Boolean)); const out = [...out0, ...[...used].filter(t => !out0.includes(t))]; /* typer som dokumenter allerede har, beholdes */ if (apProf(curAirport()).mil) return out; return out.filter(t => !ADS_MIL_TYPES.includes(t) || used.has(t)); };
 /* dokumenttyper som bare gjelder militær plass. På plass med bare EASA vises de bare hvis et dokument allerede har typen. */
-const ADS_MIL_TYPES = ['Standing Orders Flying (SOF)', 'Årsrapport til MLFM', 'Godkjenning (MLFM)'];
+const ADS_MIL_TYPES = ['Godkjenning (MLFM)'];
 const Ads = {
   aid: null, data: null, sms: null, busy: false, err: '',
   async load(aid, force) {
@@ -617,7 +621,7 @@ const Ads = {
   visible(doc) { return !!this.cur(doc) || this.canEdit(doc) || this.canApprove(doc); },
   hasRead(doc, uid) { const v = this.cur(doc); return !!(v && ((doc.reads || {})[v.id] || {})[uid]); },
   mustRead(doc) { const id = this.me(); return !!doc.readReq && !!id && this.readers(doc).some(p => p.id === id) && !this.hasRead(doc, id); },
-  reviewTone(doc) { if (!doc.review) return ['na', 'Ingen revisjonsdato']; const t = adsToday(), soon = lppDay((30)); return doc.review < t ? ['bad', 'Revisjon forfalt ' + fmtDate(doc.review)] : doc.review <= soon ? ['warn', 'Revideres ' + fmtDate(doc.review)] : ['ok', 'Revideres ' + fmtDate(doc.review)]; },
+  reviewTone(doc) { if (!doc.review) return doc.type === ADS_AIP ? ['bad', 'AIP mangler revisjonsdato'] : ['na', 'Ingen revisjonsdato']; const t = adsToday(), soon = lppDay((30)); return doc.review < t ? ['bad', 'Revisjon forfalt ' + fmtDate(doc.review)] : doc.review <= soon ? ['warn', 'Revideres ' + fmtDate(doc.review)] : ['ok', 'Revideres ' + fmtDate(doc.review)]; },
   async save(doc, msg, remove) {
     if (!remove && doc.type === 'Sikkerhetspolicy') { doc.readReq = true; doc.readDepts = []; } /* Sikkerhetspolicyen skal leses av alle */
     const order = this.docs().map(d => d.id); if (!remove && !order.includes(doc.id)) order.unshift(doc.id);
@@ -677,7 +681,7 @@ function viewAds() {
   const docs = Ads.docs().filter(d => Ads.visible(d) && (!u.type || d.type === u.type) && (!u.dept || (u.dept === '-' ? !d.dept : d.dept === u.dept)) && (!q || [d.title, d.type, Ads.deptName(d.dept), (Ads.cur(d) || {}).v, (Ads.cur(d) || {}).text, ...(Ads.pending(d) && (Ads.canEdit(d) || Ads.canApprove(d)) ? [Ads.pending(d).v, Ads.pending(d).text] : [])].join(' ').toLowerCase().includes(q))
     && (!stF || (stF === 'les' ? Ads.mustRead(d) : stF === 'rev' ? (Ads.reviewTone(d)[0] !== 'ok' && !!d.review) : stF === 'tekst' ? !!(Ads.cur(d) || {}).text : true)))
     .sort((a, b) => sortK === 'rev' ? String(a.review || '9').localeCompare(String(b.review || '9')) : sortK === 'ny' ? String((Ads.cur(b) || {}).date || '').localeCompare(String((Ads.cur(a) || {}).date || '')) : sortK === 'type' ? (a.type.localeCompare(b.type, 'nb') || a.title.localeCompare(b.title, 'nb')) : a.title.localeCompare(b.title, 'nb'));
-  const toRead = Ads.docs().filter(d => Ads.mustRead(d)), toRev = Ads.docs().filter(d => Ads.canEdit(d) && Ads.cur(d) && Ads.reviewTone(d)[0] !== 'ok' && d.review), toAppr = Ads.docs().filter(d => Ads.pending(d) && Ads.canApprove(d));
+  const toRead = Ads.docs().filter(d => Ads.mustRead(d)), toRev = Ads.docs().filter(d => Ads.canEdit(d) && Ads.cur(d) && Ads.reviewTone(d)[0] !== 'ok' && (d.review || d.type === ADS_AIP)), toAppr = Ads.docs().filter(d => Ads.pending(d) && Ads.canApprove(d));
   const row = d => { const v = Ads.cur(d), pv = Ads.pending(d), lastRej = [...(d.versions || [])].reverse().find(x => x.status === 'Avvist'), rt = Ads.reviewTone(d), rd = d.readReq ? Ads.readers(d) : [], nRead = rd.filter(p => Ads.hasRead(d, p.id)).length, open = u.open === d.id;
     return `<article class="card p-4 flex flex-col gap-2 min-w-0" id="ads-${esc(d.id)}">
       <div class="flex flex-wrap items-start justify-between gap-2"><div class="min-w-0"><button type="button" class="text-left font-semibold text-[15px]" data-act="adsToggle" data-id="${esc(d.id)}" aria-expanded="${open}">${esc(d.title)}</button>
@@ -694,7 +698,7 @@ function viewAds() {
         ${introSum(d) ? `<p class="text-sm"><span class="text-muted">Prosedyren innfører:</span> ${esc(introSum(d))}${(d.intro || []).some(x => !x.done && (String(x.title || '').trim() || x.link)) ? ' <span class="chip tone-warn">Ikke lagt inn i SMS ennå (venter på godkjenning)</span>' : ' <span class="chip tone-ok">I SMS</span>'}</p>${(d.intro || []).some(x => x.done) ? `<ul class="text-xs text-muted">${d.intro.filter(x => x.done).map(x => `<li>${x.task ? `${esc(x.linkedTo || '')} (oppgave til ${esc(introOwnerName(x.owner))})` : `${esc(INTRO_KIND[x.kind] || '')}: ${esc(x.linkedTo || x.title || '')}${x.linked ? ' (fantes fra før)' : ' (ny)'}`}</li>`).join('')}</ul>` : ''}` : ''}
         ${Ads.canEdit(d) ? `<div class="flex flex-wrap gap-2"><button class="btn btn-sm" data-act="adsNewVer" data-id="${esc(d.id)}">Ny versjon</button><button class="btn btn-sm" data-act="adsEdit" data-id="${esc(d.id)}">Endre</button>${d.archived ? `<button class="btn btn-sm" data-act="adsRestore" data-id="${esc(d.id)}">Gjeninnfør</button>` : `<button class="btn btn-sm" data-act="adsWithdraw" data-id="${esc(d.id)}" title="Dokumentet gjelder ikke lenger. Det som er koblet til det i SMS, blir rødt.">Trekk tilbake</button>`}${u.confirm === d.id ? `<span class="text-sm">Slette dokumentet og alle versjonene?</span><button class="btn btn-sm btn-danger-solid" data-act="adsDel" data-id="${esc(d.id)}">Ja, slett</button><button class="btn btn-sm" data-act="adsDelNo">Avbryt</button>` : `<button class="btn btn-sm btn-danger" data-act="adsDelAsk" data-id="${esc(d.id)}">Slett</button>`}</div>` : ''}
       </div>` : ''}</article>`; };
-  return `${head('Landingsplass · ' + a.name, 'SMS – Dokumentasjon', `Landingsplassens gjeldende dokumenter: flyplasshåndbok${apProf(a).mil ? ', Standing Orders Flying' : ''}, avdelingenes prosedyrer, instrukser og kart. Alle kan lese. Bare gjeldende, godkjent versjon brukes; nye versjoner gjelder fra de er godkjent, og eldre versjoner beholdes som historikk.`, Ads.canNew() && !u.form ? '<button class="btn btn-primary" data-act="adsNew">+ Nytt dokument</button>' : '')}
+  return `${head('Landingsplass · ' + a.name, 'SMS – Dokumentasjon', `Landingsplassens gjeldende dokumenter: flyplasshåndbok, AIP, avdelingenes prosedyrer, instrukser og kart. Alle kan lese. Bare gjeldende, godkjent versjon brukes; nye versjoner gjelder fra de er godkjent, og eldre versjoner beholdes som historikk.`, Ads.canNew() && !u.form ? '<button class="btn btn-primary" data-act="adsNew">+ Nytt dokument</button>' : '')}
   ${u.form ? adsForm(u.form) : ''}
   ${toAppr.length ? `<section class="card p-4 mb-4" style="border-color:rgb(var(--warn))" id="adsAppr"><h2 class="h-display text-lg">Til godkjenning: ${toAppr.length} dokument${toAppr.length === 1 ? '' : 'er'}</h2><div class="flex flex-wrap gap-2 mt-2">${toAppr.map(d => `<button class="btn btn-sm" data-act="adsJump" data-id="${esc(d.id)}">${esc(d.title)} · versjon ${esc(Ads.pending(d).v)}</button>`).join('')}</div></section>` : ''}
   ${toRead.length ? `<section class="card p-4 mb-4" style="border-color:rgb(var(--warn))"><h2 class="h-display text-lg">Du må lese ${toRead.length} dokument${toRead.length === 1 ? '' : 'er'}</h2><div class="flex flex-wrap gap-2 mt-2">${toRead.map(d => `<button class="btn btn-sm" data-act="adsJump" data-id="${esc(d.id)}">${esc(d.title)}</button>`).join('')}</div></section>` : ''}
@@ -704,7 +708,7 @@ function viewAds() {
     <select class="select" data-bind="ui.ads.st" data-change="adsFilter" aria-label="Status"><option value="">Alle</option>${[['les', 'Må leses av meg'], ['rev', 'Til revisjon'], ['tekst', 'Skrevet i portalen']].map(([k, l]) => `<option value="${k}" ${stF === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
     <select class="select" data-bind="ui.ads.sort" data-change="adsFilter" aria-label="Sortering">${[['tittel', 'Sorter: tittel'], ['type', 'Sorter: type'], ['rev', 'Sorter: revisjonsdato'], ['ny', 'Sorter: nyeste versjon']].map(([k, l]) => `<option value="${k}" ${sortK === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
     <select class="select w-auto" data-bind="ui.ads.dept" data-change="adsFilter" aria-label="Avdeling"><option value="">Alle avdelinger</option><option value="-" ${u.dept === '-' ? 'selected' : ''}>Hele landingsplassen</option>${Ads.depts().map(d => `<option value="${esc(d.id)}" ${u.dept === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div><p class="text-xs text-muted mt-2">Viser ${docs.length} av ${Ads.docs().length} dokumenter.</p></section>
-  <section class="flex flex-col gap-2">${docs.map(row).join('') || `<div class="card empty"><p>${Ads.docs().length ? 'Ingen dokumenter matcher filteret.' : 'Ingen dokumenter ennå.' + (Ads.canNew() ? (apProf(a).mil ? ' Start med flyplasshåndboken og Standing Orders Flying.' : ' Start med flyplasshåndboken.') : '')}</p></div>`}</section>`;
+  <section class="flex flex-col gap-2">${docs.map(row).join('') || `<div class="card empty"><p>${Ads.docs().length ? 'Ingen dokumenter matcher filteret.' : 'Ingen dokumenter ennå.' + (Ads.canNew() ? (apProf(a).mil ? ' Start med flyplasshåndboken og AIP.' : ' Start med flyplasshåndboken.') : '')}</p></div>`}</section>`;
 }
 /* et dokument kan være en fil eller skrives rett i portalen (tekst). Tekstdokumenter er gyldige i adsTextDays() dager. */
 function adsStamp(doc, v, me) { const ok = Ads.canApproveRaw(doc) && !Ads.otherApprovers(doc).length; /* egengodkjenning bare når ingen andre kan godkjenne */ v.status = ok ? 'Godkjent' : 'Til godkjenning'; if (ok) v.approved = { by: me ? me.id : '', byName: me ? (me.name || me.username) : '', at: nowIso(), self: true }; return ok; }
@@ -765,7 +769,7 @@ function adsForm(f) {
     <div class="flex gap-2"><button class="btn btn-primary" data-act="adsSave">Last opp versjon</button><button class="btn" data-act="adsCancel">Avbryt</button></div></section>`; }
   return `<section class="card p-5 flex flex-col gap-3 mb-4"><h2 class="h-display text-xl">${isNew ? 'Nytt dokument' : 'Endre dokument'}</h2>
     <div class="grid gap-3 sm:grid-cols-2"><div class="sm:col-span-2"><label class="label" for="adT">Tittel</label><input id="adT" class="input" data-bind="ui.ads.form.title" value="${esc(f.title || '')}" placeholder="F.eks. Flyplasshåndbok"></div>
-      <div><label class="label" for="adTy">Type</label><select id="adTy" class="select" data-bind="ui.ads.form.type" data-change="adsFilter">${adsTypes().map(t => `<option ${f.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
+      <div><label class="label" for="adTy">Type</label><select id="adTy" class="select" data-bind="ui.ads.form.type" data-change="adsFilter">${adsTypes().map(t => `<option ${f.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${f.type === ADS_AIP ? `<p class="text-xs text-muted mt-1">Landingsplassdata skal kunngjøres og holdes oppdatert i AIP Norge${adsAipRef() ? ' (' + esc(adsAipRef()) + ')' : ''}. Sett neste revisjon, så minner portalen deg på det.</p>` : ''}</div>
       <div><label class="label" for="adD">Avdeling</label><select id="adD" class="select" data-bind="ui.ads.form.dept">${Ads.manager() ? `<option value="" ${!f.dept ? 'selected' : ''}>Hele landingsplassen</option>` : ''}${own.map(d => `<option value="${esc(d.id)}" ${f.dept === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>
       <div><label class="label" for="adO">Ansvarlig for revisjon</label><select id="adO" class="select" data-bind="ui.ads.form.owner">${Object.entries(ADS_OWN).map(([k, l]) => `<option value="${k}" ${f.owner === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div><label class="label" for="adR">Neste revisjon</label><input id="adR" type="date" class="input" data-bind="ui.ads.form.review" value="${esc(f.review || '')}" ${f.src === 'text' ? 'disabled title="Settes automatisk for tekstdokumenter"' : ''}>${f.src === 'text' ? `<p class="text-xs text-muted mt-1">Tekstdokument: settes til ${adsTextDays()} dager fram.</p>` : ''}</div></div>
@@ -892,7 +896,37 @@ function setupSection(a, mc) {
 }
 
 /* Regelverksprofil: militær landingsplass, EASA-sertifisert eller begge. Profilen styrer roller, kontroller, farer, myndighet, samsvarsovervåking og rapporter. */
-const BSL_FELT = ['plasstype', 'godkjenning', 'ifr', 'fatoTlof', 'dVerdi', 'kodebokstav', 'lysanlegg', 'allmenn', 'flytyper'];
+/* Felles plassprofil med ICAO-begreper (fra 1.4.0). Gjelder alle plasser. BSL bruker de samme feltene. */
+const PROFIL_FELT = ['plasstype', 'codeNumber', 'kodebokstav', 'ifr', 'drift', 'rffKategori', 'dVerdi', 'fatoTlof', 'baner'];
+const EASA_PROFIL = ['lavsikt', 'vinterbane', 'ams', 'heliPaaFlyplass'];
+const MIL_PROFIL = ['sivilFlyplass'];
+const BSL_FELT = ['godkjenning', 'lysanlegg', 'allmenn', 'ats', 'rute', 'bygning', 'flytyper', 'konsesjonTil', 'godkjenningTil'];
+const INNFLYGING = [['ikke-instrument', 'Ikke-instrument'], ['ikke-presisjon', 'Ikke-presisjon'], ['cat1', 'Presisjon CAT I'], ['cat2', 'Presisjon CAT II'], ['cat3', 'Presisjon CAT III']];
+const RFF_VALG = { fly: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], heli: ['H1', 'H2', 'H3'] };
+const lavsiktKrevd = d => (d.baner || []).some(b => b.innflyging === 'cat2' || b.innflyging === 'cat3');
+function apIcaoForm(d) {
+  const heli = d.plasstype === 'heli', baner = d.baner || [];
+  const sel = (k, opts, lab, id, tom) => `<div><label class="label" for="${id}">${lab}</label><select id="${id}" class="select" data-bind="ui.airports.draft.${k}" data-change="apProfile">${tom ? `<option value="">${tom}</option>` : ''}${opts.map(([v, l]) => `<option value="${v}" ${String(d[k] ?? '') === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
+  const chk = (k, txt) => `<label class="check"><input type="checkbox" data-bind="ui.airports.draft.${k}" data-change="apProfile" ${d[k] ? 'checked' : ''}><span>${txt}</span></label>`;
+  const rad = (b, i) => `<tr><td><input class="input text-sm" data-bind="ui.airports.draft.baner.${i}.navn" value="${esc(b.navn || '')}" placeholder="${heli ? 'F.eks. FATO 1' : 'F.eks. 18/36'}" aria-label="Bane eller FATO" maxlength="20"></td>
+    <td><select class="select text-sm" data-bind="ui.airports.draft.baner.${i}.innflyging" data-change="apProfile" aria-label="Innflyging">${INNFLYGING.map(([v, l]) => `<option value="${v}" ${b.innflyging === v ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+    <td><button type="button" class="btn btn-sm" data-act="apBaneDel" data-i="${i}" aria-label="Fjern ${esc(b.navn || 'banen')}">Fjern</button></td></tr>`;
+  return `<fieldset class="flex flex-col gap-3 mt-2"><legend class="label">Plassprofil (ICAO)</legend>
+    <div class="grid gap-3 sm:grid-cols-3">
+      ${sel('plasstype', [['fly', 'Flyplass'], ['heli', 'Helikopterplass']], 'Plasstype', 'apPt', d.bsl ? '' : 'Velg …')}
+      ${heli ? sel('fatoTlof', [['samlet', 'TLOF ligger i FATO'], ['skilt', 'Egen FATO og egen TLOF']], 'FATO og TLOF', 'apFato', d.bsl ? '' : 'Velg …') + `<div><label class="label" for="apD">D-verdi (m)</label><input id="apD" class="input" type="number" min="0" step="0.1" data-bind="ui.airports.draft.dVerdi" value="${esc(d.dVerdi ?? '')}"></div>`
+        : sel('codeNumber', [1, 2, 3, 4].map(n => [String(n), String(n)]), 'Kodetall', 'apCode', 'Velg …') + sel('kodebokstav', ['A', 'B', 'C', 'D', 'E', 'F'].map(n => [n, n]), 'Kodebokstav', 'apKb', 'Velg …')}
+      ${sel('ifr', [['VFR', 'VFR'], ['IFR', 'IFR']], 'Flygeregler', 'apIfr', d.bsl ? '' : 'Velg …')}
+      ${sel('drift', [['dag', 'Bare dag'], ['dagnatt', 'Dag og natt']], 'Drift', 'apDrift', 'Velg …')}
+      ${d.bsl ? '' : sel('rffKategori', (RFF_VALG[heli ? 'heli' : 'fly']).map(v => [v, v]), 'Brann- og redningskategori', 'apRff', 'Velg …')}
+    </div>
+    <div><div class="flex flex-wrap items-center justify-between gap-2"><span class="label">${heli ? 'FATO og innflyging' : 'Baner og innflyging'}</span><button type="button" class="btn btn-sm" data-act="apBaneAdd">Legg til ${heli ? 'FATO' : 'bane'}</button></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${heli ? 'FATO' : 'Bane'}</th><th>Innflyging</th><th></th></tr></thead><tbody>${baner.map(rad).join('') || `<tr><td colspan="3" class="text-muted">Ingen ${heli ? 'FATO' : 'baner'} lagt inn.</td></tr>`}</tbody></table></div></div>
+    ${d.easa ? `<div class="flex flex-wrap gap-x-6 gap-y-1">${chk('lavsikt', 'Lavsiktsprosedyrer (ADR.OPS.B.045)')}${chk('vinterbane', 'Spesielt preparert vinterbane (ADR.OPS.B.036)')}${chk('ams', 'Forplasstjeneste, apron management service (ADR.OR.F.015)')}${chk('heliPaaFlyplass', 'Helikopterplass på flyplassen')}</div>
+      <p class="text-xs text-muted">Kravene for lavsikt, natt, vinterbane og forplasstjeneste vises bare når plassen har dem. Lavsikt følger av CAT II og CAT III.</p>` : ''}
+    ${d.mil ? `<div>${chk('sivilFlyplass', 'Knyttet til sivil flyplass (forskriften § 8: avtaler med sivile aktører)')}</div>` : ''}
+  </fieldset>`;
+}
 const REG_LABEL = { mil: 'Militær landingsplass', easa: 'EASA-sertifisert', bsl: 'Nasjonal godkjenning (BSL)' };
 const regsOfDraft = d => ['mil', 'easa', 'bsl'].filter(r => d[r]);
 const apProfileLabel = a => apProf(a).regs.map(r => REG_LABEL[r]).join(' · ');
@@ -910,14 +944,15 @@ function apBslForm(d) {
     <td class="font-mono text-sm">${esc(rffKat(t).txt)}</td><td><button type="button" class="btn btn-sm" data-act="apTypeDel" data-i="${i}" aria-label="Fjern ${esc(t.navn || 'typen')}">Fjern</button></td></tr>`;
   return `<div class="flex flex-col gap-3 mt-1 p-3" style="border-left:3px solid rgb(var(--line))">
     <div class="grid gap-3 sm:grid-cols-3">
-      ${sel('plasstype', [['heli', 'Helikopterplass'], ['fly', 'Flyplass']], 'Plasstype', 'apPt')}
       ${sel('godkjenning', [['konsesjon', 'Bare konsesjon (BSL E 1-1)'], ['tog', 'Konsesjon og teknisk/operativ godkjenning (BSL E 1-1 og E 1-2)']], 'Godkjenning', 'apGodk')}
-      ${sel('ifr', [['VFR', 'VFR'], ['IFR', 'IFR']], 'Flygeregler', 'apIfr')}
-      ${heli ? sel('fatoTlof', [['samlet', 'TLOF ligger i FATO'], ['skilt', 'Egen FATO og egen TLOF']], 'FATO og TLOF', 'apFato') + `<div><label class="label" for="apD">D-verdi (m)</label><input id="apD" class="input" type="number" min="0" step="0.1" data-bind="ui.airports.draft.dVerdi" value="${esc(d.dVerdi ?? '')}"></div>`
-        : `<div><label class="label" for="apKt">Kodetall</label><select id="apKt" class="select" data-bind="ui.airports.draft.codeNumber"><option value="">Velg …</option>${[1, 2, 3, 4].map(n => `<option value="${n}" ${+d.codeNumber === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div><div><label class="label" for="apKb">Kodebokstav</label><select id="apKb" class="select" data-bind="ui.airports.draft.kodebokstav"><option value="">Velg …</option>${['A', 'B', 'C', 'D', 'E', 'F'].map(n => `<option ${d.kodebokstav === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`}
+      <div><label class="label" for="apKonsTil">Konsesjonen gjelder til</label><input id="apKonsTil" class="input" type="date" data-bind="ui.airports.draft.konsesjonTil" value="${esc(d.konsesjonTil || '')}"></div>
+      ${d.godkjenning === 'tog' ? `<div><label class="label" for="apGodkTil">Teknisk/operativ godkjenning gjelder til</label><input id="apGodkTil" class="input" type="date" data-bind="ui.airports.draft.godkjenningTil" value="${esc(d.godkjenningTil || '')}"></div>` : ''}
     </div>
     <div class="flex flex-wrap gap-x-6 gap-y-1"><label class="check"><input type="checkbox" data-bind="ui.airports.draft.lysanlegg" data-change="apProfile" ${d.lysanlegg ? 'checked' : ''}><span>Plassen har lysanlegg</span></label>
-      <label class="check"><input type="checkbox" data-bind="ui.airports.draft.allmenn" data-change="apProfile" ${d.allmenn ? 'checked' : ''}><span>Landingsplass til allmenn bruk</span></label></div>
+      <label class="check"><input type="checkbox" data-bind="ui.airports.draft.allmenn" data-change="apProfile" ${d.allmenn ? 'checked' : ''}><span>Landingsplass til allmenn bruk</span></label>
+      <label class="check"><input type="checkbox" data-bind="ui.airports.draft.ats" data-change="apProfile" ${d.ats ? 'checked' : ''}><span>Plassen har lufttrafikktjeneste</span></label>
+      <label class="check"><input type="checkbox" data-bind="ui.airports.draft.rute" data-change="apProfile" ${d.rute ? 'checked' : ''}><span>Plassen har luftrutetrafikk</span></label>
+      ${heli ? `<label class="check"><input type="checkbox" data-bind="ui.airports.draft.bygning" data-change="apProfile" ${d.bygning ? 'checked' : ''}><span>Helikopterplass på bygning</span></label>` : ''}</div>
     <div><div class="flex flex-wrap items-center justify-between gap-2"><span class="label">Fly- og helikoptertyper som bruker plassen</span><button type="button" class="btn btn-sm" data-act="apTypeAdd">Legg til type</button></div>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Slag</th><th>Type</th><th>Lengde (m)</th><th>Skrogbredde (m)</th><th>Passasjerseter</th><th>Startmasse (kg)</th><th>Kategori</th><th></th></tr></thead><tbody>${typer.map(rad).join('') || '<tr><td colspan="8" class="text-muted">Ingen typer lagt inn.</td></tr>'}</tbody></table></div></div>
     <dl class="grid gap-2 sm:grid-cols-3 text-sm"><div><dt class="text-muted">Brann- og redningskategori</dt><dd><b>${esc(b.kat || '–')}</b></dd></div>
@@ -929,17 +964,16 @@ function apProfileForm(d, isNew) {
   const was = !isNew && (S.data.airports[S.ui.airports.editing] || {}).easa;
   const visBsl = bslOn() || d.bsl;
   return `<fieldset class="flex flex-col gap-2"><legend class="label">Regelverk (kryss av for ett eller flere)</legend>
-    <label class="check"><input type="checkbox" data-bind="ui.airports.draft.mil" data-change="apProfile" ${d.mil ? 'checked' : ''}><span><b>Militær landingsplass</b>: Luftforsvarets bestemmelser. Myndighet: MLFM.</span></label>
+    <label class="check"><input type="checkbox" data-bind="ui.airports.draft.mil" data-change="apProfile" ${d.mil ? 'checked' : ''}><span><b>Militær landingsplass</b>: forskrift om militære landingsplasser (FOR-2025-11-25-2328). Myndighet: MLFM.</span></label>
     <label class="check"><input type="checkbox" data-bind="ui.airports.draft.easa" data-change="apProfile" ${d.easa ? 'checked' : ''} ${d.bsl ? 'disabled' : ''}><span><b>EASA-sertifisert</b>: forordning (EU) 139/2014. Myndighet: Luftfartstilsynet.</span></label>
     ${visBsl ? `<label class="check"><input type="checkbox" data-bind="ui.airports.draft.bsl" data-change="apProfile" ${d.bsl ? 'checked' : ''} ${d.easa ? 'disabled' : ''}><span><b>Nasjonal godkjenning (BSL)</b>: nasjonale forskrifter. Myndighet: Luftfartstilsynet. Kan ikke kombineres med EASA.</span></label>${d.bsl ? apBslForm(d) : ''}` : ''}
     ${d.easa ? `<div class="grid gap-3 sm:grid-cols-3 mt-1">
       <div><label class="label" for="apCert">Sertifikatnummer</label><input id="apCert" class="input font-mono" maxlength="60" data-bind="ui.airports.draft.certNo" value="${esc(d.certNo || '')}"></div>
-      <div><label class="label" for="apCode">Kodetall</label><select id="apCode" class="select" data-bind="ui.airports.draft.codeNumber"><option value="">Velg …</option>${[1, 2, 3, 4].map(n => `<option value="${n}" ${+d.codeNumber === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
     </div>
     <label class="check"><input type="checkbox" data-bind="ui.airports.draft.lessComplex" data-change="apProfile" ${d.lessComplex ? 'checked' : ''}><span><b>Mindre kompleks organisasjon</b>: settes etter avklaring med Luftfartstilsynet. Styrer hvilke roller én person kan ha samtidig.</span></label>
     ${d.lessComplex ? `<div><label class="label" for="apLcRef">Hvor avklaringen er dokumentert</label><input id="apLcRef" class="input" maxlength="300" data-bind="ui.airports.draft.lessComplexRef" value="${esc(d.lessComplexRef || '')}" placeholder="F.eks. brev fra Luftfartstilsynet, dato og referanse"></div>` : ''}
     ${!isNew && !was ? '<p class="text-xs text-muted">Landingsplassen er i drift. Når EASA krysses av nå, kommer EASA-innholdet som forslag. Safety Manager tar det i bruk.</p>' : ''}` : ''}
-  </fieldset>`;
+  </fieldset>${d.mil || d.easa || d.bsl ? apIcaoForm(d) : ''}`;
 }
 function viewAirports() {
   const as = airportList(), arch = allAirports().filter(a => a.archived), u = S.ui.airports, d = u.draft;
@@ -1066,7 +1100,7 @@ function viewCompare() {
   const tone = (d, v) => v == null ? 'na' : d.dir === 'hi' ? (v >= d.g ? 'ok' : v >= d.y ? 'warn' : 'bad') : (v <= d.g ? 'ok' : v <= d.y ? 'warn' : 'bad');
   const rows = u.rows || [];
   return `${head('Master Admin', 'Sammenligning', 'Alle landingsplassene side om side: nøkkeltall fra sakene nå, og sikkerhetsindikatorene fra siste månedlige øyeblikksbilde i SMS.', '<button class="btn" data-act="compareReload">Oppdater</button>')}
-  <section class="card min-w-0">${rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Landingsplass</th><th>SMS</th><th>Rapporter 30 d</th><th>Åpne saker</th><th>Tiltak over frist</th><th>ORM til aksept</th><th>Møter forfalt</th>${IND.map(d => `<th>${esc(d.n)}</th>`).join('')}</tr></thead><tbody>
+  <section class="card min-w-0">${rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Landingsplass</th><th>SMS</th><th>Rapporter 30 d</th><th>Åpne saker</th><th>Tiltak over frist</th><th>Risikovurderinger til aksept</th><th>Møter forfalt</th>${IND.map(d => `<th>${esc(d.n)}</th>`).join('')}</tr></thead><tbody>
     ${rows.map(r => `<tr><td class="font-semibold">${esc(r.a.name)}${r.a.icao ? ` <span class="font-mono text-xs">${esc(r.a.icao)}</span>` : ''}</td><td>${r.inUse ? '<span class="chip tone-ok">I bruk</span>' : '<span class="chip tone-na">Ikke tatt i bruk</span>'}</td><td class="tabnum">${r.reports30}</td><td class="tabnum">${r.open}</td><td class="tabnum">${r.overdue ? `<span class="chip tone-bad">${r.overdue}</span>` : 0}</td><td class="tabnum">${r.orm}</td><td class="tabnum">${r.meetings ? `<span class="chip tone-bad">${r.meetings}</span>` : 0}</td>
       ${IND.map(d => { const v = r.ind ? r.ind[d.k] : null; return `<td>${v == null ? '<span class="text-muted">—</span>' : `<span class="chip tone-${tone(d, v)}">${v}</span>`}</td>`; }).join('')}</tr>`).join('')}
     </tbody></table></div><p class="p-3 text-xs text-muted">Indikatorene er fra ${[...new Set(rows.map(r => r.indAt).filter(Boolean))].join(', ') || 'ingen øyeblikksbilder ennå'}. Grensene er standardgrensene fra Master Admin; landingsplassene kan ha justert sine egne.</p>` : `<div class="empty"><p>${u.loading ? 'Henter …' : 'Ingen landingsplasser.'}</p></div>`}</section>`;
@@ -1390,7 +1424,7 @@ function viewAbout() {
   <section class="card p-5 flex flex-col gap-3 max-w-[78ch]">
     <h2 class="h-display text-xl">Innhold</h2>
     <ul class="text-sm leading-relaxed" style="list-style:disc;padding-left:20px">
-      <li>Militært innhold er hentet fra Luftforsvarets bestemmelser og klarert for bruk. EASA-innhold er hentet fra Easy Access Rules for Aerodromes (EU) 139/2014. Hyppigheter fra AMC og GM; der regelverket ikke fastsetter en hyppighet, settes den lokalt.</li>
+      <li>Militære plasser følger forskrift om militære landingsplasser (FOR-2025-11-25-2328). EASA-innhold er hentet fra Easy Access Rules for Aerodromes (EU) 139/2014. BSL-innhold er hentet fra ordrett tekst fra Lovdata. Hyppigheter fra AMC og GM; der regelverket ikke fastsetter en hyppighet, settes den lokalt.</li>
       <li>Det som gjelder på en landingsplass, legges inn av Master Admin og Safety Manager.</li>
     </ul>
     <h2 class="h-display text-xl mt-2">Sikkerhet</h2>
@@ -1424,7 +1458,7 @@ function renderMain() {
   if (!S.loading && S.view === 'smsinnst' && S.role.canAdmin) { if (!SmsHost.src()) { main.innerHTML = '<div class="main-inner"><section class="card empty"><h3>SMS er ikke med i denne versjonen</h3></section></div>'; return; } return SmsHost.mountMaster(main); }
   if (SmsHost.frame) SmsHost.unmount();
   if (S.loading) { main.innerHTML = `<div class="main-inner"><div class="card empty"><h3>Kobler til serveren</h3><p>Henter data …</p><div class="progress indeterminate mt-4 max-w-xs mx-auto"><span></span></div></div></div>`; return; }
-  const v = { logg: viewLogg, tilbakemeldinger: viewFeedback, sammenligning: viewCompare, hub: viewHub, flyplasser: viewAirports, innstillinger: viewSettings, samsvar: () => (typeof viewSamsvar === 'function' ? viewSamsvar() : viewHub()), adm: viewAds, adminnst: viewAdsSettings, brukere: viewUsers, smsdata: viewSmsSettings, om: viewAbout }[S.view] || viewHub;
+  const v = { logg: viewLogg, tilbakemeldinger: viewFeedback, sammenligning: viewCompare, hub: viewHub, flyplasser: viewAirports, innstillinger: viewSettings, samsvar: () => (typeof viewSamsvar === 'function' ? viewSamsvar() : viewHub()), kalender: () => (typeof viewMinKalender === 'function' ? viewMinKalender() : viewHub()), adm: viewAds, adminnst: viewAdsSettings, brukere: viewUsers, smsdata: viewSmsSettings, om: viewAbout }[S.view] || viewHub;
   const keep = ['.sec-list'].map(q => { const e = main.querySelector(q); return e ? [q, e.scrollTop] : null; }).filter(Boolean);
   const wy = window.scrollY;
   /* Feltet som har fokus, får det tilbake etter tegning, så skriving ikke avbrytes når data kommer inn fra serveren. */
@@ -1452,7 +1486,7 @@ const Reassign = {
       (m.reports || []).forEach(r => (r.capa || []).forEach(c => { if (c.owner === ref && open(c.status)) items.push(`Tiltak i ${r.id}: ${c.action}`); }));
       (m.tasks || []).forEach(t => { if (t.owner === ref && !t.done) items.push(`Oppgave: ${t.text}`); });
       (m.checks || []).forEach(c => { if (c.active && c.owner === ref) items.push(`Kontroll: ${c.title}`); });
-      (m.risks || []).forEach(k => { if (k.owner === ref && !['Avsluttet', 'Avvist'].includes(k.status)) items.push(`ORM ${k.id}: ${k.title}`); });
+      (m.risks || []).forEach(k => { if (k.owner === ref && !['Avsluttet', 'Avvist'].includes(k.status)) items.push(`Risikovurdering ${k.id}: ${k.title}`); });
       (m.meetings || []).forEach(x => [...(x.actions || []), ...(x.goals || [])].forEach(g => { if (g.owner === ref && !g.done) items.push(`Fra møte ${x.id}: ${g.text}`); }));
       (m.changes || []).forEach(c => { if (c.owner === ref && !['Evaluert', 'Avvist'].includes(c.step)) items.push(`Endring ${c.id}: ${c.title}`); });
       (m.depts || []).forEach(d => { if (d.leader === user.id) items.push(`Leder for avdelingen ${d.name}`); if (d.deputy === user.id) items.push(`Stedfortreder i ${d.name}`); (d.duties || []).forEach(u => { if ((u.holders || []).includes(user.id)) items.push(`Rollen ${u.title} i ${d.name} (fjernes)`); }); });
@@ -1562,11 +1596,16 @@ const Actions = {
     catch (e) { Toast.err(dbMsg(e)); }
   },
   apNew() { S.ui.airports.editing = 'new'; S.ui.airports.draft = { name: '', icao: '', mil: true, easa: false, certNo: '', codeNumber: '', lessComplex: false, lessComplexRef: '', keyPeople: {}, newUsers: {} }; if (!S.ui.users.list && !S.ui.users.loading) loadUsers().then(() => S.view === 'flyplasser' && renderMain()); renderMain(); const n = $('#apName'); n && n.focus(); },
-  apEdit(el) { if (el.dataset.go && S.view !== 'flyplasser') { location.hash = 'flyplasser'; } const a = S.data.airports[el.dataset.id]; S.ui.airports.editing = a.id; const ap = apProf(a), pr = { mil: ap.mil, easa: ap.easa, bsl: ap.bsl, ...clone(Object.fromEntries(BSL_FELT.filter(k => a[k] !== undefined).map(k => [k, a[k]]))) }; S.ui.airports.draft = { name: a.name, icao: a.icao || '', ...pr, certNo: a.certNo || '', codeNumber: a.codeNumber || '', lessComplex: !!a.lessComplex, lessComplexRef: a.lessComplexRef || '' }; renderMain(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+  apEdit(el) { if (el.dataset.go && S.view !== 'flyplasser') { location.hash = 'flyplasser'; } const a = S.data.airports[el.dataset.id]; S.ui.airports.editing = a.id; const ap = apProf(a), pr = { mil: ap.mil, easa: ap.easa, bsl: ap.bsl, ...clone(Object.fromEntries([...PROFIL_FELT, ...EASA_PROFIL, ...MIL_PROFIL, ...BSL_FELT].filter(k => a[k] !== undefined && a[k] !== null).map(k => [k, a[k]]))) };
+    /* Plass fra før 1.4.0: lavsikt, vinterbane og forplasstjeneste står på til noen tar dem av. Da vises alle kravene som før. */
+    if (ap.easa) ['lavsikt', 'vinterbane', 'ams'].forEach(k => { if (a[k] === undefined) pr[k] = true; });
+    S.ui.airports.draft = { name: a.name, icao: a.icao || '', ...pr, certNo: a.certNo || '', codeNumber: a.codeNumber ? String(a.codeNumber) : '', lessComplex: !!a.lessComplex, lessComplexRef: a.lessComplexRef || '' }; renderMain(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   apSecretsClose() { S.ui.airports.secrets = null; renderMain(); },
   apCancel() { S.ui.airports.editing = null; S.ui.airports.draft = null; renderMain(); },
   apTypeAdd() { const d = S.ui.airports.draft; d.flytyper = d.flytyper || []; d.flytyper.push({ slag: d.plasstype === 'fly' ? 'fly' : 'heli', navn: '', lengde: '', skrog: '', seter: '', masse: '' }); renderMain(); },
   apTypeDel(el) { const d = S.ui.airports.draft; (d.flytyper || []).splice(+el.dataset.i, 1); renderMain(); },
+  apBaneAdd() { const d = S.ui.airports.draft; d.baner = d.baner || []; if (d.baner.length >= 12) return Toast.warn('Høyst 12 baner.'); d.baner.push({ navn: '', innflyging: 'ikke-instrument' }); renderMain(); },
+  apBaneDel(el) { const d = S.ui.airports.draft; (d.baner || []).splice(+el.dataset.i, 1); renderMain(); },
   async apSave() {
     const u = S.ui.airports, d = u.draft;
     if (!d.name.trim()) return Toast.warn('Landingsplassen må ha et navn.');
@@ -1575,9 +1614,18 @@ const Actions = {
     if (d.easa && d.lessComplex && !String(d.lessComplexRef || '').trim()) return Toast.warn('Før opp hvor avklaringen med Luftfartstilsynet er dokumentert.');
     const id = u.editing === 'new' ? uid('a') : u.editing; const prev = S.data.airports[id] || {};
     const a = { ...prev, id, name: d.name.trim(), icao: d.icao.trim().toUpperCase(), regelverk: regsOfDraft(d), mil: !!d.mil, easa: !!d.easa, updatedAt: nowIso(), createdAt: prev.createdAt || nowIso() };
-    if (d.easa) Object.assign(a, { certNo: String(d.certNo || '').trim(), codeNumber: +d.codeNumber || null, lessComplex: !!d.lessComplex, lessComplexRef: d.lessComplex ? String(d.lessComplexRef || '').trim() : '' }); else { delete a.certNo; delete a.codeNumber; delete a.lessComplex; delete a.lessComplexRef; }
+    if (d.easa) Object.assign(a, { certNo: String(d.certNo || '').trim(), lessComplex: !!d.lessComplex, lessComplexRef: d.lessComplex ? String(d.lessComplexRef || '').trim() : '' }); else { delete a.certNo; delete a.lessComplex; delete a.lessComplexRef; }
+    /* Felles plassprofil (ICAO). Tomme felt lagres ikke. */
+    PROFIL_FELT.forEach(k => delete a[k]);
+    PROFIL_FELT.forEach(k => { if (d[k] !== undefined && d[k] !== null && d[k] !== '') a[k] = clone(d[k]); });
+    a.codeNumber = d.plasstype !== 'heli' && +d.codeNumber ? +d.codeNumber : null;
+    if (a.dVerdi !== undefined) a.dVerdi = +a.dVerdi || undefined;
+    a.baner = (d.baner || []).filter(b => String(b.navn || '').trim()).map(b => ({ navn: String(b.navn).trim(), innflyging: INNFLYGING.some(([v]) => v === b.innflyging) ? b.innflyging : 'ikke-instrument' }));
+    EASA_PROFIL.forEach(k => delete a[k]); if (d.easa) EASA_PROFIL.forEach(k => { a[k] = !!d[k]; });
+    if (d.easa && lavsiktKrevd(a)) a.lavsikt = true;
+    MIL_PROFIL.forEach(k => delete a[k]); if (d.mil) MIL_PROFIL.forEach(k => { a[k] = !!d[k]; });
     BSL_FELT.forEach(k => delete a[k]);
-    if (d.bsl) { BSL_FELT.forEach(k => { if (d[k] !== undefined && d[k] !== '') a[k] = clone(d[k]); }); a.flytyper = (d.flytyper || []).filter(t => String(t.navn || '').trim() || +t.lengde).map(t => ({ slag: t.slag === 'heli' ? 'heli' : 'fly', navn: String(t.navn || '').trim(), lengde: +t.lengde || 0, skrog: +t.skrog || 0, seter: +t.seter || 0, masse: +t.masse || 0 })); if (d.plasstype !== 'heli') a.codeNumber = +d.codeNumber || null; }
+    if (d.bsl) { BSL_FELT.forEach(k => { if (d[k] !== undefined && d[k] !== '') a[k] = clone(d[k]); }); a.flytyper = (d.flytyper || []).filter(t => String(t.navn || '').trim() || +t.lengde).map(t => ({ slag: t.slag === 'heli' ? 'heli' : 'fly', navn: String(t.navn || '').trim(), lengde: +t.lengde || 0, skrog: +t.skrog || 0, seter: +t.seter || 0, masse: +t.masse || 0 })); }
     if (d.easa && !prev.easa && u.editing !== 'new') a.easaAuto = false; else if (d.easa && u.editing === 'new') a.easaAuto = true;
     const isNew = u.editing === 'new', kp = d.keyPeople || {}, nu = d.newUsers || {};
     for (const [k, l] of KEY_PEOPLE) if (isNew && kp[k] === 'new') { const x = nu[k] || {}; if (!USERNAME_RX.test(String(x.username || '').trim().toLowerCase())) return Toast.warn(`Skriv e-postadressen til ny ${l.toLowerCase()}.`); if (!String(x.name || '').trim()) return Toast.warn(`Skriv navnet på ny ${l.toLowerCase()}.`); }
