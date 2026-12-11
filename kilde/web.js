@@ -791,7 +791,11 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.18.0 (testfase)', date: '11.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.19.0 (testfase)', date: '11.12.2026', items: [
+  'Tilgang i dokumentasjonen på serveren: Safety Manager endrer alle dokumenter, avdelingsledere dokumentene i egen avdeling. Andre kan lese og registrere «lest og forstått».',
+  'Godkjenning sjekkes på serveren. Den som lastet opp en versjon, godkjenner den ikke selv når noen andre kan.',
+  'Utkast som venter på godkjenning, og filene i dem, vises bare for dem som kan endre eller godkjenne.'
+] }, { v: 'LuBaS 1.18.0 (testfase)', date: '11.12.2026', items: [
   'Kopi utenfor webhotellet: én gang i døgnet sendes en kryptert kopi av hele portalen på e-post til en adresse Master Admin velger.',
   'Master Admin lager kopinøkkelen med én knapp og lagrer filen selv. Serveren kan lage kopien, men ikke åpne den.',
   'Hver e-post har en kontrollsum for loggen. Den kan kontrolleres hos Master Admin.'

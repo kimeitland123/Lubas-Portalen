@@ -453,7 +453,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.18.0 (testfase)';
+const VER = 'LuBaS 1.19.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -688,7 +688,8 @@ const Ads = {
   depts() { return Array.isArray((this.sms || {}).depts) ? this.sms.depts : []; },
   deptName(id) { return (this.depts().find(d => d.id === id) || {}).name || ''; },
   me() { const m = ME(); return m ? m.id : ''; },
-  isDep(f) { return (((this.sms || {}).deputies) || {})[f] === this.me(); },
+  /* 1.19.0: stedfortreder bare i perioden, som på serveren (Tilgang::stedfortreder). */
+  isDep(f) { const s = this.sms || {}; return (s.deputies || {})[f] === this.me() && inPeriod((s.deputiesP || {})[f]); },
   hasF(f) { return myFuncs(this.aid).includes(f) || this.isDep(f); },
   manager() { const m = ME(); return S.role.canAdmin || isSmUser(m, this.aid) || hasFull(m) || this.hasF('smgr'); },
   leads() { const id = this.me(); return this.depts().filter(d => id && (d.leader === id || d.deputy === id)).map(d => d.id); },
