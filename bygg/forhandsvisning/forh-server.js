@@ -40,7 +40,7 @@
   };
   const err = (code, message) => { throw { code, message }; };
   const me = () => { const u = window.LUBAS_FORH.me(); if (!u || D.session.stage !== 'ok') err('auth', 'Du er ikke logget inn.'); return u; };
-  const pub = u => ({ id: u.id, username: u.epost, name: u.navn, email: u.epost, role: u.rolle, airportIds: u.airportIds, funcs: u.funcs, funcsAt: u.funcsAt || {}, full: u.full_meny,
+  const pub = u => ({ id: u.id, username: u.epost, name: u.navn, email: u.epost, role: u.rolle, airportIds: u.airportIds, funcs: u.funcs, funcsAt: u.funcsAt || Object.fromEntries((u.airportIds || []).map(a => [a, u.funcs || []])), full: u.full_meny,
     createdAt: u.created_at, lastLogin: u.last_login, prevLogin: u.prev_login, mustChange: u.must_change, disabled: u.disabled, lockedUntil: u.locked_until, totp: u.totp, owner: u.owner, mailNotify: u.varsel !== false, start: u.start || null });
   const logg = (u, action, coll, docId, detail) => { D.log.unshift({ at: now(), userId: u ? u.id : null, userEmail: u ? u.epost : null, action, coll: coll || null, docId: docId || null, detail: detail || null }); };
   const synlige = u => u.rolle === 'admin' ? D.airports : Object.fromEntries(Object.entries(D.airports).filter(([id]) => u.airportIds.includes(id)));

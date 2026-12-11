@@ -2383,9 +2383,10 @@ function startLedPanel() {
     ${tile(open.length, 'Åpne saker', open.length ? 'info' : 'ok', 'rapporter')}${tile(over.length, 'Tiltak over frist', over.length ? 'crit' : 'ok', 'oversikt')}${tile(acc.length, 'Til akseptanse', acc.length ? 'warn' : 'ok', 'risiko')}${tile(ck.length, 'Forfalte kontroller', ck.length ? 'crit' : 'ok', 'sikring')}</div></section>`;
 }
 function startForm() {
+  MODAL_OK = true; /* alle kan tilpasse sin egen startside, også med lesetilgang */
   const cfg = startCfg(), row = (x, i) => `<li class="flex items-center gap-2 py-2" style="border-bottom:1px solid var(--line)" data-sid="${x.id}"><label class="flex items-center gap-2 flex-1"><input type="checkbox" ${x.on ? 'checked' : ''}> ${esc(START_W[x.id])}</label><button type="button" class="btn btn-sm" data-smove="-1" ${i === 0 ? 'disabled' : ''} aria-label="Flytt opp">Opp</button><button type="button" class="btn btn-sm" data-smove="1" ${i === cfg.length - 1 ? 'disabled' : ''} aria-label="Flytt ned">Ned</button></li>`;
   openModal('Tilpass startsiden', `<p class="text-sm muted mb-3">Status for landingsplassen og «Venter på deg» vises alltid. Velg hva mer du vil se, og i hvilken rekkefølge.</p><ol id="startList" style="list-style:none;padding:0;margin:0">${cfg.map(row).join('')}</ol>
-    <div class="flex flex-wrap gap-2 mt-4"><button type="button" class="btn btn-primary" data-close id="startLagre">Lagre startsiden</button><button type="button" class="btn" id="startStd">Bruk standardvalget</button></div>`, {narrow:true, onMount: b => {
+    <div class="flex flex-wrap gap-2 mt-4"><button type="button" class="btn btn-primary" data-close id="startLagre" style="display:inline-flex!important">Lagre startsiden</button><button type="button" class="btn" id="startStd">Bruk standardvalget</button></div>`, {narrow:true, onMount: b => {
       const renum = () => { const li = [...b.querySelectorAll('#startList li')]; li.forEach((x, i) => { x.querySelector('[data-smove="-1"]').disabled = i === 0; x.querySelector('[data-smove="1"]').disabled = i === li.length - 1; }); };
       b.addEventListener('click', async e => {
         const mv = e.target.closest('[data-smove]');
