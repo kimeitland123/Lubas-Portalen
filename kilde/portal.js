@@ -423,7 +423,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.15.0 (testfase)';
+const VER = 'LuBaS 1.16.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -1308,8 +1308,8 @@ function viewSettings() {
     <div class="flex flex-col gap-3 mt-3">
       <p class="text-sm leading-relaxed"><b>Eksport</b> gir én JSON-fil med landingsplasser, innstillinger, SMS og dokumentregisteret. Brukere, passord og opplastede filer er ikke med.</p>
       <div class="flex flex-wrap gap-2"><button class="btn" data-act="exportJson">Eksporter alt (JSON)</button></div>
-      <p class="text-sm leading-relaxed"><b>Tabellene for saker, kontroller, arbeid, endringer og journal</b> fylles hver gang en landingsplass lagres. Etter en oppdatering kan du bygge dem på nytt for alle landingsplassene.</p>
-      <div class="flex flex-wrap gap-2"><button class="btn" data-act="postsRebuild">Bygg tabellene på nytt</button></div>
+      <p class="text-sm leading-relaxed"><b>SMS i egne tabeller.</b> Fra 1.16.0 har hver sak, risiko, kontroll og oppgave sin egen rad. Kontrollen sjekker at alle landingsplassene er flyttet, og flytter dem som mangler. Ingenting slettes.</p>
+      <div class="flex flex-wrap gap-2"><button class="btn" data-act="postsRebuild">Kontroller tabellene</button></div>
       ${u.busy ? `<div class="text-sm font-semibold">${esc(u.busy)}</div>` : ''}
       <h3 class="font-semibold mt-2">${esc(VER)}</h3>
       ${changelogHtml()}
@@ -1896,7 +1896,7 @@ const Actions = {
     try { const r = await Api.call('testdataDelete', { confirm: 'SLETT TESTDATA' }); u.tdAsk = false; u.testdata = { open: false }; u.tdDone = `Testdataene er slettet. Sikkerhetskopien heter ${r.kopi}.`; location.reload(); } catch (e) { Toast.err(dbMsg(e)); } },
   async bslToggle() { const on = !bslOn(); try { const r = await Api.call('bslSet', { on }); S.data.meta.bsl = { id: 'bsl', paa: !!r.paa }; Toast.ok(r.paa ? 'BSL er slått på.' : 'BSL er slått av.'); renderMain(); } catch (e) { Toast.err(dbMsg(e)); } },
   async testdataKeep() { try { await Api.call('testdataKeep'); S.ui.settings.testdata = { open: false }; Toast.ok('Dataene beholdes.'); renderMain(); } catch (e) { Toast.err(dbMsg(e)); } },
-  async postsRebuild() { try { const r = await Api.call('postsRebuild'); Toast.ok(`Tabellene er bygget på nytt for ${r.plasser} landingsplasser.`); } catch (e) { Toast.err(dbMsg(e)); } },
+  async postsRebuild() { try { const r = await Api.call('postsRebuild'); Toast.ok(r.flyttet ? `${r.flyttet} av ${r.plasser} landingsplasser er flyttet til egne tabeller.` : `Alle ${r.plasser} landingsplasser ligger i egne tabeller.`); } catch (e) { Toast.err(dbMsg(e)); } },
   logoPick(el) {
     const v = el.dataset.v, inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/png';
     inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return;

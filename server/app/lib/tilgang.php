@@ -103,7 +103,7 @@ final class Tilgang {
   public static function smAt(?array $u, string $aid, $reg = false): bool {
     if (!$u || !in_array($u['rolle'], ['mgmt', 'user'], true) || !self::har($u, $aid)) return false;
     if (in_array('smgr', Roller::paa($u, $aid), true)) return true;
-    if ($reg === false) $reg = Register::data('sms', $aid);
+    if ($reg === false) $reg = SmsLager::innstillinger($aid); /* K18: bare innstillingene, ikke hele SMS-et */
     return self::stedfortreder($u['id'], 'smgr', $reg);
   }
   public static function isSmUser(?array $u): bool { if (!$u) return false; foreach ($u['airportIds'] as $a) if (self::smAt($u, $a)) return true; return false; }
@@ -111,8 +111,8 @@ final class Tilgang {
   public static function adminAt(?array $u, string $aid): bool { return self::smAt($u, $aid) || ($u && in_array($u['rolle'], ['mgmt', 'user'], true) && self::har($u, $aid) && in_array('opadm', Roller::paa($u, $aid), true)); }
   public static function isUserAdmin(?array $u): bool { if (!$u) return false; foreach ($u['airportIds'] as $a) if (self::adminAt($u, $a)) return true; return false; }
   public static function lederAt(?array $u, string $aid, $reg = false): bool {
-    if (!$u || !self::har($u, $aid)) return false; if ($reg === false) $reg = Register::data('sms', $aid); if (!$reg) return false; $t = idag();
-    foreach ((array)felt($reg, 'depts', []) as $d) {
+    if (!$u || !self::har($u, $aid)) return false; $depts = $reg === false ? SmsLager::samling($aid, 'depts') : (array)felt($reg, 'depts', []); if (!$depts) return false; $t = idag(); /* K18: bare avdelingene */
+    foreach ($depts as $d) {
       if (felt($d, 'mgmt')) continue;
       if (felt($d, 'leader') === $u['id']) return true;
       if (felt($d, 'deputy') === $u['id'] && ((string)felt($d, 'deputyFrom', '') === '' || felt($d, 'deputyFrom') <= $t) && ((string)felt($d, 'deputyTo', '') === '' || felt($d, 'deputyTo') >= $t)) return true;

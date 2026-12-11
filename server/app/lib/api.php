@@ -62,7 +62,7 @@ final class Api {
       case 'clearUserData':
         Tilgang::krevAdmin($me); if (!Konfig::get('allow_clear', false)) nekt('Tømming er sperret på denne serveren.');
         $navn = Tjenester::taKopi($me, 'for-tomming');
-        Db::tx(function () { foreach (['sms_register', 'sms_fortrolig', 'sms_poster', 'dokumenter', 'samsvar'] as $t) Db::q("DELETE FROM $t"); });
+        Db::tx(function () { foreach (['sms_register', 'sms_plass', 'sms_fortrolig', 'sms_poster', 'dokumenter', 'samsvar'] as $t) Db::q("DELETE FROM $t"); });
         Logg::skriv('clear', null, null, ['kopi' => $navn], $me); return ['ok' => true, 'kopi' => $navn];
 
       case 'ltList': { $aid = felt($a, 'aid'); return Tjenester::ltListe($me, is_string($aid) && $aid !== '' ? $aid : null); }

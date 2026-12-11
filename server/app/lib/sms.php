@@ -53,7 +53,7 @@ final class Sms {
 
   private static function navnTreff($by, string $navn): bool { if (!is_string($by) || $navn === '') return false; return $by === $navn || str_starts_with($by, $navn . ' ('); }
 
-  /* Tar ut fortrolige felt fra hele registeret før det lagres. Ingenting fortrolig ligger i sms_register. */
+  /* Tar ut fortrolige felt fra hele registeret før det lagres. Ingenting fortrolig ligger i sms_plass eller sms_poster. */
   private static function rens($reg, array $f): void {
     $anonym = [];
     foreach (self::SAKER as $k) {
