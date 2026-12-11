@@ -47,10 +47,12 @@ return [
   'smtp_from' => '',            // avsenderadressen, vanligvis samme som smtp_user
   'smtp_from_name' => 'LuBaS',
 
-  // Kryptert kopi utenfor webhotellet (1.9.0). Lag nøkkelparet på din egen PC med cli/lag-kopinokkel.php.
-  // Her står bare den offentlige nøkkelen. Den private nøkkelen skal aldri ligge på webhotellet.
+  // Kryptert kopi utenfor webhotellet. Fra 1.18.0 lages nøkkelen og e-postadressen med knapper hos Master Admin
+  // (Sikkerhetskopi og lagring), og ingenting trenger å stå her. backup_public_key brukes bare hvis du heller vil lage
+  // nøkkelparet på din egen PC med cli/lag-kopinokkel.php. Den private nøkkelen skal aldri ligge på webhotellet.
   'backup_public_key' => '',
-  // S3-kompatibel lagring for den krypterte kopien. Tom: kopien blir liggende kryptert i data/sikkerhetskopi.
+  'kopi_epost_maks_mb' => 15,   // største kopi som sendes på e-post. Større kopier krever lagringen under.
+  // S3-kompatibel lagring for den krypterte kopien (planlagt neste steg). Tom: kopien sendes bare på e-post.
   'offsite_endpoint' => '',     // f.eks. https://s3.eu-north-1.amazonaws.com
   'offsite_bucket' => '',
   'offsite_region' => 'eu-north-1',
