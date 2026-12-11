@@ -4928,6 +4928,20 @@ function onbDone() {
   S.onboard.doneAt = today(); S.onboard.doneBy = MY_NAME; jAdd('oppstart', 'Systemet er tatt i bruk', ''); save('Systemet er tatt i bruk'); render();
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-onb]'); if (!b) return; e.preventDefault(); if (b.dataset.onb === 'open') onbForm(); else if (b.dataset.onb === 'done') onbDone(); });
+/* Oppstartsskjemaet (Excel) for plassen: avdelinger som ikke brukes, ledere, stedfortredere og medlemmer. Brukes bare når SMS startes.
+   Landingsplassledelse settes som før fra ledelsesfunksjonene (ensureDepts). Bare personer med tilgang til plassen tas med. */
+function applyOppstart(d, o) {
+  if (!d || !o || !Array.isArray(o.avdelinger)) return d;
+  const ppl = new Set((CTX.people || []).map(p => p.id)), ok = id => typeof id === 'string' && id !== '' && (!ppl.size || ppl.has(id));
+  const av = new Map(o.avdelinger.map(x => [x.id, x]));
+  d.depts = (d.depts || []).filter(x => x.mgmt || x.id === MGMT_DEPT.id || !av.has(x.id) || av.get(x.id).brukes !== false);
+  d.depts.forEach(x => { const a = av.get(x.id); if (!a || x.mgmt || x.id === MGMT_DEPT.id) return;
+    if (ok(a.leder)) x.leader = a.leder; if (ok(a.nestleder)) x.deputy = a.nestleder;
+    x.members = [...new Set([...(x.members || []), ...(a.medlemmer || []).filter(ok)])]; });
+  const sf = o.stedfortredere && typeof o.stedfortredere === 'object' ? o.stedfortredere : {};
+  d.deputies = {...(d.deputies || {})}; Object.keys(sf).forEach(f => { if (['lpsjef', 'smgr', 'am', 'cmm'].includes(f) && ok(sf[f])) d.deputies[f] = sf[f]; });
+  return d;
+}
 /* Første gang SMS åpnes for en landingsplass: Safety Manager eller Master Admin velger hvordan registeret skal starte. */
 function startScreen() {
   if (CTX.orgMode) { $('#view').innerHTML = `<div class="notice">Systemet er ikke tatt i bruk på ${esc(CTX.airportName)} ennå. Avdelinger, roller og innstillinger ligger i registeret for landingsplassen: åpne landingsplassen og trykk «Ta i bruk systemet» først.</div>`; return; }
@@ -4940,7 +4954,7 @@ function startScreen() {
   </div>`;
   const begin = (d, msg) => { applyMaster(d, CTX.master); ensureDepts(d); BR && BR.subscribe && BR.subscribe(remoteUpdate); S = d; S.site = CTX.airportName; BASE = {}; renderNav(); render(); save(msg); };
   /* SMS er alltid aktivt så snart Safety Manager er satt. */
-  const fresh = () => { const d = emptyFor(); d.onboard = {startedAt:today(), remindDays:30}; return d; };
+  const fresh = () => { const d = applyOppstart(emptyFor(), CTX.oppstart); d.onboard = {startedAt:today(), remindDays:30}; return d; };
   if (CTX.canEdit && hasFunc('smgr')) { begin(fresh(), 'SMS aktivert automatisk: Safety Manager er satt'); return; }
   $('#stEmpty')?.addEventListener('click', () => begin(fresh(), 'SMS tatt i bruk'));
 }

@@ -23,6 +23,9 @@ trap 'kill $SRV $MET 2>/dev/null' EXIT; sleep 1
 echo "== 1 Fletting: PHP mot JavaScript (samme resultat)"; node "$D/fletting.js" "$R" || RC=1
 echo; echo "== 1b Regelverksprofil: samme innhold som 1.4.0 for militær, EASA og begge"; node "$D/profil-fasit.js" || RC=1
 echo; echo "== 2 Tilgang direkte mot PHP-laget"; php "$D/tilgang.php" systemeier@test.no "$PW" || RC=1
+echo; echo "== 2b Oppstartsskjema (Excel)"
+OUT2=$(php "$R/server/app/cli/opprett-master-admin.php" oppstart@test.no "Oppstart Test") || exit 1; PW2=$(echo "$OUT2" | sed -n 's/.*(vises bare nå): //p')
+php "$D/oppstart.php" oppstart@test.no "$PW2" "${LPP_OPPSTART_FIL:-}" || RC=1
 if [ -n "${LPP_NETTLESER:-}" ]; then
   echo; echo "== 3 Nettleser: hele portalen mot serveren"
   python3 "$R/bygg/bygg.py" >/dev/null || RC=1

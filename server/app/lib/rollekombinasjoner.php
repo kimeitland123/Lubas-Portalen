@@ -28,9 +28,13 @@ final class Rollekombinasjoner {
   /* Alle brudd på landingsplassen: [{person, regel, …}]. */
   public static function brudd(string $aid, $reg, ?array $overstyr = null): array {
     $a = Landingsplasser::hent($aid); if (!$a) return [];
+    return self::bruddFor($a, self::rollerPerPerson($aid, $reg, $overstyr));
+  }
+  /* Bruddene for en plass (profil, mindre kompleks, allmenn) og rollene per person: [person => [roller]]. Brukes også av oppstartsskjemaet før plassen finnes. */
+  public static function bruddFor(object $a, array $perPerson): array {
     $prof = Landingsplasser::profil($a); /* K3: reglene gjelder alle regelverk (EASA, militær og BSL) */
     $out = [];
-    foreach (self::rollerPerPerson($aid, $reg, $overstyr) as $uid => $roller) foreach (self::regler() as $r) {
+    foreach ($perPerson as $uid => $roller) foreach (self::regler() as $r) {
       if ($r['regel'] === 'tillatt' || empty($prof[$r['regelverk'] ?? 'easa'])) continue;
       if (!empty($r['vilkar']) && !felt($a, $r['vilkar'])) continue; /* for eksempel «allmenn»: bare landingsplass til allmenn bruk */
       if (array_filter($r['b'], fn($x) => str_starts_with((string)$x, 'drift:'))) $r['b'] = array_values(array_diff($roller, $r['a']));
