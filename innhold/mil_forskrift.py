@@ -22,8 +22,14 @@ GENERISK = {
                  'boards': [], 'note': ''},
     },
     'boards': {
-        'LÅG': {'name': 'Ledelsens gjennomgang', 'no': 'Gjennomgang av styringssystemet', 'ref': 'Forskriften § 7', 'freq': 'Settes lokalt', 'freqMonths': None, 'chair': 'Landingsplassjef',
-                'mandate': ['Går gjennom om styringssystemet virker etter hensikten', 'Grunnlaget er de faste agendapunktene; resultatet gir ledelsen beslutningsgrunnlag', 'Referatet er grunnlaget for rapporten «Ledelsens gjennomgang»'],
+        # K7 (1.8.0): nøytralt forum for alle regelverk med koden LG. Erstatter LÅG og LPF. Plasser med LÅG får forumet og møtene flyttet til LG (applyMaster).
+        'LÅG': {'code': 'LG', 'name': 'Ledelsens gjennomgang', 'no': 'Ledelsens gjennomgang av styringssystemet', 'ref': 'Forskriften § 7', 'freq': 'Settes lokalt', 'freqMonths': None, 'chair': 'Landingsplassjef',
+                'regelverk': ['mil', 'easa', 'bsl'], 'required': True, 'mr': True,
+                'easa': {'ref': 'ADR.OR.D.005(b)(7)', 'henvisning': 'ADR.OR.D.005(b)(7)', 'kilde': EASA_KILDE, 'chair': 'Accountable manager',
+                         'utdrag': 'a formal process to review the management system referred to in point (a), identify the cause(s) of substandard performance of the safety management system, determine the implications of such substandard performance in operations, and eliminate or mitigate such cause(s);'},
+                'bsl': {'ref': 'BSL E 4-1 § 5 (2) b; BSL A 1-1 pkt. 4.9', 'henvisning': 'BSL E 4-1 § 5 (2) b; BSL A 1-1 pkt. 4.9', 'kilde': 'BSL E 4-1 og BSL A 1-1', 'chair': 'Ansvarlig leder',
+                        'utdrag': 'Ledelsens gjennomgang skal spesielt behandle risikoanalysene, jf. bokstav b ovenfor, og fatte vedtak om forbedringer i samsvar med sikkerhetsmålsettingen.'},
+                'mandate': ['Ledelsen går gjennom om styringssystemet virker etter hensikten', 'Grunnlaget er de faste agendapunktene. Resultatet er vedtak om forbedringer', 'Referatet er grunnlaget for rapporten «Ledelsens gjennomgang»'],
                 'topics': [['a', 'Revisjoner, tilsyn og undersøkelser: resultater og oppfølging'], ['b', 'Rapporter fra avdelingene og andre aktører'], ['c', 'Sikkerhetsnivå: saker, indikatorer og trender'],
                            ['d', 'Måloppnåelse'], ['e', 'Sikkerhetskultur'], ['f', 'Det systematiske sikkerhetsarbeidet'], ['g', 'Oppfølging av oppdrag fra forrige gjennomgang'],
                            ['h', 'Endringer som kan påvirke styringssystemet og målene'], ['i', 'Forslag til forbedring']], 'invitees': []},

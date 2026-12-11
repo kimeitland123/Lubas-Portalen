@@ -18,6 +18,8 @@ try {
   Migrering::sikre();
   Okt::start();
   $f = (string)($_GET['f'] ?? '');
+  /* Komprimering (D9) bare for programteksten (klient), som er lik for alle og ikke har nøkler. Andre svar komprimeres ikke. */
+  if ($f === 'klient' && extension_loaded('zlib') && !ini_get('zlib.output_compression')) { header('Vary: Accept-Encoding'); ob_start('ob_gzhandler'); }
   /* «status» gir CSRF-nøkkelen og er åpen. Alt annet krever nøkkelen i hodet X-LPP-CSRF. */
   if ($f !== '') Okt::sjekkCsrf();
   /* Opplasting av fil (skjema med feltene aid og fil). */

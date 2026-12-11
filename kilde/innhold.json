@@ -1018,9 +1018,9 @@
  ],
  "boards": [
   {
-   "code": "LÅG",
+   "code": "LG",
    "name": "Ledelsens gjennomgang",
-   "no": "Gjennomgang av styringssystemet",
+   "no": "Ledelsens gjennomgang av styringssystemet",
    "freqMonths": null,
    "chair": "Landingsplassjef",
    "source": "sentral",
@@ -1067,16 +1067,32 @@
    ],
    "invitees": [],
    "mandate": [
-    "Går gjennom om styringssystemet virker etter hensikten",
-    "Grunnlaget er de faste agendapunktene; resultatet gir ledelsen beslutningsgrunnlag",
+    "Ledelsen går gjennom om styringssystemet virker etter hensikten",
+    "Grunnlaget er de faste agendapunktene. Resultatet er vedtak om forbedringer",
     "Referatet er grunnlaget for rapporten «Ledelsens gjennomgang»"
    ],
    "regelverk": [
-    "mil"
+    "mil",
+    "easa",
+    "bsl"
    ],
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "henvisning": "Forskriften § 7",
-   "freq": "Settes lokalt"
+   "freq": "Settes lokalt",
+   "easa": {
+    "ref": "ADR.OR.D.005(b)(7)",
+    "henvisning": "ADR.OR.D.005(b)(7)",
+    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
+    "chair": "Accountable manager",
+    "utdrag": "a formal process to review the management system referred to in point (a), identify the cause(s) of substandard performance of the safety management system, determine the implications of such substandard performance in operations, and eliminate or mitigate such cause(s);"
+   },
+   "bsl": {
+    "ref": "BSL E 4-1 § 5 (2) b; BSL A 1-1 pkt. 4.9",
+    "henvisning": "BSL E 4-1 § 5 (2) b; BSL A 1-1 pkt. 4.9",
+    "kilde": "BSL E 4-1 og BSL A 1-1",
+    "chair": "Ansvarlig leder",
+    "utdrag": "Ledelsens gjennomgang skal spesielt behandle risikoanalysene, jf. bokstav b ovenfor, og fatte vedtak om forbedringer i samsvar med sikkerhetsmålsettingen."
+   }
   },
   {
    "code": "VKO",
@@ -4019,12 +4035,12 @@
   {
    "punkt": "ADR.OPS.A.005",
    "tittel": "Aerodrome data",
-   "portal": "Ikke en portalfunksjon utover dokumentasjon",
+   "portal": "Dokumenttypen AIP med revisjonsdato og påminnelse. Publiseringen skjer utenfor portalen.",
    "modul": "Dokumentasjon",
-   "dekning": "Utenfor portalen",
+   "dekning": "Delvis",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
-   "merknad": "",
+   "merknad": "Endret i 1.4.0 fra «Utenfor portalen». AIP uten dato vises som mangel.",
    "id": "ADR.OPS.A.005",
    "regelverk": "easa"
   },
@@ -4891,8 +4907,9 @@
    "modul": "Landingsplassregister",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": ""
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "",
+   "ordrett": "Militære landingsplasser skal være godkjent av militær luftfartsmyndighet i henhold til de krav som er fastsatt i denne forskriften."
   },
   {
    "id": "mil:p5",
@@ -4903,8 +4920,9 @@
    "modul": "Landingsplassregister",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": ""
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "",
+   "ordrett": "Den etat som gis konsesjon til å etablere permanent militær landingsplass skal utpeke en landingsplassoperatør på landingsplassen. Landingsplassoperatøren skal sørge for at landingsplassen driftes i henhold til krav i denne forskriften."
   },
   {
    "id": "mil:p6-1",
@@ -4915,8 +4933,9 @@
    "modul": "Brukere og roller",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": ""
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "",
+   "ordrett": "Landingsplassoperatøren skal sørge for at militære landingsplasser har en forvaltnings-, drifts- og vedlikeholdsorganisasjon tilpasset bruken og lokale forhold."
   },
   {
    "id": "mil:p6-2",
@@ -4927,8 +4946,9 @@
    "modul": "Kompetanse",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": ""
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "",
+   "ordrett": "Alle deler av organisasjonen skal ha nødvendig kompetanse til å sørge for en sikker drift av landingsplassen."
   },
   {
    "id": "mil:p6-3",
@@ -4939,8 +4959,9 @@
    "modul": "Brukere og roller; Kompetanse",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": "Intervallet for ferdighetssjekk settes lokalt."
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "Intervallet for ferdighetssjekk settes lokalt.",
+   "ordrett": "Ansvar og myndighet skal være tilstrekkelig dokumentert. Det skal etableres ferdighetssjekker for å sikre at personell har riktig kunnskapsnivå."
   },
   {
    "id": "mil:p6-4",
@@ -4951,8 +4972,9 @@
    "modul": "Brukere og roller",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": ""
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "",
+   "ordrett": "Landingsplassoperatøren skal utnevne en militær landingsplassjef som skal være godkjent av militær luftfartsmyndighet."
   },
   {
    "id": "mil:p6-5",
@@ -4963,8 +4985,9 @@
    "modul": "Brukere og roller; Rollekombinasjoner",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": "Safety Manager."
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "Safety Manager.",
+   "ordrett": "Landingsplassoperatøren skal utpeke en person med et særlig ansvar for styringssystemet beskrevet i denne forskriften § 7. Personen skal rapportere direkte til landingsplassjefen og skal ikke ha ansvar innenfor drift av landingsplassen."
   },
   {
    "id": "mil:p7-1",
@@ -4975,8 +4998,9 @@
    "modul": "Dokumentasjon; Kravregister",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": ""
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "",
+   "ordrett": "Landingsplassoperatøren skal forvalte, ivareta og vedlikeholde et styringssystem som inneholder nødvendige dokumenter for å tilfredsstille krav til landingsplassens: a. utforming, b. utstyr, c. anlegg, d. aktiviteter og tjenester, og e. landingsplassoperatøren og relevante brukeres egne krav, manualer og rutiner."
   },
   {
    "id": "mil:p7-2",
@@ -4987,8 +5011,9 @@
    "modul": "Dokumentasjon",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": "LuBaS er verktøyet."
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "LuBaS er verktøyet.",
+   "ordrett": "Dokumentasjon for å tilfredsstille krav til landingsplassen som beskrevet i bokstav a til e skal gjøres tilgjengelig for aktuelle brukere i et elektronisk verktøy."
   },
   {
    "id": "mil:p7-3",
@@ -4999,8 +5024,9 @@
    "modul": "Dokumentasjon",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": "LuBaS er ugradert. Informasjon som må skjermes, holdes utenfor."
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "LuBaS er ugradert. Informasjon som må skjermes, holdes utenfor.",
+   "ordrett": "Data knyttet til landingsplassen skal oppbevares på en slik måte at de er tilgjengelig for aktuelle brukere, samtidig som Forsvarets særskilte behov for skjerming blir ivaretatt."
   },
   {
    "id": "mil:p7-4",
@@ -5011,8 +5037,9 @@
    "modul": "Dokumentasjon",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": ""
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "",
+   "ordrett": "Landingsplassoperatøren skal ha en landingsplassmanual som inneholder prosedyrer for alle aktiviteter og tjenester som utføres eller tilbys ved landingsplassen."
   },
   {
    "id": "mil:p8",
@@ -5023,8 +5050,9 @@
    "modul": "Dokumentasjon",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": "Gjelder plass knyttet til sivil flyplass."
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "Gjelder plass knyttet til sivil flyplass.",
+   "ordrett": "Landingsplassoperatøren skal ha avtaler mellom militær landingsplass og sivil flyplass. Avtalene må spesifisere særegne militære behov."
   },
   {
    "id": "mil:p9",
@@ -5035,8 +5063,9 @@
    "modul": "Samsvarsoversikt (utforming)",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": "Nærmere krav legges inn lokalt."
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "Nærmere krav legges inn lokalt.",
+   "ordrett": "Landingsplassoperatøren skal sørge for at militære landingsplasser er utformet og vedlikeholdt slik at forholdene på landingsplassen ikke medfører unødig risiko for luftfartøyer eller andre. Utforming og tekniske krav skal være tilpasset og dimensjonert for forventet militære luftfartøy. Landingsplassen skal tilfredsstille de nærmere krav til utforming og tekniske krav fastsatt av militær luftfartsmyndighet. De nærmere krav til utforming og tekniske krav som fastsettes av fagmyndighet for luftmilitær virksomhet skal godkjennes av militære luftfartsmyndighet."
   },
   {
    "id": "mil:p10",
@@ -5047,8 +5076,9 @@
    "modul": "Kontroller; Kompetanse",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": "Nærmere krav og hyppighet settes lokalt."
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "Nærmere krav og hyppighet settes lokalt.",
+   "ordrett": "Landingsplassoperatøren skal sørge for at militære landingsplasser har brann- og redningstjeneste som er dimensjonert etter den lufttrafikken som skal tillates. Brann- og redningstjeneste skal følge de krav som stilles av fagmyndighet for luftmilitær virksomhet."
   },
   {
    "id": "mil:p11",
@@ -5059,8 +5089,9 @@
    "modul": "Kontroller",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": "Nærmere krav og hyppighet settes lokalt."
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "Nærmere krav og hyppighet settes lokalt.",
+   "ordrett": "Landingsplassoperatøren skal sørge for at militære landingsplasser har en lokalt tilpasset plasstjeneste med tilstrekkelig dimensjonering for å ivareta at luftoperativt område til enhver tid tilfredsstiller de krav som stilles for å ivareta flysikkerhet. Fagmyndighet for luftmilitær virksomhet fastsetter de nærmere kravene til tjenesten."
   },
   {
    "id": "mil:p12",
@@ -5071,8 +5102,9 @@
    "modul": "Dokumentasjon",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": ""
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "",
+   "ordrett": "Landingsplassoperatøren skal ha en lufttrafikktjeneste som er tilpasset de typer og antall luftfartøy som benytter landingsplassen i fred, krise og krig. Landingsplassoperatøren skal påse at lufttrafikktjenesten leverer tjenester som er tilpasset de luftoperasjoner som planlegges gjennomført i fred, krise og krig."
   },
   {
    "id": "mil:p13",
@@ -5083,8 +5115,9 @@
    "modul": "Kontroller",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": "Nærmere krav og hyppighet settes lokalt."
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "Nærmere krav og hyppighet settes lokalt.",
+   "ordrett": "Landingsplassoperatøren skal ha tjenester og rutiner som understøtter landingsplassens elektroniske systemer."
   },
   {
    "id": "mil:p14",
@@ -5095,8 +5128,9 @@
    "modul": "Dokumentasjon (AIP)",
    "dekning": "Mangler",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": "Egen dokumenttype for AIP med påminnelse (Liam 11.12.2026). Militært supplement dokumenteres som håndbok."
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "Egen dokumenttype for AIP med påminnelse (Liam 11.12.2026). Militært supplement dokumenteres som håndbok.",
+   "ordrett": "Militære landingsplassoperatører skal kunngjøre landingsplassdata og til enhver tid ajourføre disse overfor brukerne av landingsplassen gjennom Aeronautical Information Publication (AIP) Norge. I de tilfeller publisering av landingsplassdata kommer i konflikt med lov om nasjonal sikkerhet, skal landingsplassoperatøren i tillegg utarbeide et komplementerende militært supplement til AIP Norge. Supplementet skal publiseres slik at det er tilgjengelig for brukere av landingsplassen."
   },
   {
    "id": "mil:p16-1",
@@ -5107,8 +5141,9 @@
    "modul": "Meld fra; Status og journal",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": ""
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "",
+   "ordrett": "Landingsplassoperatøren skal ha rutiner for å varsle om forhold som medfører risiko for luftfartøy, rapportere om endringer ved landingsplassen som påvirker godkjenningsvilkårene og utarbeide årsrapport, i henhold til de retningslinjer fastsatt av fagmyndighet for luftmilitær virksomhet."
   },
   {
    "id": "mil:p16-2",
@@ -5119,8 +5154,9 @@
    "modul": "Endringer; Rapporter",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": "Generell endringsrapport til myndigheten."
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "Generell endringsrapport til myndigheten.",
+   "ordrett": "Landingsplassoperatøren skal ha rutiner for å varsle om forhold som medfører risiko for luftfartøy, rapportere om endringer ved landingsplassen som påvirker godkjenningsvilkårene og utarbeide årsrapport, i henhold til de retningslinjer fastsatt av fagmyndighet for luftmilitær virksomhet."
   },
   {
    "id": "mil:p16-3",
@@ -5131,8 +5167,9 @@
    "modul": "Rapporter",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": "Generell årsrapport."
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "Generell årsrapport.",
+   "ordrett": "Landingsplassoperatøren skal ha rutiner for å varsle om forhold som medfører risiko for luftfartøy, rapportere om endringer ved landingsplassen som påvirker godkjenningsvilkårene og utarbeide årsrapport, i henhold til de retningslinjer fastsatt av fagmyndighet for luftmilitær virksomhet."
   },
   {
    "id": "mil:p17",
@@ -5143,8 +5180,9 @@
    "modul": "Status og journal",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": ""
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "",
+   "ordrett": "Landingsplassoperatøren skal sørge for at hele eller deler av den militære landingsplassen stenges for bruk under forhold som medfører unødig risiko for flytrafikken. En stengt landingsplass skal ikke benyttes."
   },
   {
    "id": "mil:p18",
@@ -5155,8 +5193,9 @@
    "modul": "Avvik fra krav; Risiko",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": ""
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "",
+   "ordrett": "Forsvaret kan, hvor formålet er militære operasjoner som gjør dette nødvendig, inkludert ulykker, krise og krig, fortsette å operere militære landingsplasser, selv om krav i denne forskriften ikke er oppfylt. Forsvaret skal ha dokumenterte prosedyrer for planlegging og utførelse av slike operasjoner. Prosedyrene skal som et minimum inneholde en risikovurdering og beskrive tiltak ved slike operasjoner. Den militære luftfartsmyndigheten er godkjenningsmyndighet for Forsvarets prosedyrer."
   },
   {
    "id": "mil:p19",
@@ -5167,8 +5206,9 @@
    "modul": "Avvik fra krav",
    "dekning": "Ikke vurdert",
    "easaRef": "",
-   "kontrollert": "Til godkjenning",
-   "merknad": ""
+   "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
+   "merknad": "",
+   "ordrett": "Militær luftfartsmyndighet kan etter søknad dispensere fra bestemmelsene i denne forskriften. Søknad om dispensasjon fremmet til militær luftfartsmyndighet skal som et minimum inneholde en risikovurdering og en vurdering av eventuelle sikkerhetskompenserende tiltak for dispensasjon."
   }
  ],
  "kravregisterBsl": [
@@ -5932,8 +5972,8 @@
   {
    "id": "bsl:e12-5",
    "regelverk": "bsl",
-   "punkt": "BSL E 1-2 pkt. 5; retningslinjer pkt. 4.1",
-   "tittel": "Søknad sendes i god tid før plassen tas i bruk eller godkjenningen utløper. Retningslinjene: stor flyplass senest 6 måneder før, andre senest 3 måneder før. Plassen brukes bare mens godkjenningen er gyldig.",
+   "punkt": "BSL E 1-2 pkt. 5; retningslinjer pkt. 4.1–4.2",
+   "tittel": "Søknad sendes i god tid før plassen tas i bruk eller godkjenningen utløper. Retningslinjene: senest 6 måneder før for IFR, luftrutetrafikk eller luftfartøy over 5700 kg eller med 10 eller flere passasjerseter, ellers senest 3 måneder før. Plassen brukes bare mens godkjenningen er gyldig.",
    "kilde": "BSL E 1-2 (FOR-2001-10-30-1231)",
    "modul": "Landingsplassregister",
    "dekning": "Ikke vurdert",
@@ -7670,7 +7710,7 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
-   "merknad": "A 1-1 er lastet ned som «opprinnelig kunngjort versjon». Sjekk at den ikke er endret siden."
+   "merknad": "A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026)."
   },
   {
    "id": "bsl:a11-p3",
@@ -7686,7 +7726,7 @@
    "easaRef": "ADR.OR.D.015(a)",
    "milRef": "",
    "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
-   "merknad": "Ansvarlig leder svarer til accountable manager i EASA. A 1-1 er lastet ned som «opprinnelig kunngjort versjon». Sjekk at den ikke er endret siden."
+   "merknad": "Ansvarlig leder svarer til accountable manager i EASA. A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026)."
   },
   {
    "id": "bsl:a11-p4-1",
@@ -7702,7 +7742,7 @@
    "easaRef": "ADR.OR.D.005",
    "milRef": "",
    "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
-   "merknad": "A 1-1 er lastet ned som «opprinnelig kunngjort versjon». Sjekk at den ikke er endret siden."
+   "merknad": "A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026)."
   },
   {
    "id": "bsl:a11-p4-8",
@@ -7718,7 +7758,7 @@
    "easaRef": "ADR.OR.D.005(b)(11)",
    "milRef": "",
    "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
-   "merknad": "A 1-1 er lastet ned som «opprinnelig kunngjort versjon». Sjekk at den ikke er endret siden."
+   "merknad": "A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026)."
   },
   {
    "id": "bsl:a11-p5",
@@ -7734,7 +7774,7 @@
    "easaRef": "ADR.OR.E.005",
    "milRef": "",
    "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
-   "merknad": "A 1-1 er lastet ned som «opprinnelig kunngjort versjon». Sjekk at den ikke er endret siden."
+   "merknad": "A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026)."
   },
   {
    "id": "bsl:a11-v1",
@@ -7750,7 +7790,7 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
-   "merknad": "A 1-1 er lastet ned som «opprinnelig kunngjort versjon». Sjekk at den ikke er endret siden."
+   "merknad": "A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026)."
   },
   {
    "id": "bsl:a19-p2",
@@ -8210,7 +8250,7 @@
    "easaRef": "(EU) 376/2014",
    "milRef": "",
    "kontrollert": "Ikke kontrollert ordrett",
-   "merknad": "Erstatter BSL A 1-3 (Liam 11.12.2026). Sjekk om A 1-3 fortsatt gjelder."
+   "merknad": ""
   }
  ],
  "kravTidligere": [
@@ -8737,12 +8777,6 @@
    "tittel": "Plasstjeneste: Gjennomgang og revisjon av brøyteprioriteringslisten (Årlig)"
   },
   {
-   "id": "mil:CHANGE_CATS",
-   "regelverk": "mil",
-   "punkt": "AATMP-01 0111",
-   "tittel": "Endringer som krever sikkerhetsanalyse"
-  },
-  {
    "id": "mil:PRESETS",
    "regelverk": "mil",
    "punkt": "ORM-prosedyren 3.3.2",
@@ -9251,12 +9285,6 @@
    "regelverk": "bsl",
    "punkt": "BSL A 1-9 § 18",
    "tittel": "Dispensasjon"
-  },
-  {
-   "id": "bsl:a1-3-x",
-   "regelverk": "bsl",
-   "punkt": "BSL A 1-3",
-   "tittel": "Rapportering og varsling av luftfartsulykker og -hendelser, og (EU) 376/2014"
   }
  ],
  "rollekombinasjoner": [
@@ -9442,6 +9470,20 @@
    "grunnlag": "Forskrift",
    "regelverk": "mil",
    "status": "Til godkjenning"
+  },
+  {
+   "id": "rk15",
+   "a": [
+    "c-sm"
+   ],
+   "b": [
+    "drift:bsl"
+   ],
+   "regel": "vilkar",
+   "tekst": "Sikkerhetsstyringsfunksjonen skal være uavhengig av linjeorganisasjonen og rapportere direkte til det høyeste nivå. Er organisasjonen så liten at kombinasjonen hindrer uavhengighet, skal det etableres uavhengige tilleggsordninger. Gjelder landingsplasser til allmenn bruk (§ 2 (1)).",
+   "henvisning": "FOR-2003-08-21-1068 § 6 (4); BSL A 1-1 pkt. 4.5–4.6",
+   "regelverk": "bsl",
+   "vilkar": "allmenn"
   }
  ]
 }

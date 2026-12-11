@@ -4,7 +4,7 @@
 declare(strict_types=1);
 
 final class Api {
-  const AAPNE = ['status', 'login', 'totp', 'changePassword', 'logout', 'logo'];
+  const AAPNE = ['status', 'login', 'totp', 'changePassword', 'logout', 'logo', 'inviteCheck', 'inviteAccept'];
   private static function s($a, string $k, int $max = 200): string { $v = felt($a, $k, ''); if (!is_string($v) || strlen($v) > $max) feil('invalid', 'Ugyldig verdi: ' . $k); return $v; }
   private static function liste($a, string $k): array { $v = felt($a, $k, []); if (!is_array($v)) feil('invalid', 'Ugyldig verdi: ' . $k); return $v; }
   private static function mod($a): string { $m = self::s($a, 'mod', 20); if (!isset(Register::TABELL[$m])) feil('invalid', 'Ukjent modul.'); return $m; }
@@ -17,6 +17,12 @@ final class Api {
       case 'totp': return Innlogging::tofaktor(self::s($a, 'code', 20));
       case 'changePassword': return Innlogging::byttPassord(self::s($a, 'current', 300), self::s($a, 'pw1', 300), self::s($a, 'pw2', 300));
       case 'logout': return Innlogging::loggUt();
+      case 'inviteCheck': return Invitasjon::sjekk(self::s($a, 'token', 80));
+      case 'inviteAccept': return Invitasjon::godta(self::s($a, 'token', 80), self::s($a, 'pw1', 300), self::s($a, 'pw2', 300));
+      case 'mailTest': return Epost::test($me);
+      case 'mailNotifySet': return Fristvarsel::sett($me, (bool)felt($a, 'on', true));
+      case 'startSet': return Startside::sett($me, self::liste($a, 'start'));
+      case 'logVerify': Tilgang::krevAdmin($me); return Logg::sjekkKjede();
       case 'logo': return Tjenester::logo();
       case 'myData': return Personvern::mineData($me);
       case 'weather': return Ekstern::vaer($me, self::s($a, 'aid', 60));
@@ -32,7 +38,10 @@ final class Api {
       case 'klient': { $j = @file_get_contents(LPP_APP . '/klient.json'); if ($j === false) feil('unavailable', 'Portalen er ikke ferdig installert. Filen klient.json mangler i lpp-app.', 503); return json_decode($j); }
       case 'start': try { Tjenester::dagligKopi(); } catch (Throwable $e) { error_log('LPP daglig kopi: ' . $e->getMessage()); }
         return ['user' => Brukere::pub($me), 'airports' => (object)Landingsplasser::synlige($me), 'meta' => (object)array_diff_key(Sentralt::alle(), ['logo' => 1])] + Brukeradmin::stab($me);
+      case 'kunder': return Kunder::liste($me);
+      case 'kundePut': return Kunder::lagre($me, felt($a, 'k'));
       case 'airportsPut': return Tjenester::lagreLandingsplasser($me, self::liste($a, 'items'));
+      case 'airportExport': return Tjenester::eksporterPlass($me, self::s($a, 'aid', 60));
       case 'airportsDel': Tjenester::slettLandingsplasser($me, self::liste($a, 'ids')); return ['ok' => true];
       case 'airportMods': return Tjenester::moduler($me, self::s($a, 'aid', 60), felt($a, 'mods'));
       case 'airportNames':

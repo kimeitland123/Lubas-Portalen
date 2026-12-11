@@ -10,7 +10,28 @@ final class Tjenester {
     Db::tx(function () use ($me, $liste, &$out) {
       foreach ($liste as $o) {
         $gammel = Landingsplasser::hent((string)felt($o, 'id', ''));
+        $best = felt($o, 'bestilling');
         $a = Landingsplasser::rens(kopi($o), $gammel);
+        unset($a->bestilling);
+        /* K19: eksporten føres bare av serveren. Kundens bekreftelse av sletting føres av Master Admin, med hvem og når. */
+        unset($a->eksportert); if ($gammel && er_obj(felt($gammel, 'eksportert'))) $a->eksportert = $gammel->eksportert;
+        $sb = felt($o, 'slettBekreftet'); $gsb = $gammel ? felt($gammel, 'slettBekreftet') : null; unset($a->slettBekreftet);
+        if (er_obj($sb) && trim((string)felt($sb, 'ref', '')) !== '') $a->slettBekreftet = (er_obj($gsb) && (string)felt($gsb, 'ref', '') === trim((string)$sb->ref)) ? $gsb : (object)['ref' => mb_substr(trim((string)$sb->ref), 0, 300), 'at' => naa(), 'av' => $me['navn']];
+        /* Kundens bestilling (K8): ny plass, endret regelverk, endret kunde eller «mindre kompleks organisasjon» krever at det står hvem hos kunden som ba om det. */
+        $a->bestillinger = $gammel ? (array)felt($gammel, 'bestillinger', []) : [];
+        $hva = [];
+        if (!$gammel) $hva[] = 'ny plass';
+        else {
+          if (Landingsplasser::profil($gammel) !== Landingsplasser::profil($a)) $hva[] = 'regelverk';
+          if ((string)felt($gammel, 'kunde', Kunder::standard()) !== (string)felt($a, 'kunde')) $hva[] = 'kunde';
+          if ((bool)felt($gammel, 'lessComplex') !== (bool)felt($a, 'lessComplex')) $hva[] = 'mindre kompleks organisasjon';
+        }
+        if ($hva) {
+          $av = er_obj($best) ? mb_substr(trim((string)felt($best, 'av', '')), 0, 190) : '';
+          $henv = er_obj($best) ? mb_substr(trim((string)felt($best, 'henvisning', '')), 0, 300) : '';
+          if ($av === '' || $henv === '') feil('invalid', 'Skriv hvem hos kunden som ba om dette (' . implode(', ', $hva) . '), og henvis til bestillingen eller avtalen.');
+          $a->bestillinger[] = (object)['hva' => $hva, 'av' => $av, 'henvisning' => $henv, 'registrert' => naa(), 'registrertAv' => $me['navn']];
+        }
         if ($gammel) {
           $pg = Landingsplasser::profil($gammel); $pn = Landingsplasser::profil($a);
           if ($pg !== $pn) Logg::skriv('airport.profile', 'airports', $a->id, ['fra' => $pg, 'til' => $pn], $me);
@@ -18,22 +39,45 @@ final class Tjenester {
         }
         $a->updatedAt = naa(); if (!felt($a, 'createdAt')) $a->createdAt = naa();
         Db::q('INSERT INTO landingsplasser (id, doc, updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE doc=VALUES(doc), updated_at=VALUES(updated_at)', [$a->id, J($a), naa()]);
+        try { Db::q('UPDATE landingsplasser SET kunde_id=? WHERE id=?', [$a->kunde, $a->id]); } catch (Throwable $e) { /* Kolonnen kommer med migrasjon 5. */ }
+        if ($hva) Logg::skriv('airport.bestilling', 'airports', $a->id, end($a->bestillinger), $me);
         $out[] = $a;
       }
     });
     Logg::skriv(count($liste) > 1 ? 'bulk_put' : 'put', 'airports', count($liste) === 1 ? (string)$out[0]->id : null, count($liste) > 1 ? ['count' => count($liste)] : null, $me);
     return $out;
   }
+  /* K19 (1.8.0): eksport av alt på én landingsplass før sletting. Safety Manager eller administrator for operatøren laster ned.
+     Med: plassen, SMS-registeret slik brukeren ser det, dokumentregisteret, samsvar og rapporter til Luftfartstilsynet. Opplastede filer er ikke med.
+     Serveren fører hvem som eksporterte og når på plassen. */
+  public static function eksporterPlass(array $me, string $aid): array {
+    if (!Tilgang::adminAt($me, $aid)) nekt('Bare Safety Manager eller administratoren for operatøren kan eksportere landingsplassen.');
+    $a = Landingsplasser::hent($aid); if (!$a) feil('not_found', 'Landingsplassen finnes ikke.', 404);
+    $ut = ['laget' => naa(), 'av' => $me['navn'], 'landingsplass' => $a];
+    foreach (['sms', 'adm', 'samsvar'] as $m) $ut[$m] = self::hentModul($me, $m, $aid);
+    $ut['luftfartstilsynet'] = array_map(fn($r) => JD($r['data']), Db::rader("SELECT data FROM mlfm_saker WHERE landingsplass_id=? AND myndighet='LT'", [$aid]));
+    Db::tx(function () use ($aid, $me) {
+      $r = Db::rad('SELECT doc FROM landingsplasser WHERE id=? FOR UPDATE', [$aid]); if (!$r) return;
+      $d = JD($r['doc']); $d->eksportert = (object)['at' => naa(), 'av' => $me['navn'], 'avId' => $me['id']];
+      Db::q('UPDATE landingsplasser SET doc=?, updated_at=? WHERE id=?', [J($d), naa(), $aid]);
+    });
+    Logg::skriv('export', 'airports', $aid, [], $me);
+    return $ut;
+  }
   public static function slettLandingsplasser(array $me, array $ids): void {
     Tilgang::krevAdmin($me);
     foreach ($ids as $id) { $a = Landingsplasser::hent((string)$id); if ($a && !felt($a, 'archived')) feil('invalid', 'Arkiver landingsplassen før den slettes for godt.'); }
+    /* K19: plassen må være eksportert, og kunden må ha bekreftet slettingen (henvisning til e-post eller brev), før den slettes for godt. */
+    foreach ($ids as $id) { $a = Landingsplasser::hent((string)$id); if (!$a) continue;
+      if (!er_obj(felt($a, 'eksportert'))) feil('invalid', 'Landingsplassen må eksporteres av Safety Manager eller administratoren for operatøren før den slettes.');
+      if (trim((string)felt(felt($a, 'slettBekreftet', new stdClass()), 'ref', '')) === '') feil('invalid', 'Før opp kundens bekreftelse av slettingen før landingsplassen slettes.'); }
     Db::tx(function () use ($ids) { foreach ($ids as $id) { Db::q('DELETE FROM landingsplasser WHERE id=?', [$id]); Db::q('DELETE FROM tilgang WHERE landingsplass_id=?', [$id]); } });
     Logg::skriv('delete', 'airports', count($ids) === 1 ? (string)$ids[0] : null, ['count' => count($ids)], $me);
   }
   /* Testdata fra testfasen (fase 3, Liam 11.12.2026): Master Admin kan slette landingsplassene og alt som er registrert på dem, én gang.
      Brukerne, de sentrale innstillingene, logoen og loggen beholdes. Journalen kan ikke slettes og blir liggende, men vises ikke. Serveren tar sikkerhetskopi først. Filene på disken blir liggende.
      Valget er bare åpent så lenge migrasjon 3 har merket databasen. Velger Master Admin å beholde dataene, fjernes merket. */
-  const TESTDATA_TABELLER = ['sms_register', 'sms_fortrolig', 'sms_poster', 'dokumenter', 'filer', 'mlfm_saker', 'delte_meldinger', 'samsvar', 'tilgang', 'landingsplasser'];
+  const TESTDATA_TABELLER = ['sms_register', 'sms_fortrolig', 'sms_poster', 'dokumenter', 'filer', 'mlfm_saker', 'delte_meldinger', 'samsvar', 'tilgang', 'roller', 'landingsplasser'];
   public static function testdataStatus(array $me): array {
     Tilgang::krevAdmin($me); $m = Sentralt::hent('testdata');
     return ['open' => is_object($m) && !empty($m->kanSlettes), 'airports' => (int)Db::verdi('SELECT COUNT(*) FROM landingsplasser'), 'sms' => (int)Db::verdi('SELECT COUNT(*) FROM sms_register')];
@@ -127,7 +171,7 @@ final class Tjenester {
     if ($mod === 'sms') feil('invalid', 'Bruk SMS-endring.');
     Tilgang::krevSkrive($me, $aid);
     if ($mod === 'samsvar') {
-      if (!(Tilgang::isMgmt($me) || Tilgang::hasFull($me))) nekt('Bare ledelsen endrer samsvarsovervåkingen.');
+      if (!(Tilgang::isMgmtAt($me, $aid) || Tilgang::hasFull($me))) nekt('Bare ledelsen endrer samsvarsovervåkingen.');
     }
     return Db::tx(function () use ($me, $mod, $aid, $patch) {
       $gammel = Register::data($mod, $aid, true);
@@ -194,20 +238,23 @@ final class Tjenester {
       $d = JD($r['data']);
       if (!Tilgang::kanSkrive($me, $r['landingsplass_id'])) nekt('Rapporten gjelder ikke din landingsplass.');
       if (!Tilgang::smAt($me, $r['landingsplass_id'])) nekt('Bare Safety Manager oppdaterer rapporter til Luftfartstilsynet.');
-      foreach (['status', 'updatedAt', 'ltRef', 'ltDate', 'ltDue', 'note'] as $k) if (er_obj($patch) && property_exists($patch, $k)) $d->$k = is_scalar($patch->$k) ? (string)$patch->$k : null;
+      foreach (['status', 'updatedAt', 'ltRef', 'ltDate', 'ltDue', 'note', 'kvittering'] as $k) if (er_obj($patch) && property_exists($patch, $k)) $d->$k = is_scalar($patch->$k) ? (string)$patch->$k : null;
       if (er_obj($entry)) { $e = (object)['at' => naa(), 'by' => $me['navn'], 'what' => mb_substr((string)felt($entry, 'what', ''), 0, 200), 'text' => mb_substr((string)felt($entry, 'text', ''), 0, 5000)]; $d->log = array_merge((array)felt($d, 'log', []), [$e]); }
       Db::q('UPDATE mlfm_saker SET data=? WHERE id=?', [J($d), $id]);
       Logg::skriv('lt.set', 'lt', $id, ['status' => felt($patch, 'status')], $me);
     });
   }
-  /* Sammenligning for Master Admin: bare anonymiserte tall per landingsplass, ingen navn eller innhold. */
+  /* Status og tall per landingsplass. Master Admin: alle plasser, bare anonymiserte tall, ingen navn eller innhold.
+     Andre (D7, D11): bare egne plasser, med eksakte tall og hva som venter på deg. */
   public static function sammenligning(array $me): array {
-    Tilgang::krevAdmin($me);
+    $admin = $me['rolle'] === 'admin';
+    if (!$admin && !in_array($me['rolle'], ['mgmt', 'user', 'reader'], true)) nekt();
     /* Nedre grense (fase 4, grunnlaget): tall fra 1 til 4 vises som «under 5», så enkeltsaker ikke kan kjennes igjen. Ingen fritekst. */
-    $g = fn(int $n) => $n > 0 && $n < 5 ? 'under 5' : $n;
+    $g = $admin ? fn(int $n) => $n > 0 && $n < 5 ? 'under 5' : $n : fn(int $n) => $n;
     $t = idag(); $f30 = idag(-30); $out = [];
     foreach (Landingsplasser::alle() as $id => $a) {
       if (felt($a, 'archived')) continue;
+      if (!$admin && !Tilgang::kanLese($me, (string)$id)) continue;
       $s = Register::data('sms', (string)$id); $reps = (array)felt($s, 'reports', []);
       $capa = []; foreach ($reps as $r) foreach ((array)felt($r, 'capa', []) as $c) if (!in_array(felt($c, 'status'), ['Fullført', 'Verifisert'], true)) $capa[] = $c;
       $hist = er_obj(felt($s, 'indHist')) ? get_object_vars($s->indHist) : []; ksort($hist); $last = $hist ? array_key_last($hist) : null;
@@ -217,7 +264,11 @@ final class Tjenester {
         'overdue' => $g(count(array_filter($capa, fn($c) => felt($c, 'due') && felt($c, 'due') < $t))),
         'orm' => $g(count(array_filter((array)felt($s, 'risks', []), fn($k) => felt($k, 'status') === 'Til akseptanse'))),
         'meetings' => $g(count(array_filter((array)felt($s, 'meetings', []), fn($m) => felt($m, 'status') === 'Planlagt' && (string)felt($m, 'date', '') < $t))),
-        'ind' => $last ? $hist[$last] : null, 'indAt' => $last];
+        'ind' => $last ? $hist[$last] : null, 'indAt' => $last,
+        'indPrev' => count($hist) > 1 ? array_values($hist)[count($hist) - 2] : null,
+        'status' => !(er_obj($s) && count(get_object_vars($s)) > 0) ? 'ikke' : (er_obj(felt($s, 'onboard')) && !felt($s->onboard, 'doneAt') ? 'oppsett' : 'i bruk'),
+        'risikoHoy' => $g(count(array_filter((array)felt($s, 'risks', []), fn($k) => er_obj($k) && felt($k, 'status') !== 'Akseptert' && in_array(Signatur::restniva($k, $s), ['Høy', 'Intolerabel'], true)))),
+        'venter' => $admin ? null : count(array_filter((array)felt($s, 'risks', []), fn($k) => er_obj($k) && felt($k, 'status') === 'Til akseptanse' && ($n = Signatur::restniva($k, $s)) && Signatur::kanAkseptere($me, (string)$id, $s, $n)))];
     }
     return $out;
   }
@@ -375,7 +426,7 @@ final class Varsel {
     $til = [];
     foreach (Brukere::alle() as $u) {
       if ($u['disabled'] || $u['id'] === $avsenderId || !in_array($aid, $u['airportIds'], true)) continue;
-      if (in_array('smgr', Brukere::rensFuncs($u['rolle'], $u['funcs']), true) && filter_var($u['epost'], FILTER_VALIDATE_EMAIL)) $til[] = $u['epost'];
+      if (in_array('smgr', Roller::paa($u, $aid), true) && filter_var($u['epost'], FILTER_VALIDATE_EMAIL)) $til[] = $u['epost'];
     }
     if (!$til) return;
     $n = count($ider);
@@ -384,13 +435,11 @@ final class Varsel {
     self::send($til, $emne, $tekst, 'ny-sak', $aid);
   }
   public static function send(array $til, string $emne, string $tekst, string $hva, ?string $aid = null): void {
-    $host = preg_replace('/[^a-z0-9.-]/i', '', (string)($_SERVER['HTTP_HOST'] ?? 'localhost')) ?: 'localhost'; $host = preg_replace('/^www\./', '', explode(':', $host)[0]);
-    $hode = "From: LuBaS-portalen <noreply@$host>\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\nMIME-Version: 1.0";
     $ok = 0;
     foreach (array_unique($til) as $e) {
       self::$sendt[] = [$e, $emne];
       if (getenv('LPP_EPOST_AV')) continue;
-      if (@mail($e, '=?UTF-8?B?' . base64_encode($emne) . '?=', $tekst, $hode)) $ok++;
+      if (Epost::send($e, $emne, $tekst)) $ok++; /* D6 (1.9.0): SMTP når det er satt opp i config.php, ellers mail() */
     }
     Logg::skriv('varsel.epost', 'varsel', $aid, ['hva' => $hva, 'mottakere' => count(array_unique($til)), 'sendt' => $ok]);
   }
@@ -459,9 +508,10 @@ final class Kalender {
   public static function mine(array $me, string $fra, string $til): array {
     if ($me['rolle'] === 'admin') return [];
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fra) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $til) || $til < $fra) feil('invalid', 'Ugyldig periode.');
-    $uid = $me['id']; $funcs = Brukere::rensFuncs($me['rolle'], $me['funcs'] ?? []); $out = [];
+    $uid = $me['id']; $out = [];
     foreach ($me['airportIds'] ?? [] as $aid) {
       if (!Tilgang::har($me, (string)$aid)) continue;
+      $funcs = Roller::paa($me, (string)$aid);
       $a = Landingsplasser::hent((string)$aid); if (!$a || felt($a, 'archived')) continue;
       $st = Register::data('sms', (string)$aid); if (!er_obj($st)) continue;
       $navn = (string)felt($a, 'name', $aid);

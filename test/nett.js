@@ -9,6 +9,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FEIL ') + m); 
 const smsFrame = async p => { for (let t = 0; t < 60; t++) { for (const f of p.frames()) { if (f === p.mainFrame()) continue; try { if (await f.evaluate(() => typeof S !== 'undefined' && Array.isArray(S.checks))) return f; } catch { /* lastes */ } } await p.waitForTimeout(250); } return null; };
 const b32 = s => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = ''; for (const c of s.replace(/[\s=]/g, '').toUpperCase()) bits += A.indexOf(c).toString(2).padStart(5, '0'); const out = []; for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2)); return Buffer.from(out); };
 const totp = (secret, off = 0) => { const c = Buffer.alloc(8); c.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) + off)); const h = crypto.createHmac('sha1', b32(secret)).update(c).digest(); const o = h[h.length - 1] & 15; return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0'); };
+// Kundens bestilling (K8) fylles ut når skjemaet ber om den.
+const best = async p => { if (await p.$('#apBestAv')) { await p.fill('#apBestAv', 'Kari Kunde, daglig leder'); await p.fill('#apBestRef', 'Avtale 2026-01'); } };
 const NEWPW = 'Lange-ord-paa-rullebanen-2026';
 (async () => {
   const b = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: process.env.CHROME_CHANNEL || 'chrome' }), args: ['--disable-background-networking', '--disable-component-update'] });
@@ -49,13 +51,13 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   for (const [n, i] of [['Testplass Nord', 'ZZTN'], ['Testplass Sør', 'ZZTS']]) {
     await a.evaluate(() => { location.hash = 'flyplasser'; }); await a.waitForTimeout(700);
     await a.click('[data-act="apNew"]'); await a.waitForTimeout(400); await a.fill('#apName', n); await a.fill('#apIcao', i);
-    await a.click('[data-act="apSave"]'); await a.waitForTimeout(1500);
+    await best(a); await a.click('[data-act="apSave"]'); await a.waitForTimeout(1500);
   }
   const aps = await a.evaluate(() => Object.values(S.data.airports).map(x => [x.id, x.name, x.mil]));
   ok(aps.length === 2 && aps.every(x => x[2] === true), 'To landingsplasser lagret med militær profil ' + JSON.stringify(aps.map(x => x[1])));
   const nord = aps.find(x => x[1] === 'Testplass Nord')[0], sor = aps.find(x => x[1] === 'Testplass Sør')[0];
   // Brukere via portalens egen brukeradministrasjon
-  const mk = (email, name, role, aids, funcs) => a.evaluate(async ([email, name, role, aids, funcs]) => { const j = await UserSvc.create({ username: email, name, role, airportIds: aids, funcs }); return j.tempPassword; }, [email, name, role, aids, funcs]);
+  const mk = (email, name, role, aids, funcs) => a.evaluate(async ([email, name, role, aids, funcs]) => { const j = await UserSvc.create({ username: email, name, role, airportIds: aids, funcs, henvisning: funcs.length ? "Flyplassmanual 1.3" : "" }); return j.tempPassword; }, [email, name, role, aids, funcs]);
   const pw = {};
   pw.sm = await mk('sm@test.no', 'Sara Safety', 'mgmt', [nord], ['smgr']);
   pw.user = await mk('bruker@test.no', 'Bjørn Bruker', 'user', [nord], []);
@@ -89,16 +91,26 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   const fr = sm.frames().find(x => x !== sm.mainFrame());
   ok(!!fr, 'SMS åpner i rammen');
   await sm.screenshot({ path: OUT + 'n-sm-sms.png' });
+  // Tilgjengelighet (D5): axe-core med reglene for WCAG 2.2 AA på portalen og i SMS-rammen. Hoppes over hvis axe-core ikke er installert.
+  let axeSrc = null; try { axeSrc = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch { console.log('MERK axe-core mangler, tilgjengelighetstesten hoppes over'); }
+  if (axeSrc) for (const [navn, f] of [['portalen', sm.mainFrame()], ['SMS-rammen', fr]]) {
+    const v = await f.evaluate(async src => { if (!window.axe) (0, eval)(src); const r = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }); return r.violations.map(x => x.id + ': ' + x.nodes.slice(0, 2).map(n => n.target.join(' ')).join(', ')); }, axeSrc);
+    ok(v.length === 0, `Ingen WCAG-feil i ${navn} (axe-core) ` + JSON.stringify(v));
+  }
   // Skriver til SMS via broen og leser tilbake
   const saved = await sm.evaluate(async aid => { const r = await Store.smsPatch(aid, { v: 1, keys: { site: { t: 'set', v: 'Testplass Nord' } } }); const d = await Store.smsGet(aid); return d && d.site; }, nord);
   ok(saved === 'Testplass Nord', 'Safety Manager lagrer i SMS på serveren');
   ok(await fr.evaluate(() => chStText('Sendt til MLFM') === 'Sendt til myndigheten' && chSent('Sendt til myndigheten') && chStText('') === 'Utkast'), 'Eldre status «Sendt til MLFM» leses som «Sendt til myndigheten»');
   ok(await sm.evaluate(() => !/Gradering|BEGRENSET|UGRADERT/.test(document.body.innerText)), 'Ingen gradering på sidene');
+  ok(await fr.evaluate(() => !!document.querySelector('#startTilpass') && startCfg().length >= 4), 'Startsiden har «Tilpass startsiden» og brukerens valg');
   // Menyen på smal skjerm: sidemeny ned til 768 px, deretter en kort rad øverst med sidene som chips
   for (const [w, top] of [[1000, false], [800, false], [700, true], [390, true]]) {
     await sm.setViewportSize({ width: w, height: 900 }); await sm.evaluate(() => { renderRail(); }); await sm.waitForTimeout(300);
     const m = await sm.evaluate(() => { const r = document.querySelector('#rail').getBoundingClientRect(); const p = document.querySelector('.nav-pages'); return { w: r.width, h: r.height, pages: !!p && p.offsetParent !== null, chips: !!document.querySelector('.mob-sub') && document.querySelector('.mob-sub').offsetParent !== null }; });
-    ok(top ? (m.h < 260 && !m.pages && m.chips) : (m.w < 400 && m.pages), `Menyen ved ${w} px: ${top ? 'kort rad øverst med chips' : 'sidemeny'} ` + JSON.stringify(m));
+    ok(top ? (m.h <= 80 && !m.pages && !m.chips) : (m.w < 400 && m.pages), `Menyen ved ${w} px: ${top ? 'én linje øverst (1.10.0)' : 'sidemeny'} ` + JSON.stringify(m));
+    if (top) { await sm.click('.mob-menu'); await sm.waitForTimeout(200);
+      const o = await sm.evaluate(() => { const v = s => [...document.querySelectorAll(s)].some(x => x.offsetParent !== null); return { pages: v('.nav-pages'), chips: v('.mob-sub') }; });
+      ok(o.pages || o.chips, `Menyen ved ${w} px åpnes med menyknappen ` + JSON.stringify(o)); await sm.click('.mob-menu'); }
   }
   await sm.setViewportSize({ width: 1360, height: 900 }); await sm.screenshot({ path: OUT + 'n-sm-sms.png' });
   const rg = await sm.evaluate(() => { renderRail(); const p = document.querySelector('.nav-pages'); if (!p) return {}; const t = [...p.children].map(e => e.textContent.trim()); const d = t.indexOf('Daglig'), s = t.indexOf('Styring'); return { d, s, dag: t.slice(d + 1, s), sty: t.slice(s + 1) }; });
@@ -123,7 +135,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await a.evaluate(() => { S.ui.compare.at = 0; location.hash = 'hub'; renderAll(); }); await a.waitForTimeout(2500);
   const hubTxt = await a.textContent('#main');
   ok(!(await a.$('#main [data-act="hubOpen"]')) && !/Åpne SMS/.test(hubTxt), 'Master Admin har ikke «Åpne SMS» på kortene');
-  ok(!/Sara Safety/.test(hubTxt) && /SMS i bruk/.test(hubTxt) && /Åpne saker/.test(hubTxt), 'Kortene viser status og antall, ikke navn ' + hubTxt.slice(0, 600));
+  ok(!/Sara Safety/.test(hubTxt) && /I bruk|Under oppsett/.test(hubTxt) && /Åpne saker/.test(hubTxt), 'Kortene viser status og antall, ikke navn ' + hubTxt.slice(0, 600));
   const ib = await a.$('#main .info-btn');
   ok(!!ib, 'Kortene har (i)-forklaring');
   await ib.click();
@@ -156,7 +168,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     if (!mil) await a.uncheck('input[data-bind="ui.airports.draft.mil"]');
     if (easa) { await a.check('input[data-bind="ui.airports.draft.easa"]'); await a.waitForTimeout(300); await a.fill('#apCert', 'NO.ADR.' + icao); await a.selectOption('#apCode', String(code));
       if (less) { await a.check('input[data-bind="ui.airports.draft.lessComplex"]'); await a.waitForTimeout(300); } }
-    await a.click('[data-act="apSave"]'); await a.waitForTimeout(1500);
+    await best(a); await a.click('[data-act="apSave"]'); await a.waitForTimeout(1500);
     return a.evaluate(n => Object.values(S.data.airports).find(x => x.name === n), name);
   }
   const none = await newAp('Testplass Ingen', 'ZZTX', false, false);
@@ -238,9 +250,9 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(chg.pre && !chg.pre.to && /forhåndsgodkjenning/.test(chg.pre.text) && !chg.preSent.to && chg.preOk.to === 'Innført', 'EASA: endring med forhåndsgodkjenning innføres først etter godkjenning');
   ok(chg.mel && chg.mel.to === 'Innført', 'EASA: endring som bare meldes, kan innføres når den er meldt');
   ok(chg.work && chg.work.st === 'Godkjent' && /ADR\.OPS\.B\.070/.test(chg.work.msg), 'EASA: arbeid på bevegelsesområdet starter ikke uten sikkerhetsvurdering og arbeidstillatelse');
-  const f5 = df ? await df.evaluate(() => { const o = {}; S.modsOff = ['arbeid']; renderNav(); o.off = !VIEWS.arbeid; o.grp = /Daglig/.test($('#nav').textContent) && /Styring/.test($('#nav').textContent); S.modsOff = []; renderNav(); o.on = !!VIEWS.arbeid; o.gjor = /id="gjorNa"/.test(viewMine()) && /Meld fra/.test(viewMine()); return o; }) : {};
+  const f5 = df ? await df.evaluate(() => { const o = {}; S.modsOff = ['arbeid']; renderNav(); o.off = !VIEWS.arbeid; o.grp = /Daglig/.test($('#nav').textContent) && /Styring/.test($('#nav').textContent); S.modsOff = []; renderNav(); o.on = !!VIEWS.arbeid; o.gjor = /id="gjorNa"/.test(viewMine()) && /Venter på deg/.test(viewMine()) && /Meld fra/.test(viewMine()) && !/<h2>Varsler/.test(viewMine()); return o; }) : {};
   ok(f5.off && f5.on && f5.grp, 'Moduler kan slås av og på, og menyen er delt i Daglig og Styring');
-  ok(f5.gjor, 'Min oversikt har «Gjør nå» og «Meld fra»');
+  ok(f5.gjor, 'Min oversikt har «Venter på deg» og «Meld fra»');
   const eTxt = ef ? await ef.evaluate(() => { UI.prTab = 'rapporter'; const v = viewProducts(); return { chain: chainTxt(), tabs: v.includes('Endringsrapport til myndigheten') && !/BL 391|MLFM|ORM|LÅG/.test(v) }; }) : {};
   ok(eTxt.chain === 'til militær luftfartsmyndighet og Luftfartstilsynet' && eTxt.tabs, 'Begge regelverk: rapportene til myndigheten er med, uten BL-malene');
   const dTypes = await ds.evaluate(() => adsTypes());
@@ -257,7 +269,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(Array.isArray(v) && v.some(x => x.id === 'ADR.OR.D.005' && x.status === 'delvis'), 'Vurdering av kravpunkt lagres på serveren');
   await ds.click('[data-act="samTab"][data-v="funn"]'); await ds.click('[data-act="samFunnNew"]'); await ds.fill('#sfT', 'Mangler revisjonsplan'); await ds.click('[data-act="samFunnSave"]'); await ds.waitForTimeout(1200);
   ok((await ds.textContent('#main')).includes('ikke rapportert til accountable manager'), 'Funn registreres og varsler om rapport til accountable manager');
-  await ds.click('[data-act="samTab"][data-v="lt"]'); await ds.click('[data-act="samLtNew"]'); await ds.fill('#slT', 'Fugletreff'); await ds.fill('#slL', 'LT-2026-1'); await ds.click('[data-act="samLtSave"]'); await ds.waitForTimeout(1500);
+  await ds.click('[data-act="samTab"][data-v="lt"]'); await ds.click('[data-act="samLtNew"]'); await ds.fill('#slT', 'Fugletreff'); await ds.fill('#slH', '2026-12-10T08:00'); await ds.fill('#slL', 'LT-2026-1'); await ds.click('[data-act="samLtSave"]'); await ds.waitForTimeout(1500);
   ok((await ds.textContent('#main')).includes('LT-2026-1'), 'Rapport til Luftfartstilsynet registreres');
   await ds.screenshot({ path: OUT + 'n-samsvar.png', fullPage: false });
   const admLt = await a.evaluate(async () => (await Store.b.ltList()).length);
@@ -307,7 +319,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   const bt = await a.textContent('#main');
   ok(bt.includes('H2') && bt.includes('Stor helikopterplass') && bt.includes('BSL E 3-6'), 'Kategori, størrelse og utformingsforskrift regnes ut fra flytypene');
   await a.screenshot({ path: OUT + 'n-bsl-skjema.png', fullPage: true });
-  await a.click('[data-act="apSave"]'); await a.waitForTimeout(1500);
+  await best(a); await a.click('[data-act="apSave"]'); await a.waitForTimeout(1500);
   const fox = await a.evaluate(() => Object.values(S.data.airports).find(x => x.name === 'Testplass Foxtrot'));
   ok(fox && fox.regelverk.join() === 'bsl' && fox.godkjenning === 'tog' && fox.flytyper.length === 1 && !fox.mil && !fox.easa && fox.konsesjonTil === konsTil && fox.baner.length === 1 && fox.baner[0].innflyging === 'ikke-presisjon' && fox.drift === 'dag' && fox.plasstype === 'heli', 'BSL-plass lagret med feltene, plassprofilen og utløpsdatoen ' + JSON.stringify(fox && { k: fox.konsesjonTil, b: fox.baner, d: fox.drift }));
   ok((await a.textContent('#main')).includes('Nasjonal godkjenning (BSL)'), 'Registeret viser BSL-profilen');
@@ -337,7 +349,24 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(!(await a.$('a[href="#kalender"]')), 'Master Admin har ingen Min kalender');
   for (const p of [es, ds, fs, kp]) { ok(p.errs.length === 0, `${p.label}: ingen feil i konsollen ${JSON.stringify(p.errs)}`); }
 
-  // 7 Ingen demo, og ingenting av innholdet uten innlogging
+  // 6b D9: komprimering, og tid til «Meld fra» på mobil med begrenset nett (4 Mbit/s, 100 ms)
+  const gz = await fetch(URL0, { headers: { 'Accept-Encoding': 'gzip' } });
+  ok(/gzip/.test(gz.headers.get('content-encoding') || ''), 'Siden sendes komprimert (' + (gz.headers.get('content-encoding') || 'ingen') + ')');
+  const etag = gz.headers.get('etag'); await gz.text();
+  ok(!!etag && (await fetch(URL0, { headers: { 'If-None-Match': etag } })).status === 304, 'Siden mellomlagres med ETag (304 når den ikke er endret)');
+  await es.setViewportSize({ width: 390, height: 844 });
+  const cdp = await es.context().newCDPSession(es);
+  await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 100, downloadThroughput: 4e6 / 8, uploadThroughput: 1e6 / 8 });
+  const tM = Date.now(); await es.goto(URL0);
+  let meldMs = null;
+  for (let t = 0; t < 300 && meldMs === null; t++) { for (const f of es.frames()) { if (f === es.mainFrame()) continue; try { if (await f.$('button[data-new="report"]')) { meldMs = Date.now() - tM; break; } } catch { /* lastes */ } } if (meldMs === null) await es.waitForTimeout(100); }
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); await cdp.send('Network.setCacheDisabled', { cacheDisabled: false });
+  if (meldMs === null) console.log('  SIDE:', es.url(), es.frames().length, (await es.textContent('#main').catch(() => '')).slice(0, 300));
+  console.log(`  Tid til «Meld fra» på mobil (4 Mbit/s, 100 ms, uten mellomlager): ${meldMs === null ? 'kom ikke' : (meldMs / 1000).toFixed(1) + ' s'}`);
+  ok(meldMs !== null && meldMs < 15000, '«Meld fra» er klar på mobil innen 15 sekunder med begrenset nett');
+  await es.setViewportSize({ width: 1360, height: 900 });
+
   const dm = await page('Uinnlogget');
   await dm.goto(URL0); await dm.waitForSelector('#gUser');
   ok(!(await dm.$('[data-act="demoStart"]')) && !(await dm.$('#gDemo')), 'Ingen demoknapp på innloggingssiden');

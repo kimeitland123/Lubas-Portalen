@@ -138,6 +138,32 @@ krav = [{'punkt': r['Punkt'], 'tittel': r['Tittel'], 'portal': r['Hva portalen m
 FORSKRIFT = 'Forskrift om militære landingsplasser (FOR-2025-11-25-2328)'
 krav_mil = [{'id': r['ID'], 'regelverk': 'mil', 'punkt': 'Forskriften ' + r['Punkt'], 'tittel': r['Krav'], 'kilde': FORSKRIFT, 'modul': r['Modul i LuBaS'], 'dekning': r['Dekning'],
              'easaRef': '', 'kontrollert': r.get('Kvalitetssikret av systemeier', ''), 'merknad': r.get('Merknad', '')} for r in les('LPP-web-forskrift-militaer', 0) if r.get('ID', '').strip()]
+# K19 (1.8.0): hvert militært punkt får den ordrette teksten fra Lovdata (BSL-kilder/FOR-2025-11-25-2328-militaere-landingsplasser-ordrett.txt).
+def mil_ordrett(sti=os.path.join(CSV, 'BSL-kilder', 'FOR-2025-11-25-2328-militaere-landingsplasser-ordrett.txt')):
+    if not os.path.exists(sti): return {}
+    linjer = [l for l in open(sti, encoding='utf-8').read().split('\n') if not re.match(r'\s*(https://lovdata|\d+/\d+/\d+, \d+:\d+)', l)]
+    par, cur, ledd = {}, None, []
+    def lukk():
+        if cur: par[cur] = [' '.join(x.split()) for x in ledd if x.strip()]
+    blokk = ''
+    for l in linjer + ['']:
+        m = re.match(r'\s*§ (\d+)\. ', l)
+        if m or re.match(r'\s*Kapittel ', l):
+            if blokk.strip(): ledd.append(blokk)
+            lukk(); cur, ledd, blokk = (m.group(1) if m else None), [], ''
+            continue
+        if not l.strip():
+            if blokk.strip(): ledd.append(blokk); blokk = ''
+            continue
+        blokk += ' ' + l.strip()
+    lukk()
+    return par
+ORDRETT_MIL, LEDD = mil_ordrett(), {'første': 0, 'andre': 1, 'tredje': 2, 'fjerde': 3, 'femte': 4}
+for k in krav_mil:
+    m = re.match(r'Forskriften § (\d+)(?: (\w+) ledd)?', k['punkt']); ledd = ORDRETT_MIL.get(m.group(1) if m else '', [])
+    if not ledd: continue
+    k['ordrett'] = ledd[LEDD[m.group(2)]] if m.group(2) in LEDD and LEDD[m.group(2)] < len(ledd) else ' '.join(ledd)
+    k['kontrollert'] = 'Kontrollert mot ordrett tekst fra Lovdata 11.12.2026'
 # 3c BSL-kravregister: fanen «BSL-kravregister». Vilkårene styrer hvilke punkter som gjelder plassen (bslGjelder i web.js).
 krav_bsl = [{'id': r['ID'], 'regelverk': 'bsl', 'punkt': r['Punkt'], 'tittel': r['Krav'], 'kilde': r['Kilde'], 'modul': r['Modul i LuBaS'], 'dekning': r['Dekning'],
              'vilkar': [v.strip() for v in r.get('Gjelder for (vilkår)', '').split(',') if v.strip()], 'easaRef': r.get('Overlapp EASA', ''), 'milRef': '',
@@ -155,13 +181,21 @@ for i, r in enumerate(les('LPP-web-rollekombinasjoner', 2)):
     a, b = roller_i(r['Rolle']), roller_i(r['Kombinert med'])
     if r['Rolle'].startswith('c-am') and 'dep:c-am' in b: a, b = ['dep:c-am'], ['dep:c-am']  # stedfortreder for AM: vilkår når noen er satt
     if r['Kombinert med'].startswith('Driftsroller på militær plass'): b = ['drift:mil']  # forskriften § 6: Safety Manager har ikke ansvar innenfor drift
+    if r['Kombinert med'].startswith('Driftsroller på BSL-plass'): b = ['drift:bsl']  # sikkerhetsstyringsforskriften § 6 (4) og A 1-1 pkt. 4.5–4.6
     if not a or not b: continue  # «Revisor» og «samme rolle hos annen operatør» sjekkes per revisjon og per avtale, ikke per tildeling
     komb.append({'id': 'rk%02d' % (i + 1), 'a': a, 'b': b, 'regel': REGEL.get(r['Regel'], 'vilkar'), 'tekst': r['Vilkår og merknad'], 'henvisning': r['Henvisning'], 'grunnlag': r['Grunnlag'],
                  'regelverk': 'mil' if r['Grunnlag'] == 'Forskrift' else 'easa', 'status': r.get('Status') or 'Godkjent av systemeier 11.12.2026'})
+    if b == ['drift:bsl']:  # BSL-regelen (1.7.0): gjelder bare plasser til allmenn bruk (§ 2 (1)), med kort tekst til brukerflaten
+        komb[-1].update({'regelverk': 'bsl', 'vilkar': 'allmenn', 'tekst': 'Sikkerhetsstyringsfunksjonen skal være uavhengig av linjeorganisasjonen og rapportere direkte til det høyeste nivå. Er organisasjonen så liten at kombinasjonen hindrer uavhengighet, skal det etableres uavhengige tilleggsordninger. Gjelder landingsplasser til allmenn bruk (§ 2 (1)).'})
+        komb[-1].pop('grunnlag', None); komb[-1].pop('status', None)
 
 # Punkter fra 1.3.0 som ikke finnes lenger. Vurderinger mot dem slettes ikke; portalen viser dem som tidligere punkter.
 _naa = {k['id'] for k in krav + krav_mil + krav_bsl}
 krav_tidligere = [k for k in json.load(open(os.path.join(ROT, 'innhold', 'kravregister-1.3.0.json'), encoding='utf-8')) if k['id'] not in _naa]
+# K19 (1.8.0): AATMP-01 og BSL A 1-3 er tatt ut av LuBaS. Vurderinger mot dem blir liggende i dataene, men punktene vises ikke lenger.
+krav_tidligere = [k for k in krav_tidligere if not re.match(r'(AATMP|BSL A 1-3\b)', k.get('punkt') or '')]
+for k in krav_bsl:
+    if 'A 1-3' in (k.get('merknad') or ''): k['merknad'] = ''
 ut = {'merknad': 'Militært innhold fra forskrift om militære landingsplasser (FOR-2025-11-25-2328). EASA-innhold fra ' + EAR + ', godkjent av systemeier 10.12.2026. BSL-kravregisteret er ordrett fra Lovdata 11.12.2026, til kvalitetssikring hos systemeier.',
       'versjon': '2026-12-11', 'roles': innhold['roles'], 'boards': innhold['boards'], 'checks': innhold['checks'], 'hazLib': innhold['hazLib'], 'airsideEasa': airside_krav, 'kravregister': krav, 'kravregisterMil': krav_mil, 'kravregisterBsl': krav_bsl,
       'kravTidligere': krav_tidligere, 'rollekombinasjoner': komb}

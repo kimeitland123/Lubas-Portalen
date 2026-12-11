@@ -14,7 +14,7 @@ return [
   'oppsett_nokkel' => '',
 
   // Adressen portalen ligger under (uten / til slutt). Brukes på informasjonskapselen.
-  'base_path' => '/intern',
+  'base_path' => '',  // '' på lubas.eitlandgruppen.no. '/intern' bare hvis portalen brukes under eitlandgruppen.no/intern alene
 
   // Mappe for dokumentfiler, økter og sikkerhetskopier. Må ligge utenfor den offentlige mappen og være skrivbar for PHP.
   'data_dir' => __DIR__ . '/data',
@@ -34,4 +34,26 @@ return [
 
   // Største opplastede fil (byte).
   'max_upload' => 20 * 1024 * 1024,
+
+  // Full adresse til portalen, uten / til slutt. Brukes i lenkene i invitasjoner. Tom: adressen brukeren kom fra.
+  'base_url' => 'https://lubas.eitlandgruppen.no',
+
+  // E-post via SMTP (1.9.0). Domeneshop: port 587 med STARTTLS. Kontoen lages i kontrollpanelet under E-post.
+  // Passordet skrives bare inn her, på serveren. Uten smtp_host brukes PHP sin mail(), og nye brukere får midlertidig passord.
+  'smtp_host' => '',            // utgående e-postserver fra Domeneshops hjelpeartikkel om e-postoppsett
+  'smtp_port' => 587,
+  'smtp_user' => '',            // f.eks. lubas@eitlandgruppen.no
+  'smtp_pass' => '',
+  'smtp_from' => '',            // avsenderadressen, vanligvis samme som smtp_user
+  'smtp_from_name' => 'LuBaS',
+
+  // Kryptert kopi utenfor webhotellet (1.9.0). Lag nøkkelparet på din egen PC med cli/lag-kopinokkel.php.
+  // Her står bare den offentlige nøkkelen. Den private nøkkelen skal aldri ligge på webhotellet.
+  'backup_public_key' => '',
+  // S3-kompatibel lagring for den krypterte kopien. Tom: kopien blir liggende kryptert i data/sikkerhetskopi.
+  'offsite_endpoint' => '',     // f.eks. https://s3.eu-north-1.amazonaws.com
+  'offsite_bucket' => '',
+  'offsite_region' => 'eu-north-1',
+  'offsite_key' => '',
+  'offsite_secret' => '',
 ];

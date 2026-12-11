@@ -1,0 +1,135 @@
+
+/* Forhåndsvisning av LuBaS-portalen: liksom-server i nettleseren. Svarer på api.php med oppdiktede data.
+   Ingen nettverkskall. Data lagres bare i denne fanen (sessionStorage). */
+(function () {
+  const KEY = 'lubas-forh-v1';
+  const now = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
+  const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const KLIENT = JSON.parse(document.getElementById('forh-klient').textContent);
+  const REGLER = JSON.parse(document.getElementById('forh-regler').textContent);
+  const START = (() => { const el = document.getElementById('forh-start'); try { return el ? JSON.parse(el.textContent) : {}; } catch { return {}; } })();
+  const OVING = !(START.mods && Object.keys(START.mods).length);
+  const U = (id, epost, navn, rolle, funcs, aids, extra) => Object.assign({ id, epost, navn, rolle, funcs, airportIds: aids, full_meny: null, created_at: day(-40) + ' 09:00:00',
+    last_login: day(-1) + ' 08:12:00', prev_login: day(-3) + ' 07:55:00', must_change: false, disabled: false, locked_until: 0, totp: true, owner: false }, extra || {});
+  function fresh() {
+    const A = 'a-fjh', B = 'a-kyn';
+    return {
+      seq: 1, session: { uid: null, stage: 'ute' },
+      users: [
+        U('u-ma', 'mari.admin@eksempel.no', 'Mari Aas', 'admin', [], [], { owner: true }),
+        U('u-sm', 'kari.fjell@eksempel.no', 'Kari Fjell', 'mgmt', ['smgr'], [A, B]),
+        U('u-lps', 'per.heim@eksempel.no', 'Per Heim', 'mgmt', ['lpsjef'], [A]),
+        U('u-lpos', 'anne.dal@eksempel.no', 'Anne Dal', 'mgmt', ['opsjef'], [A]),
+        U('u-am', 'jon.nes@eksempel.no', 'Jon Nes', 'mgmt', [], [B]),
+        U('u-br', 'eva.lund@eksempel.no', 'Eva Lund', 'user', [], [A, B]),
+        U('u-les', 'tor.vik@eksempel.no', 'Tor Vik', 'reader', [], [A])],
+      airports: {
+        [A]: { id: A, name: 'Fjellheim', icao: 'ZZFH', mil: true, easa: false, training: OVING, createdAt: day(-40), updatedAt: day(-40) },
+        [B]: { id: B, name: 'Kystnes lufthavn', icao: 'ZZKN', mil: false, easa: true, codeNumber: 3, cert: 'NO.ADR.999', training: OVING, createdAt: day(-30), updatedAt: day(-30) }},
+      meta: {}, kunder: [{ id: 'k1', navn: 'Eksempel Lufthavner AS', orgnr: '999 999 999', avtale: 'Avtale 2026-01', dba: 'DBA 2026-01', kontakt: 'Kari Fjell', kontaktEpost: 'kari.fjell@eksempel.no', militaer: false, skjerming: '' }], mods: START.mods || {}, ver: START.ver || {}, fb: [], mlfm: [],
+      log: [{ at: day(-1) + ' 08:12:00', userId: 'u-sm', userEmail: 'kari.fjell@eksempel.no', action: 'login', coll: null, docId: null, detail: { method: 'passord+totp' } }]
+    };
+  }
+  let D; try { D = JSON.parse(sessionStorage.getItem(KEY)) || fresh(); } catch { D = fresh(); }
+  const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(D)); } catch { /* bare i minnet */ } };
+  window.LUBAS_FORH = {
+    users: () => D.users, stage: () => D.session.stage, me: () => D.users.find(u => u.id === D.session.uid) || null,
+    as(id) { D.session = { uid: id, stage: 'ok' }; save(); location.reload(); },
+    out() { D.session = { uid: null, stage: 'ute' }; save(); location.reload(); },
+    reset() { try { sessionStorage.removeItem(KEY); } catch { /* ok */ } location.reload(); }
+  };
+  const err = (code, message) => { throw { code, message }; };
+  const me = () => { const u = window.LUBAS_FORH.me(); if (!u || D.session.stage !== 'ok') err('auth', 'Du er ikke logget inn.'); return u; };
+  const pub = u => ({ id: u.id, username: u.epost, name: u.navn, email: u.epost, role: u.rolle, airportIds: u.airportIds, funcs: u.funcs, funcsAt: u.funcsAt || Object.fromEntries((u.airportIds || []).map(a => [a, u.funcs || []])), full: u.full_meny,
+    createdAt: u.created_at, lastLogin: u.last_login, prevLogin: u.prev_login, mustChange: u.must_change, disabled: u.disabled, lockedUntil: u.locked_until, totp: u.totp, owner: u.owner, mailNotify: u.varsel !== false, start: u.start || null });
+  const logg = (u, action, coll, docId, detail) => { D.log.unshift({ at: now(), userId: u ? u.id : null, userEmail: u ? u.epost : null, action, coll: coll || null, docId: docId || null, detail: detail || null }); };
+  const synlige = u => u.rolle === 'admin' ? D.airports : Object.fromEntries(Object.entries(D.airports).filter(([id]) => u.airportIds.includes(id)));
+  function stab(m) {
+    const staff = {}, contacts = {}; let admins = 0;
+    D.users.forEach(u => {
+      if (u.rolle === 'admin' && !u.disabled) admins++;
+      if (u.disabled || u.rolle === 'admin' || u.rolle === 'mlfm') return;
+      u.airportIds.forEach(a => { if (m.rolle !== 'admin' && !m.airportIds.includes(a)) return;
+        (staff[a] = staff[a] || []).push({ id: u.id, name: u.navn, username: u.epost, role: u.rolle, funcs: u.funcs, full: false });
+        if (u.funcs.includes('smgr')) (contacts[a] = contacts[a] || []).push(u.navn); });
+    });
+    return { staff, contacts, admins: m.rolle === 'admin' ? admins : null };
+  }
+  const status = () => { const o = { csrf: 'forh', stage: D.session.stage || 'ute' }; const u = window.LUBAS_FORH.me(); if (u && ['ok', 'bytt'].includes(o.stage)) o.user = pub(u); return o; };
+  const k = (m, a) => m + ':' + a;
+  const F = {
+    status, logout() { D.session = { uid: null, stage: 'ute' }; save(); return { csrf: 'forh', stage: 'ute' }; },
+    login(a) { const u = D.users.find(x => x.epost === String(a.email || '').trim().toLowerCase() && !x.disabled);
+      if (!u) err('login', 'Feil e-post eller passord. I forhåndsvisningen bruker du en av de oppdiktede e-postadressene, med hvilket som helst passord.');
+      D.session = { uid: u.id, stage: 'totp' }; save(); return status(); },
+    totp(a) { if (!/^\d{6}$/.test(String(a.code || '').replace(/\s/g, ''))) err('totp', 'Feil kode. I forhåndsvisningen godtas alle seks sifre.');
+      D.session.stage = 'ok'; save(); logg(me(), 'login', null, null, { method: 'passord+totp' }); save(); return status(); },
+    changePassword() { D.session.stage = 'ok'; save(); return status(); },
+    klient() { me(); return KLIENT; },
+    start() { const u = me(); return Object.assign({ user: pub(u), airports: synlige(u), meta: D.meta }, stab(u)); },
+    airportsPut(a) { const u = me(); if (u.rolle !== 'admin') err('forbidden', 'Bare Master Admin.');
+      const out = (a.items || []).map(o => { const x = Object.assign({}, D.airports[o.id] || {}, o, { updatedAt: now() }); if (!x.createdAt) x.createdAt = now(); D.airports[x.id] = x; return x; });
+      logg(u, 'put', 'airports', out[0] && out[0].id); save(); return out; },
+    airportsDel(a) { const u = me(); (a.ids || []).forEach(id => delete D.airports[id]); logg(u, 'delete', 'airports'); save(); return { ok: true }; },
+    airportMods(a) { const u = me(); const x = D.airports[a.aid]; x.mods = Object.assign({}, x.mods || {}, a.mods || {}); logg(u, 'airport.mods', 'airports', a.aid, a.mods); save(); return x; },
+    airportNames() { me(); return Object.values(D.airports).filter(x => !x.archived).map(x => ({ id: x.id, name: x.name })); },
+    metaPut(a) { const u = me(); (a.items || []).forEach(o => { D.meta[o.id] = o; }); logg(u, 'put', 'meta'); save(); return { ok: true }; },
+    modGet(a) { me(); return { data: D.mods[k(a.mod, a.aid)] || null, versjon: D.ver[k(a.mod, a.aid)] || 0 }; },
+    modVersion(a) { me(); return { versjon: D.ver[k(a.mod, a.aid)] || 0 }; },
+    modPatch(a) { const u = me(); const key = k(a.mod, a.aid); const cur = D.mods[key] || {};
+      if (u.rolle === 'reader') err('forbidden', 'Du har bare lesetilgang.');
+      const T = JSON.parse(JSON.stringify(cur)); const ny = LppSync.apply(T, a.patch) || T; D.mods[key] = ny; D.ver[key] = (D.ver[key] || 0) + 1;
+      logg(u, 'patch', a.mod, a.aid, { keys: Object.keys((a.patch && a.patch.keys) || {}) }); save(); return { data: ny, versjon: D.ver[key] }; },
+    smsInbox() { me(); return { ok: true }; },
+    clearUserData() { err('forbidden', 'Tømming er sperret.'); },
+    mlfmList() { me(); return D.mlfm; }, mlfmHtml() { return { html: '' }; }, mlfmAdd(a) { const u = me(); const x = Object.assign({ id: 'mlfm-' + (++D.seq), at: now() }, a.x || {}); D.mlfm.unshift(x); save(); return x; },
+    mlfmSet() { me(); return { ok: true }; }, logo() { return { lys: null, mork: null }; }, logoPut() { me(); return { lys: null, mork: null }; }, logoReset() { me(); return { lys: null, mork: null }; },
+    weather(a) { me(); const ap = D.airports[a.aid] || {}; const z = new Date().toISOString().slice(8, 10) + '0950Z'; return { icao: ap.icao || null, metar: [`METAR ${ap.icao} ${z} 24008KT 9999 FEW030 04/M01 Q1012 (oppdiktet)`], taf: [`TAF ${ap.icao} ${z} 1012/1112 24010KT 9999 SCT035 (oppdiktet)`], hentet: new Date().toISOString(), feil: null, kilde: 'Oppdiktet i forhåndsvisningen' }; },
+    myData() { const u = me(); return { bruker: { navn: u.navn, epost: u.epost }, oppdiktet: true }; },
+    testdataStatus() { me(); return { open: false, airports: Object.keys(D.airports).length, sms: Object.keys(D.mods).length }; }, testdataKeep() { me(); return { ok: true }; }, testdataDelete() { me(); return { ok: true }; },
+    userOpenWork() { me(); return { antall: {} }; }, userMoveWork() { me(); return { ok: true }; }, postsRebuild() { me(); return { ok: true }; }, ltList(a) { me(); return D.mlfm.filter(x => !a.aid || x.airportId === a.aid); }, ltAdd(a) { me(); const x = Object.assign({ id: 'lt-' + (++D.seq), at: now(), status: 'åpen' }, a.x || {}); D.mlfm.unshift(x); save(); return x; },
+    ltSet(a) { me(); const x = D.mlfm.find(y => y.id === a.id); if (x) Object.assign(x, a.patch || {}); save(); return { ok: true }; }, mlfmOverview() { me(); return []; }, compare() { me(); const t = day(0), f30 = day(-30); return Object.keys(D.airports).map(aid => { const s = D.mods[k('sms', aid)] || {}; const reps = s.reports || [];
+      const capa = []; reps.forEach(r => (r.capa || []).forEach(c => { if (!['Fullført', 'Verifisert'].includes(c.status)) capa.push(c); }));
+      return { aid, inUse: Object.keys(s).length > 0, reports30: reps.filter(r => r.type !== 'Forbedringsforslag' && String(r.date || '') >= f30).length,
+        open: reps.filter(r => r.status !== 'Lukket').length, overdue: capa.filter(c => c.due && c.due < t).length,
+        orm: (s.risks || []).filter(x => x.status === 'Til akseptanse').length, meetings: (s.meetings || []).filter(m => m.status === 'Planlagt' && String(m.date || '') < t).length, ind: null, indAt: null }; }); }, mlfmReports() { me(); return []; },
+    fbList() { me(); return D.fb; }, fbAdd(a) { const u = me(); const x = Object.assign({ id: 'fb-' + (++D.seq), at: now(), byId: u.id, byName: u.navn }, a.x || {}); D.fb.unshift(x); save(); return x; },
+    fbSet(a) { me(); const x = D.fb.find(f => f.id === a.id); if (x) Object.assign(x, a.patch || {}); save(); return { ok: true }; },
+    usersList() { const u = me(); return { users: D.users.filter(x => u.rolle === 'admin' || x.id === u.id || (x.rolle !== 'admin' && x.airportIds.some(i => u.airportIds.includes(i)))).map(pub), authMode: 'local', minLength: 12, audit: D.log.slice(0, 100) }; },
+    userCreate(a) { const u = me(); const b = a.b || {}; const x = U('u-' + (++D.seq), String(b.email || b.username || '').toLowerCase(), b.name || b.email, b.role || 'user', b.funcs || [], b.airportIds || [], { must_change: true, totp: false, last_login: null, prev_login: null, created_at: now() });
+      D.users.push(x); logg(u, 'user.create', 'users', x.id); save(); return { user: pub(x), tempPassword: 'Forhåndsvisning-ingen-passord' }; },
+    userUpdate(a) { const u = me(); const x = D.users.find(y => y.id === a.id); const b = a.b || {};
+      if (b.name != null) x.navn = b.name; if (b.role) x.rolle = b.role; if (b.funcs) x.funcs = b.funcs; if (b.airportIds) x.airportIds = b.airportIds; if (b.disabled != null) x.disabled = !!b.disabled;
+      logg(u, 'user.update', 'users', x.id); save(); return { user: pub(x) }; },
+    userResetPw() { return { tempPassword: 'Forhåndsvisning-ingen-passord' }; }, userResetTotp() { return { ok: true }; },
+    userDelete(a) { const u = me(); D.users = D.users.filter(y => y.id !== a.id); logg(u, 'user.delete', 'users', a.id); save(); return { ok: true }; },
+    staff() { return stab(me()); }, logList(a) { me(); return D.log.slice(0, a.limit || 100); },
+    comboStatus() { me(); return { rules: REGLER, breaches: [] }; },
+    kunder() { me(); D.kunder = D.kunder || []; return D.kunder; },
+    kundePut(a) { const u = me(); const k = a.k || {}; D.kunder = D.kunder || [];
+      if (k.militaer && !String(k.skjerming || '').trim()) err('invalid', 'En militær kunde må ha skriftlig bekreftelse på at den selv vurderer skjerming. Skriv dato og henvisning til bekreftelsen.');
+      let x = k.id && D.kunder.find(y => y.id === k.id); if (!x) { x = { id: 'k' + (++D.seq) }; D.kunder.push(x); } Object.assign(x, k, { id: x.id }); logg(u, 'kunde.update', 'kunder', x.id); save(); return x; },
+    airportExport(a) { me(); return { landingsplass: D.airports[a.aid] || null, sms: D.mods[k('sms', a.aid)] || null, oppdiktet: true }; },
+    bslSet(a) { me(); D.meta.bsl = { id: 'bsl', on: !!a.on }; save(); return { ok: true }; },
+    myCalendar() { me(); return []; },
+    mailNotifySet(a) { const u = me(); u.varsel = !!a.on; save(); return { mailNotify: u.varsel }; },
+    startSet(a) { const u = me(), ok = ['vaer', 'kalender', 'meldinger', 'inspeksjon', 'ledelse'], l = Array.isArray(a.start) ? a.start : [];
+      if (l.some(x => !x || !ok.includes(x.id))) err('invalid', 'Ukjent felt på startsiden.'); u.start = l.map(x => ({ id: x.id, on: !!x.on })); save(); return { start: u.start }; },
+    inviteCheck() { err('invalid', 'Invitasjoner virker ikke i forhåndsvisningen.'); }, inviteAccept() { err('invalid', 'Invitasjoner virker ikke i forhåndsvisningen.'); },
+    mailTest() { me(); err('unavailable', 'E-post sendes ikke fra forhåndsvisningen.'); },
+    logVerify() { me(); return { ok: true, linjer: D.log.length, fra: (D.log[D.log.length - 1] || {}).at || null, brudd: null }; },
+    backupNow() { me(); return { name: 'LPP-forhandsvisning-' + day(0) + '.json' }; }, backupList() { me(); return []; }
+  };
+  const realFetch = window.fetch;
+  window.fetch = async function (url, opt) {
+    if (!/api\.php/.test(String(url))) return realFetch ? realFetch.apply(this, arguments) : Promise.reject(new Error('blokkert'));
+    let f = (String(url).match(/[?&]f=(\w+)/) || [])[1], a = {};
+    if (opt && typeof opt.body === 'string') { try { const j = JSON.parse(opt.body); f = j.f || f; a = j.a || {}; } catch { /* tom */ } }
+    const json = (s, o) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json' } });
+    if (f === 'filePut') return json(200, { ok: false, code: 'unsupported', message: 'Opplasting av filer virker ikke i forhåndsvisningen.' });
+    if (f === 'fileGet') return json(404, { ok: false, code: 'not_found', message: 'Filer finnes ikke i forhåndsvisningen.' });
+    try { if (!F[f]) err('invalid', 'Ukjent funksjon i forhåndsvisningen: ' + f); return json(200, { ok: true, r: F[f](a) }); }
+    catch (e) { if (e && e.code) return json(e.code === 'auth' ? 401 : 400, { ok: false, code: e.code, message: e.message }); console.error(e); return json(500, { ok: false, code: 'unavailable', message: 'Feil i forhåndsvisningen.' }); }
+  };
+})();
+
