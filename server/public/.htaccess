@@ -15,3 +15,7 @@ DirectoryIndex index.php
   Header always set X-Robots-Tag "noindex, nofollow"
   Header always set X-Frame-Options "DENY"
 </IfModule>
+# Komprimering (D9). Bare siden, ikke svar fra api.php, som kan inneholde nøkler for økten.
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain
+</IfModule>

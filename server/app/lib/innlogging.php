@@ -71,11 +71,14 @@ final class Innlogging {
     if (!$r || ms() - (int)$r['fra'] > self::LASMIN * 60000) Db::q('REPLACE INTO forsok (ip, antall, fra) VALUES (?,?,?)', [self::ip(), 1, ms()]);
     else Db::q('UPDATE forsok SET antall=antall+1 WHERE ip=?', [self::ip()]);
   }
+  /* K14 (1.9.0): bremsing i stedet for full låsing. Fra femte feil må brukeren vente, først 30 sekunder, så dobbelt så lenge for hver feil, høyst 15 minutter.
+     Telleren nullstilles først ved riktig innlogging. */
   private static function brukerFeil(array $u): void {
     $f = (int)$u['failed'] + 1;
-    if ($f >= self::MAXFEIL) Db::q('UPDATE brukere SET failed=0, locked_until=? WHERE id=?', [ms() + self::LASMIN * 60000, $u['id']]);
-    else Db::q('UPDATE brukere SET failed=? WHERE id=?', [$f, $u['id']]);
+    $vent = $f >= self::MAXFEIL ? min(self::LASMIN * 60, 30 * (2 ** min(10, $f - self::MAXFEIL))) : 0;
+    Db::q('UPDATE brukere SET failed=?, locked_until=? WHERE id=?', [$f, $vent ? ms() + $vent * 1000 : 0, $u['id']]);
   }
+  private static function ventTekst(array $u): string { $s = (int)ceil(((int)$u['locked_until'] - ms()) / 1000); return 'For mange feil forsøk. Vent ' . ($s > 90 ? ceil($s / 60) . ' minutter' : $s . ' sekunder') . ' og prøv igjen.'; }
   const DUMMY = '$2y$10$vTXHpzz9gtbq8ahPokC/j.K8CUoJ4PY62wwfQs05xAVSEpVNzNlSi'; /* hindrer at svartiden avslører om e-posten finnes */
   const GENERELL = 'Feil e-post eller passord.';
 
@@ -85,7 +88,7 @@ final class Innlogging {
     if (self::ipSperret()) feil('locked', 'For mange feil forsøk fra denne maskinen. Vent 15 minutter og prøv igjen.', 429);
     $u = Brukere::hentEpost($epost);
     if (!$u) { password_verify($pw, self::DUMMY); self::ipFeil(); Logg::skriv('login.failed', 'users', null, ['epost' => $epost], ['id' => null, 'epost' => $epost]); feil('login', self::GENERELL, 401); }
-    if ((int)$u['locked_until'] > ms()) feil('locked', 'For mange feil forsøk. Kontoen er midlertidig låst. Prøv igjen senere.', 429);
+    if ((int)$u['locked_until'] > ms()) feil('locked', self::ventTekst($u), 429);
     if (!self::riktig($pw, $u['pw_hash']) || $u['disabled']) {
       if (!$u['disabled']) self::brukerFeil($u);
       self::ipFeil(); Logg::skriv('login.failed', 'users', $u['id'], ['epost' => $epost], $u);
@@ -105,7 +108,7 @@ final class Innlogging {
     $st = Okt::stadium(); $uid = Okt::uid();
     if (!$uid || !in_array($st, ['totp', 'totp_oppsett'], true)) feil('auth', 'Logg inn med e-post og passord først.', 401);
     $u = Brukere::hent($uid); if (!$u || $u['disabled']) { Okt::avslutt(); feil('auth', 'Logg inn på nytt.', 401); }
-    if ((int)$u['locked_until'] > ms()) feil('locked', 'For mange feil forsøk. Kontoen er midlertidig låst. Prøv igjen senere.', 429);
+    if ((int)$u['locked_until'] > ms()) feil('locked', self::ventTekst($u), 429);
     $nokkel = $st === 'totp_oppsett' ? (string)($_SESSION['ny_totp'] ?? '') : (string)$u['totp_secret'];
     $steg = $nokkel ? Totp::sjekk($nokkel, $kode, (int)$u['totp_last']) : null;
     if ($steg === null) { self::brukerFeil($u); self::ipFeil(); Logg::skriv('login.totp_failed', 'users', $u['id'], null, $u); feil('totp', 'Feil kode. Bruk den sekssifrede koden som vises i autentiseringsappen nå.', 401); }

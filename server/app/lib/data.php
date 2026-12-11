@@ -153,7 +153,7 @@ final class Poster {
 /* Kunder (K8): en kunde har avtale og databehandleravtale med Eitland Gruppen, og en eller flere landingsplasser.
    Bare Master Admin oppretter og endrer kunder. Andre ser navnet på kunden til sine egne plasser. */
 final class Kunder {
-  public const FELT = ['orgnr' => 20, 'avtale' => 300, 'dba' => 300, 'kontakt' => 190, 'kontaktEpost' => 190, 'notat' => 1000];
+  public const FELT = ['orgnr' => 20, 'avtale' => 300, 'dba' => 300, 'kontakt' => 190, 'kontaktEpost' => 190, 'notat' => 1000, 'skjerming' => 300];
   private static function tabell(): bool { static $f = null; if ($f === null) { try { Db::verdi('SELECT 1 FROM kunder LIMIT 1'); $f = true; } catch (Throwable $e) { $f = false; } } return $f; }
   public static function standard(): string { return 'k1'; }
   public static function finnes(string $id): bool { if (!self::tabell()) return $id === self::standard(); return Db::verdi('SELECT 1 FROM kunder WHERE id=?', [$id]) !== null; }
@@ -176,6 +176,8 @@ final class Kunder {
     $navn = trim((string)felt($k, 'navn', '')); if ($navn === '' || mb_strlen($navn) > 190) feil('invalid', 'Kunden må ha et navn (høyst 190 tegn).');
     $d = new stdClass(); foreach (self::FELT as $f => $max) $d->$f = mb_substr(trim((string)felt($k, $f, '')), 0, $max);
     $d->militaer = (bool)felt($k, 'militaer', false);
+    /* K17: en militær kunde bekrefter skriftlig at den selv vurderer skjerming etter § 7 i sikkerhetsloven. */
+    if ($d->militaer && $d->skjerming === '') feil('invalid', 'En militær kunde må ha skriftlig bekreftelse på at den selv vurderer skjerming. Skriv dato og henvisning til bekreftelsen.');
     if ($d->kontaktEpost !== '' && !filter_var($d->kontaktEpost, FILTER_VALIDATE_EMAIL)) feil('invalid', 'Skriv en gyldig e-postadresse for kontaktpersonen.');
     if ($ny) Db::q('INSERT INTO kunder (id, navn, doc, created_at, updated_at) VALUES (?,?,?,?,?)', [$id, $navn, J($d), naa(), naa()]);
     else Db::q('UPDATE kunder SET navn=?, doc=?, updated_at=? WHERE id=?', [$navn, J($d), naa(), $id]);

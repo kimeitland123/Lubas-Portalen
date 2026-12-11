@@ -345,7 +345,24 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(!(await a.$('a[href="#kalender"]')), 'Master Admin har ingen Min kalender');
   for (const p of [es, ds, fs, kp]) { ok(p.errs.length === 0, `${p.label}: ingen feil i konsollen ${JSON.stringify(p.errs)}`); }
 
-  // 7 Ingen demo, og ingenting av innholdet uten innlogging
+  // 6b D9: komprimering, og tid til «Meld fra» på mobil med begrenset nett (4 Mbit/s, 100 ms)
+  const gz = await fetch(URL0, { headers: { 'Accept-Encoding': 'gzip' } });
+  ok(/gzip/.test(gz.headers.get('content-encoding') || ''), 'Siden sendes komprimert (' + (gz.headers.get('content-encoding') || 'ingen') + ')');
+  const etag = gz.headers.get('etag'); await gz.text();
+  ok(!!etag && (await fetch(URL0, { headers: { 'If-None-Match': etag } })).status === 304, 'Siden mellomlagres med ETag (304 når den ikke er endret)');
+  await es.setViewportSize({ width: 390, height: 844 });
+  const cdp = await es.context().newCDPSession(es);
+  await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 100, downloadThroughput: 4e6 / 8, uploadThroughput: 1e6 / 8 });
+  const tM = Date.now(); await es.goto(URL0);
+  let meldMs = null;
+  for (let t = 0; t < 300 && meldMs === null; t++) { for (const f of es.frames()) { if (f === es.mainFrame()) continue; try { if (await f.$('button[data-new="report"]')) { meldMs = Date.now() - tM; break; } } catch { /* lastes */ } } if (meldMs === null) await es.waitForTimeout(100); }
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); await cdp.send('Network.setCacheDisabled', { cacheDisabled: false });
+  if (meldMs === null) console.log('  SIDE:', es.url(), es.frames().length, (await es.textContent('#main').catch(() => '')).slice(0, 300));
+  console.log(`  Tid til «Meld fra» på mobil (4 Mbit/s, 100 ms, uten mellomlager): ${meldMs === null ? 'kom ikke' : (meldMs / 1000).toFixed(1) + ' s'}`);
+  ok(meldMs !== null && meldMs < 15000, '«Meld fra» er klar på mobil innen 15 sekunder med begrenset nett');
+  await es.setViewportSize({ width: 1360, height: 900 });
+
   const dm = await page('Uinnlogget');
   await dm.goto(URL0); await dm.waitForSelector('#gUser');
   ok(!(await dm.$('[data-act="demoStart"]')) && !(await dm.$('#gDemo')), 'Ingen demoknapp på innloggingssiden');

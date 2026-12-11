@@ -435,13 +435,11 @@ final class Varsel {
     self::send($til, $emne, $tekst, 'ny-sak', $aid);
   }
   public static function send(array $til, string $emne, string $tekst, string $hva, ?string $aid = null): void {
-    $host = preg_replace('/[^a-z0-9.-]/i', '', (string)($_SERVER['HTTP_HOST'] ?? 'localhost')) ?: 'localhost'; $host = preg_replace('/^www\./', '', explode(':', $host)[0]);
-    $hode = "From: LuBaS-portalen <noreply@$host>\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\nMIME-Version: 1.0";
     $ok = 0;
     foreach (array_unique($til) as $e) {
       self::$sendt[] = [$e, $emne];
       if (getenv('LPP_EPOST_AV')) continue;
-      if (@mail($e, '=?UTF-8?B?' . base64_encode($emne) . '?=', $tekst, $hode)) $ok++;
+      if (Epost::send($e, $emne, $tekst)) $ok++; /* D6 (1.9.0): SMTP når det er satt opp i config.php, ellers mail() */
     }
     Logg::skriv('varsel.epost', 'varsel', $aid, ['hva' => $hva, 'mottakere' => count(array_unique($til)), 'sendt' => $ok]);
   }

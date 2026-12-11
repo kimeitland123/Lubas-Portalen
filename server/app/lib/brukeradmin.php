@@ -82,7 +82,9 @@ final class Brukeradmin {
       self::lagreRoller($id, $plan, $me, $b);
     });
     Logg::skriv('user.create', 'users', $id, ['epost' => $epost, 'role' => $rolle, 'airportIds' => $aids, 'funcsAt' => $plan, 'henvisning' => (string)felt($b, 'henvisning', '')], $me);
-    return ['user' => Brukere::pub(Brukere::hent($id)), 'tempPassword' => $pw];
+    /* K14 (1.9.0): med e-post satt opp får brukeren en engangslenke (48 timer) i stedet for et midlertidig passord som må gis videre. */
+    $u = Brukere::hent($id); if (Invitasjon::lag($u, $me)) return ['user' => Brukere::pub($u), 'invited' => $u['epost']];
+    return ['user' => Brukere::pub($u), 'tempPassword' => $pw];
   }
 
   public static function endre(array $me, string $id, $b): array {
@@ -118,6 +120,7 @@ final class Brukeradmin {
     $pw = Innlogging::midlertidig();
     Db::q('UPDATE brukere SET pw_hash=?, must_change=1, failed=0, locked_until=0 WHERE id=?', [Innlogging::hash($pw), $id]);
     Logg::skriv('password.reset', 'users', $id, null, $me);
+    $u = Brukere::hent($id); if ($u && Invitasjon::lag($u, $me)) return ['invited' => $u['epost']];
     return ['tempPassword' => $pw];
   }
   /* Tapt autentiseringsapp: Master Admin eller Safety Manager nullstiller. Brukeren setter opp tofaktor på nytt ved neste innlogging. */

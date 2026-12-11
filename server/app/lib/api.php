@@ -4,7 +4,7 @@
 declare(strict_types=1);
 
 final class Api {
-  const AAPNE = ['status', 'login', 'totp', 'changePassword', 'logout', 'logo'];
+  const AAPNE = ['status', 'login', 'totp', 'changePassword', 'logout', 'logo', 'inviteCheck', 'inviteAccept'];
   private static function s($a, string $k, int $max = 200): string { $v = felt($a, $k, ''); if (!is_string($v) || strlen($v) > $max) feil('invalid', 'Ugyldig verdi: ' . $k); return $v; }
   private static function liste($a, string $k): array { $v = felt($a, $k, []); if (!is_array($v)) feil('invalid', 'Ugyldig verdi: ' . $k); return $v; }
   private static function mod($a): string { $m = self::s($a, 'mod', 20); if (!isset(Register::TABELL[$m])) feil('invalid', 'Ukjent modul.'); return $m; }
@@ -17,6 +17,10 @@ final class Api {
       case 'totp': return Innlogging::tofaktor(self::s($a, 'code', 20));
       case 'changePassword': return Innlogging::byttPassord(self::s($a, 'current', 300), self::s($a, 'pw1', 300), self::s($a, 'pw2', 300));
       case 'logout': return Innlogging::loggUt();
+      case 'inviteCheck': return Invitasjon::sjekk(self::s($a, 'token', 80));
+      case 'inviteAccept': return Invitasjon::godta(self::s($a, 'token', 80), self::s($a, 'pw1', 300), self::s($a, 'pw2', 300));
+      case 'mailTest': return Epost::test($me);
+      case 'logVerify': Tilgang::krevAdmin($me); return Logg::sjekkKjede();
       case 'logo': return Tjenester::logo();
       case 'myData': return Personvern::mineData($me);
       case 'weather': return Ekstern::vaer($me, self::s($a, 'aid', 60));

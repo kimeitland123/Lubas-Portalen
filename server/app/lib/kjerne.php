@@ -58,9 +58,32 @@ final class Logg {
   public static function skriv(string $handling, ?string $samling = null, ?string $dok = null, $detalj = null, ?array $bruker = null): void {
     $u = $bruker ?? Okt::bruker();
     try {
-      Db::q('INSERT INTO logg (at, bruker_id, epost, handling, samling, dok_id, detalj, ip) VALUES (?,?,?,?,?,?,?,?)',
-        [naa(), $u['id'] ?? null, $u['epost'] ?? null, $handling, $samling, $dok, $detalj === null ? null : J($detalj), $_SERVER['REMOTE_ADDR'] ?? 'cli']);
+      $rad = [naa(), $u['id'] ?? null, $u['epost'] ?? null, $handling, $samling, $dok, $detalj === null ? null : J($detalj), $_SERVER['REMOTE_ADDR'] ?? 'cli'];
+      /* K13 (1.9.0): hver linje får en hash av seg selv og linjen før. En endret eller slettet linje bryter kjeden. Lås så to linjer ikke får samme forgjenger. */
+      $las = (int)Db::verdi("SELECT GET_LOCK('lpp_logg', 5)") === 1;
+      try {
+        $har = self::harHash();
+        if ($har) { $forrige = (string)(Db::verdi('SELECT hash FROM logg WHERE hash IS NOT NULL ORDER BY nr DESC LIMIT 1') ?? ''); $rad[] = self::hashAv($forrige, $rad); }
+        Db::q('INSERT INTO logg (at, bruker_id, epost, handling, samling, dok_id, detalj, ip' . ($har ? ', hash' : '') . ') VALUES (?,?,?,?,?,?,?,?' . ($har ? ',?' : '') . ')', $rad);
+      } finally { if ($las) Db::verdi("SELECT RELEASE_LOCK('lpp_logg')"); }
     } catch (Throwable $e) { error_log('LPP logg: ' . $e->getMessage()); }
+  }
+  private static ?bool $hash = null;
+  private static function harHash(): bool {
+    if (self::$hash === null) { try { Db::verdi('SELECT hash FROM logg LIMIT 0'); self::$hash = true; } catch (Throwable $e) { self::$hash = false; } }
+    return self::$hash;
+  }
+  private static function hashAv(string $forrige, array $r): string { return hash('sha256', $forrige . "\x1f" . implode("\x1f", array_map(fn($x) => (string)$x, array_slice($r, 0, 8)))); }
+  /* Går gjennom hele kjeden. Linjer fra før 1.9.0 har ingen hash og hoppes over. */
+  public static function sjekkKjede(): array {
+    $forrige = ''; $n = 0; $brudd = null; $start = null;
+    foreach (Db::rader('SELECT nr, at, bruker_id, epost, handling, samling, dok_id, detalj, ip, hash FROM logg WHERE hash IS NOT NULL ORDER BY nr') as $r) {
+      $start ??= $r['at'];
+      $v = self::hashAv($forrige, [$r['at'], $r['bruker_id'], $r['epost'], $r['handling'], $r['samling'], $r['dok_id'], $r['detalj'], $r['ip']]);
+      if (!hash_equals($v, (string)$r['hash'])) { $brudd = ['nr' => (int)$r['nr'], 'at' => $r['at']]; break; }
+      $forrige = (string)$r['hash']; $n++;
+    }
+    return ['ok' => $brudd === null, 'linjer' => $n, 'fra' => $start, 'brudd' => $brudd];
   }
   public static function liste(int $grense, ?array $bareBrukere = null): array {
     $rows = Db::rader('SELECT at, bruker_id, epost, handling, samling, dok_id, detalj FROM logg ORDER BY nr DESC LIMIT ' . max(1, min(2000, $grense * ($bareBrukere === null ? 1 : 4))));

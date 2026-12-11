@@ -407,7 +407,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.8.0 (testfase)';
+const VER = 'LuBaS 1.9.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -1062,9 +1062,11 @@ function kunderSection() {
       <div><label class="label" for="kuKon">Kontaktperson</label><input id="kuKon" class="input" maxlength="190" data-bind="ui.kunder.form.kontakt" value="${esc(f.kontakt || '')}"></div>
       <div><label class="label" for="kuKonE">E-post til kontaktpersonen</label><input id="kuKonE" class="input" type="email" maxlength="190" data-bind="ui.kunder.form.kontaktEpost" value="${esc(f.kontaktEpost || '')}"></div>
       <label class="check sm:col-span-2"><input type="checkbox" data-bind="ui.kunder.form.militaer" ${f.militaer ? 'checked' : ''}><span>Militær kunde (får eget driftsmiljø)</span></label>
+      ${f.militaer ? `<div class="sm:col-span-2"><label class="label" for="kuSkj">Bekreftelse om skjerming</label><input id="kuSkj" class="input" maxlength="300" data-bind="ui.kunder.form.skjerming" value="${esc(f.skjerming || '')}" placeholder="Dato og henvisning til brev eller e-post">
+        <p class="text-xs text-muted mt-1">Kunden bekrefter skriftlig at den selv vurderer skjerming etter § 7 i sikkerhetsloven, og at portalen bare brukes til ugradert informasjon. Kunden kan ikke lagres som militær uten bekreftelsen.</p></div>` : ''}
       <div class="sm:col-span-2"><label class="label" for="kuNot">Notat</label><textarea id="kuNot" class="textarea" rows="2" maxlength="1000" data-bind="ui.kunder.form.notat">${esc(f.notat || '')}</textarea></div>
       <div class="flex gap-2 sm:col-span-2"><button class="btn btn-primary" data-act="kundeSave">Lagre kunde</button><button class="btn" data-act="kundeCancel">Avbryt</button></div></div>` : ''}
-    ${list.length ? `<div class="tbl-wrap divider"><table class="tbl"><thead><tr><th>Kunde</th><th>Avtale</th><th>Databehandleravtale</th><th>Kontakt</th><th>Plasser</th><th><span class="sr-only">Handling</span></th></tr></thead><tbody>${list.map(x => `<tr><td class="font-semibold">${esc(x.navn)}${x.orgnr ? ` <span class="text-xs text-muted font-mono">${esc(x.orgnr)}</span>` : ''}</td><td class="text-sm">${esc(x.avtale || '–')}</td><td class="text-sm">${esc(x.dba || '–')}</td><td class="text-sm">${esc([x.kontakt, x.kontaktEpost].filter(Boolean).join(', ') || '–')}</td><td class="tabnum">${tall(x.id)}</td><td><button class="btn btn-sm" data-act="kundeEdit" data-id="${esc(x.id)}">Endre</button></td></tr>`).join('')}</tbody></table></div>` : k.loading ? '<div class="empty divider"><p>Henter kunder …</p></div>' : ''}
+    ${list.length ? `<div class="tbl-wrap divider"><table class="tbl"><thead><tr><th>Kunde</th><th>Avtale</th><th>Databehandleravtale</th><th>Kontakt</th><th>Plasser</th><th><span class="sr-only">Handling</span></th></tr></thead><tbody>${list.map(x => `<tr><td class="font-semibold">${esc(x.navn)}${x.orgnr ? ` <span class="text-xs text-muted font-mono">${esc(x.orgnr)}</span>` : ''}${x.militaer && !x.skjerming ? ' <span class="chip-plain" style="color:rgb(var(--bad))">Mangler bekreftelse om skjerming</span>' : ''}</td><td class="text-sm">${esc(x.avtale || '–')}</td><td class="text-sm">${esc(x.dba || '–')}</td><td class="text-sm">${esc([x.kontakt, x.kontaktEpost].filter(Boolean).join(', ') || '–')}</td><td class="tabnum">${tall(x.id)}</td><td><button class="btn btn-sm" data-act="kundeEdit" data-id="${esc(x.id)}">Endre</button></td></tr>`).join('')}</tbody></table></div>` : k.loading ? '<div class="empty divider"><p>Henter kunder …</p></div>' : ''}
   </section>`;
 }
 function viewAirports() {
@@ -1084,7 +1086,7 @@ function viewAirports() {
   return `${head('Master Admin', 'Landingsplassregister', `Landingsplassene i portalen. Organisasjonen (avdelinger, roller og kompetanse) settes opp av Safety Manager på hver landingsplass.`, d ? '' : `<button class="btn btn-primary" data-act="apNew">Legg til landingsplass</button>`)}
   ${u.secrets ? `<section class="card p-5 flex flex-col gap-2 min-w-0" style="border-color:rgb(var(--warn))"><h2 class="h-display text-xl">Nye brukere</h2>
     <p class="text-sm">Gi brukernavn og midlertidig passord til hver person på en sikker måte. Passordene vises bare nå, og må byttes ved første innlogging.</p>
-    ${u.secrets.map(x => `<div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-[15px]"><b>${esc(x.name)}</b><span>${UNL()}: <b class="font-mono">${esc(x.username)}</b></span><span>Passord: <b class="font-mono select-all" style="letter-spacing:.04em">${esc(x.pw)}</b></span></div>`).join('')}
+    ${u.secrets.map(x => `<div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-[15px]"><b>${esc(x.name)}</b><span>${UNL()}: <b class="font-mono">${esc(x.username)}</b></span><span>Passord: <b class="font-mono select-all" style="letter-spacing:.04em">${(x.pw ? esc(x.pw) : 'Invitasjon sendt på e-post')}</b></span></div>`).join('')}
     <div><button class="btn btn-sm" data-act="apSecretsClose">Jeg har notert passordene</button></div></section>` : ''}
   ${form}
   <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -1235,6 +1237,13 @@ function viewSettings() {
       <div><button class="btn btn-primary" data-act="backupNow">Ta sikkerhetskopi nå</button></div>
       ${u.backupDone ? `<div class="text-sm" style="color:rgb(var(--ok))">${esc(u.backupDone)}</div>` : ''}
       <p class="text-xs text-muted">${u.backupsLoading ? 'Henter listen …' : `${list.length} kopier på serveren.${list[0] ? ' Siste: ' + esc(list[0].replace(/^LPP-/, '').replace(/\.json$/, '')) + '.' : ''}`}</p>
+    </div>
+    <div class="card p-5 flex flex-col gap-3 min-w-0" id="mailLogCard">
+      <h2 class="h-display text-xl">E-post og logg</h2>
+      <p class="text-sm leading-relaxed">Portalen sender invitasjoner og varsler på e-post. Send en testmelding til deg selv for å se at e-posten virker. Loggen er lenket sammen, slik at endringer i ettertid kan oppdages.</p>
+      <div class="flex flex-wrap gap-2"><button class="btn" data-act="mailTest">Send testmelding</button><button class="btn" data-act="logVerify">Sjekk loggen</button></div>
+      ${u.mailRes ? `<div class="text-sm" style="color:rgb(var(--${u.mailRes.ok ? 'ok' : 'bad'}))">${esc(u.mailRes.txt)}</div>` : ''}
+      ${u.logRes ? `<div class="text-sm" style="color:rgb(var(--${u.logRes.ok ? 'ok' : 'bad'}))">${esc(u.logRes.txt)}</div>` : ''}
     </div>
     <div class="card p-5 flex flex-col gap-3 min-w-0" id="logoCard">
       <h2 class="h-display text-xl">Logo</h2>
@@ -1480,12 +1489,12 @@ function viewUsers() {
   const secret = sc ? `<section class="card p-5 flex flex-col gap-2 min-w-0" style="border-color:rgb(var(--warn))">
     <h2 class="h-display text-xl">${sc.kind === 'ny' ? 'Brukeren er opprettet' : 'Nytt midlertidig passord'}</h2>
     <p class="text-sm">Gi dette til <b>${esc(sc.name || sc.username)}</b>. Passordet vises bare nå, og må byttes ved første innlogging.</p>
-    <div class="flex flex-wrap items-center gap-3 text-[15px]"><span>${UNL()}: <b class="font-mono">${esc(sc.username)}</b></span><span>Passord: <b class="font-mono select-all" style="letter-spacing:.04em">${esc(sc.pw)}</b></span><button class="btn btn-sm" data-act="userSecretCopy">Kopier passord</button></div>
+    <div class="flex flex-wrap items-center gap-3 text-[15px]"><span>${UNL()}: <b class="font-mono">${esc(sc.username)}</b></span><span>Passord: <b class="font-mono select-all" style="letter-spacing:.04em">${(sc.pw ? esc(sc.pw) : 'Invitasjon sendt på e-post. Lenken virker i 48 timer.')}</b></span><button class="btn btn-sm" data-act="userSecretCopy">Kopier passord</button></div>
     <div><button class="btn btn-sm" data-act="userSecretClose">Jeg har notert passordet</button></div>
   </section>` : '';
   const secrets = u.secrets && u.secrets.length ? `<section class="card p-5 flex flex-col gap-2 min-w-0 report" style="border-color:rgb(var(--warn))"><h2 class="h-display text-xl">Nye brukere – passordliste</h2>
     <p class="text-sm">Gi brukernavn og midlertidig passord til hver person på en sikker måte. Passordene vises bare nå, og må byttes ved første innlogging.</p>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Navn</th><th>${UNL()}</th><th>Midlertidig passord</th></tr></thead><tbody>${u.secrets.map(x => `<tr><td>${esc(x.name)}</td><td class="font-mono">${esc(x.username)}</td><td class="font-mono select-all" style="letter-spacing:.04em">${esc(x.pw)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Navn</th><th>${UNL()}</th><th>Midlertidig passord</th></tr></thead><tbody>${u.secrets.map(x => `<tr><td>${esc(x.name)}</td><td class="font-mono">${esc(x.username)}</td><td class="font-mono select-all" style="letter-spacing:.04em">${(x.pw ? esc(x.pw) : 'Invitasjon sendt på e-post')}</td></tr>`).join('')}</tbody></table></div>
     <div class="flex gap-2 no-print"><button class="btn" data-act="printReport">Skriv ut passordlisten</button><button class="btn btn-sm" data-act="userSecretsClose">Jeg har notert passordene</button></div></section>` : '';
   /* verktøylinjen vises alltid; knappene er grå til noen er avkrysset. */
   const nP = u.picked.length, dis = nP ? '' : 'disabled';
@@ -1825,6 +1834,10 @@ const Actions = {
   },
   async logoSend(v, data) { try { applyLogo(await Api.call('logoPut', { variant: v, data })); Toast.ok('Logoen er byttet.'); renderAll(); } catch (e) { Toast.err(dbMsg(e)); } },
   async logoReset() { try { applyLogo(await Api.call('logoReset')); Toast.ok('LuBaS-logoen er tilbake.'); renderAll(); } catch (e) { Toast.err(dbMsg(e)); } },
+  async mailTest() { const u = S.ui.settings; try { const r = await Api.call('mailTest'); u.mailRes = { ok: true, txt: `Testmeldingen er sendt til ${r.til}. Sjekk innboksen og søppelpost.` }; } catch (e) { u.mailRes = { ok: false, txt: dbMsg(e) }; } renderMain(); },
+  async logVerify() { const u = S.ui.settings; try { const r = await Api.call('logVerify');
+    u.logRes = r.ok ? { ok: true, txt: `Loggen er hel. ${r.linjer} linjer er sjekket${r.fra ? ' fra ' + r.fra : ''}.` } : { ok: false, txt: `Loggen er brutt ved linje ${r.brudd ? r.brudd.nr : "?"}${r.brudd && r.brudd.at ? " (" + r.brudd.at + ")" : ""}. Noen kan ha endret eller slettet linjer i databasen. Ta kontakt med systemeier.` }; }
+    catch (e) { u.logRes = { ok: false, txt: dbMsg(e) }; } renderMain(); },
   async backupNow() { const u = S.ui.settings; try { const n = (await Api.call('backupNow')).name; u.backups = null; u.backupDone = `Kopien ${n} er lagret.`; renderMain(); } catch (e) { Toast.err(dbMsg(e)); } },
   railToggle(el) { const R = S.ui.rail, g = el.dataset.g; R[g] = el.getAttribute('aria-expanded') !== 'true'; renderRail(); },
   smsGo(el) { const w = SmsHost.win(); if (w && w.LPP_go) w.LPP_go(el.dataset.v); },

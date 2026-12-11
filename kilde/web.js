@@ -36,7 +36,7 @@ const Api = {
       if (j.code === 'auth' && this.onAuthLost && !['login', 'totp', 'changePassword', 'status'].includes(f)) this.onAuthLost();
       throw { code: j.code || 'error', message: j.message || 'Noe gikk galt.' };
     }
-    if (['login', 'totp', 'changePassword', 'logout'].includes(f) && j.r && j.r.csrf) this.csrf = j.r.csrf; /* ny nøkkel etter innlogging */
+    if (['login', 'totp', 'changePassword', 'logout', 'inviteAccept'].includes(f) && j.r && j.r.csrf) this.csrf = j.r.csrf; /* ny nøkkel etter innlogging */
     return j.r;
   },
   async status() { const r = await this.call('status'); this.csrf = r.csrf || this.csrf; return r; },
@@ -176,9 +176,29 @@ const WebGate = {
   async start() {
     S.loading = false; Api.onAuthLost = () => this.lost();
     try { applyLogo(await Api.call('logo')); } catch { /* LuBaS-logoen */ }
+    const tok = new URLSearchParams(location.search).get('invitasjon');
+    if (tok) { history.replaceState(null, '', location.pathname + location.hash); return this.invite(tok); }
     try { this.route(await Api.status()); } catch (e) { this.login(dbMsg(e)); }
+  },
+  /* Invitasjon på e-post: brukeren lager sitt eget passord og setter så opp tofaktor. */
+  async invite(tok, msg) {
+    this.tok = tok;
+    let inv;
+    try { inv = await Api.call('inviteCheck', { token: tok }); }
+    catch (e) { return this.login('Lenken virker ikke lenger. Den gjelder i 48 timer og kan bare brukes én gang. Be administratoren sende en ny invitasjon.'); }
+    Gate.shell(`${BRAND(true)}<div><div class="eyebrow">${esc(inv.email || '')}</div><h1 class="h-display text-[30px] mt-1">Lag passord</h1></div>
+      <p>Velkommen${inv.name ? ', ' + esc(inv.name) : ''}. Velg passordet ditt. Etterpå setter du opp tofaktor med en app på telefonen.</p>${Gate.err(msg)}
+      <form data-submit="webInvite" class="flex flex-col gap-3">
+        <div><label class="label" for="gPw1">Nytt passord (minst ${PW_MIN} tegn)</label><input id="gPw1" class="input" type="password" autocomplete="new-password" required></div>
+        <div><label class="label" for="gPw2">Gjenta passordet</label><input id="gPw2" class="input" type="password" autocomplete="new-password" required></div>
+        <div class="flex gap-2"><button class="btn btn-primary" type="submit">Lagre passord</button></div>
+      </form>`);
   }
 };
+GateForms.webInvite = f => webForm(f, async () => {
+  try { WebGate.route(await Api.call('inviteAccept', { token: WebGate.tok, pw1: $('#gPw1').value, pw2: $('#gPw2').value })); }
+  catch (e) { WebGate.invite(WebGate.tok, dbMsg(e)); }
+});
 
 /* Skjermene for oppstart i nettversjonen. Første Master Admin lages på serveren. */
 Gate.enter = function (fresh = true) {
@@ -726,7 +746,15 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.8.0 (testfase)', date: '11.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.9.0 (testfase)', date: '11.12.2026', items: [
+  'Nye brukere får en invitasjon på e-post i stedet for midlertidig passord. Lenken virker i 48 timer og bare én gang. Brukeren lager eget passord og setter opp tofaktor.',
+  'E-post sendes fra portalens egen konto via SMTP med kryptert forbindelse. Master Admin kan sende en testmelding.',
+  'Loggen er lenket sammen. Master Admin kan sjekke at ingen linjer er endret eller slettet i ettertid.',
+  'Etter fem feil passord må brukeren vente. Ventetiden dobles ved hver ny feil, høyst 15 minutter.',
+  'Nattlig sikkerhetskopi kan krypteres og lastes opp til lagring utenfor webhotellet. Bare eieren av nøkkelen kan lese den.',
+  'En militær kunde må ha skriftlig bekreftelse på at den selv vurderer skjerming.',
+  'Siden og programteksten sendes komprimert. Portalen åpner raskere på mobil.'
+] }, { v: 'LuBaS 1.8.0 (testfase)', date: '11.12.2026', items: [
   '«Anonymt» heter nå «Konfidensielt». Teksten sier hvem som ser navnet: bare Safety Manager og stedfortreder.',
   '«ATM-område» heter «Område». Menyen på plassen viser plassens navn og kode i stedet for «SMS».',
   'Årsaksgrupper i saker: menneske, teknikk og utstyr, prosedyre, organisasjon, miljø og vær, eksterne aktører. EASA-plasser har i tillegg de ni faktorene i GM1 ADR.OR.D.005(b)(3).',
