@@ -103,48 +103,142 @@ final class Sentralt {
   public static function bslPaa(): bool { $d = self::hent('bsl'); return $d !== null && (bool)felt($d, 'paa', false); }
 }
 
-/* Registrene per landingsplass. Hver modul har sin tabell; data er hele registeret som JSON, med versjonsnummer. */
+/* Registrene per landingsplass. Dokumentasjon og samsvar er hele registeret som JSON, med versjonsnummer.
+   SMS ligger fra 1.16.0 (K18) i egne tabeller (SmsLager). Registeret som JSON i sms_register blir liggende urørt som kopi fra før 1.16.0. */
 final class Register {
   const TABELL = ['sms' => 'sms_register', 'adm' => 'dokumenter', 'samsvar' => 'samsvar'];
   public static function tabell(string $mod): string { $t = self::TABELL[$mod] ?? null; if (!$t) feil('invalid', 'Ukjent modul.'); return $t; }
   public static function data(string $mod, string $aid, bool $las = false) {
+    if (self::tabell($mod) === 'sms_register') return SmsLager::les($aid, $las);
     $r = Db::rad('SELECT data FROM ' . self::tabell($mod) . ' WHERE landingsplass_id=?' . ($las ? ' FOR UPDATE' : ''), [$aid]);
     return $r ? JD($r['data']) : null;
   }
-  public static function versjon(string $mod, string $aid): int { return (int)(Db::verdi('SELECT versjon FROM ' . self::tabell($mod) . ' WHERE landingsplass_id=?', [$aid]) ?? 0); }
+  public static function versjon(string $mod, string $aid): int {
+    if (self::tabell($mod) === 'sms_register') return SmsLager::versjon($aid);
+    return (int)(Db::verdi('SELECT versjon FROM ' . self::tabell($mod) . ' WHERE landingsplass_id=?', [$aid]) ?? 0);
+  }
   public static function lagre(string $mod, string $aid, $data): int {
+    if (self::tabell($mod) === 'sms_register') return SmsLager::skriv($aid, $data);
     $t = self::tabell($mod); $v = self::versjon($mod, $aid) + 1;
     Db::q("INSERT INTO $t (landingsplass_id, data, versjon, updated_at) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE data=VALUES(data), versjon=VALUES(versjon), updated_at=VALUES(updated_at)", [$aid, J($data), $v, naa()]);
-    if ($mod === 'sms') Poster::speil($aid, $data);
     return $v;
   }
 }
 
-/* Fase 3: saker, kontroller, arbeid, endringer og journal har én rad hver i sms_poster, med status og dato som egne kolonner.
-   Registeret som JSON er fortsatt det som leses, så forrige kodeversjon virker med databasen (migrasjoner/LES-MEG.md).
-   Radene speiles hver gang registeret lagres. Finnes ikke tabellen ennå (før migrasjon 3), hoppes speilingen over. */
-final class Poster {
-  const SAMLINGER = ['reports' => ['status', 'date'], 'checks' => ['active', null], 'works' => ['status', 'from'], 'changes' => ['step', 'date'], 'journal' => ['kind', 'at']];
-  public static function speil(string $aid, $data): void {
-    if (!er_obj($data)) return;
-    try {
-      foreach (self::SAMLINGER as $k => [$stK, $datoK]) {
-        $liste = felt($data, $k, null); if (!is_array($liste)) continue;
-        $for = []; foreach (Db::rader('SELECT post_id, pos, data FROM sms_poster WHERE landingsplass_id=? AND samling=?', [$aid, $k]) as $r) $for[$r['post_id']] = [(int)$r['pos'], $r['data']];
-        $sett = [];
-        foreach (array_values($liste) as $i => $x) {
-          if (!er_obj($x)) continue; $id = felt($x, 'id'); if (!is_string($id) || $id === '' || strlen($id) > 100 || isset($sett[$id])) continue; $sett[$id] = true;
-          $j = J($x); if (isset($for[$id]) && $for[$id][0] === $i && $for[$id][1] === $j) continue;
-          $st = felt($x, $stK); $st = is_bool($st) ? ($st ? 'på' : 'av') : (is_scalar($st) ? mb_substr((string)$st, 0, 60) : null);
-          $dt = $datoK ? felt($x, $datoK) : null; $dt = is_scalar($dt) ? substr((string)$dt, 0, 30) : null;
-          Db::q('REPLACE INTO sms_poster (landingsplass_id, samling, post_id, pos, status, dato, data, endret_at) VALUES (?,?,?,?,?,?,?,?)', [$aid, $k, $id, $i, $st, $dt, $j, naa()]);
-        }
-        foreach (array_keys($for) as $id) if (!isset($sett[$id])) Db::q('DELETE FROM sms_poster WHERE landingsplass_id=? AND samling=? AND post_id=?', [$aid, $k, (string)$id]);
-      }
-    } catch (PDOException $e) { if (!str_contains($e->getMessage(), 'sms_poster')) throw $e; }
+/* K18 (1.16.0): SMS i egne tabeller. Dobbel lagring er avsluttet.
+   - sms_plass: én rad per plass med versjon og innstillingene (alt som ikke er en liste med poster).
+   - sms_poster: én rad per post (sak, risiko, kontroll, oppgave, møte, avdeling osv.), med rekkefølge, status og dato som egne kolonner.
+   En liste lagres som rader når hver post har en unik id. Ellers ligger den i innstillingene, så ingenting går tapt.
+   Innstillingene husker rekkefølgen på nøklene (__nokler) og hvilke lister som ligger som rader (__rader), så registeret settes sammen helt likt.
+   Ved lagring skrives bare postene som er endret. */
+final class SmsLager {
+  /* Kolonnene status og dato for de vanligste listene (brukes til tall og søk uten å lese hele SMS-et). */
+  const STATUS = ['reports' => ['status', 'date'], 'deletedReports' => ['status', 'date'], 'checks' => ['active', null], 'works' => ['status', 'from'], 'changes' => ['step', 'date'],
+    'journal' => ['kind', 'at'], 'risks' => ['status', 'date'], 'tasks' => ['done', 'due'], 'meetings' => [null, 'date'], 'revs' => ['status', 'date'], 'lessons' => [null, 'date']];
+  private static array $innst = [];
+
+  private static function tabell(): bool { static $f = null; if ($f === null) { try { Db::verdi('SELECT 1 FROM sms_plass LIMIT 1'); $f = true; } catch (Throwable $e) { $f = false; } } return $f; }
+  public static function klar(): bool { return self::tabell(); }
+
+  /* Kan listen lagres som rader? Hver post må være et objekt med unik id (høyst 100 tegn), og navnet på listen høyst 20 tegn. */
+  private static function somRader(string $k, $liste): bool {
+    if (!is_array($liste) || strlen($k) > 20 || str_starts_with($k, '__')) return false;
+    $sett = [];
+    foreach ($liste as $x) { $id = felt($x, 'id'); if (!er_obj($x) || !is_string($id) || $id === '' || strlen($id) > 100 || isset($sett[$id])) return false; $sett[$id] = true; }
+    return true;
   }
-  /* Bygger radene på nytt fra registeret for alle landingsplasser (Master Admin, etter oppdateringen). */
-  public static function byggAlle(): int { $n = 0; foreach (Db::rader('SELECT landingsplass_id, data FROM sms_register') as $r) { self::speil($r['landingsplass_id'], JD($r['data'])); $n++; } return $n; }
+  /* Deler registeret i innstillinger og rader: [innstillinger, [liste => [id => [pos, json, status, dato]]]]. */
+  public static function del(object $reg): array {
+    $inn = new stdClass(); $rader = []; $nokler = [];
+    foreach (get_object_vars($reg) as $k => $v) {
+      $k = (string)$k; $nokler[] = $k;
+      if (!self::somRader($k, $v)) { $inn->$k = $v; continue; }
+      [$stK, $datoK] = self::STATUS[$k] ?? [null, null]; $rader[$k] = [];
+      foreach (array_values($v) as $i => $x) {
+        $st = $stK ? felt($x, $stK) : null; $st = is_bool($st) ? ($st ? 'på' : 'av') : (is_scalar($st) ? mb_substr((string)$st, 0, 60) : null);
+        $dt = $datoK ? felt($x, $datoK) : null; $dt = is_scalar($dt) ? substr((string)$dt, 0, 30) : null;
+        $rader[$k][(string)$x->id] = [$i, J($x), $st, $dt];
+      }
+    }
+    $inn->__nokler = $nokler; $inn->__rader = array_keys($rader);
+    return [$inn, $rader];
+  }
+  /* Setter registeret sammen igjen, med nøklene i samme rekkefølge som da det ble lagret. */
+  public static function settSammen(object $inn, array $rader): object {
+    $ut = new stdClass(); $liste = array_flip((array)felt($inn, '__rader', []));
+    foreach ((array)felt($inn, '__nokler', []) as $k) {
+      if (isset($liste[$k])) { $r = $rader[$k] ?? []; usort($r, fn($a, $b) => $a[0] <=> $b[0]); $ut->$k = array_map(fn($x) => JD($x[1]), $r); }
+      elseif (property_exists($inn, $k)) $ut->$k = $inn->$k;
+    }
+    return $ut;
+  }
+  private static function innRad(string $aid, bool $las): ?array { return Db::rad('SELECT innstillinger, versjon FROM sms_plass WHERE landingsplass_id=?' . ($las ? ' FOR UPDATE' : ''), [$aid]); }
+  private static function rader(string $aid): array {
+    $o = []; foreach (Db::rader('SELECT samling, post_id, pos, data, status, dato FROM sms_poster WHERE landingsplass_id=?', [$aid]) as $r) $o[$r['samling']][$r['post_id']] = [(int)$r['pos'], $r['data'], $r['status'], $r['dato']];
+    return $o;
+  }
+  /* Hele SMS-et for en plass, slik nettleseren og reglene på serveren kjenner det. null når SMS ikke er tatt i bruk. */
+  public static function les(string $aid, bool $las = false): ?object {
+    $r = self::innRad($aid, $las); if (!$r) return null;
+    $inn = JD($r['innstillinger']); if (!er_obj($inn)) return null;
+    self::$innst[$aid] = $inn;
+    return self::settSammen($inn, self::rader($aid));
+  }
+  public static function versjon(string $aid): int { return (int)(Db::verdi('SELECT versjon FROM sms_plass WHERE landingsplass_id=?', [$aid]) ?? 0); }
+  /* Bare innstillingene (stedfortredere, matrise, roller i innstillingene osv.), uten postene. Brukes av tilgangssjekkene. */
+  public static function innstillinger(string $aid): ?object {
+    if (array_key_exists($aid, self::$innst)) return self::$innst[$aid];
+    $v = Db::verdi('SELECT innstillinger FROM sms_plass WHERE landingsplass_id=?', [$aid]);
+    $inn = $v === null ? null : JD((string)$v); return self::$innst[$aid] = er_obj($inn) ? $inn : null;
+  }
+  /* Én liste (for eksempel avdelingene), uten resten av SMS-et. */
+  public static function samling(string $aid, string $k): array {
+    $inn = self::innstillinger($aid); if (!$inn) return [];
+    if (!in_array($k, (array)felt($inn, '__rader', []), true)) { $v = felt($inn, $k, []); return is_array($v) ? $v : []; }
+    return array_map(fn($r) => JD($r['data']), Db::rader('SELECT data FROM sms_poster WHERE landingsplass_id=? AND samling=? ORDER BY pos', [$aid, $k]));
+  }
+  /* Lagrer registeret: innstillingene og bare de postene som er nye eller endret. Poster som er tatt ut av en liste, tas ut av tabellen. Kalles i en transaksjon. */
+  public static function skriv(string $aid, $data): int {
+    if (!er_obj($data)) $data = new stdClass();
+    [$inn, $nye] = self::del($data);
+    $for = self::rader($aid);
+    foreach ($nye as $k => $poster) foreach ($poster as $id => [$pos, $j, $st, $dt]) {
+      $f = $for[$k][$id] ?? null;
+      if ($f && $f[0] === $pos && $f[1] === $j && $f[2] === $st && $f[3] === $dt) continue;
+      Db::q('REPLACE INTO sms_poster (landingsplass_id, samling, post_id, pos, status, dato, data, endret_at) VALUES (?,?,?,?,?,?,?,?)', [$aid, $k, (string)$id, $pos, $st, $dt, $j, naa()]);
+    }
+    foreach ($for as $k => $poster) foreach (array_keys($poster) as $id) if (!isset($nye[$k][$id])) Db::q('DELETE FROM sms_poster WHERE landingsplass_id=? AND samling=? AND post_id=?', [$aid, (string)$k, (string)$id]);
+    $v = self::versjon($aid) + 1; $ij = J($inn);
+    Db::q('INSERT INTO sms_plass (landingsplass_id, innstillinger, versjon, updated_at) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE innstillinger=VALUES(innstillinger), versjon=VALUES(versjon), updated_at=VALUES(updated_at)', [$aid, $ij, $v, naa()]);
+    self::$innst[$aid] = $inn;
+    return $v;
+  }
+  /* Flytter én plass fra registeret i sms_register til tabellene, og kontrollerer at den settes sammen helt likt. Registeret blir liggende urørt.
+     Kaster en feil hvis resultatet ikke er likt, så transaksjonen rulles tilbake. */
+  public static function flytt(string $aid, string $json, int $versjon): void {
+    $reg = JD($json); if (!er_obj($reg)) $reg = new stdClass();
+    [$inn, $nye] = self::del($reg);
+    Db::q('DELETE FROM sms_poster WHERE landingsplass_id=?', [$aid]); /* bare speilet fra før 1.16.0; kilden er registeret, som beholdes */
+    foreach ($nye as $k => $poster) foreach ($poster as $id => [$pos, $j, $st, $dt])
+      Db::q('INSERT INTO sms_poster (landingsplass_id, samling, post_id, pos, status, dato, data, endret_at) VALUES (?,?,?,?,?,?,?,?)', [$aid, $k, (string)$id, $pos, $st, $dt, $j, naa()]);
+    Db::q('REPLACE INTO sms_plass (landingsplass_id, innstillinger, versjon, updated_at) VALUES (?,?,?,?)', [$aid, J($inn), $versjon, naa()]);
+    unset(self::$innst[$aid]);
+    $kontroll = self::les($aid);
+    if (J($kontroll ?? new stdClass()) !== J($reg)) throw new RuntimeException("SMS for $aid ble ikke likt etter flyttingen til egne tabeller.");
+  }
+  /* Flytter plasser som har registeret i sms_register, men ikke er flyttet ennå. Brukes av migrasjon 11 og av kontrollen hos Master Admin. Gir [flyttet, i alt]. */
+  public static function flyttManglende(): array {
+    $n = 0; $alle = 0;
+    foreach (Db::rader('SELECT r.landingsplass_id, r.data, r.versjon, p.landingsplass_id AS ferdig FROM sms_register r LEFT JOIN sms_plass p ON p.landingsplass_id = r.landingsplass_id') as $r) {
+      $alle++; if ($r['ferdig'] !== null) continue;
+      Db::tx(fn() => self::flytt((string)$r['landingsplass_id'], (string)$r['data'], (int)$r['versjon'])); $n++;
+    }
+    return [$n, $alle];
+  }
+}
+
+/* Tall fra radene i sms_poster. */
+final class Poster {
   public static function antall(string $aid, string $samling, ?string $status = null): int {
     return (int)Db::verdi('SELECT COUNT(*) FROM sms_poster WHERE landingsplass_id=? AND samling=?' . ($status === null ? '' : ' AND status=?'), $status === null ? [$aid, $samling] : [$aid, $samling, $status]);
   }
