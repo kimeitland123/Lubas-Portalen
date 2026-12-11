@@ -638,9 +638,9 @@ function calcP() {
   /* Master Admin er systemeier: ser alt i SMS på alle landingsplasser, men har ingen rolle i saksflyten og får ingen oppgaver eller varsler. */
   /* lokal administrator finnes ikke lenger. P.adm = Safety Manager (eller stedfortreder) eller «Full SMS-meny» gitt av Safety Manager. */
   /* «Full SMS-meny» gir hele menyen og innsyn i alt, men ikke Safety Managers oppgaver (evaluering, sletting, innstillinger). */
-  const admin = U.role === 'admin', sm = UF.includes('smgr') || isDep('smgr'), full = !!U.full, adm = U.role === 'sm' || sm, op = UF.includes('opsjef') || isDep('opsjef'), lps = UF.includes('lpsjef') || isDep('lpsjef'), dlead = ledDepts().length > 0;
+  const admin = U.role === 'admin', sm = UF.includes('smgr') || isDep('smgr'), full = !!U.full, adm = U.role === 'sm' || sm, op = UF.includes('opsjef') || isDep('opsjef'), lps = UF.includes('lpsjef') || isDep('lpsjef'), am = UF.includes('am') || isDep('am'), cmm = UF.includes('cmm') || isDep('cmm'), dlead = ledDepts().length > 0;
   const all = !!(curS() && U.id && (curS().seeAll || []).includes(U.id));
-  Object.assign(P, { admin, adm, sm, op, lps, dlead, full, lead: sm || op || lps || adm || dlead || full, seeAll: admin || sm || op || lps || adm || full || all || U.role === 'reader', readAll: admin || all || U.role === 'reader' });
+  Object.assign(P, { admin, adm, sm, op, lps, am, cmm, dlead, full, lead: sm || op || lps || am || cmm || adm || dlead || full, seeAll: admin || sm || op || lps || am || cmm || adm || full || all || U.role === 'reader', readAll: admin || all || U.role === 'reader' });
 }
 calcP();
 const FUNC_NAMES = { smgr: 'Safety Manager', lpsjef: 'Landingsplassjef', opsjef: 'Landingsplassoperativ sjef' };
@@ -4174,7 +4174,7 @@ function _reportFormNew(pre) { if (pre.pos !== undefined) UI.posPend = pre.pos; 
 const OPS = {open:['I drift', 'ok'], limited:['I drift med restriksjoner', 'warn'], closed:['Stengt', 'crit']};
 const OPS_RANK = {open:0, limited:1, closed:2};
 const opSt = () => (S && S.opStatus) || {state:'open'};
-const canOps = () => !!(CTX.canEdit && (P.sm || P.op || P.lps || P.adm));
+const canOps = () => !!(CTX.canEdit && (P.sm || P.op || P.lps || P.am || P.adm));
 const nowL = (h = 0) => { const d = new Date(Date.now() + h * 36e5); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 const fmtDT = v => { if (!v) return '—'; const d = new Date(v); return isNaN(d) ? esc(v) : d.toLocaleString('nb-NO', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}); };
 const refKind = id => /^ARB-/.test(id) ? 'work' : /^RA-/.test(id) ? 'risk' : /^END-/.test(id) ? 'change' : 'report';
@@ -4189,7 +4189,7 @@ function statusBar() {
     <span class="flex-1"></span>${canOps() ? '<button type="button" class="btn btn-sm" data-opset="1">Endre status</button>' : ''}</div>`;
 }
 function statusForm(pre = {}) {
-  if (!canOps()) return toast('Bare Safety Manager, landingsplassjef og landingsplassoperativ sjef kan endre status.');
+  if (!canOps()) return toast('Bare ledelsen kan endre status.');
   MODAL_OK = true;
   const cur = opSt().state, to0 = pre.state || (cur === 'open' ? 'limited' : 'open');
   openModal('Status for landingsplassen', `<form id="opForm" class="grid gap-4">
@@ -4290,13 +4290,17 @@ function workForm(w, keep) {
     ${fld('Virkning på flygingen', sel('impact', WORK_IMPACT, d.impact), 'Restriksjoner eller stengt settes når arbeidet startes, og vises øverst på alle sider.', 'sm:col-span-2')}
     ${fld('Utføres av', inp('by', d.by, 'text', 'placeholder="Avdeling eller firma"'))}${fld('Kontaktperson', inp('contact', d.contact, 'text'))}
     ${fld('Beskrivelse og sikkerhetstiltak', txt('desc', d.desc, 3), 'Sperring, merking, vakthold, radiokontakt …', 'sm:col-span-2')}
+    ${isEasa() ? `<fieldset class="sm:col-span-2 grid gap-3 sm:grid-cols-2"><legend class="fld-l">Arbeid på bevegelsesområdet (ADR.OPS.B.070)</legend>
+      <label class="check sm:col-span-2"><input type="checkbox" name="movement" ${d.movement ? 'checked' : ''}><span>Arbeidet er på eller ved bevegelsesområdet</span></label>
+      ${fld('Sikkerhetsvurdering på forhånd', txt('safetyAssess', d.safetyAssess || '', 2, 'placeholder="Hvem er involvert (lufttrafikktjenesten, flyselskapene, bakketjenesten), hvilke farer, og hvilke tiltak?"'), 'AMC1 ADR.OPS.B.070(c)(2). Vanlig vedlikehold kan dekkes av en generell vurdering.', 'sm:col-span-2')}
+      ${fld('Arbeidstillatelse gitt', inp('permitAt', d.permitAt || '', 'date'), 'AMC1 ADR.OPS.B.070(c)(3): skriftlig tillatelse med vilkår til den som utfører arbeidet.')}${fld('Tillatelse gitt til', inp('permitTo', d.permitTo || '', 'text', 'placeholder="Firma eller avdeling"'))}</fieldset>` : ''}
     <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">${isNew ? 'Registrer' : 'Lagre'}</button></div></form>`, {onMount: b => {
       const pos = d.pos || null;
       $('#wPosPick', b)?.addEventListener('click', () => { const vals = Object.fromEntries(new FormData($('#wForm', b))); mapPick(pos, p => workForm(w, {...vals, pos:p === undefined ? pos : p})); });
       $('#wForm', b).addEventListener('submit', e => {
         e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
         if (fd.to < fd.from) return toast('«Til» må være etter «Fra».');
-        const data = {title:fd.title.trim(), from:fd.from, to:fd.to, place:fd.place.trim(), impact:fd.impact, by:fd.by.trim(), contact:fd.contact.trim(), desc:fd.desc.trim(), pos};
+        const data = {title:fd.title.trim(), from:fd.from, to:fd.to, place:fd.place.trim(), impact:fd.impact, by:fd.by.trim(), contact:fd.contact.trim(), desc:fd.desc.trim(), pos, ...(isEasa() ? {movement:fd.movement === 'on', safetyAssess:String(fd.safetyAssess || '').trim(), permitAt:fd.permitAt || '', permitTo:String(fd.permitTo || '').trim()} : {})};
         if (isNew) { const nw = {id:nextId('ARB'), status:'Registrert', capa:[], createdBy:U.id || '', createdAt:new Date().toISOString(), reporter:MY_NAME, ...data};
           (S.works = S.works || []).push(nw); jAdd('arbeid', `Arbeid registrert: ${nw.title} (${fmtDT(nw.from)} – ${fmtDT(nw.to)})`, nw.id); save('Arbeid registrert', nw.id); showWork(nw.id); }
         else { const t = S.works.find(x => x.id === w.id); Object.assign(t, data); save('Arbeid oppdatert', t.id); showWork(t.id); }
@@ -4309,7 +4313,7 @@ function showWork(id) {
   MODAL_CUR = () => showWork(id); MODAL_OK = true;
   const lead = canOps(), ed = CTX.canEdit && (lead || w.createdBy === U.id), live = !['Ferdig', 'Avvist'].includes(w.status), acts = [];
   if (lead && w.status === 'Registrert') acts.push('<button type="button" class="btn btn-primary" data-wstep="Godkjent">Godkjenn</button><button type="button" class="btn" data-wstep="Avvist">Avvis</button>');
-  if (lead && w.status === 'Godkjent') acts.push(`<button type="button" class="btn btn-primary" data-wstep="Pågår">Start arbeidet${w.impact !== 'none' ? (w.impact === 'closed' ? ' – stenger landingsplassen' : ' – begrenser landingsplassen') : ''}</button>`);
+  if (lead && w.status === 'Godkjent') acts.push(`<button type="button" class="btn btn-primary" data-wstep="Pågår">Start arbeidet${w.impact !== 'none' ? (w.impact === 'closed' ? ' – stenger landingsplassen' : ' – setter restriksjoner') : ''}</button>`);
   if (ed && w.status === 'Pågår') acts.push('<button type="button" class="btn btn-primary" data-wstep="Ferdig">Ferdig – registrer inspeksjon</button>');
   if (ed && live) acts.push('<button type="button" class="btn" data-wedit="1">Rediger</button>');
   if (!w.riskId && CTX.canEdit && (lead || P.dlead) && live) acts.push('<button type="button" class="btn" data-wrisk="1">Registrer som fare</button>');
@@ -4318,6 +4322,7 @@ function showWork(id) {
     <h3 class="text-2xl font-bold" style="font-family:var(--f-display)">${esc(w.title)}</h3>
     <dl class="meta"><div><dt>Tidsrom</dt><dd>${fmtDT(w.from)} – ${fmtDT(w.to)}</dd></div><div><dt>Sted</dt><dd>${esc(w.place) || (w.pos ? 'Markert på kartet' : '—')}</dd></div>
       <div><dt>Utføres av</dt><dd>${esc(w.by) || '—'}</dd></div><div><dt>Kontaktperson</dt><dd>${esc(w.contact) || '—'}</dd></div>
+      ${isEasa() && w.movement ? `<div><dt>Sikkerhetsvurdering</dt><dd>${w.safetyAssess ? esc(w.safetyAssess) : '<span class="crit-t">Mangler</span>'}</dd></div><div><dt>Arbeidstillatelse</dt><dd>${w.permitAt ? fmtD(w.permitAt) + (w.permitTo ? ' til ' + esc(w.permitTo) : '') : '<span class="crit-t">Mangler</span>'}</dd></div>` : ''}
       <div><dt>Registrert av</dt><dd>${esc(w.reporter || '')} · ${fmtDT(w.createdAt)}</dd></div>${w.approvedBy ? `<div><dt>${w.status === 'Avvist' ? 'Avvist' : 'Godkjent'} av</dt><dd>${esc(w.approvedBy)} · ${fmtDT(w.approvedAt)}</dd></div>` : ''}</dl>
     ${w.desc ? `<section class="sec"><h3>Beskrivelse og sikkerhetstiltak</h3><p class="text-sm" style="white-space:pre-wrap">${esc(w.desc)}</p></section>` : ''}
     ${w.pos && mapHas() ? `<div class="map-wrap map-thumb"><img src="${S.map.data}" alt="Kart" draggable="false"><span class="map-dot is-cur" style="left:${w.pos.x * 100}%;top:${w.pos.y * 100}%;--dot:var(--warn)"></span></div>` : ''}
@@ -4336,6 +4341,7 @@ function workStep(w, to) {
   if (to === 'Ferdig') return workDoneForm(w);
   const now = new Date().toISOString(); w.status = to;
   if (to === 'Godkjent' || to === 'Avvist') { w.approvedBy = MY_NAME; w.approvedAt = now; }
+  if (to === 'Pågår' && isEasa() && w.movement && (!String(w.safetyAssess || '').trim() || !w.permitAt)) { w.status = 'Godkjent'; return toast('Arbeid på bevegelsesområdet: registrer sikkerhetsvurderingen og arbeidstillatelsen før arbeidet starter (ADR.OPS.B.070). Trykk Rediger.'); }
   if (to === 'Pågår') { w.startedAt = now;
     if (w.impact !== 'none' && OPS_RANK[w.impact] >= OPS_RANK[opSt().state]) { S.opStatus = {state:w.impact, reason:'Arbeid: ' + w.title, since:now, by:MY_NAME, src:{kind:'work', id:w.id}}; jAdd('status', `${OPS[w.impact][0]}: arbeid ${w.title}`, w.id); } }
   jAdd('arbeid', `Arbeid ${({'Godkjent':'godkjent', 'Avvist':'avvist', 'Pågår':'startet'})[to]}: ${w.title}`, w.id);
@@ -4397,25 +4403,33 @@ const CH_STEPS = ['Registrert', 'Risikovurdert', 'Til godkjenning', 'Godkjent', 
 const CH_TONE = {Registrert:'info', Risikovurdert:'accent', 'Til godkjenning':'warn', Godkjent:'accent', 'Innført':'ok', Evaluert:'ok', Avvist:'muted'};
 const CH_EVAL_DAYS = 90;
 const chStep = c => c.step || 'Registrert';
-const chMla = c => c.mlaNeeded !== false;
+const chMla = c => (isEasa() && !isMil()) ? chCat(c) !== 'intern' : c.mlaNeeded !== false;
 /* Status for endringsmeldingen. Eldre data kan ha «Sendt til MLFM»; den leses som «Sendt til myndigheten». */
 const CH_SENT = 'Sendt til myndigheten';
 const chSent = st => st === CH_SENT || st === 'Sendt til MLFM';
 const chStText = st => chSent(st) ? CH_SENT : (st || 'Utkast');
 const chOrm = c => c.ormId ? (S.risks || []).find(k => k.id === c.ormId) : null;
 const chLive = c => !['Evaluert', 'Avvist'].includes(chStep(c));
-const canChApprove = () => !!(CTX.canEdit && (P.lps || P.op || P.adm));
+const canChApprove = () => !!(CTX.canEdit && (P.lps || P.op || P.am || P.adm));
 const chEd = c => !!(CTX.canEdit && (P.adm || P.sm || P.lps || P.op || P.full || (c && (c.createdBy === U.id || isMineOwner(c.owner)))));
 const chEvalDue = c => c.implementedAt ? addDays(c.implementedAt, CH_EVAL_DAYS) : '';
+/* EASA-sertifisert plass: endringer etter ADR.OR.B.040. (a)/(b): krever forhåndsgodkjenning fra Luftfartstilsynet og kan bare innføres
+   når den formelle godkjenningen er mottatt (c). (d): meldes etter prosedyren som er godkjent av Luftfartstilsynet.
+   (f): berørte parter, sikkerhetsvurdering i samarbeid med dem, og samsvar mot regelverket dokumenteres før godkjenning. */
+const chEasa = () => isEasa();
+const CH_EASA_CAT = [['forhand', 'Krever forhåndsgodkjenning (ADR.OR.B.040 (a) og (b))'], ['melding', 'Meldes etter avtalt prosedyre (ADR.OR.B.040 (d))'], ['intern', 'Ikke omfattet: intern endring']];
+const chCat = c => c.easaCat || (c.mlaNeeded === false ? 'intern' : 'forhand');
+const chEasaOk = c => !chEasa() || chCat(c) === 'intern' || !!(String(c.parties || '').trim() && String(c.compliance || '').trim());
 function chNext(c) {
   const st = chStep(c), o = chOrm(c);
   if (st === 'Registrert') return o && o.status === 'Akseptert' ? {to:'Risikovurdert', label:'Marker som risikovurdert', ok:true, text:`ORM ${o.id} er akseptert.`}
     : {ok:false, text:o ? `ORM ${o.id} må aksepteres (nå: ${o.status}).` : 'Endringen må risikovurderes: koble en ORM, eller lag en ny.', who:c.owner};
-  if (st === 'Risikovurdert') return {to:'Til godkjenning', label:'Send til godkjenning', ok:true, text:'Risikovurderingen er klar. Send endringen til godkjenning hos landingsplassjefen.', who:c.owner};
-  if (st === 'Til godkjenning') return {to:'Godkjent', label:'Godkjenn endringen', ok:canChApprove(), approve:true, text:'Venter på godkjenning hos landingsplassjefen (eller LPOS / Safety Manager).', who:'f:lpsjef'};
-  if (st === 'Godkjent') { const need = chMla(c) && c.status !== 'Godkjent';
-    return need ? {ok:false, text:c.status === 'Avslått' ? 'Myndigheten har avslått endringen. Avvis den, eller send en ny endringsmelding.' : `Endringen skal meldes myndigheten og være godkjent der før den innføres (endringsmelding: ${c.status || 'Utkast'}).`, mla:true, who:c.owner, due:c.plannedDate}
-      : {to:'Innført', label:'Registrer at endringen er innført', ok:true, text:chMla(c) ? 'Myndigheten har godkjent. Endringen kan innføres.' : 'Endringen skal ikke meldes myndigheten og kan innføres.', who:c.owner, due:c.plannedDate}; }
+  if (st === 'Risikovurdert' && !chEasaOk(c)) return {ok:false, text:'Før endringen sendes til godkjenning: skriv hvilke parter som berøres, og hvordan samsvar med regelverket er vurdert (ADR.OR.B.040 (f)). Trykk Rediger.', who:c.owner};
+  if (st === 'Risikovurdert') return {to:'Til godkjenning', label:'Send til godkjenning', ok:true, text:`Risikovurderingen er klar. Send endringen til godkjenning hos ${isMil() ? 'landingsplassjefen' : 'Safety Manager eller accountable manager'}.`, who:c.owner};
+  if (st === 'Til godkjenning') return {to:'Godkjent', label:'Godkjenn endringen', ok:canChApprove(), approve:true, text:isMil() ? 'Venter på godkjenning hos landingsplassjefen (eller LPOS / Safety Manager).' : 'Venter på godkjenning hos accountable manager eller Safety Manager.', who:'f:lpsjef'};
+  if (st === 'Godkjent') { const need = chMla(c) && c.status !== 'Godkjent' && !(!isMil() && chCat(c) === 'melding' && chSent(c.status));
+    return need ? {ok:false, text:c.status === 'Avslått' ? 'Myndigheten har avslått endringen. Avvis den, eller send en ny endringsmelding.' : (!isMil() && chCat(c) === 'melding' ? `Endringen skal meldes til Luftfartstilsynet etter den avtalte prosedyren før den innføres (ADR.OR.B.040 (d)). Nå: ${chStText(c.status)}.` : !isMil() ? `Endringen krever forhåndsgodkjenning fra Luftfartstilsynet. Den kan bare innføres når den formelle godkjenningen er mottatt (ADR.OR.B.040 (c)). Nå: ${chStText(c.status)}.` : `Endringen skal meldes myndigheten og være godkjent der før den innføres (endringsmelding: ${c.status || 'Utkast'}).`), mla:true, who:c.owner, due:c.plannedDate}
+      : {to:'Innført', label:'Registrer at endringen er innført', ok:true, text:chMla(c) ? (c.status === 'Godkjent' ? 'Myndigheten har godkjent. Endringen kan innføres.' : 'Endringen er meldt. Den kan innføres.') : 'Endringen skal ikke meldes myndigheten og kan innføres.', who:c.owner, due:c.plannedDate}; }
   if (st === 'Innført') return {to:'Evaluert', label:'Evaluer endringen', ok:true, text:`Evaluer om endringen virket som planlagt, og om risikovurderingen holdt. Frist ${fmtD(chEvalDue(c))}.`, who:c.owner, due:chEvalDue(c)};
   return null;
 }
@@ -4426,7 +4440,7 @@ function viewChanges() {
   const list = all.filter(c => f === 'alle' || (f === 'aktive' ? chLive(c) : !chLive(c)));
   const n = s => all.filter(c => chStep(c) === s).length;
   return pageHead('Sikkerhetsstyring · ' + esc(S.site), 'Endringer', CTX.canEdit ? '<button class="btn btn-primary" data-new="chg">+ Ny endring</button>' : '',
-    'Alle endringer i utforming, organisering, hinderfrihet, tjenester og flytyper: fra de registreres til de er risikovurdert, godkjent, meldt myndigheten, innført og evaluert. Endringsmeldingene (BL 3911 B) ligger også her.') +
+    'Alle endringer i utforming, organisering, hinderfrihet, tjenester og flytyper: fra de registreres til de er risikovurdert, godkjent, meldt myndigheten, innført og evaluert.' + (isMil() ? ' Endringsmeldingene (BL 3911 B) ligger også her.' : '') + (isEasa() ? ' På EASA-sertifisert plass følger flyten ADR.OR.B.040: endringer som krever forhåndsgodkjenning fra Luftfartstilsynet, innføres først når godkjenningen er mottatt.' : '')) +
   `<div class="ch-steps mb-4">${CH_STEPS.map(s => `<span class="ch-step"><b>${n(s)}</b><span>${s}</span></span>`).join('<span class="ch-arrow">›</span>')}</div>` +
   tabs('chf', [['aktive', 'Pågår'], ['arkiv', 'Evaluert og avvist'], ['alle', 'Alle']]) +
   `<section class="panel" id="chList">${list.length ? list.map(chRow).join('') : '<p class="panel-body muted">Ingen endringer her.</p>'}</section>`;
@@ -4449,22 +4463,24 @@ function showChange(id) {
     <dl class="meta"><div><dt>Ansvarlig</dt><dd>${whoHtml(c.owner)}</dd></div><div><dt>Planlagt innført</dt><dd>${c.plannedDate ? fmtD(c.plannedDate) : '—'}</dd></div>
       <div><dt>Gjelder</dt><dd>${esc(kinds.join(', ') || '—')}</dd></div>
       <div><dt>Melding til myndigheten</dt><dd>${chMla(c) ? `${pill(chStText(c.status), c.status === 'Godkjent' ? 'ok' : c.status === 'Avslått' ? 'crit' : 'muted', 'nodot')}${c.sentAt ? ' sendt ' + fmtD(c.sentAt) : ''}` : 'Skal ikke meldes'}</dd></div>
+      ${chEasa() ? `<div><dt>ADR.OR.B.040</dt><dd>${esc((CH_EASA_CAT.find(x => x[0] === chCat(c)) || [])[1] || '')}</dd></div><div><dt>Berørte parter</dt><dd>${esc(c.parties || '—')}</dd></div><div><dt>Samsvar</dt><dd>${esc(c.compliance || '—')}</dd></div>` : ''}
       <div><dt>Risikovurdering</dt><dd>${o ? `${chipOpen('risk', o.id)} ${pill(o.status, RK_TONE[o.status] || 'muted', 'nodot')}` : '<span class="muted">Ikke koblet</span>'}</dd></div>
       ${c.fromAam ? `<div><dt>Kilde</dt><dd>Godkjenning (eldre data)${c.kindText && c.kindText.utforming ? ' · ' + esc(c.kindText.utforming) : ''}</dd></div>` : ''}</dl>
     ${c.desc ? `<p class="text-sm" style="white-space:pre-wrap">${esc(c.desc)}</p>` : ''}
     ${nx ? `<div class="notice ${nx.ok ? '' : 'warn'} flex flex-col gap-2" id="chNext"><div><b>Neste steg:</b> ${esc(nx.text)}${nx.due ? ` <span class="${nx.due < today() ? 'crit-t' : ''}">Frist ${fmtD(nx.due)}.</span>` : ''}</div>
       <div class="flex flex-wrap gap-2">${nx.to && nx.ok && (nx.approve ? canChApprove() : ed) ? `<button type="button" class="btn btn-primary btn-sm" data-chstep="${esc(nx.to)}">${esc(nx.label)}</button>` : ''}${nx.approve && canChApprove() ? '<button type="button" class="btn btn-sm" data-chreject="1">Avvis</button>' : ''}
-        ${st === 'Registrert' && ed && !o ? '<button type="button" class="btn btn-sm" data-chorm="1">Lag ORM for endringen</button>' : ''}${nx.mla && ed ? '<button type="button" class="btn btn-sm" data-chmla="1">Endringsmelding til MLFM (BL 3911 B)</button>' : ''}${nx.mla && c.status === 'Avslått' && canChApprove() ? '<button type="button" class="btn btn-sm" data-chreject="1">Avvis</button>' : ''}</div></div>` : ''}
+        ${st === 'Registrert' && ed && !o ? '<button type="button" class="btn btn-sm" data-chorm="1">Lag ORM for endringen</button>' : ''}${nx.mla && ed ? (isMil() ? '<button type="button" class="btn btn-sm" data-chmla="1">Endringsmelding til MLFM (BL 3911 B)</button>' : '<button type="button" class="btn btn-sm" data-chlt="1">Registrer kontakt med Luftfartstilsynet</button>') : ''}${nx.mla && c.status === 'Avslått' && canChApprove() ? '<button type="button" class="btn btn-sm" data-chreject="1">Avvis</button>' : ''}</div></div>` : ''}
     ${st === 'Evaluert' && c.evaluation ? `<section class="sec"><h3>Evaluering</h3><p class="text-sm">${pill(c.evaluation.ok ? 'Virket som planlagt' : 'Virket ikke som planlagt', c.evaluation.ok ? 'ok' : 'warn')} ${esc(c.evaluation.note)}</p><p class="text-xs muted">${esc(c.evaluation.by)} · ${fmtD(c.evaluation.at)}</p></section>` : ''}
     ${st === 'Avvist' && c.rejected ? `<div class="notice">Avvist av ${esc(c.rejected.by)} ${fmtD(c.rejected.at)}: ${esc(c.rejected.note)}</div>` : ''}
     <section class="sec"><h3>Arbeid og dokumenter</h3>
       <p class="text-sm">${works.length ? works.map(w => chipOpen('work', w.id) + ' ' + esc(w.title)).join('<br>') : '<span class="muted">Ingen arbeid koblet.</span>'}</p>
       ${docs.length ? `<div class="flex flex-col gap-1 mt-2"><span class="text-xs muted">Dokumenter i dokumentasjonen som må revideres før endringen innføres</span>${docs.map((d, j) => `<label class="check text-sm"><input type="checkbox" data-chdoc="${j}" ${d.done ? 'checked' : ''} ${ed && chLive(c) ? '' : 'disabled'}><span>${esc(d.title)}</span></label>`).join('')}</div>` : ''}</section>
     <details><summary class="text-sm font-semibold" style="cursor:pointer">Historikk</summary><ul class="text-sm mt-2">${(c.flow || []).slice().reverse().map(f => `<li>${fmtDT(f.at)} · ${esc(f.by)} · ${esc(f.what)}</li>`).join('') || '<li class="muted">Ingen.</li>'}</ul></details>
-    <div class="flex flex-wrap justify-end gap-2">${ed && chLive(c) ? '<button type="button" class="btn" data-chedit="1">Rediger</button>' : ''}${chMla(c) ? '<button type="button" class="btn" data-chmla="1">Endringsmelding (BL 3911 B)</button>' : ''}<button type="button" class="btn" data-close>Lukk</button></div></div>`, {onMount: b => {
+    <div class="flex flex-wrap justify-end gap-2">${ed && chLive(c) ? '<button type="button" class="btn" data-chedit="1">Rediger</button>' : ''}${chMla(c) ? (isMil() ? '<button type="button" class="btn" data-chmla="1">Endringsmelding (BL 3911 B)</button>' : (ed ? '<button type="button" class="btn" data-chlt="1">Registrer kontakt med Luftfartstilsynet</button>' : '')) : ''}<button type="button" class="btn" data-close>Lukk</button></div></div>`, {onMount: b => {
       $$('[data-chstep]', b).forEach(x => x.addEventListener('click', () => chStepTo(c, x.dataset.chstep)));
       $$('[data-chreject]', b).forEach(x => x.addEventListener('click', () => chReject(c)));
       $$('[data-chmla]', b).forEach(x => x.addEventListener('click', () => changeForm(c)));
+      $$('[data-chlt]', b).forEach(x => x.addEventListener('click', () => chLtForm(c)));
       $('[data-chedit]', b)?.addEventListener('click', () => chForm(c));
       $('[data-chorm]', b)?.addEventListener('click', () => chMakeOrm(c));
       $$('[data-chdoc]', b).forEach(x => x.addEventListener('change', () => { const d = c.docs[+x.dataset.chdoc]; d.done = x.checked; chFlow(c, `${d.title}: ${x.checked ? 'revidert' : 'ikke revidert'}`); save('Endring oppdatert', c.id); showChange(c.id); }));
@@ -4473,10 +4489,26 @@ function showChange(id) {
 function chStepTo(c, to) {
   if (to === 'Evaluert') return chEvalForm(c);
   if (to === 'Innført') return chDoneForm(c);
-  if (to === 'Godkjent' && !canChApprove()) return toast('Bare landingsplassjefen, LPOS eller Safety Manager kan godkjenne.');
+  if (to === 'Godkjent' && !canChApprove()) return toast(isMil() ? 'Bare landingsplassjefen, LPOS eller Safety Manager kan godkjenne.' : 'Bare accountable manager eller Safety Manager kan godkjenne.');
   c.step = to; if (to === 'Godkjent') c.approved = {by:MY_NAME, at:today()};
   chFlow(c, {Risikovurdert:'Risikovurdert (ORM ' + (c.ormId || '') + ' akseptert)', 'Til godkjenning':'Sendt til godkjenning', Godkjent:'Godkjent internt'}[to] || to);
   save('Endring: ' + to, c.id); showChange(c.id); render();
+}
+/* Kontakt med Luftfartstilsynet om en endring (EASA): søknad eller melding, og svaret. Sendes utenfor portalen. */
+function chLtForm(c) {
+  MODAL_OK = true; const cat = chCat(c), sts = cat === 'melding' ? ['Utkast', CH_SENT] : ['Utkast', CH_SENT, 'Godkjent', 'Avslått'];
+  openModal('Luftfartstilsynet · ' + c.id, `<form id="cltForm" class="grid gap-4 sm:grid-cols-2">
+    <p class="text-sm sm:col-span-2">${cat === 'melding' ? 'Endringen meldes etter prosedyren som er avtalt med Luftfartstilsynet (ADR.OR.B.040 (d)).' : 'Søknaden sendes før endringen gjøres. Endringen innføres først når den formelle godkjenningen er mottatt (ADR.OR.B.040 (c)).'} Søknaden eller meldingen sendes utenfor portalen. Her registrerer du hva som er sendt, og svaret.</p>
+    ${fld('Status', sel('status', sts.map(x => [x, x]), chStText(c.status)))}${fld('Sendt', inp('sentAt', c.sentAt || '', 'date'))}
+    ${cat === 'melding' ? '' : fld('Godkjent eller avslått', inp('approvalDate', c.approvalDate || '', 'date'))}${fld('Referanse hos Luftfartstilsynet', inp('ltRef', c.ltRef || '', 'text', 'maxlength="80"'))}
+    <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-open="change:${esc(c.id)}">Avbryt</button><button class="btn btn-primary">Lagre</button></div></form>`, {narrow:true, onMount: b => {
+      $('#cltForm', b).addEventListener('submit', e => { e.preventDefault(); const o = Object.fromEntries(new FormData(e.target));
+        if (o.status === CH_SENT && !o.sentAt) return toast('Skriv inn datoen den ble sendt.');
+        if (['Godkjent', 'Avslått'].includes(o.status) && !o.approvalDate) return toast('Skriv inn datoen for svaret.');
+        const was = chStText(c.status); c.status = o.status; c.sentAt = o.sentAt || ''; c.approvalDate = o.approvalDate || ''; c.ltRef = String(o.ltRef || '').trim();
+        if (was !== o.status) chFlow(c, `Luftfartstilsynet: ${o.status}${o.ltRef ? ' (' + o.ltRef + ')' : ''}`);
+        save('Endring: Luftfartstilsynet ' + o.status, c.id); showChange(c.id); render(); });
+    }});
 }
 function chReject(c) {
   openModal('Avvis endring · ' + c.id, `<form id="crForm" class="grid gap-4">${fld('Grunn', txt('crWhy', '', 2, 'required'))}<div class="flex justify-end gap-2"><button type="button" class="btn" data-open="change:${esc(c.id)}">Avbryt</button><button class="btn btn-primary">Avvis</button></div></form>`, {narrow:true, onMount: b => {
@@ -4519,7 +4551,10 @@ async function chForm(c) {
     ${fld('Beskrivelse', txt('desc', d.desc, 3, 'placeholder="Hva, hvorfor, når og hvem det påvirker."'), '', 'sm:col-span-2')}
     <div class="fld sm:col-span-2"><span class="fld-l">Gjelder</span><div class="flex flex-wrap gap-x-4 gap-y-1">${CHANGE_KINDS.map(([k, l]) => `<label class="check"><input type="checkbox" name="k:${k}" ${(d.kinds || {})[k] ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
     ${fld('Ansvarlig', whoSel('owner', d.owner, 'required'))}${fld('Planlagt innført', inp('plannedDate', d.plannedDate, 'date'))}
-    <label class="check sm:col-span-2"><input type="checkbox" name="mlaNeeded" ${d.mlaNeeded !== false ? 'checked' : ''}><span><b>Skal meldes myndigheten</b> – endringen påvirker godkjenningsgrunnlaget (utforming, organisering, hinderfrihet, tjenester eller flytyper)</span></label>
+    ${isMil() ? `<label class="check sm:col-span-2"><input type="checkbox" name="mlaNeeded" ${d.mlaNeeded !== false ? 'checked' : ''}><span><b>Skal meldes ${isEasa() ? 'MLFM' : 'myndigheten'}</b> – endringen påvirker godkjenningsgrunnlaget (utforming, organisering, hinderfrihet, tjenester eller flytyper)</span></label>` : ''}
+    ${chEasa() ? `${fld('Endringen etter ADR.OR.B.040', sel('easaCat', CH_EASA_CAT, chCat(d)), 'Forhåndsgodkjenning: endringer som berører sertifikatet, sertifiseringsgrunnlaget eller sikkerhetskritisk utstyr, eller som påvirker styringssystemet vesentlig.', 'sm:col-span-2')}
+    ${fld('Berørte parter', txt('parties', d.parties || '', 2, 'placeholder="F.eks. lufttrafikktjenesten, flyselskapene, bakketjenesten. Hvordan er de med i sikkerhetsvurderingen?"'), 'ADR.OR.B.040 (f)(1) og (2)', 'sm:col-span-2')}
+    ${fld('Samsvar med regelverket', txt('compliance', d.compliance || '', 2, 'placeholder="Hvilke krav er vurdert, og hvor er vurderingen dokumentert?"'), 'ADR.OR.B.040 (f)(3) og (4)', 'sm:col-span-2')}` : ''}
     ${fld('Risikovurdering (ORM)', sel('ormId', [['', 'Ingen ennå – lages fra endringen'], ...(S.risks || []).filter(k => k.status !== 'Avsluttet').map(k => [k.id, `${k.id} ${k.title} (${k.status})`])], d.ormId), '', 'sm:col-span-2')}
     <div class="fld sm:col-span-2"><span class="fld-l">Arbeid som hører til</span><div class="flex flex-col gap-1" style="max-height:120px;overflow:auto">${(S.works || []).filter(w => !['Avvist'].includes(w.status)).map(w => `<label class="check"><input type="checkbox" name="workIds" value="${esc(w.id)}" ${(d.workIds || []).includes(w.id) ? 'checked' : ''}><span><span class="code">${esc(w.id)}</span> ${esc(w.title)}</span></label>`).join('') || '<span class="muted text-sm">Ingen arbeid registrert.</span>'}</div></div>
     <div class="fld sm:col-span-2"><span class="fld-l">Dokumenter i dokumentasjonen som må revideres</span><div class="flex flex-col gap-1" style="max-height:140px;overflow:auto">${adm.map(x => `<label class="check"><input type="checkbox" name="docs" value="${esc(x.id)}" data-title="${esc(x.title)}" ${hasDoc(x.id) ? 'checked' : ''}><span>${esc(x.title)} <span class="muted text-xs">${esc(x.type || '')}</span></span></label>`).join('') || '<span class="muted text-sm">Ingen dokumenter i dokumentasjonen.</span>'}</div></div>
@@ -4527,7 +4562,7 @@ async function chForm(c) {
       $('#chEdit', b).addEventListener('submit', e => { e.preventDefault(); const fd = new FormData(e.target), kinds = {};
         CHANGE_KINDS.forEach(([k]) => { kinds[k] = fd.get('k:' + k) === 'on'; });
         const picked = [...b.querySelectorAll('input[name="docs"]:checked')].map(x => ({id:x.value, title:x.dataset.title, done:((d.docs || []).find(y => y.id === x.value) || {}).done || false}));
-        const data = {title:String(fd.get('title')).trim(), desc:String(fd.get('desc') || '').trim(), kinds, owner:String(fd.get('owner') || ''), plannedDate:String(fd.get('plannedDate') || ''), mlaNeeded:fd.get('mlaNeeded') === 'on', ormId:String(fd.get('ormId') || ''), workIds:fd.getAll('workIds'), docs:picked};
+        const data = {title:String(fd.get('title')).trim(), desc:String(fd.get('desc') || '').trim(), kinds, owner:String(fd.get('owner') || ''), plannedDate:String(fd.get('plannedDate') || ''), mlaNeeded:isMil() ? fd.get('mlaNeeded') === 'on' : chEasa() ? String(fd.get('easaCat')) !== 'intern' : d.mlaNeeded !== false, ...(chEasa() ? {easaCat:String(fd.get('easaCat') || 'forhand'), parties:String(fd.get('parties') || '').trim(), compliance:String(fd.get('compliance') || '').trim()} : {}), ormId:String(fd.get('ormId') || ''), workIds:fd.getAll('workIds'), docs:picked};
         if (isNew) { const nc = {id:nextId('END'), applicant:MY_NAME, date:today(), approvalDate:'', icao:CTX.icao || '', kindText:{}, status:'Utkast', step:'Registrert', createdBy:U.id || '', createdAt:today(), ...data};
           (S.changes = S.changes || []).push(nc); chFlow(nc, 'Registrert'); save('Endring registrert', nc.id); showChange(nc.id); }
         else { Object.assign(c, data); chFlow(c, 'Endret'); save('Endring oppdatert', c.id); showChange(c.id); }
