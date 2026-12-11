@@ -175,6 +175,9 @@ krav_bsl = [{'id': r['ID'], 'regelverk': 'bsl', 'punkt': r['Punkt'], 'tittel': r
              'vilkar': [v.strip() for v in r.get('Gjelder for (vilkår)', '').split(',') if v.strip()], 'easaRef': r.get('Overlapp EASA', ''), 'milRef': '',
              'kontrollert': r.get('Status kildetekst', ''), 'merknad': r.get('Merknad fra systemeier', ''), **({'venter': True} if r.get('Status kildetekst', '').startswith('Venter') else {})}
             for r in les('LPP-web-bsl-kravregister', 0) if r.get('ID', '').strip()]
+# 1.20.0: hvert BSL-punkt får den ordrette teksten fra Lovdata ved siden av sammendraget (Liam 11.12.2026). Se innhold/bsl_ordrett.py.
+from bsl_ordrett import ordrett_bsl
+ordrett_bsl(krav_bsl, os.path.join(CSV, 'BSL-kilder'))
 for k in krav: k['id'] = k['punkt']; k['regelverk'] = 'easa'
 
 # 4 Rollekombinasjoner (til godkjenning)
@@ -191,6 +194,7 @@ for i, r in enumerate(les('LPP-web-rollekombinasjoner', 2)):
     if not a or not b: continue  # «Revisor» og «samme rolle hos annen operatør» sjekkes per revisjon og per avtale, ikke per tildeling
     komb.append({'id': 'rk%02d' % (i + 1), 'a': a, 'b': b, 'regel': REGEL.get(r['Regel'], 'vilkar'), 'tekst': r['Vilkår og merknad'], 'henvisning': r['Henvisning'], 'grunnlag': r['Grunnlag'],
                  'regelverk': 'mil' if r['Grunnlag'] == 'Forskrift' else 'easa', 'status': r.get('Status') or 'Godkjent av systemeier 11.12.2026'})
+    if b == ['drift:mil']: komb[-1]['status'] = 'Godkjent'  # godkjent av systemeier 11.12.2026 (1.20.0)
     if b == ['drift:bsl']:  # BSL-regelen (1.7.0): gjelder bare plasser til allmenn bruk (§ 2 (1)), med kort tekst til brukerflaten
         komb[-1].update({'regelverk': 'bsl', 'vilkar': 'allmenn', 'tekst': 'Sikkerhetsstyringsfunksjonen skal være uavhengig av linjeorganisasjonen og rapportere direkte til det høyeste nivå. Er organisasjonen så liten at kombinasjonen hindrer uavhengighet, skal det etableres uavhengige tilleggsordninger. Gjelder landingsplasser til allmenn bruk (§ 2 (1)).'})
         komb[-1].pop('grunnlag', None); komb[-1].pop('status', None)
@@ -201,8 +205,8 @@ krav_tidligere = [k for k in json.load(open(os.path.join(ROT, 'innhold', 'kravre
 # K19 (1.8.0): AATMP-01 er tatt ut av LuBaS. Vurderinger mot det blir liggende i dataene, men punktet vises ikke lenger.
 # Rettet 11.12.2026: BSL A 1-3 (FOR-2016-07-01-868) gjelder fortsatt og utfyller (EU) 376/2014. A 1-3 blir i LuBaS, med punktene fra kravregisteret.
 krav_tidligere = [k for k in krav_tidligere if not re.match(r'AATMP', k.get('punkt') or '')]
-ut = {'merknad': 'Militært innhold fra forskrift om militære landingsplasser (FOR-2025-11-25-2328). EASA-innhold fra ' + EAR + ', godkjent av systemeier 10.12.2026. BSL-kravregisteret er ordrett fra Lovdata 11.12.2026, til kvalitetssikring hos systemeier.',
-      'versjon': '2026-12-11.3', 'roles': innhold['roles'], 'boards': innhold['boards'], 'checks': innhold['checks'], 'hazLib': innhold['hazLib'], 'airsideEasa': airside_krav, 'kravregister': krav, 'kravregisterMil': krav_mil, 'kravregisterBsl': krav_bsl,
+ut = {'merknad': 'Militært innhold fra forskrift om militære landingsplasser (FOR-2025-11-25-2328). EASA-innhold fra ' + EAR + ', godkjent av systemeier 10.12.2026. BSL-kravregisteret har et kort sammendrag og den ordrette teksten fra Lovdata 11.12.2026 for hvert punkt der den kan hentes. Punkter som gjelder hele kapitler eller vedlegg, viser henvisningen.',
+      'versjon': '2026-12-11.4', 'roles': innhold['roles'], 'boards': innhold['boards'], 'checks': innhold['checks'], 'hazLib': innhold['hazLib'], 'airsideEasa': airside_krav, 'kravregister': krav, 'kravregisterMil': krav_mil, 'kravregisterBsl': krav_bsl,
       'kravTidligere': krav_tidligere, 'rollekombinasjoner': komb}
 open(os.path.join(ROT, 'kilde', 'innhold.json'), 'w', encoding='utf8').write(json.dumps(ut, ensure_ascii=False, indent=1))
 os.makedirs(os.path.join(ROT, 'server', 'app', 'innhold'), exist_ok=True)

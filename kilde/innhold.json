@@ -1,6 +1,6 @@
 {
- "merknad": "Militært innhold fra forskrift om militære landingsplasser (FOR-2025-11-25-2328). EASA-innhold fra Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026, godkjent av systemeier 10.12.2026. BSL-kravregisteret er ordrett fra Lovdata 11.12.2026, til kvalitetssikring hos systemeier.",
- "versjon": "2026-12-11.3",
+ "merknad": "Militært innhold fra forskrift om militære landingsplasser (FOR-2025-11-25-2328). EASA-innhold fra Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026, godkjent av systemeier 10.12.2026. BSL-kravregisteret har et kort sammendrag og den ordrette teksten fra Lovdata 11.12.2026 for hvert punkt der den kan hentes. Punkter som gjelder hele kapitler eller vedlegg, viser henvisningen.",
+ "versjon": "2026-12-11.4",
  "roles": [
   {
    "deputy": "",
@@ -5238,7 +5238,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Flyplassoperatøren skal etablere en brann-og redningstjeneste som skal kunne redde menneskeliv og begrense de materielle skadene ved en luftfartsulykke eller -hendelse på eller i nærheten av flyplassen."
   },
   {
    "id": "bsl:e44-p4-2",
@@ -5254,7 +5255,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) Flyplassoperatøren skal utpeke en leder for brann-og redningstjenesten. Leder for brann-og redningstjenesten skal være underlagt flyplassjefen, og på store flyplasser og store helikopterplasser skal leder for brann-og redningstjenesten ha sin daglige tjeneste på flyplassen."
   },
   {
    "id": "bsl:e44-p4-3",
@@ -5271,7 +5273,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Gjelder der plassen har utrykningsstyrke. Det kreves på store plasser (§ 16 (2)) (Liam 11.12.2026)."
+   "merknad": "Gjelder der plassen har utrykningsstyrke. Det kreves på store plasser (§ 16 (2)) (Liam 11.12.2026).",
+   "ordrett": "(3) Utrykningsstyrken skal ledes av en utrykningsleder som skal komme i tillegg til førerne av utrykningskjøretøyene og eventuelle utrykningsbåt(er) og andre utrykningsenheter. Det skal til enhver tid være utpekt en stedfortreder for utrykningsleder."
   },
   {
    "id": "bsl:e44-p5-1",
@@ -5287,7 +5290,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Leder for brann-og redningstjenesten skal: a. utarbeide og vedlikeholde prosedyrer og dokumentasjon som sikrer at flyplassens brann-og redningstjeneste til enhver tid tilfredstiller godkjenningsvilkårene og kravene i denne forskrift, b. utarbeide flyplassens havariplan, c. kontrollere at prosedyrene blir etterlevd og havariplanen blir øvd, d. sikre at alt underlagt personell har tilstrekkelig opplæring og øving til å utføre de oppgaver de blir pålagt, og at de kan tåle de fysiske og psykiske belastinger som de vil kunne bli utsatt for."
   },
   {
    "id": "bsl:e44-p5-3",
@@ -5303,7 +5307,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(3) Utrykningsleder skal: a. organisere og lede utrykningsstyrken, b. lede slokke-og redningsarbeidet på skadestedet inntil politiet eller brannvesenet eventuelt overtar."
   },
   {
    "id": "bsl:e44-p5-2",
@@ -5319,7 +5324,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) Prosedyrene og havariplanen skal ta hensyn til prinsippene om den menneskelige faktor."
   },
   {
    "id": "bsl:e44-p6-2",
@@ -5336,7 +5342,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) Brann-og redningstjenesten ved en stor flyplass og en stor helikopterplass skal være bemannet slik det fremgår av § 16."
   },
   {
    "id": "bsl:e44-p6-1",
@@ -5352,7 +5359,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Brann-og redningstjenesten skal ha slik beredskap at tjenesten uten unødig tap av tid kan igangsettes på skadestedet dersom en luftfartsulykke eller -hendelse oppstår."
   },
   {
    "id": "bsl:e44-p6-3",
@@ -5368,7 +5376,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(3) Ved flyplasser hvor det ikke er krav om bemanning, skal slokke-og redningsutstyr i samsvar med denne forskrift være plassert på et lett synlig og tilgjengelig sted, og stedet og utstyret skal være tydelig merket."
   },
   {
    "id": "bsl:e44-p7-1",
@@ -5384,7 +5393,8 @@
    "easaRef": "ADR.OPS.B.005",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Flyplassoperatøren skal utarbeide en havariplan som samsvarer med lufttrafikken og øvrig aktivitet på flyplassen, og som koordinerer de tiltak som er nødvendige dersom en nødsituasjon oppstår på eller i nærheten av flyplassen."
   },
   {
    "id": "bsl:e44-p7-2",
@@ -5400,7 +5410,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) Hvis flyplassen er omgitt av vann, bløte områder eller vanskelig terreng, eller hvor vesentlige deler av innflygingen skjer over slike områder, skal havariplanen omhandle nødsituasjoner i slike områder."
   },
   {
    "id": "bsl:e44-p7-3",
@@ -5416,7 +5427,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(3) Havariplanen skal omfatte alle aktuelle instanser på flyplassen, og den skal koordinere innsatsen med øvrige aktuelle instanser i flyplassens nærområde i samsvar med politiets planer."
   },
   {
    "id": "bsl:e44-p7-4",
@@ -5432,7 +5444,8 @@
    "easaRef": "ADR.OPS.B.005",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(4) Havariplanen skal øves regelmessig og minst hvert halvår. Flyplassjefen skal minst hvert annet år anmode politiet om å gjennomføre en katastrofeøvelse på flyplassen der alle instanser som inngår i havariplanen deltar."
   },
   {
    "id": "bsl:e44-p8-1",
@@ -5448,7 +5461,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Alle flyplasser og helikopterplasser skal ha en brann-og redningstjeneste som er dimensjonert etter den lufttrafikk som skal tillates på flyplassen eller helikopterplassen."
   },
   {
    "id": "bsl:e44-p8-2",
@@ -5465,7 +5479,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) Store flyplasser og store helikopterplasser som er omgitt av vann, bløte områder eller vanskelig terreng, eller hvor vesentlige deler av innflygingen skjer over slike områder, skal ha spesiell redningstjeneste og slokkeutstyr som er tilpasset den aktuelle situasjon og risiko."
   },
   {
    "id": "bsl:e44-p8-3",
@@ -5483,7 +5498,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(3) Store flyplasser som er omgitt av vann eller bløte områder, skal ha utstyr og beredskap som sikrer at flyte-og førstehjelpsutstyr under vanlige værforhold kan bringes raskt fram innenfor et område som strekker seg 300 m etter baneendene og 60-90 m til siden for rullebanens senterlinje avhengig av rullebanens referansekodebokstav. Flyteutstyret skal ha kapasitet i samsvar med det største luftfartøy som tillates å bruke flyplassen, og utstyret skal bringes så raskt fram at personer som ligger i sjøen kan reddes."
   },
   {
    "id": "bsl:e44-p8-4",
@@ -5500,7 +5516,8 @@
    "easaRef": "AMC2 ADR.OPS.B.010(a)(2)",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(4) Dimensjoneringen av brann-og redningstjenesten ved en stor flyplass og en stor helikopterplass skal være i samsvar med en brann-og redningskategori eller fastsatt som følger: a. Brann-og redningskategorien følger av tabell 1 eller tabell 2 basert på den totale lengden av de største flytypene eller helikoptertypene som bruker plassen. b. Dersom bredden på skroget til en av flytypene som bestemmer brann-og redningskategorien, er større enn maksimal skrogbredde i tabell 1, skal brann-og redningskategorien settes en kategori høyere. c. I perioder hvor fly-eller helikopterplassen brukes av fly-eller helikoptertyper som er mindre enn dimensjonerende flytype eller helikoptertype, skal brann-og redningstjenesten minst være dimensjonert i samsvar med høyeste brann-og redningskategori for de fly-eller helikoptertyper som bruker plassen i den aktuelle perioden."
   },
   {
    "id": "bsl:e44-p8-4c",
@@ -5517,7 +5534,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(4) c. I perioder hvor fly-eller helikopterplassen brukes av fly-eller helikoptertyper som er mindre enn dimensjonerende flytype eller helikoptertype, skal brann-og redningstjenesten minst være dimensjonert i samsvar med høyeste brann-og redningskategori for de fly-eller helikoptertyper som bruker plassen i den aktuelle perioden."
   },
   {
    "id": "bsl:e44-p8-5",
@@ -5534,7 +5552,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(5) Store flyplasser og store helikopterplasser skal kunngjøre brann-og redningskategorien som følger av bokstav a og b ovenfor i AIP Norge AD 2. Brann-og Flytypens totale lengde Maksimum skrogbredde redningskategori 1 – inntil 9 m 2m 2 9 m – inntil 12 m 2m 3 12 m – inntil 18 m 3m 4 18 m – inntil 24 m 4m Brann-og Flytypens totale lengde Maksimum skrogbredde redningskategori 5 24 m – inntil 28 m 4m 6 28 m – inntil 39 m 5m 7 39 m – inntil 49 m 5m 8 49 m – inntil 61 m 7m 9 61 m – inntil 76 m 7m 10 76 m – inntil 90 m 8m Tabell 1 – Oversikt over brann-og redningskategorier basert på flytypens totale lengde og skrogbredde. Brann-og Helikoptertypens totale lengde redningskategori H1 – inntil 15 m H2 15 m – inntil 24 m H3 24 m – inntil 35 m Tabell 2 – Oversikt over brann-og redningskategorier basert på helikoptertypens totale lengde inklusive rotorer. Se § 19 for overgangsregel."
   },
   {
    "id": "bsl:e44-p9-1",
@@ -5550,7 +5569,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Alle flyplasser skal ha slokke-og redningsutstyr i samsvar med den trafikk som til enhver tid tillates."
   },
   {
    "id": "bsl:e44-p9-2",
@@ -5566,7 +5586,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Ett punkt med to henvisninger. Samme krav står i begge forskriftene."
+   "merknad": "Ett punkt med to henvisninger. Samme krav står i begge forskriftene.",
+   "ordrett": "(2) Under klargjøring av et luftfartøy, herunder tanking og start av motorer, skal det i nærheten av luftfartøyet være slokkeutstyr lett tilgjengelig og godt synlig. Slokkeutstyret skal minst ha kapasitet til innledende slokking av en drivstoffbrann. På store flyplasser og store helikopterplasser skal det være personell som er trenet i bruk av slokkeutstyret, og det skal være anordning i nærheten av luftfartøyet for rask alarmering av brann-og redningstjenesten.\n(3) b. Under klargjøring av et luftfartøy, herunder tanking og start av motorer, skal det i nærheten av luftfartøyet være slokkeutstyr lett tilgjengelig og synlig. På store flyplasser skal det være personell som er trenet i bruk av dette slokkeutstyret. Slokkeutstyret skal minst ha kapasitet til innledende slokking av en drivstoffbrann, og skal ses i sammenheng med brann-og redningstjenestens innsatstid. På store flyplasser skal det også være anordning for rask alarmering av brann-og redningstjenesten i nærheten av luftfartøyet."
   },
   {
    "id": "bsl:e44-p9-3-4",
@@ -5583,7 +5604,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(3) På store flyplasser skal slokke-og redningsutstyret være plassert på utrykningskjøretøyer, og minste antall utrykningskjøretøyer skal være i henhold til den kunngjorte brann-og redningskategori og i samsvar med tabell 3.\n(4) På store helikopterplasser skal slokke-og redningsutstyret være slik plassert at kravet til innsatstid i § 11 annet ledd blir overholdt. Dersom utstyret plasseres på utrykningskjøretøyer, skal minste antall utrykningskjøretøyer være i henhold til den kunngjorte brann-og redningskategori og i samsvar med tabell 3."
   },
   {
    "id": "bsl:e44-p9-5",
@@ -5599,7 +5621,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Lagt til 11.12.2026: manglet i registeret."
+   "merknad": "Lagt til 11.12.2026: manglet i registeret.",
+   "ordrett": "(5) Det skal etableres et system for forebyggende vedlikehold av utrykningskjøretøyene og øvrig slokke-og redningsutstyr for å sikre at utstyret er i god stand til enhver tid og at kravene til innsatstid kan overholdes. Brann-og redningskategori Hurtigutrykningsbil Hovedutrykningsbiler 1 + H1 1 0 2 + H2 1 0 3 + H3 1 0 4 1 0 5 1 1 6 1 1 Brann-og redningskategori Hurtigutrykningsbil Hovedutrykningsbiler 7 1 1 8 1 2 9 1 2 10 1 2 Tabell 3 – Minste antall utrykningskjøretøyer"
   },
   {
    "id": "bsl:e44-p10-1",
@@ -5616,7 +5639,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Store flyplasser og store helikopterplasser skal både ha primære og sekundære slokkemidler. a. Primærslokkemidlet skal være skum med egenskaper som sikrer rask slokking og kontinuerlig kontroll av brann i luftfartøy. b. Sekundærslokkemidlet skal være pulver for slokking av hydrokarbonbranner, og pulveret skal kunne brukes sammen med skummet som brukes som primærslokkemiddel."
   },
   {
    "id": "bsl:e44-p10-2–-3",
@@ -5633,7 +5657,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) Mengden av vann til framstilling av skum og mengde sekundærslokkemiddel, samt pumpe og tømmekapasiteten for skum, skal være tilstrekkelig til rask slokking og kontinuerlig kontroll av brann i luftfartøy, og skal være i henhold til den kunngjorte brann-og redningskategori og tabell 4 eller 5.\n(3) Mengden av sekundærslokkemidler skal minst være i henhold til tabell 4 eller 5, og tømmekapasiteten skal oppnå optimal effektivitet av slokkemidlet."
   },
   {
    "id": "bsl:e44-p10-4",
@@ -5650,7 +5675,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Lagt til 11.12.2026: manglet i registeret."
+   "merknad": "Lagt til 11.12.2026: manglet i registeret.",
+   "ordrett": "(4) Mengden av skumkonsentrat skal være tilstrekkelig til å framstille skum av minst det dobbelte av tilgjengelig vannmengde. Dersom vannmengden er begrenset, for eksempel fordi den er plassert på utrykningskjøretøyer, skal ekstra vannmengde for rask og effektiv etterfylling være tilgjengelig."
   },
   {
    "id": "bsl:e44-p10-5",
@@ -5668,7 +5694,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Lagt til 11.12.2026: manglet i registeret."
+   "merknad": "Lagt til 11.12.2026: manglet i registeret.",
+   "ordrett": "(5) Store flyplasser skal ha en reservebeholdning tilsvarende 200% av både primær-og sekundærslokkemidlene, som er plassert på utrykningskjøretøyene, lett tilgjengelig. Slokkemidlene skal lagres slik at utrykningskjøretøyene kan etterfylles raskt og effektivt. Dersom etterfylling av reservebeholdningen ikke kan skje uten stor forsinkelse, skal reservebeholdningen økes."
   },
   {
    "id": "bsl:e44-p10-6",
@@ -5684,7 +5711,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Lagt til 11.12.2026: manglet i registeret."
+   "merknad": "Lagt til 11.12.2026: manglet i registeret.",
+   "ordrett": "(6) Det skal etableres et system for lagring og kontroll av slokkemidlene. Brann-og Vann for fremstilling av redningskategor i Skumkvalitet A Skumkvalitet B Mengde Tømmekapasit Mengde Tømmekapasit Pulver et et l l/min L L/min kg 1 350 350 230 230 45 2 1000 800 670 550 90 3 1800 1300 1200 900 135 4 3600 2600 2400 1800 135 5 8100 4500 5400 3000 180 6 11800 6000 7900 4000 225 7 18200 7900 12100 5300 225 8 27300 10800 18200 7200 450 Brann-og Vann for fremstilling av redningskategor i Skumkvalitet A Skumkvalitet B Mengde Tømmekapasit Mengde Tømmekapasit Pulver et et l l/min L L/min kg 9 36400 13500 24300 9000 450 10 48200 16600 32300 11200 450 Tabell 4 – Minimum mengde slokkemidler for de enkelte brann-og redningskategorier – flyplass. Mengden vann som fremgår i kolonne 2 og 4 er basert på gjennomsnittslengden av luftfartøyene i den enkelte brann-og redningskategori. Hvis flyplassen skal tillate trafikk med luftfartøy som er større enn gjennomsnittsluftfartøyet, må mengden vann beregnes på nytt. Brann-og Vann for fremstilling av redningskategor i Skumkvalitet B Mengde Tømmekapasitet Pulver L L/min kg H1 500 250 23 H2 1000 500 45 H3 1600 800 90 Tabell 5 – Minimum mengde slokkemidler for de enkelte brann-og redningskategorier – helikopterplass."
   },
   {
    "id": "bsl:e44-p11-1",
@@ -5702,7 +5730,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Innsatstiden på en stor flyplass, under normale sikt-og kjøreforhold, til første utrykningskjøretøy er i posisjon innenfor ethvert sted på ferdselsområdet og i stand til å påføre slokkemidler med minst 50% av tømmekapasiteten i henhold til tabell 4, skal helst ikke overstige 90 sekunder og skal overhodet ikke overstige 120 sekunder. Innsatstiden til øvrige utrykningskjøretøyer er i posisjon og i stand til å påføre resten av slokkemidlene skal sikre kontinuerlig påføring av slokkemidler og skal ikke være mer enn 60 sekunder etter at slokkingen startet."
   },
   {
    "id": "bsl:e44-p11-2",
@@ -5720,7 +5749,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) Innsatstiden på en stor helikopterplass, under normale værforhold og slik at det kan påføres slokkemidler med minst 50% av tømmekapasiteten i henhold til tabell 5, skal ikke overstige 120 sekunder. Innsatstiden til resten av slokkemidlene skal sikre kontinuerlig påføring av slokkemidler og skal ikke være mer enn 60 sekunder etter at slokkingen startet."
   },
   {
    "id": "bsl:e44-p11-3",
@@ -5738,7 +5768,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(3) Innsatstiden for utrykningsbåt og annet spesielt utstyr skal være slik at kravene i § 8 (3) kan etterkommes."
   },
   {
    "id": "bsl:e44-p11-4",
@@ -5754,7 +5785,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Lagt til 11.12.2026: manglet i registeret."
+   "merknad": "Lagt til 11.12.2026: manglet i registeret.",
+   "ordrett": "(4) Dersom en oppstillingsplass ikke har eget slokkeutstyr, skal innsatstiden til den aktuelle oppstillingsplassen ikke overstige 60 sekunder. Den samme innsatstiden skal gjelde dersom det skal fylles drivstoff samtidig med passasjerer om bord."
   },
   {
    "id": "bsl:e44-p12",
@@ -5771,7 +5803,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Der terrenget tillater, skal det på store flyplasser og store helikopterplasser være utrykningsveier. For store flyplasser i brann-og redningskategori 4-10 skal utrykningsveiene nå ut til 1000 m fra innflygingsflatens innerkant. For store flyplasser i brann-og redningskategori 1-3, og for store helikopterplasser, skal utrykningsveiene nå ut til 500 m fra innflygingsflatens innerkant. (2) Utrykningsveiene skal til enhver tid være framkommelige for alle flyplassens utrykningskjøretøyer. For store helikopterplasser uten utrykningskjøretøyer, skal veiene være fremkommelige for eventuelle andre utrykningsenheter. Eventuelle porter skal være slik at de hurtig kan forseres, og møte-og snuplasser skal anlegges dersom veiene ikke tillater toveis trafikk. Veiene skal merkes slik at de er lett synlige uavhengig av værforhold og årstid."
   },
   {
    "id": "bsl:e44-p13",
@@ -5787,7 +5820,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "Alle utrykningskjøretøyer skal normalt være parkert i oppvarmet brannstasjon."
   },
   {
    "id": "bsl:e44-p14",
@@ -5804,7 +5838,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "* (1) Dersom det fremgår av havariplanen, skal det på store flyplasser og store helikopterplasser være tilgjengelig et permanent kommandorom for bruk ved nødssituasjoner, og om nødvendig skal det også være tilgjengelig en mobil kommandoplass. (2) Den mobile kommandoplassen skal hurtig kunne etableres nær ulykkesstedet dersom forhold og samband er slik at tilstrekkelig koordinering og ledelse ikke kan utføres fra det permanente kommandorommet eller politiets operasjonssentral."
   },
   {
    "id": "bsl:e44-p15",
@@ -5821,7 +5856,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) På store flyplasser og store helikopterplasser skal det etableres et spesielt sambandssystem mellom kommandorommet, brannstasjonen(e), lufttrafikktjenesten, utrykningskjøretøyene og eventuelle utrykningsbåter og andre utrykningsenheter som inngår i brann-og redningstjenesten. (2) På store flyplasser og store helikopterplasser skal det etableres et alarmsystem som skal kunne utløses fra brannstasjonen(e) og lufttrafikktjenestens arbeidsposisjon, og som effektivt og pålitelig kan varsle utrykningslederen og alle som inngår i utrykningsstyrken."
   },
   {
    "id": "bsl:e44-p16-1",
@@ -5837,7 +5873,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Rettet 11.12.2026: brann i drivstoff under trykk lagt til."
+   "merknad": "Rettet 11.12.2026: brann i drivstoff under trykk lagt til.",
+   "ordrett": "(1) Alt personell som inngår i brann-og redningstjenesten skal ha tilstrekkelig opplæring og øving til å kunne utføre de oppgaver de blir pålagt på en effektiv og god måte. De skal regelmessig delta i praktiske øvelser slik at innlærde ferdigheter vedlikeholdes. Øvelsene skal tilpasses de luftfartøyer som trafikkerer flyplassen og det slokke-og redningsutstyr flyplassen er utrustet med. Øvelsene skal bl.a. omfatte brann i drivstoff under trykk."
   },
   {
    "id": "bsl:e44-p16-2",
@@ -5854,7 +5891,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) Når lufttrafikk pågår, skal det på store flyplasser og store helikopterplasser være en utrykningsstyrke som er i stand til å overholde innsatstiden og å bemanne utrykningskjøretøyene i henhold til den brann-og redningskategori som til enhver tid er aktuell. Utrykningsstyrken skal også være i stand til å bemanne eventuelle utrykningsbåter og andre utrykningsenheter, og til å bruke flyplassens øvrige slokke-og redningsmateriell."
   },
   {
    "id": "bsl:e44-p16-3",
@@ -5871,7 +5909,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(3) Flyplassoperatøren skal fastsette hvor mange personer som skal inngå i utrykningsstyrken for hver enkel brann-og redningskategori, og tatt hensyn til de ulike typer luftfartøy som bruker flyplassen."
   },
   {
    "id": "bsl:e44-p16-4",
@@ -5887,7 +5926,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(4) Alt personell i utrykningsstyrken skal ha tilgang til beskyttende bekledning, pusteutstyr og kommunikasjonsutstyr, slik at de kan utføre tjenesten på en sikker og effektiv måte."
   },
   {
    "id": "bsl:e44-p16-5",
@@ -5903,7 +5943,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(5) Alt personell i brann-og redningstjenesten skal kunne tåle de fysiske og psykiske belastninger som de vil kunne bli utsatt for under brann-og redningsarbeid. Flyplassoperatøren skal definere minstekrav for fysisk og psykisk helse for det personellet som skal inngå i brann-og redningstjenesten."
   },
   {
    "id": "bsl:e44-p16-6",
@@ -5919,7 +5960,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(6) Flyplassoperatøren skal utarbeide en plan for oppfølging av flyplassens personell som har deltatt i brann-og redningsarbeid. Planen skal beskrive tiltak for oppfølging av personellet."
   },
   {
    "id": "bsl:e11-p3",
@@ -5933,7 +5975,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Den som vil anlegge, inneha eller drive en landingsplass må ha konsesjon fra luftfartsmyndigheten. (2) Konsesjon må være innvilget før arbeidet med å anlegge landingsplassen påbegynnes. Dersom landingsplassen tidligere er anlagt og bruken skal gjenopptas, skal konsesjonen være innvilget før landingsplassen tas i bruk. (3) Den som søker konsesjon må inneha eksklusiv rett til å benytte området som landingsplass."
   },
   {
    "id": "bsl:e11-p4",
@@ -5947,7 +5990,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Avgjør om plassen trenger konsesjon. Plasser innenfor 1 km med samme operatør regnes som én."
+   "merknad": "Avgjør om plassen trenger konsesjon. Plasser innenfor 1 km med samme operatør regnes som én.",
+   "ordrett": "(1) Følgende landingsplasser er unntatt fra konsesjonskravet: a. Naturlig landingsplass der det ikke foretas mer enn 12 flybevegelser per uke. To eller flere landingsplasser som ligger nærmere hverandre enn 1 km, regnes i denne sammenheng som en og samme landingsplass dersom landingsplassene benyttes av samme operatør. b. Landingsplass på faste eller flyttbare innretninger på norsk kontinentalsokkel i tilknytning til petroleumsvirksomhet. c. Landingsplass som vil bli benyttet i høyst én måned og som ikke har karakter av å være en fast etablert landingsplass. To eller flere landingsplasser som ligger nærmere hverandre enn 1 km, regnes i denne sammenheng som en og samme landingsplass dersom landingsplassene benyttes av samme operatør. d. Landingsplass i forbindelse med bygg-og anleggsvirksomhet hvor landingsplassen ikke blir benyttet i mer enn ett år. To eller flere landingsplasser som ligger nærmere hverandre enn 1 km, regnes i denne sammenheng som en og samme landingsplass dersom landingsplassene benyttes i forbindelse med samme bygge-og anleggsprosjekt. e. Landingsplass på skip. (2) Luftfartstilsynet kan likevel kreve konsesjon for disse landingsplassene dersom støymessige eller flysikkerhetsmessige hensyn tilsier det."
   },
   {
    "id": "bsl:e11-p5",
@@ -5963,7 +6007,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "Dersom det er krav om teknisk/operativ godkjenning for landingsplassen skal slik godkjenning innehas av konsesjonshaver."
   },
   {
    "id": "bsl:e11-p11-4",
@@ -5979,7 +6024,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Gjelder bare helikopterplass på bygning. LuBaS har ikke eget felt for det."
+   "merknad": "Gjelder bare helikopterplass på bygning. LuBaS har ikke eget felt for det.",
+   "ordrett": "(4) For helikopterplasser plassert på bygninger skal det utarbeides en risiko-og sårbarhetsanalyse (ROS). Luftfartstilsynet kan bestemme at slik analyse også skal utføres for andre landingsplasser."
   },
   {
    "id": "bsl:e11-p14",
@@ -5993,7 +6039,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Søknad om fornyelse av konsesjon skal inneholde: a. Søkers navn, adresse og telefonnummer. Firmaattest dersom søker er en juridisk person. b. Redegjørelse for dagens trafikk ved landingsplassen og forventet utvikling. c. Oppdatert status for områdets plansituasjon. d. Bilag som nevnt i § 11 dersom slike ikke foreligger fra før, eller forutsetningene for disse er vesentlig endret siden forrige konsesjon ble gitt. e. Oppdaterte kart over landingsplassen, jf. § 9 bokstav b og c. f. Andre opplysninger som kan ha betydning for konsesjonen eller vilkår som er knyttet til konsesjonen. (2) Søker plikter ellers å fremlegge de opplysninger Luftfartsmyndigheten anser som nødvendige for å ta stilling til søknaden. (3) Søknad om fornyelse bør være innkommet innen 6 måneder før utløp av gjeldende konsesjon. Gjeldende konsesjon forlenges da automatisk frem til søknaden er avgjort. (4) Dersom søknad om fornyelse kommer inn senere enn 6 måneder før utløp av gjeldende konsesjon, og det blir nødvendig å søke om midlertidig forlengelse av gjeldende konsesjon, skal det for søknad om slik midlertidig forlengelse betales gebyr for fornyelse i henhold til det til enhver tid gjeldende gebyrregulativ. (5) Dersom søknad om fornyelse kommer inn etter at gjeldende konsesjon er utløpt, skal det betales gebyr som ved søknad om utstedelse av konsesjon i henhold til det til enhver tid gjeldende gebyrregulativ. Fortsatt bruk av landingsplassen frem til søknaden er avgjort, forutsetter særskilt dispensasjon gitt av Luftfartsmyndigheten. I disse tilfeller påløper det gebyr for behandling av søknad om dispensasjon i henhold til det til enhver tid gjeldende gebyrregulativ."
   },
   {
    "id": "bsl:e11-p15",
@@ -6007,7 +6054,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Konsesjon for landingsplass til offentlig bruk gis som hovedregel for et tidsrom på 20 år. (2) Konsesjon for landingsplass til privat bruk gis som hovedregel for et tidsrom på 10 år."
   },
   {
    "id": "bsl:e11-p16",
@@ -6021,7 +6069,8 @@
    "easaRef": "ADR.OR.B.040",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Luftfartstilsynet skal varsles om alle større endringer i bruk av landingsplassen i rimelig tid før endringen ønskes foretatt. Luftfartstilsynet avgjør om endringene er av slik karakter at ny konsesjonsbehandling er påkrevd. (2) Luftfartstilsynet skal varsles om alle fysiske eller juridiske endringer knyttet til landingsplassen, i rimelig tid før endringen ønskes foretatt. Luftfartstilsynet avgjør om endringene er av slik karakter at ny konsesjonsbehandling er påkrevd."
   },
   {
    "id": "bsl:e11-p17",
@@ -6035,7 +6084,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Det kan fastsettes spesielle konsesjonsvilkår for hver landingsplass. (2) Konsesjonsvilkårene kan endres i konsesjonsperioden."
   },
   {
    "id": "bsl:e11-p18",
@@ -6049,7 +6099,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "Konsesjonen kan tilbakekalles dersom konsesjonsvilkår, lovbestemmelser eller forskrifter som gjelder konsesjonshavers virksomhet blir vesentlig overtrådt."
   },
   {
    "id": "bsl:e12-4",
@@ -6111,7 +6162,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Flyplassoperatøren skal etablere en plasstjeneste som skal drifte og vedlikeholde ferdselsområdet, sikkerhetsområdene, hinderfriheten, skilt og merking slik at kravene i denne forskrift oppfylles. (2) Leder av plasstjenesten ved store flyplasser skal ha sin daglige tjeneste på flyplassen. Ved andre flyplasser skal leder for plasstjenesten være tilgjengelig i den grad det er nødvendig for å ivareta ansvaret i henhold til § 5. Vedkommende skal utpekes av flyplassoperatøren og være underlagt flyplassjefen."
   },
   {
    "id": "bsl:e42-p5-1",
@@ -6127,7 +6179,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Leder for plasstjenesten skal: a. utarbeide og vedlikeholde prosedyrer og dokumentasjon som sikrer at flyplassens ferdsels-og sikkerhetsområder til enhver tid tilfredstiller godkjenningsvilkårene og kravene i denne forskrift, b. kontrollere at prosedyrene blir etterlevd, c. sikre at alt underlagt personell har tilstrekkelig opplæring og trening til å gjennomføre pålagte oppgaver.\n(3) Prosedyrene skal ta hensyn til prinsippene om den menneskelige faktor."
   },
   {
    "id": "bsl:e42-p5-2",
@@ -6143,7 +6196,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) Prosedyrer for inspeksjon av ferdselsområdet og tilstøtende områder skal danne grunnlag for vedlikehold av områdene i samsvar med § 8 – § 13 og rapportering av forholdene i samsvar med § 7. Prosedyrene skal sikre at resultatet av inspeksjonene og tiltak i den forbindelse blir registrert (loggført) og rapportert. Registreringene skal oppbevares i minst to år."
   },
   {
    "id": "bsl:e42-p5-4",
@@ -6160,7 +6214,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(4) For store flyplasser skal prosedyrene inneholde klare, konkrete krav til vedlikehold av ferdselsområdets enkelte deler. Flyplassjefen, eller den vedkommende bemyndiger, skal ikke tillate trafikk på hele eller deler av ferdselsområdet før kravene til vedlikehold er tilfredsstilt."
   },
   {
    "id": "bsl:e42-p6",
@@ -6176,7 +6231,8 @@
    "easaRef": "ADR.OPS.B.015",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Når flyplassen tillates brukt, skal ferdselsområdet og tilstøtende områder inspiseres rutinemessig.\n(2) Ved flyplasser som ikke tillates brukt alle dager eller hele døgnet, skal ferdselsområdet og tilstøtende områder inspiseres før første flyging finner sted til eller fra flyplassen, med mindre forholdene ikke har endret seg slik siden forrige inspeksjon at det kan ha betydning for flysikkerheten.\n(3) Ved store flyplasser som ikke tillates brukt alle dager eller hele døgnet, skal ferdselsområdet og tilstøtende områder inspiseres før første flyging finner sted til eller fra flyplassen. Det samme gjelder når forholdene har endret seg slik siden forrige inspeksjon at det kan ha betydning for flysikkerheten.\n(5) I tillegg til de rutinemessige inspeksjonene før flyging, skal det gjennomføres inspeksjoner for å danne grunnlag for vedlikehold av områdene i samsvar med § 8 – § 13."
   },
   {
    "id": "bsl:e42-p6-4",
@@ -6194,7 +6250,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Rettet 11.12.2026: vilkår for lufttrafikktjeneste og luftrutetrafikk lagt til."
+   "merknad": "Rettet 11.12.2026: vilkår for lufttrafikktjeneste og luftrutetrafikk lagt til.",
+   "ordrett": "(4) Ved flyplasser med lufttrafikktjeneste skal ferdselsområdet og tilstøtende områder inspiseres minst to ganger i døgnet på dager med luftrutetrafikk."
   },
   {
    "id": "bsl:e42-p7-1",
@@ -6210,7 +6267,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Plasstjenesten skal rapportere alle opplysninger om forhold ved flyplassens ferdselsområde og tilstøtende områder som fartøysjefen trenger for sikker flyging. Ved flyplass med lufttrafikktjeneste skal opplysningene rapporteres til denne, og ellers til flyplassjefen eller den vedkommende bemyndiger.\n(2) Ved store flyplasser med lufttrafikktjeneste skal det rapporteres til lufttrafikktjenesten dersom rullebanen kan være glatt fordi den er våt. Ved store flyplasser uten lufttrafikktjeneste skal slik rapport gis direkte til fartøysjefen."
   },
   {
    "id": "bsl:e42-p7-3",
@@ -6228,7 +6286,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(3) Ved store flyplasser med lufttrafikktjeneste, skal resultatet av observasjoner og målinger av vinterforhold på ferdselsområdene umiddelbart rapporteres til denne i form av en banerapport. Om nødvendig skal observasjonene og målingene i tillegg meddeles lufttrafikktjenesten over radio etter hvert som de registreres. Ved store flyplasser uten lufttrafikktjeneste skal banerapporten overbringes til fartøysjefene direkte.\n(4) Banerapporten skal oppfylle de krav til form og innhold som følger av vedlegg 1. Banerapporten skal oppbevares i minst to år.\n(5) Ny banerapport skal umiddelbart meddeles lufttrafikktjenesten dersom forholdene har endret seg signifikant siden forrige rapport ble avgitt. Vedlegg 1 til denne forskrift bestemmer hva som regnes som en signifikant endring.\n(6) Dersom flyplassen har mer enn én rullebane i bruk, skal det gis en banerapport for hver rullebane."
   },
   {
    "id": "bsl:e42-p8",
@@ -6244,7 +6303,8 @@
    "easaRef": "ADR.OPS.C.010",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Overflaten på ferdselsområdet skal vedlikeholdes slik at godkjenningsvilkårenes krav til jevnhet og friksjon med mer til enhver tid overholdes. Overflaten skal holdes fri for løse gjenstander som kan skade luftfartøy.\n(2) Overflaten på rullebanene skal vedlikeholdes slik at det er god friksjon og lav rullemotstand.\n(3) Det skal gjennomføres slike tiltak for vannavrenning at de sikrer tilstrekkelig friksjon under de nedbørsforhold flyplassen tillates brukt.\n(6) Taksebaner og oppstillingsplattformer skal holdes fri for snø, slaps, is og andre forurensninger slik at luftfartøy kan manøvreres sikkert.\n(7) Dersom ikke hele ferdselsområdet kan ryddes og prepareres samtidig, skal prioritering av de ulike delene gjøres i samarbeid med luftfartøyenes operatører.\n(8) Ved bruk av kjemikalier på ferdselsområdet skal bruken i minst mulig grad medføre korrosjon på luftfartøy eller annen unødig negativ effekt."
   },
   {
    "id": "bsl:e42-p8-4",
@@ -6261,7 +6321,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(4) På store flyplasser skal overflateteksturen på rullebaner med fast dekke måles periodisk, og tiltak iverksettes dersom teksturen ikke tilfredsstiller godkjenningsvilkårene. Dersom rullebanen er rillet, skal rillene kontrolleres for jevnhet, bredde og dybde.\n(5) På store flyplasser skal rullebaner, taksebaner og oppstillingsplattformer holdes fri for snø, is, slaps, vanndammer, olje, gummiavsetninger og andre forurensninger. Dette skal fjernes så hurtig og grundig som mulig for å hindre at de bygger seg opp. På store flyplasser skal kjemikalier eller sand benyttes når det har positiv effekt."
   },
   {
    "id": "bsl:e42-p9",
@@ -6278,7 +6339,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "På en stor flyplass der overflaten på rullebanen skal fornyes ved at nytt belegg legges oppå det gamle og flyplassen samtidig skal være åpen for trafikk, gjelder følgende krav: a. overgangshelningen mellom den nye og den gamle overflaten skal være 1. mellom 0,5% og 1,0% for belegg som er inntil 5 cm tykke, 2. ikke over 0,5% for belegg som er tykkere enn 5 cm, b. den nye overflaten skal legges slik at luftfartøy som bruker rullebanen i den mest brukte retningen, får helningen nedover, c. den nye overflaten skal alltid legges i full rullebanebredde før trafikken gjenopptas, d. før trafikken gjenopptas på en rullebane med ny overflate, skal senterlinjen merkes i samsvar med godkjenningsvilkårene. Dersom terskelen ikke er synlig skal den merkes med en tverrstripe med bredde på minst 3,6 meter. Eventuell midlertidig terskel skal merkes i samsvar med § 15."
   },
   {
    "id": "bsl:e42-p10",
@@ -6294,7 +6356,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Sikkerhetsområdene skal vedlikeholdes slik at kravene i godkjenningsvilkårene til enhver tid opprettholdes, og slik at luftfartøy som kjører ut på sikkerhetsområdene påføres minst mulig skade. (2) Ujevnheter som oppstår på sikkerhetsområdene skal jevnes ut, og løse steiner, fremmede objekter, busker og trær skal fjernes. Gress og annen vegetasjon skal behandles slik at konflikt med fugler og dyr unngås. (3) Overflaten på sikkerhetsområdene som slutter til rulle-og taksebanene skal holdes fri for løse gjenstander og annet som kan skade motorer, propeller og rotorer. Overgangen mellom rullebanene og sikkerhetsområdene skal holdes slik at hensikten med sikkerhetsområdene opprettholdes, også under vinterforhold."
   },
   {
    "id": "bsl:e42-p11-12",
@@ -6310,7 +6373,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) De områder som omfattes av flyplassens hinderflater og eventuelt hinderfritt stigeområde skal vedlikeholdes slik at godkjenningsvilkårenes krav til hinderfrihet til enhver tid overholdes. (2) All vegetasjon og andre objekter som gjennomtrenger inn-og utflygingsflatene, sideflatene og flaten for eventuelt hinderfritt stigeområde skal fjernes.\nOmrådene ved navigasjons-, kommunikasjons-og overvåkingsutstyr og ved meteorologisk utstyr skal vedlikeholdes slik at installasjonenes funksjon opprettholdes."
   },
   {
    "id": "bsl:e42-p13",
@@ -6326,7 +6390,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "Skilt og merking på flyplassen skal vedlikeholdes slik at godkjenningsvilkårenes krav til utforming og synlighet overholdes."
   },
   {
    "id": "bsl:e42-p14",
@@ -6342,7 +6407,8 @@
    "easaRef": "ADR.OPS.B.070",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "Dersom arbeider på en flyplass medfører avvik fra godkjenningsvilkårene, skal kompenserende tiltak iverksettes for at flysikkerheten likevel opprettholdes på det nivå som følger av godkjenningsvilkårene."
   },
   {
    "id": "bsl:e42-p15-16",
@@ -6358,7 +6424,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Merking av ferdselsområdet på en flyplass skal utformes og festes slik at den ikke påfører skader på luftfartøyene. (2) Merkingen skal være godt synlig under alle de vær-og lysforhold flyplassen tillates brukt.\nMidlertidig flyttet terskel skal merkes på rullebanen med en tverrgående linje med samme farge og bredde som den permanente terskelen. I tillegg skal rullebaner med fast overflate merkes med ^-tegn med spissen mot tverrlinjen. Dersom senterlinjen er merket på området foran den flyttede terskelen, skal denne del av senterlinjen endres til piler. ^-tegn og piler skal være i samsvar med vedlegg 2 fig. 1."
   },
   {
    "id": "bsl:e42-p17-18",
@@ -6374,7 +6441,8 @@
    "easaRef": "ADR.OPS.B.071",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Rettet 11.12.2026: fargene, kortere stenging og lys ved adkomst lagt til."
+   "merknad": "Rettet 11.12.2026: fargene, kortere stenging og lys ved adkomst lagt til.",
+   "ordrett": "(1) En rullebane som skal være stengt i mer enn 24 timer, skal merkes med kryss. Tilsvarende gjelder ved kortere stenging dersom fartøysjefene ikke kan varsles tilstrekkelig på annen måte. (2) Kryss for merking av stengt rullebane skal være i samsvar med vedlegg 2 fig. 2. Kryssene skal være hvite. Dersom rullebanen er dekket av snø, skal kryssene likevel være røde eller gule. Plasstjenesten skal til enhver tid ha tilgjengelig materiell til minst to slike kryss. (3) Kryssene skal plasseres i hver ende av rullebanen, og mellom disse skal det om nødvendig plasseres flere kryss. Avstanden mellom kryssene skal ikke overstige 300 meter. (4) Når en rullebane er stengt, skal alle lysanleggene til rullebanen være avslått. Dersom det er nødvendig for vedlikehold, kan vekselsvis ett anlegg likevel være påslått i den tiden vedlikeholdet pågår. (5) Når en rullebane er permanent stengt, skal all merking fjernes eller skjules. (6) Dersom en stengt rullebane krysses av en taksebane som brukes i mørke, skal adkomsten til den stengte rullebanen merkes med lys som for ubrukbare områder, jf. § 19. Lysene skal plasseres med maksimalt 3 meter mellomrom tvers over rullebanen.\n(1) En taksebane eller del av en taksebane som er permanent stengt skal merkes med kryss. Tilsvarende gjelder ved kortere stenging dersom fartøysjefene ikke kan varsles tilstrekkelig på annen måte. (2) Kryssene skal være gule og i samsvar med vedlegg 2 fig. 3. (3) Kryssene skal plasseres i hver ende av den stengte del av taksebanen. Om nødvendig skal det også plasseres kryss mellom endene. (4) Når en taksebane eller deler av en taksebane er stengt, skal lysene på den stengte delen være avslått. Lysene kan likevel være på for utføring av nødvendig vedlikehold. (5) Når en taksebane er permanent stengt, skal all merking fjernes eller skjules. (6) Dersom en stengt taksebane krysses av en rullebane som brukes i mørke, skal adkomsten til den stengte taksebanen merkes med lys som for ubrukbare områder, jf. § 19. Lysene skal plasseres med maksimalt 3 meter mellomrom tvers over taksebanen."
   },
   {
    "id": "bsl:e42-p19",
@@ -6390,7 +6458,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Del av taksebane, venteplattform, avisingsplattform eller oppstillingsplattform som ikke kan brukes for manøvrering av luftfartøyer på bakken, skal merkes tydelig. (2) Merking av ubrukbare områder skal utføres med materiell i rødt og hvitt, eller oransje og hvitt. (3) Ubrukbare områder på en flyplass som skal tillates brukt i mørke, skal merkes med lys. Lysene skal gi fast rødt lys med minimum intensitet 10 candela, som klart kan skilles ut fra annen belysning på området."
   },
   {
    "id": "bsl:e42-p20",
@@ -6406,7 +6475,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Når snø medfører dårlig kontrast mellom et sikkerhetsområde og en rullebane uten lys skal rullebanekanten og terskelen merkes. En snødekt terskel som er flyttet mer enn 60 meter skal alltid merkes. (2) En snødekt taksebanesenterlinje eller ledelinje på oppstillingsplattform skal merkes med nye røde linjer på snøen dersom det er nødvendig for sikker manøvrering av luftfartøyer. (3) En snødekt senterlinje på en stor flyplass skal merkes i rødt på snøen. (4) En snødekt terskel på en stor flyplass uten terskellys skal merkes med rød tverrstripe på snøen. (5) En snødekt venteposisjon uten skilt eller lys på en stor flyplass skal merkes med ny tverrstripe i rødt på snøen."
   },
   {
    "id": "bsl:e43-p4",
@@ -6423,7 +6493,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Elektrotjenesten skal drifte og vedlikeholde flyplassens lysanlegg med nødvendige bakenforliggende forsynings-og fordelingsanlegg slik at kravene i denne forskriften oppfylles. (2) Leder av elektrotjenesten ved store flyplasser skal ha sin daglige tjeneste på flyplassen. Ved andre flyplasser skal leder for elektrotjenesten være tilgjengelig i den grad det er nødvendig for å ivareta ansvaret i henhold til § 5. Vedkommende skal utpekes av flyplassoperatøren og være underlagt flyplassjefen."
   },
   {
    "id": "bsl:e43-p5-1",
@@ -6440,7 +6511,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Leder for elektrotjenesten skal: a. utarbeide og vedlikeholde prosedyrer og dokumentasjon som sikrer at lysanleggene med bakenforliggende forsynings-og fordelingsanlegg til enhver tid tilfredsstiller godkjenningsvilkårene og kravene i denne forskriften, b. kontrollere at prosedyrene blir fulgt, c. sikre at alt underlagt personell har tilstrekkelig opplæring og trening til å gjennomføre de oppdrag de blir pålagt.\n(2) Prosedyrer som nevnt i første ledd bokstav a) skal danne grunnlag for vedlikehold i samsvar med kapittel 4 og for rapportering av forholdene i samsvar med § 9. Prosedyrene skal sikre at resultatet av inspeksjonene og tiltak i den forbindelse blir registrert (loggført) og rapportert. Registreringene skal oppbevares i minst to år.\n(3) Prosedyrene skal ta hensyn til den menneskelige faktor."
   },
   {
    "id": "bsl:e43-p5-4",
@@ -6458,7 +6530,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(4) For store flyplasser skal prosedyrene inneholde klare, konkrete krav til vedlikehold av de enkelte deler av lysanleggene, og flyplassjefen eller den vedkommende bemyndiger skal sette anleggene ut av drift dersom kravene til vedlikehold ikke er tilfredsstilt.\n(2) For store flyplasser skal det utarbeides klare konkrete kriteria for når lysanlegg skal settes ut av drift."
   },
   {
    "id": "bsl:e43-p5-5",
@@ -6476,7 +6549,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(5) For store flyplasser skal det være utarbeidet beredskapsplaner for de feil, skader og driftsforstyrrelser som kan forutses. Nødvendig utstyr for iverksetting av planene skal være tilgjengelig."
   },
   {
    "id": "bsl:e43-p6",
@@ -6493,7 +6567,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Flyplassens lysanlegg skal inspiseres med en frekvens som sikrer at: a. lysene til enhver tid fungerer som forutsatt, herunder at enhetene lyser normalt, er i posisjon og er uten synlige skader, b. lysbilledet er korrekt, c. feil som har oppstått blir rapportert og utbedret snarest mulig,\n(2) Ved alle flyplasser med lysanlegg skal lysanleggene alltid inspiseres før første flyging i mørke finner sted til eller fra flyplassen."
   },
   {
    "id": "bsl:e43-p6-3",
@@ -6512,7 +6587,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Rettet 11.12.2026: vilkår for lufttrafikktjeneste og luftrutetrafikk lagt til."
+   "merknad": "Rettet 11.12.2026: vilkår for lufttrafikktjeneste og luftrutetrafikk lagt til.",
+   "ordrett": "(3) Ved flyplass med lufttrafikktjeneste skal lysanleggene inspiseres minst én gang i døgnet de dager det er luftrutetrafikk."
   },
   {
    "id": "bsl:e43-p6-4",
@@ -6529,7 +6605,8 @@
    "easaRef": "ADR.OPS.B.075",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(4) Flyplassens omgivelser skal overvåkes slik at lys som kan utgjøre en fare for luftfartøyers sikkerhet kan oppdages, og slik at det kan oppdages om markante lys i flyplassens omgivelser er endret eller falt bort.\n(3) Lys i flyplassens omgivelser, som vurderes som farlige eller villedende, skal fjernes eller endres slik at de ikke medfører fare for luftfarten."
   },
   {
    "id": "bsl:e43-p7",
@@ -6546,7 +6623,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Det skal føres kontroll og tilsyn med lysanleggene og de enkelte lysenheter som sikrer at kravene i flyplassens godkjenningsvilkår overholdes. Når betryggende innstilling ikke kan sikres på annen måte, skal lysanleggene kontrollflys av en godkjent kontrollflyorganisasjon . (2) Det skal føres tilstrekkelig tilsyn med den elektrisitetsforsyning, herunder flyplassens bakenforliggende forsynings-og fordelingsanlegg, med tilhørende rom, kummer, arealer og føringsveier, som er nødvendig for flyplassens lysanlegg, for å kunne avdekke og avverge feil under utvikling. Det skal videre føres rullerende og planlagt kontroll som kan sikre stabil og varig funksjon av de enkelte anleggene. (3) Bestemmelsen i § 7 annet ledd gjelder også tilsyn med utstyr og automatikk for omkopling og forsyning fra alternativ forsyningskilde. Hvor reservekraftforsyning er basert på egen produksjon, skal tilsyn og kontroll også omfatte anleggene for dette."
   },
   {
    "id": "bsl:e43-p8",
@@ -6563,7 +6641,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Et anlegg som på grunn av avvik eller feil kan mistolkes eller skape tvil, eller som ikke formidler den fulle forventede eller kunngjorte informasjon, skal settes ut av drift.\n(4) En lysenhet på en stor flyplass skal anses ikke operativ dersom den har strålingsintensitet på mindre enn 50% av verdiene som fremgår av Annex 14 Appendix 2 til Chicagokonvensjonen. For lysenheter der strålingsintensiteten i henhold til enhetens datablad er større enn i Appendix 2, skal 50% av verdien relateres til verdien på databladet."
   },
   {
    "id": "bsl:e43-p9",
@@ -6580,7 +6659,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "Elektrotjenesten skal rapportere alle opplysninger om flyplassens lysanlegg som fartøysjefen trenger for sikker flyging. Ved flyplass med lufttrafikktjeneste, skal opplysningene rapporteres til lufttrafikktjenesten, og ellers til flyplassjefen eller den vedkommende bemyndiger."
   },
   {
    "id": "bsl:e43-p10",
@@ -6597,7 +6677,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "Luftfartstilsynet kan stille krav til utstyr for vedlikehold av lysanlegg med nødvendige bakenforliggende forsynings-og fordelingsanlegg og til vedlikeholdsprosedyrene i den forbindelse."
   },
   {
    "id": "bsl:e43-p11",
@@ -6614,7 +6695,8 @@
    "easaRef": "ADR.OPS.C.015",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "Det skal foreligge et system for forebyggende vedlikehold av lysanleggene. Systemet skal oppfylle de kravene som følger av vedlegg 1 til denne forskriften."
   },
   {
    "id": "bsl:e43-p12",
@@ -6632,7 +6714,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "Ved store flyplasser skal det være tilgjengelig reservedeler i den utstrekning det er nødvendig for å holde flyplassens lysanlegg operative."
   },
   {
    "id": "bsl:e43-p13",
@@ -6650,7 +6733,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) For alle lysanleggene og bakenforliggende forsynings-og fordelingsanlegg ved store flyplasser skal det finnes: a. Funksjonsbeskrivelse for enheter og sammenkoplede anlegg, b. Vedlikeholdsinstrukser for alle enheter, c. Oversiktsskjema/arrangementstegninger/plasseringsoversikt for samarbeidende enheter, d. Oversikt over plassering, merking og elektrisk tilhørighet for banerelaterte lys og andre enheter, e. Koplingsskjema/kretsskjema, med prinsippskjemaer for enkeltenheter, anlegg og sammenkopling av disse, f. Kabeltilkoplingsskjema, g. Kabelkart. (2) Alle utstyrsenheter og -posisjoner i utstrakte/oppsplittede lysanlegg ved store flyplasser skal være identifiserbare ved entydig merking, som også skal gjenfinnes i krets-og plasseringsoversikt for anlegget enheten er del av. Oversikt over merkesystemer benyttet i slike anlegg skal foreligge."
   },
   {
    "id": "bsl:e32-p1-2-5",
@@ -6666,7 +6750,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Lagt til 11.12.2026: manglet i registeret."
+   "merknad": "Lagt til 11.12.2026: manglet i registeret.",
+   "ordrett": "(5) Flyplassens innehaver skal så tidlig som mulig underrette Luftfartstilsynet om planer som nevnt i første ledd."
   },
   {
    "id": "bsl:e32-k2",
@@ -6938,7 +7023,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Luftfartstilsynet kan pålegge flyplassens innehaver å utbedre avvik mellom flyplassens utforming og utstyr, og kravene i denne forskrift. Med utbedring skal forstås at flyplassens utforming og utstyr fysisk bringes i samsvar med kravene i kapitlene ovenfor. (2) Luftfartstilsynet skal fastsette frist for utbedring. Fristens lengde fastsettes skjønnsmessig blant annet under hensyntagen til omfanget av den aktuelle utbedring sammenholdt med de konsekvenser det kan antas å ha for flysikkerheten at utbedring ikke er foretatt. Bestemmelsene i § 18-3 om kompenserende tiltak gjelder tilsvarende frem til utbedring er foretatt. (3) Alle avvik fra bestemmelsene i denne forskrift skal dokumenteres av flyplassens innehaver, som skal kartlegge og utarbeide beskrivelse av alle slike forhold. Flyplassens innehaver plikter på anmodning fra Luftfartstilsynet å fremkomme med alle relevante opplysninger om utformingen av og utstyret på flyplassen som han har kjennskap til."
   },
   {
    "id": "bsl:e33-p5",
@@ -6954,7 +7040,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
+   "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026).",
+   "ordrett": "(1) Lengde a. Generelt En rullebanes nominelle lengde fastsettes ut fra den banelengde som kreves av dimensjonerende luftfartøy. Dimensjonerende luftfartøy fastsettes av flyplassens innehaver og skal som hovedregel være det luftfartøy som krever størst banelengde og som trafikkerer flyplassen regelmessig. Den nominelle banelengden skal korrigeres for flyplassens høyde over havet, banens helning og rullemotstand. For hver meter flyplassen ligger over havoverflaten, økes den nominelle banelengden med 0,025%. Den banelengde som da fremkommer økes med 10% for hver prosent langsgående gjennomsnittshelning (stigning). Denne banelengden skal igjen korrigeres for rullemotstand dersom overflaten ikke er fast (betong, asfalt eller fast grus). Når overflaten er kortklippet tørt gress (5-10 cm) skal banelengden økes med 10%. b. Minimumslengde Flyplasser som skal ha base for skoleflyging med motorfly eller ervervsmessig trafikk med betalende passasjerer, skal ha rullebanelengde på minimum 550 m. * (2) Bredde a. En rullebane skal ha bredde på minimum 10 m. b. Flyplasser som skal ha base for skoleflyging med motorfly eller ervervsmessig trafikk med betalende passasjerer, skal ha rullebane med bredde minimum 18 m. (3) Helning a. En rullebanes langsgående gjennomsnittshelning og største lokale helning skal ikke overstige 3%. b. En rullebanes helning skal ikke være større enn at det skal kunne dras en ubrutt siktlinje fra hvilket som helst punkt 1,5 m over rullebanen til alle andre punkter som ligger 1,5 m over banen innenfor en avstand av minst halve rullebanelengden. c. En rullebanes tverrgående helning skal ikke overstige 3%, og den skal være tilstrekkelig til å sikre god vannavrenning. (4) Bæreevne og overflate a. En rullebane skal over det hele ha tilstrekkelig bæreevne i forhold til den trafikk som skal tillates og de variasjoner i bæreevnen som kan forekomme under de årstider den skal benyttes. b. Dersom rullebanen har forskjellige typer overflate (asfalt, gress, grus) skal overgangen mellom overflatetypene være jevn og plan. Eventuell forskjell i overflatetypenes rullemotstand skal være slik at det ikke medfører fare for flysikkerheten."
   },
   {
    "id": "bsl:e33-p6",
@@ -6970,7 +7057,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
+   "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026).",
+   "ordrett": "(1) Generelt En rullebane skal omsluttes symmetrisk av et sikkerhetsområde, som både skal danne et hinderfritt område for luftfartøy i luften og redusere skader på luftfartøy som ruller utenfor rullebanen. (2) Dimensjoner a. Sikkerhetsområdet skal ha en lengde som strekker seg 30 m foran terskelen og 30 m etter rullebaneenden. b. Sikkerhetsområdet skal ha en bredde på 15 m på hver side av rullebanens senterlinje. c. Flyplasser som skal ha base for skoleflyging med motorfly eller ervervsmessig trafikk med betalende passasjerer, skal ha sikkerhetsområde med bredde 25 m på hver side av rullebanens senterlinje. (3) Jevnhet og bæreevne a. Sikkerhetsområdets primære hensikt er å unngå personskader. Sikkerhetsområdet skal derfor ha slik jevnhet og bæreevne samt være så fri for hindringer at risikoen for skader på luftfartøy som lander før terskelen, ruller forbi baneenden eller ut for sidene på rullebanen, reduseres til et minimum. b. Overgangen mellom rullebanen og sikkerhetsområdet skal være jevn og plan. c. Overgangen mellom sikkerhetsområdet og omkringliggende terreng skal om mulig utformes slik at personskader i forbindelse med luftfartøy som havner utenfor sikkerhetsområdet reduseres til et minimum."
   },
   {
    "id": "bsl:e33-p7",
@@ -6986,7 +7074,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
+   "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026).",
+   "ordrett": "(1) Hinderflater a. For hver rullebane skal det fastsettes et antall hinderflater som består av inn-og utflygingsflater og sideflater. b. Terreng og objekter som gjennomtrenger hinderflatene skal anses som hinder. c. Dersom det er veier eller jernbane innenfor det området som omfattes av hinderflatene, skal hinderfriheten bedømmes ut fra høyden på de kjøretøyer eller tog som kan forekomme. d. Innenfor sikkerhetsområdet skal alle faste og bevegelige objekter anses som hinder. (2) Inn-og utflygingsflater (jf. vedlegg 1) a. For hver rullebane (baneretning) skal det fastsettes en inn-og utflygingsflate. b. En inn-og utflygingsflate skal begrenses av: -En innerkant med lengde tilsvarende sikkerhetsområdets bredde og plassert ved enden av sikkerhetsområdet. -To sidekanter som divergerer 10% i forhold til rullebanens senterlinje. -En ytterkant parallell med innerkanten. c. En inn-og utflygingsflate skal ha en helning i forhold til horisontalplanet på 5% og en lengde på 500 m. d. For flyplasser som skal ha base for skoleflyging med motorfly eller ervervsmessig trafikk med betalende passasjerer, skal inn-og utflygingsflaten ha en lengde på 1.600 m. (3) Sideflater (jf. vedlegg 1) a. For hver side av en rullebane skal det fastsettes en sideflate. b. En sideflate skal begrenses av: -En innerkant plassert langs sikkerhetsområdets sidebegrensning og på samme nivå som nærmeste punkt på rullebanens senterlinje. -To sidekanter som faller sammen med inn-og utflygingsflatens sidekanter. c. En sideflate skal ha en helning i forhold til horisontalplanet på 33% og en lengde slik at den går klar av alle hinder i aktuell retning. d. For flyplasser som skal ha ervervsmessig trafikk med flermotors fly, skal sideflatene ha en helning i forhold til horisontalplanet på 20% og en lengde slik at de går klar alle hinder i aktuell retning."
   },
   {
    "id": "bsl:e33-p8",
@@ -7002,7 +7091,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
+   "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026).",
+   "ordrett": "(1) Fjerning av hinder a. Innenfor sikkerhetsområdet skal alle faste objekter fjernes unntatt de som må være der på grunn av sin funksjon for flytrafikken, f.eks. vindpølse, belysning og merking. Slike objekter skal være utformet slik at skader på luftfartøy reduseres i størst mulig grad. b. Alle hinder som gjennomtrenger hinderflatene skal i utgangspunktet fjernes. c. Alle hinder som gjennomtrenger hinderflatene, som ikke kan fjernes, skal være gjenstand for en risikoanalyse. Ved risikoanalysen skal det vurderes hvilken flysikkerhetsmessig risiko hinderet/hindrene representerer samt hvilke kompenserende tiltak som eventuelt må treffes. Kompenserende tiltak fastsettes av Luftfartstilsynet i forbindelse med godkjenningen av flyplassen, og skal fremgå av godkjenningsdokumentet. Kompenserende tiltak kan som eksempel være, men er ikke begrenset til: -Endring av hinderets høyde, masse og brekkbarhet -Begrensinger på hvilke banelengder som kan kunngjøres -Begrensinger på hvilke luftfartøyer som kan bruke plassen -Begrensinger på trafikkmengden -Særlige krav til operatører og fartøysjefer som kan bruke plassen. d. Alle faste hinder som ikke kan fjernes, skal kunngjøres, jf. § 13 femte ledd og eventuelt merkes, jf. § 8 annet ledd, og eventuelt belyses, jf. § 10 sjette ledd. (2) Merking av hinder a. Alle faste hinder som ikke kan fjernes skal merkes dersom ikke hinderet har en utforming eller farge som gjør at det skiller seg klart fra omgivelsene og er godt synlig sett fra luftfartøy. * b. Fargemerking av hinder -Faste hinder som skal merkes, skal merkes med kontrastfarger, f.eks. i rødt og hvitt eller oransje og hvitt. -Hinder skal merkes i rutemønster eller båndmønster eller på annen hensiktsmessig måte. Rutenes og båndenes størrelse skal tilpasses hinderets størrelse. * -Hinder som er mindre enn 1,5 m både horisontalt og vertikalt, skal merkes ensfarget rødt eller oransje. c. Lysmerking av hinder -Hinder skal lysmerkes i henhold til bestemmelsene i kapittel 10."
   },
   {
    "id": "bsl:e33-p9",
@@ -7018,7 +7108,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
+   "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026).",
+   "ordrett": "(1) Generelt a. Alle rullebaner skal merkes. Rullebaner med fast dekke skal merkes med maling, og øvrige rullebaner skal merkes på annen hensiktsmessig måte, f.eks. med merkefelt eller merkekjegler som angitt nedenfor. Er det forskjellige overflater (asfalt, gress, grus), skal det om nødvendig brukes kombinasjoner av maling og annen merking. b. Taksebaner skal merkes dersom området utenfor ikke klart skiller seg fra taksebanen og ikke har tilstrekkelig jevnhet og bæreevne. Taksebaner med fast dekke skal merkes med maling, og taksebaner med annet dekke skal merkes på annen hensiktsmessig måte, f.eks. med merkefelt eller merkekjegler som angitt nedenfor. c. Flyplass skal dessuten utstyres med annen merking enn den som fremgår av denne forskrift dersom det er nødvendig av hensyn til flysikkerheten, jf. § 3. Slik annen merking skal eventuelt være i samsvar med kravene til merking av store flyplasser, jf. forskrift av 17. desember 2000 nr. 1538 om utforming av store flyplasser (BSL E 3-2). d. Merking av rullebaner og taksebaner skal utføres slik at merkingen er godt synlig fra luftfartøy i luften og på ferdselsområdet, og slik at det er god kontrast til underlaget. Som merkemaling skal brukes gul trafikkmaling, om ikke annet fremgår av denne forskrift. e. Store merkeflater, som terskel-og midtmerking, kan bestå av en serie smale, langsgående linjer. Linjenes bredde og avstanden mellom dem skal være slik at merkeflaten er godt synlig, jf. § 9 første ledd bokstav d og merkeflaten skal avgrenses av linjer langs begge sidene. f. All merking skal utformes slik at det ikke oppstår fare for flysikkerheten eller skader på luftfartøy, herunder slik at det er tilstrekkelig klaring til propeller, motorer o.l. Merking med maling skal utføres slik at banedekket ikke får ujevn bremsevirkning. g. Merkefelt skal være i plan med området omkring, og de skal ligge så stødig at luftfartøy kan rulle over dem uten at det oppstår skader. Feltene skal males med gul trafikkmaling. h. Merkekjegler skal være av hensiktsmessige materiale (f.eks. plast) og kan f.eks. være trafikkoner eller plastbøtter. Merkekjeglene skal utformes og festes slik at kravet til synlighet tilfredsstilles, jf. § 9 første ledd bokstav d, og slik at det ikke oppstår fare eller skader, jf. § 9 første ledd bokstav f. Merkekjegler for rullebaner skal være røde eller oransje eventuelt med hvite felt. Merkekjegler for taksebaner skal være blå. (2) Merking av banenummer a. Rullebaner med fast dekke kan påmales banenummer. b. Banenummer skal bestå av to tall. De to tallene skal angi nærmeste hele 10° for senterlinjens magnetiske kompassretning i innflygingsretningen. For kompassretninger mindre enn 95° skal første tall være 0. Dersom rullebanens nummer i følge ovenstående blir 02/20 eller 13/31, skal de erstattes av den nærmeste kombinasjonen; 01/19 eller 03/21, respektive 12/30 eller 14/32. c. Banenummeret skal plasseres ved terskelen som angitt i vedlegg 2 fig. 1, og tall og bokstaver skal ha utforming som vist på vedlegget. (3) Merking av senterlinje a. På rullebaner med fast dekke og bredde på 18 m og over skal senterlinjen merkes som vist på vedlegg 2 fig. 1. b. Merking av senterlinjen skal utføres som en avbrutt linje bestående av ensartede linjestreker og mellomrom. Linjestreker og mellomrom skal tilsammen ikke være kortere enn 50 m og ikke lengre enn 75 m. Lengden på hver linjestrek skal minst være like lang som mellomrommet, og ikke kortere enn 30 m. Første linjestrek skal begynne 12 m etter banenummeret. Bredden på linjestrekene skal være 0,30 m. (4) Merking av terskler a. Terskelens plassering skal merkes på alle rullebaner. b. På rullebaner med fast dekke skal terskelen merkes med maling som en 1 m bred stripe vinkelrett på senterlinjen i hele rullebanens bredde, jf. vedlegg 2 fig. 1, og terskelens nøyaktige plassering skal være midt på stripen. På rullebaner med fast dekke kan terskelen i tillegg merkes med langsgående striper som angitt i vedlegg 2 fig. 1. Antall striper skal være i forhold til rullebanebredden slik: Under 18 m 2 striper 18 inntil 23 m 4 striper 23 inntil 30 m 6 striper 30 inntil 45 m 8 striper. c. På rullebaner uten fast dekke skal terskelen merkes på annen hensiktsmessig måte, f.eks. med merkefelt eller med tre merkekjegler på hver side, jf. vedlegg 2 fig. 2 eller fig. 3. d. Merkefelt for terskel skal være en stripe vinkelrett på senterlinjen i hele rullebanens bredde. Stripen skal ha bredde 1 m, og terskelens nøyaktige plassering skal være midt på stripen. e. Dersom terskelen er innflyttet og mer enn 60 m av området foran terskelen har fast dekke, skal området foran terskelen merkes med piler som angitt i vedlegg 2 fig. 1. (5) Midtmerking a. På rullebaner med fast dekke og lengde over 550 m skal midten merkes med maling som angitt i vedlegg 2 fig. 1. b. På rullebaner uten fast dekke og med lengde over 550 m skal midten merkes på annen hensiktsmessig måte. Dersom det brukes merkekjegler, skal det merkes med to merkekjegler på hver side, jf. vedlegg 2 fig. 3. (6) Merking av rullebanekant a. På rullebaner med fast dekke skal banekantene merkes med maling dersom det er dårlig kontrast mellom rullebanen og omkringliggende sikkerhetsområde. Merkingen skal utføres som heltrukket linje med bredde 0,3 m. Linjen kan være inntil 0,2 m fra banekanten. b. På rullebaner uten fast dekke skal banekantene merkes på annen hensiktsmessig måte, f.eks. med merkefelt eller merkekjegler. På samme måte skal banekantene merkes på rullebaner med fast dekke i midten og annet dekke ut til banekantene. c. Merkefelt for rullebanekant skal plasseres og utformes i henhold til vedlegg 2 fig. 2. Merkefelt for rullebanekant skal være minst 1 m brede og 3 m lange, og avstanden mellom dem skal ikke overstige 100 m. d. Merkekjegler plasseres langs banekanten, og avstanden mellom dem skal ikke overstige 100 m, jf. vedlegg 2 fig. 3. (7) Merking av taksebaner a. På taksebaner med fast dekke som skal merkes, jf. § 9 første ledd bokstav b, skal senterlinjen merkes med maling som angitt i vedlegg 2 fig. 1. Andre taksebaner med fast dekke som ønskes merket, skal merkes på samme måte. b. Taksebaner uten fast dekke som skal merkes, jf. § 9 første ledd bokstav b, skal merkes på annen hensiktsmessig måte, f.eks. med merkefelt eller merkekjegler. Andre taksebaner som ønskes merket, skal merkes på samme måte. c. Merkefelt for merking av taksebanekant skal være minst 0,3 m brede og 1 m lange. Avstanden mellom merkefeltene skal tilpasses slik at taksebanekanten blir tydelig merket og skal ikke overstige 60 m, jf. vedlegg 2 fig. 2. d. Merkekjegler skal plasseres slik at taksebanekanten blir tydelig merket, og avstanden mellom dem skal ikke overstige 30 m, jf. vedlegg 2 fig. 3. Merkekjegler for taksebaner skal være blå."
   },
   {
    "id": "bsl:e33-p10",
@@ -7034,7 +7125,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
+   "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026).",
+   "ordrett": "(1) Generelt a. Flyplass som skal brukes i mørke, skal minst ha følgende lysanlegg: -Rullebanekantlys -Terskellys -Baneendelys. b. Flyplass skal dessuten ha andre lysanlegg enn de som fremgår av denne forskrift dersom det er nødvendig av hensyn til flysikkerheten, jf. § 3. Slike andre lysanlegg skal i tilfelle være i samsvar med kravene til lysanlegg gitt i forskrift om utforming av store flyplasser av 17. desember 2000 nr. 1538 (BSL E 3-2). c. Lysintensiteten på lysanlegg skal være tilpasset de laveste sikt-og lysforhold flyplassen kan brukes under. d. Lys i nærheten av flyplass som kan medføre fare for flysikkerheten, skal fjernes eller endres slik at de ikke medfører fare. e. Lysarmaturer på bakken skal ha så liten masse som mulig og de skal være brekkbare. Lysarmaturene skal være så lave som mulig og ha tilstrekkelig klaring til propeller, motorer o.l. på de luftfartøyer som trafikkerer flyplassen. Høyden på armaturer plassert ved banekanten skal ikke overstige 0,35 m. (2) Lysfyr a. Generelt Flyplass skal ha lysfyr når visuell leding fra lang avstand er nødvendig og ikke tilgjengelig på annen måte. b. Plassering Lysfyr skal plasseres på eller i nærheten av flyplassen, og det skal plasseres slik at det er synlig i alle retninger og slik at det ikke blender. c. Utforming Lysfyr skal gi vekselvis hvite og grønne lysblink eller bare hvite lysblink. Blinkfrekvensen skal være mellom 20 og 30 i minuttet, og lysblinkenes lengde skal ikke være lengre enn 0,5 sek. Lysblinkenes intensitet skal være tilstrekkelig til at hensikten oppnås. * (3) Rullebanekantlys a. Generelt Rullebane som skal brukes i mørke, skal ha rullebanekantlys. b. Plassering Rullebanekantlys skal plasseres i hele banens lengde i to parallelle rader, symmetrisk om rullebanens senterlinje. Lysradene skal plasseres langs rullebanekanten. Kantlysene kan plasseres inntil 3 m utenfor kanten dersom kanten er merket, jf. § 9 sjette ledd. c. Utforming -Rullebanekantlys skal plasseres med jevn avstand, og avstanden skal ikke overstige 100 m. Lysene på motsatt side av senterlinjen skal plasseres parvis rett overfor hverandre. Rullebanekantlys kan forskyves eller utelates der rullebane tilslutter taksebane eller annen rullebane under forutsetning av at tilstrekkelig sikkerhet opprettholdes. -Rullebanekantlys skal gi fast hvitt lys med følgende unntak: i. Ved innflyttet terskel skal lysene mellom rullebanens begynnelse og den innflyttede terskel gi rødt lys i innflygingsretningen. ii. Rullebanekantlysene ved midtmerkingen, jf. § 9 femte ledd, skal gi gult lys. -Rullebanekantlys skal være rundtstrålende, og de skal være synlige i alle vertikalvinkler opp til minst 15° over horisontalplanet. -Rullebanekantlys skal ha tilstrekkelig intensitet til å være godt synlige fra luftfartøy under start og landing under de sikt-og lysforhold rullebanen skal kunne brukes. (4) Terskellys a. Generelt Rullebane som skal ha rullebanekantlys, skal ha terskellys. b. Plassering -Terskellys skal være plassert på en linje gjennom terskelen, symmetrisk fordelt om rullebanens senterlinje i to grupper. -Hver gruppe skal bestå av minst 3 lys som strekker seg minst 5 m ut fra rullebanekantlysene. Det innerste lyset i hver gruppe skal være på linje med rullebanekantlysene og avstanden mellom lysene skal være minst 2 m, jf. vedlegg 3 fig. 1. c. Utforming -Terskellys skal være retningsbestemt og gi grønt lys i innflygingsretningen. -Terskellys skal ha tilstrekkelig intensitet og spredning til å være godt synlig fra luftfartøy under innflyging under de sikt-og lysforhold rullebanen skal kunne brukes under for landing. (5) Baneendelys a. Generelt Rullebane som skal ha rullebanekantlys, skal ha baneendelys. b. Plassering -Baneendelys skal plasseres ved enden av følgende distanser: i. Tilgjengelig startrulledistanse (TORA). ii. Tilgjengelig landingsdistanse (LDA). Der distansene er sammenfallende, kombineres baneendelysene. Der en baneende er sammenfallende med en terskel, kan baneendelysene kombineres med terskellysene. -Baneendelys skal bestå av minst 6 lys og være plassert på en linje gjennom baneenden på en av følgende to måter (jf. vedlegg 3 fig. 1): i. Symmetrisk fordelt om rullebanens senterlinje i to grupper, hver gruppe bestående av minst 3 lys. Det innerste lyset i hver gruppe skal være på linje med rullebanekantlysene, og avstanden mellom lysene skal være minst 2 m og maksimalt 2,5 m. ii. Fordelt mellom rullebanekantlysene, enten med like mellomrom eller i to grupper symmetrisk om rullebanens senterlinje og et gap mellom gruppene som ikke er større enn halve avstanden mellom rullebanekantlysene. Avstanden mellom lysene i hver gruppe skal ikke overstige 6 m. c. Utforming -Baneendelys skal være retningsbestemt og gi rødt lys i landingsretningen/startretningen. -Baneendelys skal ha tilstrekkelig intensitet og spredning til å være godt synlig fra luftfartøy under rulling på rullebanen under de sikt-og lysforhold rullebanen skal brukes under for start eller landing. (6) Hinderlys a. Generelt -Alle hinder, jf. § 8, skal enten flombelyses eller påmonteres hinderlys dersom flyplassen skal brukes i mørke. -Hinderlys skal være fast eller blinkende og av type lavintensitets eller mellomintensitets. -Mellomintensitets hinderlys skal brukes dersom lavintensitets lys er utilstrekkelige eller spesielt varsel er nødvendig. -Er det flere blinkende hinderlys på samme hinder, skal de blinke samtidig. b. Plassering -Flombelysning av hinder skal plasseres slik at hele hinderet blir belyst og slik at flygeren ikke blendes. -Et eller flere faste hinderlys skal plasseres på toppen av hinderet. Lysene skal plasseres slik at de markerer det punkt eller den kant som ligger høyest i forhold til hinderflaten. Dersom hinderet er en skorstein som kan medføre korrosjon eller belegg på armaturglassene, skal hinderlysene plasseres inntil 3 m under toppen. -Dersom hinderet rager mer enn 15 m over hinderflaten, skal hinderlys også plasseres der hinderet gjennomtrenger hinderflaten. Dersom hinderet rager mer enn 45 m over hinderflaten, skal ytterligere hinderlys plasseres slik at den vertikale avstanden mellom hinderlysene ikke overstiger 45 m. -Dersom hinderet har stor utstrekning, f.eks. en bygning eller en høyde, skal flere hinderlys plasseres på hinderets høyeste kanter samt på underliggende nivåer for å markere utstrekningen av hinderet. Dersom det brukes lavintensitets lys, skal avstanden mellom lysene horisontalt ikke overstige 90 m og vertikalt ikke overstige 45 m. Dersom det brukes mellomintensitets lys, skal avstanden mellom lysene horisontalt ikke overstige 900 m. -Antall og plassering av hinderlys skal være slik at hinderet blir synlig fra alle retninger horisontalt og synlig vertikalt fra de luftfartøy som bruker flyplassen. Dersom et hinderlys på noen måte blir skjult, skal ekstra lys plasseres i nødvendig utstrekning. c. Utforming -Flomlys for hinder skal gi hinderet en luminans slik at hinderet er tydelig synlig under de sikt-og lysforhold flyplassen kan brukes under. -Lavintensitets hinderlys skal gi fast rødt lys. Lysintensiteten skal være slik at lyset er tydelig synlig mot eventuell bakgrunnbelysning. Lavintensitets hinderlys skal være rundtstrålende, og i vertikalplanet skal de ha en åpningsvinkel på minst 35° over og minst 10° under horisontalplanet. -Mellomintensitets hinderlys skal gi blinkende rødt lys. Blinkfrekvensen skal være mellom 20 og 60 pr. minutt, og blinkenes effektive lysintensitet skal ikke være mindre enn 2.000 cd rødt lys. (7) Taksebanekantlys a. Generelt På flyplasser som skal ha skoleflyging med motorfly eller ervervsmessig flyging med betalende passasjerer, skal oppstillingsplattform og taksebane som skal brukes i mørke, ha taksebanekantlys. * b. Plassering -Taksebanekantlys skal plasseres langs kanten av taksebanen og oppstillingsplattformen. Kantlysene kan plasseres inntil 3 m utenfor kanten dersom kanten er merket, jf. § 9 sjuende ledd. -Taksebanekantlys skal plasseres i rett linje med jevn avstand og slik at kanten av taksebanen eller plattformen blir tydelig angitt. Avstanden mellom lysene skal ikke overstige 60 m. I kurver skal avstanden reduseres slik at kurven blir tydelig angitt. c. Utforming Taksebanekantlys skal gi fast blått lys, og de skal være rundtstrålende og synlige i alle vertikalvinkler opp til minst 30° over horisontalplanet. I svinger, kryss o.l. skal taksebanekantlys om nødvendig skjermes slik at de ikke kan villede."
   },
   {
    "id": "bsl:e33-p11",
@@ -7050,7 +7142,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
+   "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026).",
+   "ordrett": "(1) Vindpølse a. En flyplass skal ha minst én vindpølse. b. Vindpølser skal plasseres godt synlig fra luftfartøy i luften og på ferdselsområdet, og slik at de minst mulig blir påvirket av forstyrrende luftstrømmer fra objekter eller terreng. c. Vindpølser skal utformes etter følgende kriterier: -Den skal gi presis indikasjon på vindretning og grov indikasjon på vindstyrke. -Den skal være traktformet og åpen i begge ender. -Lengden skal være minst 3,6 m. -Den største åpningen skal ikke være mindre enn 0,9 m, og den minste åpningen ikke mindre enn 0,3 m. -Den skal være oransje eller oransje og hvit. Dersom oransje og hvit velges, skal fargene være i form av 5 sirkulære bånd der første og siste bånd er oransje. -Dersom en vindpølse gjennomtrenger en hinderflate, skal den utformes slik at skader på luftfartøy reduseres i størst mulig grad. -Skal flyplassen brukes for flyging i mørke, skal minst én vindpølse være belyst."
   },
   {
    "id": "bsl:e33-p12",
@@ -7066,7 +7159,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
+   "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026).",
+   "ordrett": "(1) Flyplassens innehaver skal etablere systemer som sikrer at uvedkommende personer og kjøretøyer ikke får adgang til ferdselsområdet samtidig med at lufttrafikk pågår. For å etterkomme dette, skal flyplass om nødvendig ha skilting og eventuelt gjerder og porter. (2) Flyplassens innehaver skal etablere systemer som forhindrer at verken ville eller tamme dyr tar seg inn på ferdselsområdet slik at det oppstår fare for lufttrafikken, f.eks. ved bruk av gjerder eller vakthold."
   },
   {
    "id": "bsl:e33-p13",
@@ -7082,7 +7176,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026)."
+   "merknad": "Utforming blir ikke kontroller, bare ett punkt per kapittel (Liam 11.12.2026).",
+   "ordrett": "(1) Generelt a. Flyplassens innehaver skal fremskaffe, dokumentere og vedlikeholde de data om flyplassen som fremgår av nedenstående punkter. b. Flyplassens innehaver skal gjøre de data som fremgår av nedenstående punkter kjent for flyplassens brukere, eventuelt gjennom et kunngjøringssystem. c. Flyplassens innehaver skal se til at de flyplassdata som er kunngjort for flyplassen til enhver tid er korrekte. * (2) Flyplassens referansepunkt a. Det skal fastsettes et geografisk referansepunkt så nært flyplassens geometriske sentrum som mulig. * b. Referansepunktets posisjon skal kunngjøres i grader og minutter. (3) Flyplassens høyde a. Flyplassens høyde over havet skal måles med nøyaktighet 1 m. Med flyplassens høyde menes største høyde på rullebanen. b. Flyplassens høyde skal kunngjøres i hele fot. (4) Flyplassens utforming a. De kart og tegninger som er nødvendige for kunngjøring av flyplassdata skal utarbeides. b. Følgende data skal kunngjøres: -Rullebaner: rettvisende retning, banenummer, lengde, bredde, helning, overflate samt eventuell innflyttet terskel. -Sikkerhetsområde: Lengde og bredde. -Taksebaner: Bredde og overflate. -Oppstillingsplattform: Overflate og oppstillingsplasser. -Merking, jf. § 9: Utforming og plassering. -Lysanlegg, jf. § 10: Typer, utforming og plassering. (5) Hinder a. Alle faste objekter som utgjør et hinder, jf. § 7, skal kunngjøres. Kunngjøringen skal inneholde hinderets posisjon (i grader, minutter, sekunder) og største høyde (i fot), en beskrivelse av objektet samt angi eventuell merking og belysning. b. Alt terreng som utgjør et hinder skal kunngjøres. Kunngjøringen skal inneholde en beskrivelse av hinderet og angi hinderets utstrekning. Kunngjøringen skal også inneholde posisjonen til hinderets viktigste høyeste punkter (i grader, minutter, sekunder), samt de samme punktenes høyde i fot. Dessuten skal kunngjøringen inneholde opplysninger om eventuell merking og belysning. (6) Banelengder a. For hver rullebane (baneretning) skal følgende kunngjøres: -Tilgjengelig startrulledistanse (TORA). -Tilgjengelig landingsdistanse (LDA). * (7) Lokale restriksjoner og merknader a. Følgende data kunngjøres: -Hvorvidt flyplassen har Luftfartstilsynets godkjenning. -Flyplassens anvendelsesområde og begrensninger i bruk. -Avvik fra gjeldende krav til utforming og drift. -Andre opplysninger av flysikkerhetsmessig betydning."
   },
   {
    "id": "bsl:e35-k2",
@@ -7338,7 +7433,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Ett punkt med fire henvisninger. Samme krav i alle utformingsforskriftene."
+   "merknad": "Ett punkt med fire henvisninger. Samme krav i alle utformingsforskriftene.",
+   "ordrett": "(1) Som vilkår for dispensasjon i medhold av § 18-2 skal Luftfartstilsynet fastsette slike kompenserende tiltak som anses nødvendige for å sikre at flyplassen holder tilsvarende sikkerhetsnivå som om fysisk utbedring var foretatt, jf. § 18-1. (2) Fastsettelse av kompenserende tiltak kan unnlates dersom flyplassens utforming etter en konkret vurdering antas å gi tilfredsstillende sikkerhet uten at slike tiltak fastsettes. Ved den konkrete vurderingen kan tas hensyn til den sikkerhetsmessige gevinst som forventes oppnådd ved kompenserende tiltak sammenholdt med de ulemper slike tiltak vil kunne medføre for flyplassens innehaver. *(3) Avgjørelse om fastsettelse av kompenserende tiltak og det nærmere innhold av slike tiltak treffes i alle tilfelle av Luftfartstilsynet, etter en konkret vurdering for den enkelte flyplass. Flyplassens innehaver skal gis anledning til å utarbeide forslag til kompenserende tiltak, som skal vurderes av Luftfartstilsynet før avgjørelse treffes.\nNår særlige grunner tilsier det, kan Luftfartstilsynet gi dispensasjon fra bestemmelsene i denne forskrift. Når dispensasjon gis i forbindelse med godkjenning av flyplassen, skal både dispensasjonen og de tilhørende flysikkerhetsmessige kompenserende tiltak, registreres i flyplassens godkjenningsdokument.\n(1) Som vilkår for dispensasjon i medhold av § 66 skal Luftfartstilsynet fastsette slike kompenserende tiltak som anses nødvendige for å sikre at helikopterplassen holder tilsvarende sikkerhetsnivå som om fysisk utbedring var foretatt. (2) Fastsettelse av kompenserende tiltak kan unnlates dersom helikopterplassens utforming etter en konkret vurdering antas å gi tilfredsstillende sikkerhet uten at slike tiltak fastsettes. Ved den konkrete vurderingen kan tas hensyn til den sikkerhetsmessige gevinst som forventes oppnådd ved kompenserende tiltak sammenholdt med de ulemper slike tiltak vil kunne medføre for helikopterplassens innehaver. (3) Avgjørelse om fastsettelse av kompenserende tiltak og det nærmere innhold av slike tiltak treffes i alle tilfelle av Luftfartstilsynet, etter en konkret vurdering for den enkelte helikopterplass. Helikopterplassens innehaver skal gis anledning til å utarbeide forslag til kompenserende tiltak, som skal vurderes av Luftfartstilsynet før avgjørelse treffes. (4) Kompenserende tiltak kan som eksempel være, men er ikke begrenset til: a. operasjonelle begrensninger ved helikopterplassen, f.eks. slik at spesielle fartøytyper ikke skal kunne benytte helikopterplassen, b. spesielle inn-og utflygningsprosedyrer, c. særlige krav til operatører og fartøysjefer, eller d. for hinder, spesielle krav til hinderets høyde, masse og brekkbarhet.\n(1) Som vilkår for dispensasjon i medhold av § 33 skal Luftfartstilsynet fastsette slike kompenserende tiltak som anses nødvendige for å sikre at helikopterplassen holder tilsvarende sikkerhetsnivå som om fysisk utbedring var foretatt. (2) Fastsettelse av kompenserende tiltak kan unnlates dersom helikopterplassens utforming etter en konkret vurdering antas å gi tilfredsstillende sikkerhet uten at slike tiltak fastsettes. Ved den konkrete vurderingen kan tas hensyn til den sikkerhetsmessige gevinst som forventes oppnådd ved kompenserende tiltak sammenholdt med de ulemper slike tiltak vil kunne medføre for helikopterplassens innehaver. (3) Avgjørelse om fastsettelse av kompenserende tiltak og det nærmere innhold av slike tiltak treffes i alle tilfelle av Luftfartstilsynet, etter en konkret vurdering for den enkelte helikopterplass. Helikopterplassens innehaver skal gis anledning til å utarbeide forslag til kompenserende tiltak, som skal vurderes av Luftfartstilsynet før avgjørelse treffes. (4) Kompenserende tiltak kan som eksempel være, men er ikke begrenset til: a. operasjonelle begrensninger ved helikopterplassen, f.eks. slik at spesielle fartøytyper ikke skal kunne benytte helikopterplassen, b. spesielle inn-og utflygningsprosedyrer, c. særlige krav til operatører og fartøysjefer, eller d. for hinder; spesielle krav til hinderets høyde, masse og brekkbarhet."
   },
   {
    "id": "bsl:e41-p2",
@@ -7370,7 +7466,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Tilleggskrav Luftfartstilsynet kan, dersom det anses nødvendig av hensyn til flysikkerheten, fastsette andre krav enn de som er fastsatt i denne forskrift. Flyplassoperatøren skal varsles i god tid før slike særskilte krav gjøres gjeldende."
   },
   {
    "id": "bsl:e41-p4-1a",
@@ -7386,7 +7483,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) a. Flyplassoperatøren skal oppnevne en flyplassjef som skal være ansvarlig for at flyplassens utforming og bakketjeneste til enhver tid tilfredsstiller Luftfartstilsynets og flyplassoperatørens egne krav. Flyplassoperatøren skal oppnevne en stedfortreder for flyplassjefen som skal være tilgjengelig i flyplassjefens fravær.\n(1) b. Flyplassjefen skal være ansvarlig for -styring og overvåking av flyplassens utforming og bakketjeneste, -dokumentasjon av utbygginger og anskaffelser, herunder planer, kontrakter, avtaler og informasjon, -dokumentasjon av bakketjenesten, herunder håndbøker, prosedyrer, instrukser og informasjon, -kontroll med at dokumentasjonen blir etterlevd, -at alt underlagt personell har tilstrekkelig opplæring og trening, og at personellet er teoretisk og praktisk skikket til å gjennomføre de oppdrag de blir pålagt."
   },
   {
    "id": "bsl:e41-p4-1c",
@@ -7403,7 +7501,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "«Ansvarlig leder» er definert i BSL A 1-1 § 3 pkt. 3.1 b, se bsl:a11-p3. Kontrollert mot ordrett tekst 11.12.2026."
+   "merknad": "«Ansvarlig leder» er definert i BSL A 1-1 § 3 pkt. 3.1 b, se bsl:a11-p3. Kontrollert mot ordrett tekst 11.12.2026.",
+   "ordrett": "(1) c. Flyplassjefen for en stor flyplass, jf. definisjonen under § 3 annet ledd, skal være godkjent av Luftfartstilsynet for at flyplassens godkjenning skal være gyldig. Flyplassjefens stedfortreder kan fungere inntil 60 dager sammenhengende uten å være godkjent av Luftfartstilsynet.\n(1) d. Godkjenning av flyplassjef gis av Luftfartstilsynet etter søknad når kandidaten oppfyller de krav som er fastsatt i denne forskrift. Søknaden sendes Luftfartstilsynet av vedkommende flyplassoperatør, underskrevet av ansvarlig leder og vedlagt nødvendig dokumentasjon. Med ansvarlig leder skal forstås slik person som beskrevet i forskrift av 5. januar 2001 nr. 11 om kvalitetssystem i ervervsmessige luftfartsvirksomheter (BSL A 1-1) § 3 pkt. 3.1 bokstav\n(1) e. For å oppnå godkjenning som flyplassjef må kandidaten -være fast ansatt hos flyplassoperatøren, -avgi skriftlig villighetserklæring, -dokumentere utdanning minst på høyskolenivå, -dokumentere både administrativ erfaring og ledererfaring, -gjennomføre en samtale med Luftfartstilsynet.\n(1) f. I samtalen med Luftfartstilsynet skal kandidaten kunne redegjøre for lokale bestemmelser og andre forhold knyttet til flyplassens utforming og bakketjeneste, herunder sin forståelse av flyplassens og flyplassdriftens betydning for flysikkerheten.\n(1) g. Luftfartstilsynets godkjenning av flyplassjefen skal baseres på en samlet vurdering av kandidatens faglige kvalifikasjoner, tidligere praksis og personlige egenskaper, herunder forståelse av flysikkerhet. Vurderingen skal bygge på fremlagt dokumentasjon og samtalen med Luftfartstilsynet, jf. § 4 første ledd bokstav e og\n(1) h. Luftfartstilsynet kan tilbakekalle godkjenningen dersom flyplassjefen grovt eller gjentagende ganger tilsidesetter sine plikter, herunder unnlater å etterkomme Luftfartstilsynets pålegg innenfor gitte tidsfrister. Dersom Luftfartstilsynet tilbakekaller godkjenningen av flyplassjefen, må ny flyplassjef være godkjent innen 60 dager etter at flyplassoperatøren har mottatt tilbakekallingen for at flyplassens godkjenning fortsatt skal være gyldig."
   },
   {
    "id": "bsl:e41-p4-2",
@@ -7419,7 +7518,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) Instrukser og prosedyrer a. Flyplassjefen skal dokumentere, etablere og vedlikeholde slike instrukser og prosedyrer som er nødvendige for å tilfredsstille Luftfartstilsynets krav til flyplassens utforming og bakketjeneste og flyplassoperatørens egne krav. Det skal fremgå av instruksene hvilken myndighet som er delegert til underlagt personell. b. Flyplassjefen har ansvar for at det føres kontroll med at de lokale instrukser og prosedyrer etterleves."
   },
   {
    "id": "bsl:e41-p4-3",
@@ -7435,7 +7535,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(3) Publikasjoner Flyplassoperatøren skal til enhver tid ha tilgjengelig publikasjoner som er relevant for driften av flyplassen, herunder lover, forskrifter, instrukser, informasjonspublikasjoner, internasjonale konvensjoner og lignende. (*)"
   },
   {
    "id": "bsl:e41-p6-9a",
@@ -7451,7 +7552,8 @@
    "easaRef": "ADR.OR.B.040",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Teksten står både i § 4 og § 6 i Lovdata. Ett punkt."
+   "merknad": "Teksten står både i § 4 og § 6 i Lovdata. Ett punkt.",
+   "ordrett": "(4) a. Rapportering av endring ved flyplass: Dersom det inntreffer endringer ved flyplassens utforming, omgivelser, utstyr eller bakketjeneste, som innebærer en vesentlig endring av grunnlaget for flyplassens godkjenning, skal flyplassjefen omgående rapportere dette til Luftfartstilsynet.\n(9) a. Rapportering av endringer ved flyplass Dersom det inntreffer endringer av flyplassens utforming, omgivelser, utstyr eller bakketjeneste, som innebærer en vesentlig endring av grunnlaget for flyplassens godkjenning, skal flyplassjefen omgående rapportere dette til Luftfartstilsynet. (*)"
   },
   {
    "id": "bsl:e41-p6-9b",
@@ -7467,7 +7569,8 @@
    "easaRef": "ADR.OPS.A.057",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(4) b. Rapportering av forholdene ved flyplass: Ved alle forhold av midlertidig eller permanent art som kan påvirke flysikkerheten eller flyplassens bruksområde, skal flyplassjefen umiddelbart informere flyplassens brukere. Flyplassjefen for en stor flyplass skal anmode lufttrafikktjenesten om at det blir sendt ut NOTAM om forholdet.\n(9) b. Rapportering av forholdene ved flyplass Ved alle forhold av midlertidig eller permanent art som kan påvirke flysikkerheten eller flyplassens anvendelsesområde, skal flyplassjefen umiddelbart informere flyplassens brukere. Flyplassjefen for en stor flyplass skal anmode lufttrafikktjenesten om at det blir sendt ut NOTAM om forholdet."
   },
   {
    "id": "bsl:e41-p6-9c",
@@ -7484,7 +7587,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(4) c. Flyplassrapport: Flyplassjefen for en stor flyplass skal hvert år sende en flyplassrapport til Luftfartstilsynet. Rapporten skal omhandle perioden 1. januar til 31. desember, og skal være Luftfartstilsynet i hende innen 1. februar det påfølgende år.\n(9) c. Flyplassrapport Flyplassjefen for en stor flyplass er ansvarlig for at det hvert år sendes en flyplassrapport til Luftfartstilsynet. Rapporten skal omhandle perioden 1. januar til 31. desember, og skal være Luftfartstilsynet i hende innen 1. februar det påfølgende år. Flyplassrapporten skal føres på blankett fastsatt av Luftfartstilsynet, og inneholde det som fremgår av blanketten."
   },
   {
    "id": "bsl:e41-p6-10",
@@ -7500,7 +7604,8 @@
    "easaRef": "ADR.OPS.B.100",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(5) Stenging Flyplassjefen skal stenge hele eller deler av flyplassen for trafikk under forhold som medfører risiko for flytrafikken. Melding om stengingen skal gis i samsvar med § 4 fjerde ledd bokstav b, og eventuelle signaler om stengingen skal legges ut i samsvar med bestemmelsene i BSL E 4-2.\n(10) Stenging Flyplassjefen er ansvarlig for at hele eller deler av flyplassen stenges for trafikk under forhold som medfører risiko for lufttrafikken. Melding om stengingen skal gis i samsvar med § 4 fjerde ledd bokstav b, og eventuelle signaler om stengingen skal legges ut i samsvar med bestemmelsene i BSL E 4-2."
   },
   {
    "id": "bsl:e41-p5-1",
@@ -7517,7 +7622,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "A 1-1 gjelder operatører av flyplasser til allmenn bruk (A 1-1 § 2)."
+   "merknad": "A 1-1 gjelder operatører av flyplasser til allmenn bruk (A 1-1 § 2).",
+   "ordrett": "(1) Kvalitetssystem Flyplassoperatør som skal etablere kvalitetssystem i henhold til forskrift 5. januar 2001 nr. 11 om kvalitetssystem i ervervsmessige luftfartsvirksomheter (BSL A 1-1), skal ha kvalitetssystem i henhold til bestemmelsene i nevnte forskrift."
   },
   {
    "id": "bsl:e41-p5-2",
@@ -7534,7 +7640,8 @@
    "easaRef": "ADR.OR.D.005",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Gjelder operatør med kvalitetssystem etter BSL A 1-1."
+   "merknad": "Gjelder operatør med kvalitetssystem etter BSL A 1-1.",
+   "ordrett": "(2) Sikkerhetsstyring a. Flyplassoperatør som skal etablere kvalitetssystem i samsvar med forskrift av 5. januar 2001 nr. 11 om kvalitetssystem i ervervsmessige luftfartsvirksomheter (BSL A 1-1), skal i kvalitetssystemet innarbeide et system for sikkerhetsstyring som skal sikre at flyplassens anlegg og bakketjeneste blir kontinuerlig forbedret med sikte på å forhindre luftfartsulykker og hendelser og anslag mot luftfartens sikkerhet. b. I tillegg til kravene i kvalitetsstandarden skal kvalitetssystemet inneholde følgende: -Sikkerhetsmålsetting. Kvalitetspolitikken skal inneholde et avsnitt om flyplassoperatørens sikkerhetsmålsetting. Sikkerhetsmålsettingen skal i tillegg til å angi mål også angi prioriteringen av tiltak for å nå disse målene. Sikkerhetsmålsettingen skal omtale tiltak for å forhindre luftfartsulykker og hendelser og anslag mot luftfartens sikkerhet. -Risikoovervåking og -analyse. Et system for registrering og analyse av: i. ulykker og hendelser ii. forhold og mangler som innebærer risiko for ulykker og hendelser og anslag mot luftfartens sikkerhet. -Revisjoner. Revisjonsprogrammet skal spesielt ta hensyn til forhold av betydning for flysikkerheten. -Ledelsens gjennomgang skal spesielt behandle risikoanalysene, jf. bokstav b ovenfor, og fatte vedtak om forbedringer i samsvar med sikkerhetsmålsettingen."
   },
   {
    "id": "bsl:e41-p5-3",
@@ -7551,7 +7658,8 @@
    "easaRef": "ADR.OR.D.027",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(3) Flytryggingskomité a. Flyplassoperatør for en stor flyplass skal, enten alene for egen flyplass eller sammen med andre flyplassoperatører, etablere en flytryggingskomité som skal arbeide for å forebygge luftfartsulykker og hendelser. b. Flytryggingskomiteen skal ledes av flyplassjefen eller den flyplassjefen har bemyndiget. Dersom flere flyplassoperatører sammen har etablert en felles flytryggingskomité skal en av flyplassjefene utpekes til å lede komiteen. Komiteen skal ha representanter fra: -lufttrafikktjenesten, -flynavigasjonstjenesten, -bakketjenesten, -flyoperatørene, -eventuelle andre som bestemt av flyplassjefen. c. Flytryggingskomiteen skal behandle og avgi uttalelse om følgende: -flyplassoperatørens registreringer og analyser av ulykker, hendelser og forhold/mangler som innebærer risiko for ulykker og hendelser -rapportene fra flyplassoperatørens kvalitetsrevisjoner av områder av betydning for flysikkerheten – kvalitetssjefens rapport før den forelegges flyplassoperatørens ledelse. d. Flytryggingskomiteen skal behandle og gi råd i forbindelse med lokale prosedyrer og bestemmelser som har som hensikt å hindre at det oppstår fare for personer eller skade på luftfartøyer, kjøretøyer og annet utstyr som rettmessig befinner seg på flyplassen."
   },
   {
    "id": "bsl:e41-p5-4",
@@ -7567,7 +7675,8 @@
    "easaRef": "ADR.OR.E.005",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(4) Flyplasshåndbok a. Flyplassoperatøren skal utarbeide en flyplasshåndbok med et innhold i samsvar med vedlegg 2. Luftfartstilsynet kan akseptere en annen måte å organisere flyplasshåndboken på dersom innholdet tilsvarer vedlegg 2. b. Flyplasshåndboken skal ha et dokumentstyringssystem som sikrer at flyplasshåndboken og dokumentene som håndboken refererer til, til enhver tid er komplette og korrekte. Flyplasshåndboken skal være oversiktlig og lett å finne fram i."
   },
   {
    "id": "bsl:e41-v2-5-1",
@@ -7599,7 +7708,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Generelt a. Flyplassjefen eller den flyplassjefen har bemyndiget skal regulere aktiviteten på flyplassen slik at det ikke oppstår fare for personer eller skade på luftfartøyer, kjøretøyer og annet utstyr som rettmessig befinner seg på flyplassen. b. Der det er lufttrafikktjeneste, skal flyplassjefen eller den flyplassjefen har bemyndiget utarbeide de lokale bestemmelser for regulering av aktiviteten i samarbeide med sjefen for lufttrafikktjenesten, og det skal utarbeides et flyplasskart som angir skillet mellom manøvreringsområdet og oppstillingsplattformene. c. Alle som tjenestegjør ved en flyplass skal gjøre seg kjent med gjeldende ordens-og ferdselsbestemmelser, samt andre bestemmelser som angår personer og kjøretøyers opptreden på flyplassen. d. Den som har adgang til eller trafikkerer en flyplass skal følge de ordens-og ferdselsbestemmelser som gis av flyplassjefen eller sjefen for lufttrafikktjenesten eller det personell disse har bemyndiget."
   },
   {
    "id": "bsl:e41-p6-2",
@@ -7615,7 +7725,8 @@
    "easaRef": "ADR.OPS.B.027",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) Ferdsel a. For å kunne ferdes på flyplassens avsperrede områder kreves spesiell tillatelse fra flyplassjefen eller den flyplassjefen har bemyndiget. Flyplassjefen for en stor flyplass plikter dog å gi eier eller bruker av luftfartøy og medfølgende personer slik tillatelse med mindre sikkerhetshensyn skulle tilsi noe annet. b. Innenfor flyplassens avsperrede områder gjelder de alminnelige regler for vegtrafikk så langt de ikke er i strid med bestemmelser i denne forskrift. c. På flyplass med lufttrafikktjeneste skal kjøretøyer eller personer ikke ferdes på manøvreringsområdet uten etter tillatelse fra lufttrafikktjenesten, og de instrukser som gis av lufttrafikktjenesten skal følges. Kjøretøy som skal ha radio i henhold til § 6 åttende ledd bokstav a skal holde forbindelse med lufttrafikktjenesten. På flyplass der det er regulering av trafikken på oppstillingsplattformene, skal kjøretøyer og personer som ferdes på oppstillingsplattformene, følge de instrukser som gis av den enhet som regulerer trafikken, jf. § 6 femte ledd. d. Personer og kjøretøyer på ferdselsområdet skal rette oppmerksomheten mot og gi fri vei for luftfartøy, samt kjenne til og følge de signaler som gis av lufttrafikktjenesten. De fastsatte signaler fremgår av vedlegg 1 til denne forskriften. Dersom redusert sikt gjør at lufttrafikktjenestens signaler ikke kan ses, skal særlig aktsomhet utvises, og rullebaner bare krysses på de steder som er fastsatt i flyplassens ferdselsbestemmelser. e. Kjøretøy skal før det krysser rullebane stoppe: -ved merket venteposisjon, eller -når venteposisjon ikke er merket eller synlig: i. 50 meter fra banekanten når rullebanen er lengre enn 900 m, ii. 30 meter fra banekanten når rullebanen er kortere enn 900 m. På flyplass med lufttrafikktjeneste skal kjøretøy ikke fortsette før lufttrafikktjenesten har gitt klarsignal og fører har forvisset seg om at luftfartøy ikke skal starte eller lande. Når det er trafikklys eller vaktpost ved rullebane eller taksebane, kan det fortsettes ved klarsignal. f. Kjøretøy under utrykning (inspeksjonsbiler, brann-og redningskjøretøyer og ambulanser) kan når det anses strengt nødvendig, fravike disse bestemmelser om ferdsel på flyplasser. Alle som ferdes på en flyplass skal gi fri vei, ved å vike til side og om nødvendig stanse, for utrykningskjøretøyer. g. Såfremt ikke tjenestemessige grunner gjør det nødvendig, skal personer og kjøretøyer ikke komme nærmere enn 20 m fra propellfly og helikoptre og 50 m fra jetfly. h. Kjøretøy skal ikke kjøres under vingene på luftfartøy uten at det er nødvendig av tjenestemessige grunner. i. Kjøretøy har alltid stoppe-og vikeplikt for luftfartøy som er i bevegelse. Kjøretøyet skal stoppe i god avstand fra luftfartøyet og vente til det har passert. Kjøretøy skal ikke kjøre forbi luftfartøy som er i bevegelse, men holde seg i forsvarlig avstand bak dette. j. Kjøretøy skal ikke bruke fjernlys på en slik måte at det sjenerer luftfartøy. Fjernlys skal ikke benyttes ved kjøring på eller i nærheten av manøvreringsområdet med mindre tillatelse er gitt av lufttrafikktjenesten. k. Enhver som ferdes på en flyplass plikter å fjerne gjenstander som åpenbart utgjør et hinder eller en fare for luftfartøy. Dersom dette ikke er mulig skal vedkommende varsle lufttrafikktjenesten eller annet flyplasspersonell."
   },
   {
    "id": "bsl:e41-p6-3a",
@@ -7631,7 +7742,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(3) a. Røyking og all bruk av ild er forbudt på oppstillingsplattform og i hangarer, samt innenfor en avstand av 20 m fra luftfartøy, tankingsanlegg og hangarer. Røykeforbudet gjelder også inne i kjøretøyer som befinner seg innenfor ovenfor angitte områder. (*)"
   },
   {
    "id": "bsl:e41-p6-4",
@@ -7647,7 +7759,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(4) Oppstilling og klargjøring av luftfartøy a. Flyplassjefen er ansvarlig for at det i samråd med flyplassens brukere og lufttrafikktjenesten, der slik tjeneste finnes, utarbeides en plan for oppstilling av de luftfartøy som trafikkerer flyplassen. b. Fartøysjef skal følge pålegg og anvisninger fra flyplassjefen eller den flyplassjefen har bemyndiget, om taksing på oppstillingsplattformen og oppstilling av luftfartøy. c. Eier av luftfartøy skal følge pålegg og anvisninger fra flyplassjefen eller den flyplassjefen har bemyndiget om fjerning av hensatt luftfartøy eller deler av luftfartøy. Dersom ikke eier av luftfartøy etterkommer anvisninger fra flyplassjefen, kan denne eller annen bemyndiget besørge fjerning for eierens regning. d. Eier eller bruker av luftfartøy er ansvarlig for at passasjerer og andre medfølgende personer ledes forsvarlig til og fra luftfartøyet. e. Bruker av materiell som trapper, traktorer, bagasjevogner, bremseklosser og lignende er ansvarlig for at dette plasseres på dertil egnede eller anviste steder etter bruk. Dersom det pågår tanking av luftfartøy mens passasjerer går om bord, er om bord eller forlater luftfartøyet, skal materiellet plasseres slik at det ikke er til hinder for evakuering av luftfartøyet gjennom de aktuelle utgangene og langs evakueringsveiene. f. Bruker av luftfartøy skal forsikre seg om at avising eller annen bruk av væsker ikke medfører fare for ferdselen omkring luftfartøyet. Eventuell sandstrøing eller annen preparering skal skje i samråd med flyplassjefen. (*)"
   },
   {
    "id": "bsl:e41-p6-5",
@@ -7664,7 +7777,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(5) Regulering av trafikken på oppstillingsplattformene a. Flyplassjefen på store flyplasser er ansvarlig for at trafikken på oppstillingsplattformene blir regulert dersom det er nødvendig av hensyn til trafikkavviklingen. Eventuell regulering skal utføres av lufttrafikktjenesten eller annen enhet som bestemt av flyplassoperatøren, eller kombinasjoner av disse. Formålet med reguleringen skal være å: -forebygge konflikt mellom luftfartøyer og mellom luftfartøyer, kjøretøyer og personer, og å -koordinere taksing til og fra oppstillingsplattformene med lufttrafikktjenesten. b. Den enhet som regulerer trafikken på oppstillingsplattformen skal ha radio for toveis forbindelse med luftfartøyer og kjøretøyer. c. Dersom det skal utføres innvinking av luftfartøy, skal signalisten bruke de signaler som er angitt i forskrift 23. september 2014 nr. 1242 om lufttrafikkregler og operative prosedyrer og forordning (EU) nr. 923/2012 SERA appendiks 1. Om nødvendig skal signalisten bruke hjelpemidler, så som racketformede staver eller lysende staver, for at signalene skal bli tilstrekkelig synlige for fartøysjefen. Signalisten skal være vendt mot luftfartøyet og plassert der hvor signalisten best kan ses fra førerrommet. For fly vil dette normalt være foran venstre vinge. Før innvinking av luftfartøy skal signalisten forvisse seg om at området der luftfartøyet skal rangeres er fritt for gjenstander som kan være til hinder for luftfartøyet, og signalisten skal sikre at foreskrevne minsteavstander til andre luftfartøy og/eller bygninger og lignende blir overholdt. (*)"
   },
   {
    "id": "bsl:e41-p6-6",
@@ -7681,7 +7795,8 @@
    "easaRef": "ADR.OPS.B.045",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(6) Lavsiktsprosedyrer a. Flyplassjefen på en stor flyplass er ansvarlig for at det i samarbeid med lufttrafikktjenesten etableres lavsiktsprosedyrer dersom det forekommer start, landing eller taksing under forhold der rullebanesikten er under 550 m. Lavsiktsprosedyrer skal være i samsvar med ICAO Eur. Doc 013 og skal være godkjent av Luftfartstilsynet. b. Flyplassjefen eller den flyplassjefen har bemyndiget skal informere berørte luftfartøyer om når lavsiktsprosedyrer er i kraft, og skal sørge for at bevegelser og ferdsel på ferdselsområdet begrenses til et minimum i dette tidsrommet."
   },
   {
    "id": "bsl:e41-p6-7",
@@ -7697,7 +7812,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(7) Forankring av luftfartøy a. På flyplassen skal det være fortøyningsmateriell og bremseklosser i antall og utførelse tilpasset de luftfartøy som trafikkerer flyplassen. b. Forankringsblokker skal være så lave som mulig og ha tilstrekkelig klaring til propeller, motorer og lignende på de luftfartøy som trafikkerer flyplassen."
   },
   {
    "id": "bsl:e41-p6-8",
@@ -7713,7 +7829,8 @@
    "easaRef": "ADR.OPS.B.026",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(8) Krav til kjøretøy på flyplass a. Kjøretøy som brukes på manøvreringsområdet til flyplass med lufttrafikktjeneste, skal ha radio for toveis forbindelse med lufttrafikktjenesten dersom ikke annet er avtalt med denne. b. Kjøretøy som brukes på manøvreringsområdet skal ha batteridrevet lykt eller annen lysanordning til bruk dersom kjøretøyets lysanlegg skulle svikte."
   },
   {
    "id": "bsl:e41-p6-11",
@@ -7729,7 +7846,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(11) Opplysningsplikt Flyplassjefen er ansvarlig for at Luftfartstilsynet gis de opplysninger, dokumenter og data som Luftfartstilsynet krever og som er nødvendige for gjennomføring av Luftfartstilsynets tilsyn i henhold til luftfartslovens § 7-2."
   },
   {
    "id": "bsl:e41-p6-12",
@@ -7746,7 +7864,8 @@
    "easaRef": "ADR.OPS.B.011",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(12) Fjerning av havarert luftfartøy m.m. Flyplassoperatøren for en stor flyplass skal utarbeide en plan for fjerning av havarert luftfartøy eller annet som hindrer at flyplassen kan brukes i en nødssituasjon. Innholdet i planen skal gjøres kjent for flyplassens brukere."
   },
   {
    "id": "bsl:e41-p7",
@@ -7762,7 +7881,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Generelt Ved alle aktiviteter skal forholdet til det ytre miljø ivaretas. Nødvendige tillatelser på forurensningsområdet skal være innhentet og ingen forurensende aktivitet skal igangsettes uten tillatelse fra flyplassjefen. (2) Vedlikeholdsarbeider på luftfartøy a. Langvarige vedlikeholdsarbeider må ikke finne sted på oppstillingsplattformen uten tillatelse fra flyplassjefen. b. Vasking av luftfartøy må ikke finne sted på oppstillingsplattformen uten tillatelse fra flyplassjefen. c. Kjøring av et luftfartøys motor i forbindelse med vedlikehold skal begrenses til et minimum, og må bare utføres til tider og på steder anvist av flyplassjefen. (3) Bruk av luftfartøys hjelpemotor a. Bruk av luftfartøys hjelpemotor skal begrenses mest mulig. Under opphold på oppstillingsplass i forbindelse med av-og påstigning av passasjerer samt lasting og lossing av gods, skal bruk av hjelpemotor ikke overstige 30 minutter etter landing og 30 minutter før avgang, eventuelt 60 minutter sammenhengende mellom landing og avgang. b. Under opphold på annen oppstillingsplass enn nevnt i § 7 tredje ledd bokstav a kan hjelpemotor bare brukes utover tidsintervallene i § 7 tredje ledd bokstav a når det er nødvendig i forbindelse med teknisk vedlikehold. (4) Behandling av oljespill med mer a. Det er forbudt å slippe ut olje, drivstoff eller andre tærende eller brannfarlige stoffer, bortsett fra på steder anvist av flyplassjefen eller den flyplassjefen har bemyndiget. b. Ved spill av olje, drivstoff eller andre tærende eller brannfarlige stoffer skal den som har forvoldt spillet sørge for at dette straks blir fjernet og brakt til et sted anvist av flyplassjefen. Omkostningene ved fjerning av spillet skal dekkes av den som har forvoldt spillet. c. Større spill av olje, drivstoff eller andre tærende og brannfarlige stoffer skal straks meldes til flyplassjefen eller den flyplassjefen har bemyndiget av den som har forårsaket det. Ansvarlig for at slik melding blir gitt er dessuten bruker av luftfartøy, tankingsselskap samt godkjent verksted, som får kjennskap til spillet. d. Bruker av luftfartøy, bruker av kjøretøy, tankingsselskap, godkjent verksted med videre skal påse at utenforstående ikke kommer i berøring med, eller på annen måte får befatning med spilt olje, drivstoff eller andre tærende og brannfarlige stoffer."
   },
   {
    "id": "bsl:e41-p8",
@@ -7778,7 +7898,8 @@
    "easaRef": "ADR.OPS.B.080",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Rettet 11.12.2026: flagg og lys skilt mellom bevegelige og midlertidige faste hinder, som i § 8."
+   "merknad": "Rettet 11.12.2026: flagg og lys skilt mellom bevegelige og midlertidige faste hinder, som i § 8.",
+   "ordrett": "(1) Permanente hinder Permanente hinder skal merkes i henhold til bestemmelser for flyplassens utforming, jf. flyplassens godkjenningsvilkår. (2) Bevegelige hinder a. Bevegelige hinder skal merkes med farge, flagg eller varsellykt slik at de er godt synlige fra luftfartøy på manøvreringsområdet og fra lufttrafikktjenestens arbeidsposisjon under de vær-og lysforhold flyplassen skal brukes. b. Dersom flyplassen skal brukes i mørke, skal bevegelige hinder både i dagslys og mørke merkes med varsellykt. Som varsellykt skal brukes blinkende gul lykt. Utrykningskjøretøyer kan likevel bruke blinkende blå varsellykt. Varsellykt på kjøretøyer skal være i henhold til kjøretøyforskriftene. c. Dersom bevegelige hinder ikke er utstyrt med varsellykt, skal de merkes med farge eller flagg. Som merkefarger både på flagg og på objektene skal brukes oransje, rød, oransje/hvit eller rød/hvit. Dersom disse fargene ikke er tydelige nok, skal annen fremtredende farge brukes. Merkeflagg skal være kvadratiske med side minst 0,6 m. De skal være ensfarget eller delt i to trekanter. (3) Midlertidige faste hinder a. Midlertidige faste hinder skal merkes med farge, flagg eller hinderlys slik at de er godt synlige fra luftfartøy på manøvreringsområdet og fra lufttrafikktjenestens arbeidsposisjon under de vær-og lysforhold flyplassen skal brukes. b. Dersom flyplassen brukes i mørke, skal midlertidige faste hinder utstyres med fast rødt hinderlys i henhold til bestemmelsene for flyplassens utforming, jf. flyplassens godkjenningsvilkår. c. Dersom midlertidige faste hinder ikke er utstyrt med hinderlys, eller dersom hinderlys ikke gjør hindrene tilstrekkelig synlige, skal de merkes med farge eller flagg. Krav til farger og flagg er de samme som for bevegelige hinder i § 8 annet ledd. Flaggene skal eventuelt plasseres rundt hinderet, og avstanden mellom flaggene skal ikke overstige 15 m."
   },
   {
    "id": "bsl:e41-p9",
@@ -7794,7 +7915,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Flyplassjefen skal i samarbeide med flynavigasjonstjenesten og lufttrafikktjenesten fastsette restriksjonsbestemmelser for områdene rundt navigasjonshjelpemidler og andre elektroniske installasjoner. (2) Restriksjonsområdenes utstrekning, ferdselsbegrensningene og øvrige restriksjoner skal være i samsvar med bestemmelsene i forskrift av 3. desember 2002 nr. 1342 om flynavigasjonstjenesten (BSL G 6-1) § 17 med tilhørende veiledning."
   },
   {
    "id": "bsl:e41-p10",
@@ -7810,7 +7932,8 @@
    "easaRef": "ADR.OPS.B.020",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Rettet 11.12.2026: datainnsamlingen gjelder bare stor flyplass."
+   "merknad": "Rettet 11.12.2026: datainnsamlingen gjelder bare stor flyplass.",
+   "ordrett": "(1) Innsamling av data a. Flyplassjefen for en stor flyplass er ansvarlig for at det samles inn og utarbeides oversikt over data om fugler og dyr på og omkring flyplassen, herunder tilfeller av konflikt mellom luftfartøy og fugler og dyr. b. Flyplassjefen for en stor flyplass skal oversende data om fugler, rester av fugler og annen informasjon til den instans og i det omfang som Luftfartstilsynet bestemmer. (2) Tiltak a. På flyplasser der det kan forekomme konflikt mellom luftfartøy og fugler, skal flyplassjefen gjennomføre tiltak for å redusere omfanget av fugler på selve flyplassen og i inn-og utflygingsområdene. Flyplassjefen skal om nødvendig også gjennomføre konkrete tiltak for å unngå konflikt mellom luftfartøy og fugler. b. På flyplasser der det kan forekomme at dyr tar seg inn på flyplassens avsperrede område, skal flyplassjefen gjennomføre konkrete tiltak for å unngå konflikt mellom luftfartøy og dyr. c. Der det er lufttrafikktjeneste, skal flyplassjefen gjennomføre tiltakene mot fugler og dyr i samarbeide med lufttrafikktjenesten, og flyplassjefen skal holde lufttrafikktjenesten underrettet om alle forekomster av fugler og dyr som kan ha betydning for lufttrafikken. (*)"
   },
   {
    "id": "bsl:a11-p2",
@@ -7826,7 +7949,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026)."
+   "merknad": "A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026).",
+   "ordrett": "Denne forskrift omhandler kvalitetssystemer i all ervervsmessig luftfartsvirksomhet. Med luftfartsvirksomhet menes: -luftfartsforetak som driver ervervsmessig luftfart, inkl. flyskoler -verksteder for fly og flymateriell -produsenter og konstruktører av fly og flymateriell -operatører av flyplasser til allmenn bruk -organisasjoner og enkeltpersoner som gjennomfører utdanning og kunnskapsprøving av attesterende personell for vedlikehold av luftfartøy. Denne forskrift gjelder ikke for de luftfartsvirksomhetene som er godkjent etter en BSL JAR forskrift."
   },
   {
    "id": "bsl:a11-p3",
@@ -7858,7 +7982,8 @@
    "easaRef": "ADR.OR.D.005",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026)."
+   "merknad": "A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026).",
+   "ordrett": "4.1 Kvalitetssystemet Luftfartsvirksomhetens kvalitetssystem skal sikre at alle krav fra Luftfartstilsynet og egne krav tilfredsstilles. Luftfartsvirksomhetens kvalitetssikring skal være basert på relevante kravselementer fra en kjent standard. Det vises til NS-EN ISO 9000 for bruk av kvalitetssikringsstandarder. Kvalitetssikringssystemer som er basert på andre standarder enn NS-EN ISO 9000-serien, kan aksepteres.\n4.3 Oppbygging og drift av kvalitetssystemet Luftfartsvirksomhetens kvalitetssystem skal sikre at operativ og teknisk virksomhet kan gjennomføres i samsvar med Luftfartstilsynets og luftfartsvirksomhetens egne krav. Disse kravene skal som et minimum omfatte krav fastsatt i eller i medhold av lov eller forskrift. Ved etablering av et kvalitetssystem skal minimum følgende punkter være ivaretatt: a) fastsettelse av kvalitetspolitikk; b) etablering og fastsettelse av virksomhetens kvalitetsmål og standard; c) utarbeidelse og fastsettelse av standarder, prosedyrer og analyseprosesser; d) utarbeidelse og fastsettelse av ressurs-, opplærings-/trenings-/erfaringsbehov; e) klargjøring av ansvarsforhold; f) utarbeidelse og fastsettelse av revisjonsmetoder og revisjonsplan; g) verifikasjon og akseptering av fastsatt standard; h) fastsettelse og utarbeidelse av et dokumentasjonssystem; i) prosedyrer for behandling og analyse av avvik, samt iverksettelse av korrigerende tiltak; j) oppdatering/ajourføring av kvalitetssystemet og dets prosedyrer. Kontroll og kvalitetsrevisjoner.\n4.4 Kvalitetssystemet skal være tilpasset luftfartsvirksomhetens oppgaver, størrelse og kompleksitet."
   },
   {
    "id": "bsl:a11-p4-8",
@@ -7874,7 +7999,8 @@
    "easaRef": "ADR.OR.D.005(b)(11)",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026)."
+   "merknad": "A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026).",
+   "ordrett": "4.8 Det skal utarbeides rapport etter hver kvalitetsrevisjon med opplysninger om følgende: -alle konstaterte avvik fra gjeldende krav, standarder og prosedyrer -beskrive observasjoner av eventuelle forbedringspotensialer med anbefaling -ansvar og tidsfrister for å ta beslutning og gjennomføre tiltakene -ansvar for oppfølging og verifikasjon."
   },
   {
    "id": "bsl:a11-p5",
@@ -7890,7 +8016,8 @@
    "easaRef": "ADR.OR.E.005",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026)."
+   "merknad": "A 1-1 er gyldig (Liam sjekket Lovdata 11.12.2026).",
+   "ordrett": "5.1 Dokumentasjon omfatter virksomhetens kvalitetshåndbok, som kan være en separat håndbok, men som uansett forblir en del av luftfartsvirksomhetens håndboksystem. Kvalitetshåndbokens plassering i håndbokhierarkiet skal være overordnet de andre håndbøkene. 5.2 Kvalitetshåndboken skal som et minimum inneholde følgende systembeskrivelser, eventuelt med referanse til prosedyrer i det øvrige håndboksystemet: a) kvalitetspolitikk b) organisasjonsbeskrivelse c) oversikt over dokumenter som inngår i kvalitetssystemet d) funksjonsbeskrivelse og ansvar e) system for utarbeidelse av særskilte prosedyrer f) prosedyrer som sikrer overensstemmelse med Luftfartstilsynets krav og egne krav g) prosedyre for interne revisjoner og utarbeidelse av revisjonsplaner h) rapporteringsprosedyrene i) system for ledelsens gjennomgåelser av kvalitetssystemet j) system for avviksbehandling k) system for korrigerende tiltak l) registreringsprosedyrer m) prosedyre for å klarlegge opplæringsbehov og opplæring av alt personell som utfører aktiviteter som påvirker kvalitet n) dokumentkontroll."
   },
   {
    "id": "bsl:a11-v1",
@@ -7922,7 +8049,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Forskriften gjelder bakketjenesten på landingsplasser til allmenn bruk. Forskriften gjelder ikke for bakketjenesten ved flyplasser som er sertifisert i medhold av forskrift 25. august 2015 nr. 1000 om sertifisering av flyplasser mv. (2) Sikkerhetsstyringssystemet skal omfatte alle arbeidsprosesser innenfor bakketjenesten, samt tilhørende tjenester som styres av eller kontrolleres av denne, inkludert tjenester ytet av eller systemer levert av underleverandører. 234."
   },
   {
    "id": "bsl:a19-p4",
@@ -7938,7 +8066,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1). Rettet 11.12.2026: § 4 (2) lagt til."
+   "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1). Rettet 11.12.2026: § 4 (2) lagt til.",
+   "ordrett": "(1) Flysikkerhet skal gis høyeste prioritet i organisasjonen. (2) Tjenesteleverandør som utøver bakketjeneste skal ha et system for sikkerhetsstyring som bør være en del av kvalitetssystemet, jf. forskrift 5. januar 2001 nr. 11 om kvalitetssystem i ervervsmessige luftfartsvirksomheter. Dersom systemet er en del av kvalitetssystemet, skal det klart fremgå hvilke deler som omhandler styring og oppfølging av flysikkerheten. (3) Systemet, samt senere endringer, skal aksepteres av Luftfartstilsynet.\n(1) Søknad om akseptering av system for sikkerhetsstyring, samt senere endringer i systemet skal sendes Luftfartstilsynet.\n4.10 Kvalitetssystemet skal være akseptert av Luftfartstilsynet."
   },
   {
    "id": "bsl:a19-p5-1",
@@ -7954,7 +8083,8 @@
    "easaRef": "ADR.OR.D.005(b)(2)",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Tjenesteleverandøren skal utarbeide en sikkerhetsstrategi som viser virksomhetens mål. Strategien skal gi en beskrivelse av den aktivitet som utføres på en slik måte at det er mulig å ta stilling til graden av måloppnåelse."
   },
   {
    "id": "bsl:a19-p5-2a",
@@ -7970,7 +8100,8 @@
    "easaRef": "ADR.OR.D.005(b)(1)",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) a. de etablerte ledelses-og ansvarsforhold som er av betydning for flysikkerheten,"
   },
   {
    "id": "bsl:a19-p5-2b",
@@ -7986,7 +8117,8 @@
    "easaRef": "ADR.OR.D.005(b)(5)",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) b. de etablerte planer for oppnåelse av flysikkerhetsmål som viser hvordan de fastsatte målene skal oppnås og videreutvikles. Planene skal vise hvordan man sikrer samsvar mellom kortsiktige og langsiktige mål,"
   },
   {
    "id": "bsl:a19-p5-2c",
@@ -8002,7 +8134,8 @@
    "easaRef": "ADR.OR.D.010",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) c. myndighetskrav og de etablerte interne krav til flysikkerhet, samt rutiner for å ivareta disse. Det skal være utarbeidet rutiner for å sikre at underleverandører av tjenester og produkter som har betydning for flysikkerheten tilfredsstiller tjenesteleverandørens egne krav,"
   },
   {
    "id": "bsl:a19-p5-2d",
@@ -8018,7 +8151,8 @@
    "easaRef": "ADR.OR.D.005(b)(3)",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) d. planlagte og gjennomførte analyser som er nødvendige for å identifisere forhold som kan føre til svekkelse av flysikkerheten, samt oppfølging av resultatene fra analysene,"
   },
   {
    "id": "bsl:a19-p5-2e",
@@ -8034,7 +8168,8 @@
    "easaRef": "ADR.OR.D.005(b)(4)",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) e. de etablerte kriterier for akseptabel risiko for uønskede hendelser i virksomheten, samt vurderingene som ligger til grunn for utformingen av kriteriene,"
   },
   {
    "id": "bsl:a19-p5-2f",
@@ -8050,7 +8185,8 @@
    "easaRef": "ADR.OR.D.017",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) f. de etablerte krav til kompetanse for personell som utøver arbeidsoppgaver av betydning for flysikkerheten. Det skal sikres at alle som har arbeidsoppgaver av betydning for flysikkerheten har individuelt ansvar for sikkerheten knyttet til egne handlinger i arbeidsutøvelsen, herunder at ledere har ansvaret for sitt ansvarsområdes bidrag til flysikkerheten."
   },
   {
    "id": "bsl:a19-p5-2g",
@@ -8066,7 +8202,8 @@
    "easaRef": "ADR.OR.D.005(b)(10)",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) g. de etablerte planer for å opprettholde flysikkerheten ved feil på systemer og operativ drift,"
   },
   {
    "id": "bsl:a19-p5-2h",
@@ -8082,7 +8219,8 @@
    "easaRef": "ADR.OR.D.030",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) h. de etablerte krav til intern rapportering og granskning av uønskede hendelser, jf. § 9."
   },
   {
    "id": "bsl:a19-p5-2i",
@@ -8098,7 +8236,8 @@
    "easaRef": "ADR.OR.D.005(b)(11)",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) i. at det er etablert rutiner for identifisering og håndtering av brudd på myndighetskrav og på egne krav."
   },
   {
    "id": "bsl:a19-p6-1",
@@ -8114,7 +8253,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Tjenesteleverandør skal være organisert slik at ansvar for forhold av betydning for flysikkerheten klart fremgår."
   },
   {
    "id": "bsl:a19-p6-2",
@@ -8130,7 +8270,8 @@
    "easaRef": "ADR.OR.D.015(c)",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1)."
+   "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1).",
+   "ordrett": "(2) Tjenesteleverandøren skal ha en person som utøver en sikkerhetsstyringsfunksjon. Vedkommende skal ha det organisatoriske ansvar for utvikling og opprettholdelse av systemet.\n(3) Den personen som utøver sikkerhetsstyringsfunksjonen bør være den samme som innehar stilling som kvalitetssjef i organisasjonen. Vedkommende skal være akseptert av Luftfartstilsynet. Denne bestemmelsen gjelder alle deler av flysikringstjenesten.\n(2) Søknad om aksept av person som utøver sikkerhetsstyringsfunksjonen skal sendes Luftfartstilsynet.\n4.2 Ansvar for kvalitetssystemet Ansvarlig leder har det overordnede ansvaret for kvalitetsledelse og kvalitetssystemet. Det skal oppnevnes en kvalitetssjef med ansvar for å føre internt tilsyn med at kravene overholdes.\n4.11 Kvalitetssjefen skal være akseptert av Luftfartstilsynet."
   },
   {
    "id": "bsl:a19-p6-4",
@@ -8146,7 +8287,8 @@
    "easaRef": "AMC1 ADR.OR.D.015(c)",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1)."
+   "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1).",
+   "ordrett": "(4) Sikkerhetsstyringsfunksjonen skal være uavhengig av linjeorganisasjonen og rapportere direkte til det høyeste nivå i organisasjonen. Dersom organisasjonen er så liten at kombinasjon av flere typer ansvar kan være til hinder for tilstrekkelig uavhengighet, skal det etableres uavhengige tilleggsordninger.\n4.5 Kvalitetssjefen skal rapportere direkte til ansvarlig leder.\n4.6 Kvalitetssystemet skal være integrert i organisasjonen. For å sikre objektiv overvåking skal kvalitetssjefen og revisjonsfunksjonene være uavhengig, dvs. ikke ha direkte ansvar for de områder der revisjonen utføres."
   },
   {
    "id": "bsl:a19-p7-1",
@@ -8162,7 +8304,8 @@
    "easaRef": "ADR.OR.D.017",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Arbeidsoppgaver som har betydning for flysikkerheten skal bare utføres av personell med tilstrekkelig kompetanse.\n(2) Tjenesteleverandør skal sørge for nødvendig opplæring, samt dokumentere de ansattes kompetanse i forhold til de arbeidsoppgaver de er satt til å utføre. Personell skal være sertifisert i den grad stillingen krever det.\n(3) Tjenesteleverandøren skal sørge for at de ansatte er oppmerksomme på de potensielle farer knyttet til sine arbeidsoppgaver."
   },
   {
    "id": "bsl:a19-p7-4",
@@ -8178,7 +8321,8 @@
    "easaRef": "AMC1 ADR.OR.D.015(c)",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(4) Krav til vedkommende som skal inneha sikkerhetsstyringsfunksjonen: a. dokumenterbar kunnskap om sikkerhetsstyring og system for sikkerhetsstyring, b. god kjennskap til aktuelle bestemmelser for sivil luftfart (BSL), c. god kjennskap til tjenesteleverandørens sikkerhetsstyrings-og håndboksystem, d. kjennskap til tjenesteleverandørens organisasjon, e. dokumenterbar kunnskap om kvalitetsrevisjon."
   },
   {
    "id": "bsl:a19-p8",
@@ -8194,7 +8338,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Tjenesteleverandøren skal etablere kriterier for akseptabel risiko for alle uønskede hendelser i virksomheten. Kriterier skal benyttes for oppfølging av analyser som nevnt i § 10. (2) Tjenesteleverandøren skal fastsette akseptable sikkerhetsnivåer for sentrale elementer av flysikkerhetskritiske systemer. Sikkerhetsnivåene skal utformes på en slik måte at det er mulig å vurdere om virksomheten drives på en forsvarlig måte."
   },
   {
    "id": "bsl:a19-p9",
@@ -8210,7 +8355,8 @@
    "easaRef": "ADR.OR.D.030",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Tjenesteleverandør skal etablere og vedlikeholde et system for intern systematisk rapportering, registrering og oppfølging av uønskede hendelser, samt forhold og mangler som kan innebære risiko for uønskede hendelser og anslag mot luftfartens sikkerhet. (2) Uønskede hendelser skal straks undersøkes slik at eventuelle korrigerende eller forebyggende tiltak kan iverksettes. (3) Det skal fremgå av systemet hvordan de korrigerende tiltakene gjennomføres."
   },
   {
    "id": "bsl:a19-p10",
@@ -8226,7 +8372,8 @@
    "easaRef": "ADR.OR.D.005(b)(6)",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Tjenesteleverandør skal planlegge og gjennomføre analyser som er nødvendige for å identifisere forhold som kan føre til uønskede hendelser. Slike analyser skal gjennomføres på en systematisk måte på alle nivåer i tjenesteleverandørens organisasjon, og gjennom alle virksomhetsfaser. (2) Slike analyser skal også planlegges og gjennomføres ved anskaffelser, utbygginger og modifikasjoner, samt ved endring av etablerte krav, endring av organisasjon eller arbeidsform, dersom endringen kan ha betydning for flysikkerheten. (3) Resultater fra analysene skal inngå i underlaget for alle beslutninger som påvirker forhold av betydning for flysikkerheten, og skal brukes for å redusere risiko for uønskede hendelser."
   },
   {
    "id": "bsl:a19-p11",
@@ -8242,7 +8389,8 @@
    "easaRef": "ADR.OR.D.005(b)(11)",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1)."
+   "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1).",
+   "ordrett": "(1) Tjenesteleverandøren skal rutinemessig kontrollere at sikkerhetsarbeidet i organisasjonen utføres i samsvar med krav i sikkerhetsstyringssystemet. (2) I den grad det anses nødvendig skal det fremmes anbefalinger om forbedring av sikkerhetsarbeidet. (3) Kontrollene skal dokumenteres på en slik måte at graden av sikkerhet i henhold til etablerte mål i de enkelte deler av virksomheten fremgår.\n4.7 Kvalitetssystemet skal omfatte et rapporteringssystem til ansvarlig leder for å sikre at behovet for korrigerende tiltak blir identifisert, vurdert og iverksatt så raskt som mulig. Som ledd i dette skal luftfartsvirksomheten utarbeide en plan som viser hvordan og hvor ofte alle aktiviteter som er beskrevet, skal revideres. Revisjonsplanen skal aksepteres av Luftfartstilsynet."
   },
   {
    "id": "bsl:a19-p12",
@@ -8258,7 +8406,8 @@
    "easaRef": "ADR.OR.D.005(b)(5)",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Tjenesteleverandør skal etablere måleparametere og indikatorer for å kontinuerlig overvåke forhold som er av betydning for flysikkerheten. (2) Måleparametere og indikatorer skal utformes på en slik måte at: a. man kan overvåke om de etablerte krav til akseptable sikkerhetsnivåer opprettholdes, b. graden av måloppnåelse klart fremkommer, c. de kan danne grunnlag for korrigerende og forebyggende tiltak."
   },
   {
    "id": "bsl:a19-p13",
@@ -8274,7 +8423,8 @@
    "easaRef": "ADR.OR.D.035",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(1) Arbeidet med flysikkerheten skal dokumenteres systematisk, og på en slik måte at det viser en klar forbindelseslinje til organisasjonens sikkerhetsstrategi. (2) Alle resultater og konklusjoner av analyser som gjennomføres for nye systemer eller ved endringer i eksisterende systemer, og som har betydning for flysikkerheten, skal dokumenteres. Dokumentasjonen skal oppbevares gjennom hele systemets levetid. Luftfartstilsynet kan til enhver tid kreve å få utlevert all dokumentasjon."
   },
   {
    "id": "bsl:a19-p14",
@@ -8290,7 +8440,8 @@
    "easaRef": "ADR.OR.D.005(b)(9)",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "Tjenesteleverandøren skal utarbeide rutiner for utveksling av erfaringer som oppnås i forbindelse med undersøkelser av uønskede hendelser og andre sikkerhetsrelevante aktiviteter, både til ledelsen og på teknisk og operativt nivå. Dersom tjenesteleverandøren har flere enheter, skal denne informasjonen også utveksles mellom enhetene."
   },
   {
    "id": "bsl:a19-p15-1",
@@ -8306,7 +8457,8 @@
    "easaRef": "ADR.OR.D.005(b)(7)",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1)."
+   "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1).",
+   "ordrett": "(1) Den øverste ledelsen skal med planlagte mellomrom gjennomgå organisasjonens system for sikkerhetsstyring for å sørge for at det fortsatt er hensiktsmessig, tilstrekkelig og virker effektivt. Gjennomgangene skal dokumenteres.\n4.9 Ledelsen i luftfartsvirksomheten skal med regelmessige mellomrom vurdere/gjennomgå kvalitetssystemet for å sikre at det er hensiktsmessig og effektivt."
   },
   {
    "id": "bsl:a19-p15-2",
@@ -8322,7 +8474,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "(2) Tjenesteleverandøren har ansvar for at alle ansatte oppfordres til å komme med forslag til løsninger på identifiserte sikkerhetsrelaterte problemer.\n(3) Tjenesteleverandøren er ansvarlig for at nødvendige forbedringstiltak iverksettes og følges opp.\n(4) Effekten av tiltakene skal evalueres og dokumenteres."
   },
   {
    "id": "bsl:a19-p17",
@@ -8338,7 +8491,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1). Rettet 11.12.2026: fordelt på de to forskriftene."
+   "merknad": "Ett punkt med to henvisninger (sikkerhetsstyring og A 1-1). Rettet 11.12.2026: fordelt på de to forskriftene.",
+   "ordrett": "Dersom tjenesteleverandør ikke overholder bestemmelsene i denne forskrift, kan Luftfartstilsynet tilbakekalle aksepteringen av: a. systemet for sikkerhetsstyring, og/eller b. personen som innehar sikkerhetsstyringsfunksjonen.\nDersom luftfartsvirksomheten ikke overholder bestemmelsene i denne forskrift, kan Luftfartstilsynet tilbakekalle aksepteringen av ansvarlig leder og/eller kvalitetssjef."
   },
   {
    "id": "bsl:disp",
@@ -8380,7 +8534,8 @@
    "easaRef": "ADR.OR.C.030",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Utfyller (EU) 376/2014."
+   "merknad": "Utfyller (EU) 376/2014.",
+   "ordrett": "EØS-avtalen vedlegg XIII nr. 66gd (forordning EU 2015/1018) om utarbeiding av en liste med klassifisering av tilfeller innen sivil luftfart som omfattes av obligatorisk rapportering i henhold til europaparlaments-og rådsforordning (EU) nr. 376/2014 gjelder som forskrift med de tilpasninger som følger av vedlegg XIII, protokoll 1 til avtalen og avtalen for øvrig. EØS-avtalen vedlegg XIII nr. 66da (beslutning (EU) 2019/1128) om tilgangsrett til sikkerhetstilrådninger og svarene på disse som er lagret i det europeiske sentrale datalageret, og om oppheving av kommisjonsbeslutning 2012/780/EU gjelder som forskrift med de tilpasninger som følger av vedlegg XIII, protokoll 1 til avtalen og avtalen for øvrig. EØS-avtalen vedlegg XIII nr. 66ge (forordning (EU) 2020/2034) om utfylling av europaparlaments-og rådsforordning (EU) nr. 376/2014 med hensyn til den felles europeiske risikoklassifiseringsordningen gjelder som forskrift med de tilpasninger som følger av vedlegg XIII, protokoll 1 til avtalen og avtalen for øvrig. EØS-avtalen vedlegg XIII nr. 66gf (forordning (EU) 2021/2082) om fastsettelse av gjennomføringsbestemmelser for europaparlaments-og rådsforordning (EU) nr. 376/2004 med hensyn til den felles europeiske risikoklassifiseringsordningen gjelder som forskrift med de tilpasninger som følger av vedlegg XIII, protokoll 1 til avtalen og avtalen for øvrig."
   },
   {
    "id": "bsl:a13-p6",
@@ -8394,7 +8549,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Varslingsplan i flyplasshåndboken."
+   "merknad": "Varslingsplan i flyplasshåndboken.",
+   "ordrett": "Inntreffer en luftfartsulykke skal a. fartøysjefen b. andre besetningsmedlemmer c. brukeren av luftfartøyet d. eieren av luftfartøyet e. ansatte i flysikringstjenesten f. ansatte i bakketjenesten straks varsle nærmeste enhet av lufttrafikktjenesten, nærmeste politimyndighet eller Hovedredningssentralen om ulykken. Varsel etter første ledd skal gis per telefon eller annet egnet middel, og så langt det er praktisk mulig inneholde opplysninger om a. luftfartøyets registreringsmerke (og radiokallesignal, hvis forskjellig) b. luftfartøyets type c. tidspunkt for ulykken d. posisjon/sted hvor ulykken har inntruffet angitt i bredde-og lengdegrad eller i forhold til et kjent geografisk punkt, samt opplysninger om terrengforholdene e. eierens eller brukerens navn f. fartøysjefens navn, hvordan vedkommende kan kontaktes og fartøysjefens skadetilstand i den grad undersøkelsesmyndigheten bør vite om det g. antall personer om bord, antall omkomne, antall alvorlig skadede og lettere skadede h. omfanget av skader på luftfartøyet i. skade på tredjemanns eiendom j. kort beskrivelse av hendelsesforløpet k. kort beskrivelse av lokalt vær. Varslingen må ikke forsinkes på grunn av at enkelte opplysninger mangler."
   },
   {
    "id": "bsl:a13-p7",
@@ -8408,7 +8564,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "Inntreffer en alvorlig luftfartshendelse skal a. fartøysjefen b. andre besetningsmedlemmer c. brukeren av luftfartøyet d. eieren av luftfartøyet e. ansatte i flysikringstjenesten f. ansatte i bakketjenesten straks varsle Statens havarikommisjon om hendelsen. Er den varslingspliktige hendelsen en lufttrafikkhendelse, plikter fartøysjefen dessuten umiddelbart å varsle den enhet av lufttrafikktjenesten som fartøysjefen står i forbindelse med over radio. Hvis dette ikke er mulig, skal varsling gis over telefon eller over det faste sambandsnettet for luftfarten umiddelbart etter landing. Med lufttrafikkhendelse menes en trafikkrelatert luftfartshendelse som for eksempel en nærpassering («aircraft proximity»), alvorlige vanskeligheter som oppstår fordi fartøysjefen eller lufttrafikktjenesten unnlater å følge gjeldende fremgangsmåte eller avviker fra gjeldende («procedure») samt alvorlige vanskeligheter forårsaket av mangler eller feil ved bakkeinstallasjon eller hjelpemiddel («facility»). Varsel etter første ledd skal gis per telefon eller annet egnet middel, og, så langt det er praktisk mulig, inneholde opplysninger som nevnt i § 6 andre ledd. Varslingen må ikke forsinkes på grunn av at enkelte opplysninger mangler."
   },
   {
    "id": "bsl:a13-p8",
@@ -8422,7 +8579,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": ""
+   "merknad": "",
+   "ordrett": "Tekniske feil som er av en slik karakter at det kan bli aktuelt å gjennomføre tiltak på samtlige produkter eller utstyr av en bestemt type, skal snarest mulig varsles til Luftfartstilsynet av a. fartøysjefen b. andre besetningsmedlemmer c. vedlikeholdsinstans d. brukeren av luftfartøyet e. eieren av luftfartøyet hvis det dreier seg om feil ved et luftfartøy, og av a. ansatte i flysikringstjenesten b. ansatte i bakketjenesten hvis det dreier seg om feil ved produkter eller utstyr som brukes i slike typer virksomhet. Varsel etter første ledd skal gis per telefon eller annet egnet middel."
   },
   {
    "id": "bsl:a13-p2",
@@ -8436,7 +8594,8 @@
    "easaRef": "",
    "milRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst 11.12.2026",
-   "merknad": "Gjelder offshore helikopterdekk (BSL D 5-1), som holdes utenfor foreløpig."
+   "merknad": "Gjelder offshore helikopterdekk (BSL D 5-1), som holdes utenfor foreløpig.",
+   "ordrett": "Forskriften gjelder innenfor norsk område, herunder på Svalbard. Forskriften gjelder for bakkepersonell på helikopterdekk på innretninger og fartøy innenfor norsk område."
   }
  ],
  "kravTidligere": [
