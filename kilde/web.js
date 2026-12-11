@@ -754,6 +754,7 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.10.0 (testfase)', date: '11.12.2026', items
   'Brukerveiledningen finnes på engelsk.',
   'E-post dagen før en frist. E-posten sier ikke noe om innholdet, og du kan slå den av selv.',
   'Les inn farer, tiltak, funn, avvik og kompetanse fra regneark (CSV), og en dokumentliste til dokumentasjonen.',
+  'Kravregisteret for BSL-plasser har fem nye punkter fra BSL A 1-3 om rapportering og varsling. De venter på godkjenning fra systemeier.',
   'Rettet: nedlasting av maler feilet.'
 ] }, { v: 'LuBaS 1.9.0 (testfase)', date: '11.12.2026', items: [
   'Nye brukere får en invitasjon på e-post i stedet for midlertidig passord. Lenken virker i 48 timer og bare én gang. Brukeren lager eget passord og setter opp tofaktor.',
