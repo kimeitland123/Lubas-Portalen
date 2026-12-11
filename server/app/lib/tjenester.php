@@ -219,14 +219,17 @@ final class Tjenester {
       Logg::skriv('lt.set', 'lt', $id, ['status' => felt($patch, 'status')], $me);
     });
   }
-  /* Sammenligning for Master Admin: bare anonymiserte tall per landingsplass, ingen navn eller innhold. */
+  /* Status og tall per landingsplass. Master Admin: alle plasser, bare anonymiserte tall, ingen navn eller innhold.
+     Andre (D7, D11): bare egne plasser, med eksakte tall og hva som venter på deg. */
   public static function sammenligning(array $me): array {
-    Tilgang::krevAdmin($me);
+    $admin = $me['rolle'] === 'admin';
+    if (!$admin && !in_array($me['rolle'], ['mgmt', 'user', 'reader'], true)) nekt();
     /* Nedre grense (fase 4, grunnlaget): tall fra 1 til 4 vises som «under 5», så enkeltsaker ikke kan kjennes igjen. Ingen fritekst. */
-    $g = fn(int $n) => $n > 0 && $n < 5 ? 'under 5' : $n;
+    $g = $admin ? fn(int $n) => $n > 0 && $n < 5 ? 'under 5' : $n : fn(int $n) => $n;
     $t = idag(); $f30 = idag(-30); $out = [];
     foreach (Landingsplasser::alle() as $id => $a) {
       if (felt($a, 'archived')) continue;
+      if (!$admin && !Tilgang::kanLese($me, (string)$id)) continue;
       $s = Register::data('sms', (string)$id); $reps = (array)felt($s, 'reports', []);
       $capa = []; foreach ($reps as $r) foreach ((array)felt($r, 'capa', []) as $c) if (!in_array(felt($c, 'status'), ['Fullført', 'Verifisert'], true)) $capa[] = $c;
       $hist = er_obj(felt($s, 'indHist')) ? get_object_vars($s->indHist) : []; ksort($hist); $last = $hist ? array_key_last($hist) : null;
@@ -236,7 +239,11 @@ final class Tjenester {
         'overdue' => $g(count(array_filter($capa, fn($c) => felt($c, 'due') && felt($c, 'due') < $t))),
         'orm' => $g(count(array_filter((array)felt($s, 'risks', []), fn($k) => felt($k, 'status') === 'Til akseptanse'))),
         'meetings' => $g(count(array_filter((array)felt($s, 'meetings', []), fn($m) => felt($m, 'status') === 'Planlagt' && (string)felt($m, 'date', '') < $t))),
-        'ind' => $last ? $hist[$last] : null, 'indAt' => $last];
+        'ind' => $last ? $hist[$last] : null, 'indAt' => $last,
+        'indPrev' => count($hist) > 1 ? array_values($hist)[count($hist) - 2] : null,
+        'status' => !(er_obj($s) && count(get_object_vars($s)) > 0) ? 'ikke' : (er_obj(felt($s, 'onboard')) && !felt($s->onboard, 'doneAt') ? 'oppsett' : 'i bruk'),
+        'risikoHoy' => $g(count(array_filter((array)felt($s, 'risks', []), fn($k) => er_obj($k) && felt($k, 'status') !== 'Akseptert' && in_array(Signatur::restniva($k, $s), ['Høy', 'Intolerabel'], true)))),
+        'venter' => $admin ? null : count(array_filter((array)felt($s, 'risks', []), fn($k) => er_obj($k) && felt($k, 'status') === 'Til akseptanse' && ($n = Signatur::restniva($k, $s)) && Signatur::kanAkseptere($me, (string)$id, $s, $n)))];
     }
     return $out;
   }

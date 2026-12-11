@@ -1214,7 +1214,7 @@ function render() {
   if (view === 'komiteer') v.innerHTML = viewCommittees();
   if (view === 'stanag') v.innerHTML = viewStanag();
   if (view === 'organisasjon') v.innerHTML = viewOrg();
-  if (view === 'bilde') v.innerHTML = viewBilde() + (P.admin ? healthPanel() : ''); /* Master Admin ser helsesjekken her */
+  if (view === 'bilde') v.innerHTML = viewBilde() + healthPanel(); /* Mangler i oppsettet står her, med ett tall på Min oversikt (D4) */
   if (view === 'produkter') v.innerHTML = viewProducts();
   if (view === 'arbeid') v.innerHTML = viewWorks();
   if (view === 'journal') v.innerHTML = viewJournal();
@@ -1249,10 +1249,40 @@ function viewDepts() {
       return `<div class="flex flex-col gap-2"><div><b>${FUNC_NAMES[f]}</b><div class="text-sm">${who.length ? esc(who.join(', ')) : '<span style="color:var(--warn)">Ingen har funksjonen</span>'}</div></div>
         ${fld('Stedfortreder', `<select class="inp" data-ldep="${f}" ${ed ? '' : 'disabled'} aria-label="Stedfortreder for ${FUNC_NAMES[f]}">${pplOpts(id)}</select>`)}
         ${id ? depPeriodFields('f:' + f, per) + `<div>${depBadge(id, per)}</div>` : ''}</div>`; }).join('')}</div></section>
+  ${smPanel()}
   <div class="grid gap-4 xl:grid-cols-2">${S.depts.filter(d => ed || canEditDept(d) || !P.dlead).map(d => deptCard(d, canEditDept(d), ed)).join('') || '<p class="muted">Ingen avdelinger.</p>'}</div>
   <section class="panel mt-4"><div class="panel-head"><h2>Tilgang til alle saker</h2><span class="text-xs muted">Safety Manager, landingsplassjef og landingsplassoperativ sjef ser alltid alt</span></div>
     <div class="panel-body flex flex-wrap gap-1">${ppl.map(p => `<button type="button" class="chip" aria-pressed="${S.seeAll.includes(p.id)}" data-seeall="${esc(p.id)}" ${ed ? '' : 'disabled'}>${esc(p.name)}</button>`).join('') || '<span class="muted text-sm">Ingen brukere.</span>'}</div></section>`;
 }
+/* Safety Manager (K11 og SM-punktene i K19): tittelen i regelverket, Luftfartstilsynets aksept på BSL-plass og overlevering. */
+function smPanel() {
+  const pr = CTX.profile || {}, sm = (CTX.people || []).filter(p => (p.funcs || []).includes('smgr')), A = S.smAccept || {}, ed = !!CTX.canEdit && (P.sm || P.adm || P.lps);
+  return `<section class="panel mb-4"><div class="panel-head"><h2>Safety Manager</h2><span class="text-xs muted">${esc(smLegal())}</span></div>
+    <div class="panel-body grid gap-3">
+      <p class="text-sm">${sm.length ? 'Registrert: <b>' + sm.map(p => esc(p.name)).join(', ') + '</b>.' : '<span style="color:var(--warn)">Ingen er registrert som Safety Manager.</span> Rollen registreres under Brukere med henvisning til dokumentet den er utpekt i.'}</p>
+      ${pr.bsl ? `<form id="smAccForm" class="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] items-end">${fld('Luftfartstilsynets aksept (FOR-2003-08-21-1068 § 6 (3))', inp('smAccRef', A.ref || '', 'text', `placeholder="Brev, dato og referanse" ${ed ? '' : 'disabled'}`))}${fld('Dato', inp('smAccDate', A.date || '', 'date', ed ? '' : 'disabled'))}${ed ? '<button class="btn">Lagre aksepten</button>' : ''}</form>` : ''}
+      ${ed && P.sm ? '<div><button type="button" class="btn" id="smHandover">Overlever Safety Manager-rollen</button></div>' : ''}
+      ${(S.smHandovers || []).length ? `<details class="text-sm"><summary>Tidligere overleveringer</summary><ul class="dash mt-1">${S.smHandovers.map(h => `<li>${fmtD(h.date)}: ${esc(h.from)} til ${esc(h.to)}. ${esc(h.note || '')}</li>`).join('')}</ul></details>` : ''}
+    </div></section>`;
+}
+/* Overlevering: det som er åpent, listes opp og føres i journalen. Rollen flyttes under Brukere, med henvisning. */
+function smHandoverForm() {
+  const open = [...S.reports.filter(r => r.status !== 'Lukket').map(r => `${r.id} ${r.title || ''} (${r.status})`), ...S.risks.filter(k => k.status === 'Til akseptanse').map(k => `${k.id} ${k.title} (til akseptanse)`)];
+  const ppl = (CTX.people || []).filter(p => p.id !== U.id);
+  openModal('Overlever Safety Manager-rollen', `<form id="hoForm" class="grid gap-3">
+    <p class="text-sm">Overleveringen føres i journalen. Selve rollen flyttes av administratoren under Brukere, med henvisning til dokumentet den nye er utpekt i.</p>
+    ${fld('Ny Safety Manager', `<select class="inp" name="to" required><option value="">Velg …</option>${ppl.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>`)}
+    <div><div class="text-sm font-semibold mb-1">Åpne saker og risikovurderinger (${open.length})</div><ul class="dash text-sm">${open.slice(0, 40).map(t => `<li>${esc(t)}</li>`).join('') || '<li>Ingen</li>'}</ul></div>
+    ${fld('Merknader til den som overtar', txt('hoNote', '', 3))}
+    <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Registrer overleveringen</button></div></form>`, {onMount: b => {
+      $('#hoForm', b).addEventListener('submit', e => { e.preventDefault(); const fd = new FormData(e.target), to = String(fd.get('to') || ''); if (!to) return toast('Velg hvem som overtar.');
+        const h = {date:today(), from:MY_NAME, fromId:U.id, to:personName(to), toId:to, note:String(fd.get('hoNote') || '').trim(), open:open.length};
+        (S.smHandovers = S.smHandovers || []).unshift(h); jAdd('overlevering', `Safety Manager-rollen overlevert fra ${h.from} til ${h.to}. ${open.length} åpne punkter.${h.note ? ' ' + h.note : ''}`, '');
+        save('Overleveringen er registrert'); closeModal(); render(); });
+    }});
+}
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#smHandover')) smHandoverForm(); });
+document.addEventListener('submit', e => { if (e.target && e.target.id === 'smAccForm') { e.preventDefault(); S.smAccept = {ref:$('#f-smAccRef').value.trim(), date:$('#f-smAccDate').value}; save('Luftfartstilsynets aksept er lagret'); render(); } });
 function deptCard(d, ed, wide = ed) {
   const dis = ed ? '' : 'disabled', disL = wide ? '' : 'disabled', del = P.op || P.lps, n = S.checks.filter(c => c.active && c.dept === d.id).length, ppl = CTX.people || [];
   const cand = u => ppl.filter(p => (d.members || []).includes(p.id) || d.leader === p.id || d.deputy === p.id || (u.holders || []).includes(p.id));
@@ -1913,9 +1943,13 @@ function myPanels() {
   const esk = S.reports.filter(r => isEskMine(r) && !wait.some(w => w.id === r.id));
   const eskPanel = esk.length ? `<section class="panel mb-6" style="border-color:rgb(var(--crit) / .5)"><div class="panel-head"><h2>Eskalert til deg</h2><span class="text-xs muted">Fristen i steget er passert. Den som har saken, beholder den – du følger opp</span></div><div>${esk.map(reportRow).join('')}</div></section>` : '';
   /* «Gjør nå» (grunnlaget, fase 5): én liste med saker i ditt steg og oppgavene dine, det som haster først. */
-  const n = wait.length + MY_TASKS.length;
-  return deputyNotice() + notesPanel() + eskPanel + `<section class="panel mb-6" id="gjorNa"><div class="panel-head"><h2>Gjør nå${n ? ` (${n})` : ''}</h2><span class="text-xs muted">Saker i ditt steg og oppgaver til deg, rollen din eller den du er stedfortreder for</span></div>
-      <div>${wait.map(reportRow).join('')}${taskRows}${n ? '' : '<p class="panel-body muted">Du har ingenting som venter. Bra.</p>'}</div></section>`;
+  /* D4: Varsler og «Gjør nå» er slått sammen til én liste. Varsler som også er en sak eller oppgave her, vises bare én gang. */
+  const ns = notesUnread().filter(x => !/^(step|task):/.test(x.key)); pushBadge();
+  const noteRows = ns.map(x => `<button type="button" class="row" data-note="${esc(x.key)}" data-noteopen="${esc(x.open)}"><span class="stripe" style="background:var(--${x.tone === 'info' ? 'accent' : x.tone})"></span>
+      <span class="min-w-0 flex-1 flex flex-col gap-1"><span class="title">${esc(x.title)}</span><span class="text-xs muted">${esc(x.sub)}</span></span></button>`).join('');
+  const n = wait.length + MY_TASKS.length + ns.length;
+  return deputyNotice() + eskPanel + `<section class="panel mb-6" id="gjorNa"><div class="panel-head"><h2>Venter på deg${n ? ` (${n})` : ''}</h2><span class="flex items-center gap-2"><span class="text-xs muted">Saker i ditt steg, oppgaver og varsler</span>${ns.length && CTX.canEdit ? '<button type="button" class="btn btn-sm btn-ghost" id="notesAll">Merk varsler som lest</button>' : ''}</span></div>
+      <div>${wait.map(reportRow).join('')}${taskRows}${noteRows}${n ? '' : '<p class="panel-body muted">Ingenting venter på deg nå.</p>'}</div></section>`;
 }
 function viewRevs() {
   const yr = +(UI.revYear || today().slice(0, 4)), list = S.revs.filter(v => +String(v.date).slice(0, 4) === yr).sort((a, b) => a.date.localeCompare(b.date));
@@ -2221,7 +2255,7 @@ function mgmtLinksPanel() {
 function viewMine() {
   const all = S.reports.filter(isMyReport).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)), mine = all.filter(r => r.status !== 'Lukket'), arch = all.filter(r => r.status === 'Lukket');
   return pageHead(`${esc(S.site)} · ${fmtD(today())}`, 'Min oversikt', `<button class="btn btn-primary btn-big" data-new="report">${lppIco('report')} Meld fra</button><button class="btn" data-new="proposal">${lppIco('bulb')} Forbedringsforslag</button>${P.lead ? `<button class="btn" data-new="orm">${lppIco('shield')} Ny risikovurdering</button>` : ''}<button class="btn" data-new="work">${lppIco('hard')} Arbeid</button>${CTX.masterMode ? '' : `<button class="btn" data-gomod="adm" title="Dokumentasjon: instrukser, prosedyrer, håndbøker og rapporter">${lppIco('doc')} Dokumentasjon</button>`}`,
-    'Hva du skal gjøre nå: varsler, saker i ditt steg, oppgaver, avdelingens kontroller og dokumenter du må lese.') + (onbOn(S) && onbCan() ? onbPanel() : '') + weatherPanel() + welcomePanel() + searchPanel() + myPanels() + modTasksPanel() + healthPanel() + drillPanel() + (lpsOnly() ? '' : myChecksPanel() + deptCompPanel()) + myCompPanel() + docsPanel() + mgmtLinksPanel() +
+    'Det som venter på deg: saker i ditt steg, oppgaver, varsler, avdelingens kontroller og dokumenter du må lese.') + (onbOn(S) && onbCan() ? onbPanel() : '') + weatherPanel() + welcomePanel() + searchPanel() + myPanels() + modTasksPanel() + healthLine() + drillPanel() + (lpsOnly() ? '' : myChecksPanel() + deptCompPanel()) + myCompPanel() + docsPanel() + mgmtLinksPanel() +
   (() => { const mr = S.risks.filter(k => U.id && k.createdBy === U.id); return mr.length ? `<section class="panel mb-6"><div class="panel-head"><h2>Mine risikovurderinger</h2></div><div>${mr.map(srmRow).join('')}</div></section>` : ''; })() +
   `<section class="panel"><div class="panel-head"><h2>Mine rapporter</h2><span class="text-xs muted">Saker under behandling. Lukkede saker ligger i arkivet under.</span></div><div>${mine.length ? mine.map(reportRow).join('') : '<p class="panel-body muted">Ingen saker under behandling.</p>'}</div></section>` +
   (arch.length ? `<details class="panel mt-6"><summary class="panel-head" style="cursor:pointer"><h2>Arkiv · mine lukkede saker (${arch.length})</h2></summary><div>${arch.map(reportRow).join('')}</div></details>` : '');
@@ -2742,10 +2776,15 @@ function healthCheck() {
   docRefHolders().forEach(h => { const st = docRefState(h.ref); if (st && st[0] === 'crit') add(h.label, `prosedyren ${h.ref.title} er ${st[1].toLowerCase()}`); });
   return out;
 }
+function healthLine() {
+  if (!(P.sm || P.op || P.admin)) return ''; const n = healthCheck().length; if (!n) return '';
+  return `<div class="notice mb-6 flex flex-wrap items-center gap-3"><span>Mangler i oppsettet: <b>${n}</b></span><button type="button" class="btn btn-sm" data-gohealth>Se listen</button></div>`;
+}
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-gohealth]')) { go('bilde'); setTimeout(() => { const h = $('#healthPanel'); h && h.scrollIntoView({block:'start'}); }, 50); } });
 function healthPanel() {
   if (!(P.sm || P.op || P.admin)) return '';
   const l = healthCheck();
-  return `<section class="panel mb-6" id="healthPanel"><div class="panel-head"><h2>Helsesjekk</h2><span class="text-xs muted">${l.length ? `${l.length} funn` : 'Ingen funn'}</span></div>
+  return `<section class="panel mb-6" id="healthPanel"><div class="panel-head"><h2>Mangler i oppsettet</h2><span class="text-xs muted">${l.length ? `${l.length} funn` : 'Ingen funn'}</span></div>
     <div>${l.length ? l.slice(0, 25).map(x => `<div class="row" style="cursor:default"><span class="stripe" style="background:var(--warn)"></span><span class="min-w-0 flex-1">${x.open ? `<button type="button" class="link text-left" data-open="${esc(x.open)}">${esc(x.what)}</button>` : esc(x.what)}<br><span class="text-xs muted">${esc(x.why)}</span></span></div>`).join('') + (l.length > 25 ? `<p class="panel-body text-xs muted">… og ${l.length - 25} til.</p>` : '') : '<p class="panel-body muted text-sm">Alle oppgaver, kontroller og roller har en gyldig ansvarlig.</p>'}</div></section>`;
 }
 /* «Velkommen tilbake» for den som ikke har vært inne på over 30 dager (eller er ny): hva som venter, og de vanligste tingene med ikoner. */
@@ -3831,18 +3870,30 @@ function regForm(m) {
 }
 /* Utskrift av referatet. */
 let PRINT_TARGET = ''; /* '' = skriv ut, 'adm' = lagre som dokument i dokumentasjonen (type SMS-rapport) */
+/* K11: rollen heter Safety Manager i LuBaS. Dokumenter og utskrifter viser også tittelen regelverket bruker. */
+function smLegal() {
+  const pr = CTX.profile || {}, t = [];
+  if (pr.mil) t.push('person med særlig ansvar for styringssystemet (FOR-2025-11-25-2328 § 6)');
+  if (pr.easa) t.push('safety manager (ADR.OR.D.015(c))');
+  if (pr.bsl) t.push('person som utøver sikkerhetsstyringsfunksjonen (FOR-2003-08-21-1068 § 6)');
+  return t.join('; ');
+}
+function smPrintLine() {
+  const navn = (CTX.people || []).filter(p => (p.funcs || []).includes('smgr')).map(p => p.name).join(', ');
+  return `<div style="font-size:9pt;color:#4F5964;margin-top:2pt">Safety Manager${smLegal() ? ` (${esc(smLegal())})` : ''}: ${esc(navn || 'ikke registrert')}</div>`;
+}
 function printHtml(title, html) {
   title = civStr(title); html = civHtml(html);
   if (PRINT_TARGET === 'adm') { PRINT_TARGET = ''; return saveToAdm(title, html); }
   let w = $('#lppPrint'); if (!w) { document.body.insertAdjacentHTML('beforeend', '<div id="lppPrint"></div><style>#lppPrint{display:none}@media print{html,body{background:#fff!important}body>*:not(#lppPrint){display:none!important}#lppPrint{display:block;font:12pt/1.45 var(--f-body);color:#000}#lppPrint h1{font:700 20pt var(--f-display);margin:0 0 4pt;color:#0B1F3F}#lppPrint h2{font:700 13pt var(--f-display);margin:14pt 0 4pt;text-transform:uppercase;color:#0B1F3F}#lppPrint th{background:#E9EEF5}#lppPrint table{border-collapse:collapse;width:100%}#lppPrint td,#lppPrint th{border:1px solid #999;padding:3pt 5pt;text-align:left;vertical-align:top}}</style>'); w = $('#lppPrint'); }
   const em = (() => { try { return window.parent.LPP_LOGO || window.parent.LPP_MERKE || ''; } catch (e) { return ''; } })();
-  w.innerHTML = `<div style="display:flex;align-items:center;gap:10pt;border-bottom:2pt solid #0B1626;padding-bottom:8pt;margin-bottom:12pt">${em ? `<img src="${em}" alt="LuBaS" style="height:32pt;width:auto">` : ''}<div><div style="font:600 16pt var(--f-display);text-transform:uppercase;letter-spacing:1.5pt;line-height:1;color:#0B1626">Landingsplass</div><div style="font:500 10pt var(--f-display);text-transform:uppercase;letter-spacing:5pt;line-height:1.2;color:#4F5964">Portalen</div><div style="font-size:9pt;color:#4F5964;margin-top:3pt">${esc(S.site || '')}</div></div></div>` + html; const t = document.title; document.title = title; window.print(); document.title = t;
+  w.innerHTML = `<div style="display:flex;align-items:center;gap:10pt;border-bottom:2pt solid #0B1626;padding-bottom:8pt;margin-bottom:12pt">${em ? `<img src="${em}" alt="LuBaS" style="height:32pt;width:auto">` : ''}<div><div style="font:600 16pt var(--f-display);text-transform:uppercase;letter-spacing:1.5pt;line-height:1;color:#0B1626">Landingsplass</div><div style="font:500 10pt var(--f-display);text-transform:uppercase;letter-spacing:5pt;line-height:1.2;color:#4F5964">Portalen</div><div style="font-size:9pt;color:#4F5964;margin-top:3pt">${esc(S.site || '')}</div>${smPrintLine()}</div></div>` + html; const t = document.title; document.title = title; window.print(); document.title = t;
 }
 /* Rapporten lagres i dokumentasjonen som et HTML-dokument med typen «SMS-rapport», så den ligger i dokumentasjonen og kan åpnes senere. */
 function docShell(title, html) {
   const em = (() => { try { return window.parent.LPP_LOGO || window.parent.LPP_MERKE || ''; } catch (e) { return ''; } })();
   return `<!doctype html><html lang="nb"><head><meta charset="utf-8"><title>${esc(title)} – ${esc(S.site || '')}</title><style>body{font:12pt/1.45 Barlow,"Public Sans",system-ui,sans-serif;color:#000;max-width:190mm;margin:16mm auto;padding:0 8mm}h1{font:700 20pt "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 4pt;color:#0B1626}h2{font:700 13pt "Barlow Condensed","Arial Narrow",sans-serif;margin:14pt 0 4pt;text-transform:uppercase;color:#0B1626}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:3pt 5pt;text-align:left;vertical-align:top}th{background:#E8ECEF}</style></head><body>
-<div style="display:flex;align-items:center;gap:10pt;border-bottom:2pt solid #0B1626;padding-bottom:8pt;margin-bottom:12pt">${em ? `<img src="${em}" alt="LuBaS" style="height:32pt;width:auto">` : ''}<div><div style="font:600 16pt 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:1.5pt;line-height:1;color:#0B1626">Landingsplass</div><div style="font:500 10pt 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:5pt;line-height:1.2;color:#4F5964">Portalen</div><div style="font-size:9pt;color:#4F5964;margin-top:3pt">${esc(S.site || '')}</div></div></div>${html}</body></html>`;
+<div style="display:flex;align-items:center;gap:10pt;border-bottom:2pt solid #0B1626;padding-bottom:8pt;margin-bottom:12pt">${em ? `<img src="${em}" alt="LuBaS" style="height:32pt;width:auto">` : ''}<div><div style="font:600 16pt 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:1.5pt;line-height:1;color:#0B1626">Landingsplass</div><div style="font:500 10pt 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:5pt;line-height:1.2;color:#4F5964">Portalen</div><div style="font-size:9pt;color:#4F5964;margin-top:3pt">${esc(S.site || '')}</div>${smPrintLine()}</div></div>${html}</body></html>`;
 }
 function saveToAdm(title, html) {
   if (!BR || !BR.saveDoc) return toast('Dokumentasjonen er ikke tilgjengelig her.');
@@ -4564,14 +4615,25 @@ const onbCan = () => !!(CTX.canEdit && (P.sm || P.adm));
 const onbItems = () => [...(S.checks || []).map(c => ({kind:'check', x:c, title:c.title, sub:[c.service, c.freq].filter(Boolean).join(' · '), req:!!c.required})),
   ...(S.boards || []).filter(b => b.source === 'sentral').map(b => ({kind:'board', x:b, title:b.name, sub:['Møteforum', b.freq].filter(Boolean).join(' · '), req:!!b.required}))];
 const onbPending = () => onbItems().filter(i => !i.x.onb);
+/* Klarsjekk før systemet tas i bruk (K9). Status: «Under oppsett» til alt er klart og ledelsen har tatt systemet i bruk. */
+function onbReady() {
+  const pr = CTX.profile || {}, top = pr.mil ? ['lpsjef', 'Landingsplassjef'] : ['am', pr.bsl ? 'Ansvarlig leder' : 'Accountable manager'];
+  const out = [['Safety Manager er registrert', hasFunc('smgr')], [`${top[1]} er registrert`, hasFunc(top[0])]];
+  if (pr.easa) out.push(['Compliance monitoring manager er registrert', hasFunc('cmm')]);
+  if (pr.bsl) out.push(['Luftfartstilsynets aksept av Safety Manager er registrert (Avdelinger og roller)', !!(S.smAccept && S.smAccept.ref)]);
+  out.push(['Akseptkriteriene er lagt inn (Risiko → Matrise)', !critMissing()], ['Minst én avdeling er satt opp', (S.depts || []).some(d => !d.mgmt)], ['Alle kontroller og møteforum er valgt', !onbPending().length]);
+  return out.map(([t, ok]) => ({t, ok}));
+}
 const onbLate = () => onbOn(S) && daysSince(S.onboard.startedAt) >= (+S.onboard.remindDays || 30);
 function onbPanel() {
   const p = onbPending(), all = onbItems(), late = onbLate();
-  return `<section class="panel mb-6" id="onbPanel"><div class="panel-head"><h2>${lppIco('flag')} Oppstart av landingsplassen</h2><span class="text-xs muted">Startet ${fmtD(S.onboard.startedAt)}</span></div>
+  const rd = onbReady(), klar = rd.every(x => x.ok);
+  return `<section class="panel mb-6" id="onbPanel"><div class="panel-head"><h2>${lppIco('flag')} Oppstart av landingsplassen</h2><span class="flex items-center gap-2">${pill('Under oppsett', 'warn')}<span class="text-xs muted">Startet ${fmtD(S.onboard.startedAt)}</span></span></div>
     <div class="panel-body grid gap-3">
       ${late && p.length ? `<div class="notice"><b>Påminnelse.</b> ${p.length} punkter er fortsatt ikke aktivert etter ${+S.onboard.remindDays || 30} dager.</div>` : ''}
-      <p class="text-sm">${all.length - p.length} av ${all.length} punkter er valgt. Punkter som ikke er valgt, står som «Ikke aktivert». De gir ingen frister og vises ikke som avvik.</p>
-      ${onbCan() ? `<div class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary" data-onb="open">Åpne oppstartsveiviseren</button>${p.length ? '' : '<button type="button" class="btn" data-onb="done">Fullfør oppstarten</button>'}</div>` : '<p class="text-sm muted">Safety Manager går gjennom oppstartsveiviseren.</p>'}
+      <p class="text-sm">${all.length - p.length} av ${all.length} punkter er valgt. Punkter som ikke er lagt inn i LuBaS, gir ingen frister og vises ikke som avvik.</p>
+      <div><div class="text-sm font-semibold mb-1">Klarsjekk før systemet tas i bruk</div><ul class="text-sm grid gap-1">${rd.map(x => `<li>${x.ok ? '✓' : '○'} ${esc(x.t)}${x.ok ? '' : ' <span class="muted">(mangler)</span>'}</li>`).join('')}</ul></div>
+      ${onbCan() ? `<div class="flex flex-wrap gap-2"><button type="button" class="btn ${klar ? '' : 'btn-primary'}" data-onb="open">Åpne oppstartsveiviseren</button>${klar ? '<button type="button" class="btn btn-primary" data-onb="done">Ta systemet i bruk</button>' : ''}</div>` : '<p class="text-sm muted">Safety Manager går gjennom oppstartsveiviseren.</p>'}
     </div></section>`;
 }
 function onbForm() {
@@ -4580,8 +4642,8 @@ function onbForm() {
   const items = onbItems(), row = (i, n) => { const o = i.x.onb || {}, id = i.kind + ':' + (i.x.id || i.x.code);
     return `<div class="onb-row grid gap-2" style="grid-template-columns:minmax(0,2fr) 150px 150px minmax(0,2fr);align-items:start;padding:8px 0;border-top:1px solid var(--line)" data-onbrow="${esc(id)}">
       <div class="min-w-0"><b>${esc(i.title)}</b><div class="text-xs muted">${esc(i.sub)} · ${i.req ? 'Påkrevd' : 'Valgfri'}</div></div>
-      <label class="fld"><span class="fld-l">Valg</span><select class="inp" name="v${n}" aria-label="Valg for ${esc(i.title)}"><option value="">Ikke aktivert</option><option value="on" ${o.state === 'on' ? 'selected' : ''}>Ta i bruk</option>${i.req ? '' : `<option value="off" ${o.state === 'off' ? 'selected' : ''}>Velg bort</option>`}</select></label>
-      <label class="fld"><span class="fld-l">Startdato</span><input class="inp" type="date" name="d${n}" value="${esc(o.from || today())}"></label>
+      <label class="fld"><span class="fld-l">Valg</span><select class="inp" name="v${n}" aria-label="Valg for ${esc(i.title)}"><option value="">Ikke lagt inn i LuBaS</option><option value="on" ${o.state === 'on' ? 'selected' : ''}>Ta i bruk</option>${i.req ? '' : `<option value="off" ${o.state === 'off' ? 'selected' : ''}>Velg bort</option>`}</select></label>
+      <label class="fld"><span class="fld-l">Startdato eller planlagt dato</span><input class="inp" type="date" name="d${n}" value="${esc(o.from || (o.state ? today() : ''))}"></label>
       <label class="fld"><span class="fld-l">Begrunnelse ved bortvalg</span><input class="inp" name="r${n}" value="${esc(o.reason || '')}" placeholder="Hvorfor gjelder ikke punktet her?"></label></div>`; };
   openModal('Oppstartsveiviser', `<form id="onbForm" class="grid gap-3">
     <p class="text-sm">Velg det som gjelder landingsplassen. Fristen for et punkt regnes fra startdatoen. Påkrevde punkter kan ikke velges bort, men kan få en senere startdato. Begrunnelsen for et bortvalg logges, så den kan vises ved tilsyn.</p>
@@ -4594,7 +4656,8 @@ function onbForm() {
         for (let n = 0; n < items.length; n++) { const v = fd.get('v' + n), r = String(fd.get('r' + n) || '').trim(), d = String(fd.get('d' + n) || '') || today();
           if (v === 'off' && !r) return toast(`Skriv en begrunnelse for å velge bort «${items[n].title}».`); }
         items.forEach((i, n) => { const v = fd.get('v' + n), r = String(fd.get('r' + n) || '').trim(), d = String(fd.get('d' + n) || '') || today(), o = i.x.onb;
-          if (!v) { if (o) { delete i.x.onb; i.x.active = false; jAdd('oppstart', `Ikke aktivert: ${i.title}`, ''); } return; }
+          if (!v) { const pd = String(fd.get('d' + n) || ''); if (pd && pd > today()) { if (!o || o.state !== 'plan' || o.from !== pd) { i.x.onb = {state:'plan', from:pd, reason:'', by:MY_NAME, at:now}; i.x.active = false; jAdd('oppstart', `Ikke lagt inn i LuBaS, planlagt fra ${fmtD(pd)}: ${i.title}`, ''); } return; }
+            if (o) { delete i.x.onb; i.x.active = false; jAdd('oppstart', `Ikke lagt inn i LuBaS: ${i.title}`, ''); } return; }
           if (o && o.state === v && o.from === d && (o.reason || '') === (v === 'off' ? r : '')) return;
           i.x.onb = {state:v, from:v === 'on' ? d : '', reason:v === 'off' ? r : '', by:MY_NAME, at:now}; i.x.active = v === 'on';
           if (v === 'on') { nOn++; jAdd('oppstart', `Tatt i bruk fra ${fmtD(d)}: ${i.title}`, ''); } else { nOff++; jAdd('oppstart', `Valgt bort: ${i.title}. Begrunnelse: ${r}`, ''); } });
@@ -4603,8 +4666,8 @@ function onbForm() {
     }});
 }
 function onbDone() {
-  if (!onbCan() || !onbOn(S)) return; if (onbPending().length) return toast('Velg først for alle punktene.');
-  S.onboard.doneAt = today(); S.onboard.doneBy = MY_NAME; jAdd('oppstart', 'Oppstarten er fullført', ''); save('Oppstarten er fullført'); render();
+  if (!onbCan() || !onbOn(S)) return; const mangler = onbReady().filter(x => !x.ok); if (mangler.length) return toast('Klarsjekken er ikke fullført: ' + mangler.map(x => x.t.toLowerCase()).join(', ') + '.');
+  S.onboard.doneAt = today(); S.onboard.doneBy = MY_NAME; jAdd('oppstart', 'Systemet er tatt i bruk', ''); save('Systemet er tatt i bruk'); render();
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-onb]'); if (!b) return; e.preventDefault(); if (b.dataset.onb === 'open') onbForm(); else if (b.dataset.onb === 'done') onbDone(); });
 /* Første gang SMS åpnes for en landingsplass: Safety Manager eller Master Admin velger hvordan registeret skal starte. */
@@ -4788,7 +4851,7 @@ document.addEventListener('change', e => { const t = e.target, ds = t.dataset ||
 });
 /* Akseptkriteriene (K4): én linje per nivå. Velg funksjoner, roller fra Avdelinger og roller, eller navngitte personer. */
 function critEditor() {
-  const c = critOf() || {}, F = Object.entries(CTX.funcLabels || {}).filter(([k]) => !['am', 'cmm'].includes(k) || isEasa() || k === 'am'),
+  const c = critOf() || {}, F = Object.entries(CTX.funcLabels || {}).filter(([k]) => k !== 'opadm' && (!['am', 'cmm'].includes(k) || isEasa() || k === 'am')),
     D = (S.depts || []).flatMap(d => (d.duties || []).map(u => [u.id, `${u.title} (${d.name})`])), Pp = (CTX.people || []).map(p => [p.id, p.name]);
   const box = (t, k, id, label) => { const on = (((c.levels || {})[t]) || []).some(e => e.t === k && e.id === id); return `<label class="check"><input type="checkbox" data-crit="${t}" value="${k}:${esc(id)}" ${on ? 'checked' : ''}><span>${esc(label)}</span></label>`; };
   const grp = (h, items) => items.length ? `<div><div class="text-xs muted mb-1">${h}</div><div class="flex flex-wrap gap-x-4 gap-y-1">${items.join('')}</div></div>` : '';

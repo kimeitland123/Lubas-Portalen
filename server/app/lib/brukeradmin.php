@@ -29,7 +29,7 @@ final class Brukeradmin {
      Bare Master Admin og Safety Manager på plassen kan endre rollene der. */
   private static function rolleplan(array $me, string $rolle, $b, array $aids, ?array $t): array {
     $for = $t ? ($t['funcsAt'] ?? []) : [];
-    $kan = fn($a) => $me['rolle'] === 'admin' || Tilgang::smAt($me, $a);
+    $kan = fn($a) => $me['rolle'] === 'admin' || Tilgang::adminAt($me, $a);
     $plan = [];
     foreach ($aids as $a) $plan[$a] = $rolle === 'mgmt' ? array_values($for[$a] ?? []) : [];
     if ($rolle !== 'mgmt') return $plan;
@@ -40,7 +40,8 @@ final class Brukeradmin {
     $ny = false;
     foreach ($plan as $a => $f) {
       $g = array_values($for[$a] ?? []); sort($g); $n = $f; sort($n);
-      if ($g !== $n && !$kan($a)) nekt('Bare Master Admin og Safety Manager på plassen kan endre ledelsesrollene der.');
+      if ($g !== $n && !$kan($a)) nekt('Bare Master Admin, Safety Manager og administratoren for operatøren kan endre ledelsesrollene på plassen.');
+      if (in_array('opadm', $g, true) !== in_array('opadm', $n, true) && $me['rolle'] !== 'admin') nekt('Bare Master Admin utpeker administratoren for operatøren.');
       if (array_diff($n, $g)) $ny = true;
     }
     /* K10: en rolle registreres med henvisning til dokumentet der den er utpekt (manual, utnevnelse eller bestilling). */
@@ -56,7 +57,7 @@ final class Brukeradmin {
 
   public static function liste(array $me): array {
     if (!Tilgang::kanOpprette($me) && $me['rolle'] !== 'admin') nekt('Du har ikke tilgang til brukeradministrasjon.');
-    $seAlle = $me['rolle'] === 'admin' || Tilgang::isSmUser($me) || Tilgang::orgAll($me) || Tilgang::isLeader($me);
+    $seAlle = $me['rolle'] === 'admin' || Tilgang::isUserAdmin($me) || Tilgang::orgAll($me) || Tilgang::isLeader($me);
     $vis = array_values(array_filter(Brukere::alle(), fn($x) => $x['id'] === $me['id'] || Tilgang::administrerbar($me, $x) || ($seAlle && in_array($x['rolle'], ['mgmt', 'user', 'reader'], true) && array_intersect($x['airportIds'], $me['airportIds']))));
     usort($vis, fn($a, $b) => strcoll($a['navn'], $b['navn']));
     $ids = array_column($vis, 'id');

@@ -7,7 +7,7 @@ final class Brukere {
   /* Myndighetene bruker ikke portalen. En bruker med en rolle som ikke står her (for eksempel en eldre rolle), får ingen data. */
   const ROLLER = ['admin', 'mgmt', 'user', 'reader'];
   /* Ledelsesfunksjoner. am og cmm er EASA-rollene accountable manager og compliance monitoring manager. */
-  const FUNCS = ['smgr' => 'Safety Manager', 'lpsjef' => 'Landingsplassjef', 'opsjef' => 'Landingsplassoperativ sjef', 'am' => 'Accountable manager', 'cmm' => 'Compliance monitoring manager'];
+  const FUNCS = ['smgr' => 'Safety Manager', 'lpsjef' => 'Landingsplassjef', 'opsjef' => 'Landingsplassoperativ sjef', 'am' => 'Accountable manager', 'cmm' => 'Compliance monitoring manager', 'opadm' => 'Administrator for operatøren'];
   private static array $cache = [];
 
   private static function fyll(?array $r): ?array {
@@ -107,6 +107,9 @@ final class Tilgang {
     return self::stedfortreder($u['id'], 'smgr', $reg);
   }
   public static function isSmUser(?array $u): bool { if (!$u) return false; foreach ($u['airportIds'] as $a) if (self::smAt($u, $a)) return true; return false; }
+  /* K10: administratoren for operatøren registrerer brukere og roller på plassen, slik Safety Manager gjør. Den ser ikke fortrolige felt. */
+  public static function adminAt(?array $u, string $aid): bool { return self::smAt($u, $aid) || ($u && in_array($u['rolle'], ['mgmt', 'user'], true) && self::har($u, $aid) && in_array('opadm', Roller::paa($u, $aid), true)); }
+  public static function isUserAdmin(?array $u): bool { if (!$u) return false; foreach ($u['airportIds'] as $a) if (self::adminAt($u, $a)) return true; return false; }
   public static function lederAt(?array $u, string $aid, $reg = false): bool {
     if (!$u || !self::har($u, $aid)) return false; if ($reg === false) $reg = Register::data('sms', $aid); if (!$reg) return false; $t = idag();
     foreach ((array)felt($reg, 'depts', []) as $d) {
@@ -130,10 +133,10 @@ final class Tilgang {
   /* Brukeradministrasjon (v.19 UserScope). */
   public static function innenfor(array $me, array $ids): bool { if (!$ids) return false; foreach ($ids as $a) if (!self::har($me, $a)) return false; return true; }
   /* Safety Manager administrerer brukere bare på plasser der vedkommende selv er Safety Manager (K2). */
-  public static function smPaaAlle(array $me, array $ids): bool { if (!$ids) return false; foreach ($ids as $a) if (!self::smAt($me, $a)) return false; return true; }
-  public static function administrerbar(array $me, array $t): bool { return $me['rolle'] === 'admin' || (self::isSmUser($me) && in_array($t['rolle'], Brukere::ROLLER, true) && $t['rolle'] !== 'admin' && self::smPaaAlle($me, $t['airportIds'])); }
-  public static function kanOpprette(array $me): bool { return $me['rolle'] === 'admin' || self::isSmUser($me) || self::orgAll($me) || self::isLeader($me); }
-  public static function roller(array $me): array { return $me['rolle'] === 'admin' ? Brukere::ROLLER : (self::isSmUser($me) || self::orgAll($me) ? ['mgmt', 'user', 'reader'] : ['user']); }
+  public static function smPaaAlle(array $me, array $ids): bool { if (!$ids) return false; foreach ($ids as $a) if (!self::adminAt($me, $a)) return false; return true; }
+  public static function administrerbar(array $me, array $t): bool { return $me['rolle'] === 'admin' || (self::isUserAdmin($me) && in_array($t['rolle'], Brukere::ROLLER, true) && $t['rolle'] !== 'admin' && self::smPaaAlle($me, $t['airportIds'])); }
+  public static function kanOpprette(array $me): bool { return $me['rolle'] === 'admin' || self::isUserAdmin($me) || self::orgAll($me) || self::isLeader($me); }
+  public static function roller(array $me): array { return $me['rolle'] === 'admin' ? Brukere::ROLLER : (self::isUserAdmin($me) || self::orgAll($me) ? ['mgmt', 'user', 'reader'] : ['user']); }
   public static function sjekkTildeling(array $me, string $rolle, array $aids): void {
     if (!self::kanOpprette($me)) nekt('Du har ikke tilgang til brukeradministrasjon.');
     if (!in_array($rolle, self::roller($me), true)) nekt('Du kan ikke tildele denne tilgangen.');

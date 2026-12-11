@@ -713,7 +713,14 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.6.0 (testfase)', date: '11.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.7.0 (testfase)', date: '11.12.2026', items: [
+  'Administrator for operatøren: Master Admin oppretter kundens administrator, som lager brukerne og registrerer rollene, også Safety Manager. Administratoren ser ikke fortrolige felt.',
+  'Systemstatus: «Under oppsett» med klarsjekk til ledelsen tar systemet i bruk. Kontroller og møteforum som ikke er tatt i bruk, står som «Ikke lagt inn i LuBaS», med planlagt dato.',
+  'Safety Manager: tittelen etter regelverket står i utskrifter og dokumenter. Luftfartstilsynets aksept føres på BSL-plasser, og overlevering av rollen registreres i journalen.',
+  'Ledelsens oversikt på forsiden: status per plass, risikovurderinger som venter på din beslutning, risiko over akseptnivå, tiltak over frist og trenden i sikkerhetsindikatorene.',
+  'Kortene for landingsplassene viser status og antall for alle, ikke bare for Master Admin.',
+  'Min oversikt: varsler og «Gjør nå» er én liste, «Venter på deg». Mangler i oppsettet vises som ett tall, med listen under Sikkerhetsbilde.'
+] }, { v: 'LuBaS 1.6.0 (testfase)', date: '11.12.2026', items: [
   'Akseptkriterier: ledelsen legger inn hvem som aksepterer hvert risikonivå, med henvisning til manualen og begrunnelse. Til det er gjort, kan ingen risikovurdering sendes til akseptanse.',
   'Den som kan akseptere et høyere nivå, kan også akseptere et lavere. Kriteriene kan peke på ledelsesfunksjoner, roller i Avdelinger og roller eller navngitte personer.',
   'Serveren sjekker hvem som aksepterer risiko, lukker saker og godkjenner arbeid. Navn og dato settes av systemet og kan ikke skrives om etterpå.',

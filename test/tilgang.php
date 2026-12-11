@@ -54,6 +54,15 @@ T::tillatt($adm, 'userUpdate', ['id' => $smA->user['id'], 'b' => ['role' => 'mgm
 $r = $pdo->query("SELECT COUNT(*) FROM roller WHERE landingsplass_id='lp-c' AND til IS NULL")->fetchColumn(); T::sjekk((int)$r === 0, 'rollen på Charlie avsluttes, men historikken beholdes');
 $r = $pdo->query("SELECT COUNT(*) FROM roller WHERE landingsplass_id='lp-c'")->fetchColumn(); T::sjekk((int)$r === 1, 'den avsluttede rollen står fortsatt i historikken');
 
+echo "== Administrator for operatøren (K10)\n";
+T::nektet($smA, 'userUpdate', ['id' => $uA->user['id'], 'b' => ['role' => 'mgmt', 'airportIds' => ['lp-a'], 'funcsAt' => ['lp-a' => ['opadm']], 'henvisning' => 'Avtale']], 'Safety Manager kan ikke utpeke administrator for operatøren');
+$x = T::tillatt($adm, 'userCreate', ['b' => ['email' => 'adm.c@test.no', 'name' => 'Ola Operatør', 'role' => 'mgmt', 'airportIds' => ['lp-c'], 'funcsAt' => ['lp-c' => ['opadm']], 'henvisning' => 'Bestilling 2026-01']], 'Master Admin oppretter administrator for operatøren på Charlie');
+$opC = new Klient('adm.c'); $opC->loggInn('adm.c@test.no', $x->tempPassword);
+$y = T::tillatt($opC, 'userCreate', ['b' => ['email' => 'sm.c@test.no', 'name' => 'Siri Charlie', 'role' => 'mgmt', 'airportIds' => ['lp-c'], 'funcsAt' => ['lp-c' => ['smgr']], 'henvisning' => 'Flyplassmanual 1.3']], 'administratoren registrerer Safety Manager med henvisning');
+T::sjekk(isset($y->user) && (array)$y->user->funcsAt->{'lp-c'} === ['smgr'], 'Safety Manager på Charlie er registrert');
+T::nektet($opC, 'userCreate', ['b' => ['email' => 'x.a@test.no', 'name' => 'X', 'role' => 'user', 'airportIds' => ['lp-a']]], 'administratoren lager ikke brukere på andre plasser');
+T::nektet($opC, 'modGet', ['mod' => 'sms', 'aid' => 'lp-a'], 'administratoren leser ikke SMS på andre plasser');
+
 echo "== Hver landingsplass ser bare egne data\n";
 $s = $uA->kall('start'); T::sjekk(array_keys((array)$s->airports) === ['lp-a'], 'bruker på Alfa ser bare Alfa i registeret');
 $s = $ml->kall('start'); T::sjekk(array_keys((array)$s->airports) === [], 'bruker med eldre rolle ser ingen landingsplasser');
@@ -200,8 +209,10 @@ T::tillatt($smB, 'ltSet', ['id' => $lt->id, 'patch' => ['status' => 'lukket'], '
 T::nektet($smA, 'ltSet', ['id' => $lt->id, 'patch' => ['status' => 'lukket']], 'Alfa endrer ikke saken på Bravo');
 T::nektet($smA, 'ltSet', ['id' => 'gml-1', 'patch' => ['status' => 'lukket']], 'eldre sak til MLFM kan ikke endres', 404);
 T::sjekk($pdo->query("SELECT COUNT(*) FROM mlfm_saker WHERE id='gml-1'")->fetchColumn() == 1, 'eldre sak til MLFM blir liggende i databasen');
-T::nektet($rA, 'compare', null, 'lesetilgang ser ikke sammenligningen');
-T::nektet($smA, 'compare', null, 'Safety Manager ser ikke sammenligningen');
+$c = T::tillatt($rA, 'compare', null, 'lesetilgang ser status for egne plasser');
+T::sjekk(array_column(json_decode(json_encode($c), true), 'aid') === ['lp-a'], 'lesetilgang ser bare Alfa, ingen tall fra andre plasser');
+$c = T::tillatt($smA, 'compare', null, 'Safety Manager ser status og tall for egne plasser (D7)');
+T::sjekk(array_column(json_decode(json_encode($c), true), 'aid') === ['lp-a'] && isset($c[0]->status), 'Safety Manager ser bare Alfa, med status');
 $c = T::tillatt($adm, 'compare', null, 'Master Admin ser sammenligningen');
 T::sjekk(count($c) === 3 && !preg_match('/Bjørn|Sara|RAP-2026|Test/u', json_encode($c, JSON_UNESCAPED_UNICODE)), 'sammenligningen har bare tall, ingen navn eller saker');
 

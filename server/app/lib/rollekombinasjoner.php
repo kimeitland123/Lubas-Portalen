@@ -32,6 +32,7 @@ final class Rollekombinasjoner {
     $out = [];
     foreach (self::rollerPerPerson($aid, $reg, $overstyr) as $uid => $roller) foreach (self::regler() as $r) {
       if ($r['regel'] === 'tillatt' || empty($prof[$r['regelverk'] ?? 'easa'])) continue;
+      if (!empty($r['vilkar']) && !felt($a, $r['vilkar'])) continue; /* for eksempel «allmenn»: bare landingsplass til allmenn bruk */
       if (array_filter($r['b'], fn($x) => str_starts_with((string)$x, 'drift:'))) $r['b'] = array_values(array_diff($roller, $r['a']));
       if (array_intersect($r['a'], $roller) && array_intersect($r['b'], $roller)) {
         $stopp = $r['regel'] === 'ikke' || ($r['regel'] === 'mindre' && !felt($a, 'lessComplex'));
