@@ -44,6 +44,10 @@ final class Api {
         return ['user' => Brukere::pub($me), 'airports' => (object)Landingsplasser::synlige($me), 'meta' => (object)array_diff_key(Sentralt::alle(), ['logo' => 1])] + Brukeradmin::stab($me);
       case 'kunder': return Kunder::liste($me);
       case 'kundePut': return Kunder::lagre($me, felt($a, 'k'));
+      /* Oppstartsskjema (Excel): mal, kontroll uten lagring, og oppretting. Bare Master Admin. */
+      case 'oppstartMal': return Oppstart::mal($me);
+      case 'oppstartSjekk': return Oppstart::sjekk($me, self::s($a, 'fil', 3000000));
+      case 'oppstartOpprett': return Oppstart::opprett($me, self::s($a, 'fil', 3000000));
       case 'airportsPut': return Tjenester::lagreLandingsplasser($me, self::liste($a, 'items'));
       case 'airportExport': return Tjenester::eksporterPlass($me, self::s($a, 'aid', 60));
       case 'airportsDel': Tjenester::slettLandingsplasser($me, self::liste($a, 'ids')); return ['ok' => true];
