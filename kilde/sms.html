@@ -254,7 +254,7 @@ button.mx-cell:hover{border-color:var(--fg)}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line)}
 .tabs button{padding:8px 14px;font-family:var(--f-display);font-weight:600;font-size:17px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px;background:none;cursor:pointer;white-space:nowrap}
 .tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
 
@@ -589,6 +589,10 @@ const LPP_VIEW_ICONS = { oversikt: 'home', kalender: 'calendar', bilde: 'gauge',
 /* SMS kjører inne i LuBaS-portalen. Portalen gir landingsplass, innlogget bruker, rolle og lagring via window.parent.LPP_SMS. */
 const BR = (() => { try { return window.parent !== window && window.parent.LPP_SMS ? window.parent.LPP_SMS : null; } catch (e) { return null; } })();
 let CTX = BR ? BR.ctx() : {airportId:'demo', airportName:'Landingsplass', user:{name:'Testbruker', role:'admin', roleLabel:'Master Admin'}, canEdit:true, canManage:true, isAdmin:true};
+/* plasstypen: militært innhold bare på militær plass, sivile tekster på plass med bare EASA. */
+const isMil = () => !CTX.profile || CTX.profile.mil !== false;
+const isEasa = () => !!(CTX.profile && CTX.profile.easa);
+const chainTxt = () => isMil() ? (isEasa() ? 'i kommandolinjen og til Luftfartstilsynet' : 'i kommandolinjen') : 'til Luftfartstilsynet';
 const ME = () => `${CTX.user.name || CTX.user.username || 'Ukjent bruker'} (${CTX.user.roleLabel || CTX.user.role})`;
 /* Hvem som gjør hva. Tilgangsrollen kommer fra portalen; funksjonene (landingsplassjef, landingsplassoperativ sjef) gis på brukeren.
    Safety Manager og Master Admin styrer SMS. Ledere behandler rapporter. Andre brukere rapporterer og følger opp egne tiltak. */
@@ -2085,7 +2089,8 @@ function viewProducts() {
   UI.prFrom = UI.prFrom || lastSag; UI.prTo = UI.prTo || today(); UI.prYear = UI.prYear || today().slice(0, 4);
   const card = (h, lead, form, btn) => `<section class="panel"><div class="panel-head"><h2>${h}</h2></div><div class="panel-body flex flex-col gap-3"><p class="text-sm muted">${lead}</p>${form}<div>${btn}</div></div></section>`;
   const period = `<div class="grid gap-2 grid-cols-2"><label class="fld"><span class="fld-l">Fra</span><input class="inp" type="date" data-pr="prFrom" value="${esc(UI.prFrom)}"></label><label class="fld"><span class="fld-l">Til</span><input class="inp" type="date" data-pr="prTo" value="${esc(UI.prTo)}"></label></div>`;
-  const tabsHtml = tabs('prTab', [['rapporter', 'Rapporter'], ['aars', 'Årsrapport til MLFM (BL 3912 B)'], ['endring', 'Endringsmelding til MLFM (BL 3911 B)'], ['logg', 'Sikkerhetslogg']]);
+  if (!isMil() && (UI.prTab === 'aars' || UI.prTab === 'endring')) UI.prTab = 'rapporter';
+  const tabsHtml = tabs('prTab', [['rapporter', 'Rapporter'], ...(isMil() ? [['aars', 'Årsrapport til MLFM (BL 3912 B)'], ['endring', 'Endringsmelding til MLFM (BL 3911 B)']] : []), ['logg', 'Sikkerhetslogg']]);
   if (UI.prTab === 'aars') return pageHead('Sluttprodukter', 'Rapporter', '', 'Årsrapporten følger malen i BL 3912 B (vedlegg C). Tallene fylles inn av systemet; vurderingene skriver dere her og lagres per år.') + tabsHtml + viewAnnual();
   if (UI.prTab === 'endring') return pageHead('Sluttprodukter', 'Rapporter', '', 'Rapport om endring av militær landingsplass etter BL 3911 B (vedlegg B). Endring i utforming, organisering, hinderfrihet eller tjenester med betydning for godkjenningen legges fram for MLFM før endringen gjøres, med signert risikoanalyse (ORM) som vedlegg.') + tabsHtml + viewChangeReports();
   if (UI.prTab === 'logg') { const lg = viewStanag(), k = lg.indexOf('<section'); return pageHead('Sluttprodukter', 'Rapporter', '', 'Alle endringer i SMS med tidspunkt og bruker.') + tabsHtml + (k < 0 ? lg : lg.slice(k)); }
@@ -2093,7 +2098,7 @@ function viewProducts() {
   `<div class="grid gap-4 lg:grid-cols-3">
     ${card(esc(rptName('safety')), 'Grunnlag for landingsplassmøtet og ledelsens gjennomgang: saker, risiko, kontroller, møter, revisjoner og indikatorer med trend. Perioden starter som standard ved forrige slike møte.', period, '<span class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary" id="prSafety">Skriv ut sikkerhetsrapport</button><button type="button" class="btn" id="prSafetyAdm">Lagre i dokumentasjonen</button></span>')}
     ${canMR() ? card(esc(rptName('mr')), 'Årsrapport om SMS virker (LPB 3.4 i): indikatorer, saker, revisjoner, møter, mål, kompetanse og dokumenter for året, og vurderingene fra LÅG.', `<label class="fld"><span class="fld-l">År</span><select class="inp" data-pr="prYear">${[...new Set([today().slice(0, 4), ...S.reports.map(r => String(r.date).slice(0, 4))])].sort().reverse().map(y => `<option ${y === UI.prYear ? 'selected' : ''}>${y}</option>`).join('')}</select></label>`, '<span class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary" id="prMR">Skriv ut ledelsens gjennomgang</button><button type="button" class="btn" id="prMRAdm">Lagre i dokumentasjonen</button></span>') : ''}
-    ${card(esc(rptName('mlfm')), 'Årsrapporten til MLFM: saksbehandling, aksepterte ORM, kontroller, møter, revisjoner, kompetanse og gjeldende dokumenter for perioden. Kan skrives ut.', period, '<span class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary" id="prTilsyn">Skriv ut årsrapporten</button><button type="button" class="btn" id="prTilsynAdm">Lagre i dokumentasjonen</button></span>')}
+    ${isMil() ? card(esc(rptName('mlfm')), 'Årsrapporten til MLFM: saksbehandling, aksepterte ORM, kontroller, møter, revisjoner, kompetanse og gjeldende dokumenter for perioden. Kan skrives ut.', period, '<span class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary" id="prTilsyn">Skriv ut årsrapporten</button><button type="button" class="btn" id="prTilsynAdm">Lagre i dokumentasjonen</button></span>') : ''}
   </div>`;
 }
 document.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.pr) { UI[t.dataset.pr] = t.value; render(); } });
@@ -2487,7 +2492,7 @@ function viewReports() {
     `<button class="btn btn-primary" data-new="report">${lppIco('report')} Meld hendelse</button>${P.lead ? '<button type="button" class="btn" data-tpl="report" title="Word-skjema for personell uten tilgang til portalen. Sendes bare på samme lukkede nett.">Rapporteringsmal (e-post)</button>' : ''}${P.seeAll ? '<button type="button" class="btn" id="rfCsv" title="Sakene i listen som regneark (CSV, åpnes i Excel)">Last ned Excel (CSV)</button>' : ''}`,
     'Registrer uønskede hendelser, avvik, farlige forhold og forbedringsforslag. Rapportene vurderes etter prinsippene for rettferdig kultur. Korrigerende tiltak (CAPA) følges opp til de er lukket, og rapportøren får tilbakemelding.') + tabBar +
   (P.seeAll ? '' : `<div class="notice mb-4">Du ser rapportene du selv har sendt, og rapporter der du er ansvarlig for et tiltak.</div>`) +
-  `<div class="notice mb-4"><b>Rettferdig kultur.</b> Rapportene brukes til læring og forbedring. Ærlige feil fører ikke til sanksjoner, og du kan rapportere anonymt. Hendelser med betydelige sikkerhetskonsekvenser granskes straks og rapporteres i kommandolinjen ${ref('AATMP-01 0106 k')}.</div>
+  `<div class="notice mb-4"><b>Rettferdig kultur.</b> Rapportene brukes til læring og forbedring. Ærlige feil fører ikke til sanksjoner, og du kan rapportere anonymt. Hendelser med betydelige sikkerhetskonsekvenser granskes straks og rapporteres ${chainTxt()} ${isMil() ? ref('AATMP-01 0106 k') : ref('ADR.OR.C.030; (EU) 376/2014')}.</div>
   <section class="panel">
     <div class="panel-head" style="gap:8px">
       <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,2fr)_1fr_1fr] gap-2 w-full">
@@ -2589,14 +2594,13 @@ function reportForm(r) {
       });
     }});
 }
-/* e-postmaler for personell utenfor systemet. Portalen brukes bare på lukket nett; malene sendes med e-post på samme nett og med samme gradering.
+/* e-postmaler for personell utenfor systemet. Malene sendes med e-post.
    Malen lastes ned som Word-fil (.doc) og fylles med landingsplassens egne ATM-områder og kontroller. Det som kommer inn, registreres manuelt. */
 function tplDoc(kind) {
   const box = '&#9744;', smN = whoName('f:smgr') || 'Safety Manager', site = esc(S.site || 'landingsplassen');
   const line = (l, h = 28) => `<tr><td class="l">${l}</td><td style="height:${h}px">&nbsp;</td></tr>`;
-  const grade = CTX.profile ? '' : `<p class="g">GRADERING: ______________________ &nbsp; (samme som e-postsystemet skjemaet sendes i)</p>`;
-  const head = (t, s) => `${grade}<h1>${t}</h1><p class="s">${site} · LuBaS-portalen · ${s}</p>`;
-  const send = `<p class="n"><b>Send skjemaet</b> som vedlegg i e-post til ${esc(smN)} (Safety Manager), ${CTX.profile ? 'Send ikke skjemaet til privat e-post.' : '<b>bare på samme lukkede nett og med samme gradering</b> som portalen. Send aldri skjemaet på et lavere gradert nett eller til privat e-post.'} Det du sender, registreres manuelt i portalen og behandles som en vanlig sak.</p>`;
+  const head = (t, s) => `<h1>${t}</h1><p class="s">${site} · LuBaS-portalen · ${s}</p>`;
+  const send = `<p class="n"><b>Send skjemaet</b> som vedlegg i e-post til ${esc(smN)} (Safety Manager), Send ikke skjemaet til privat e-post. Det du sender, registreres manuelt i portalen og behandles som en vanlig sak.</p>`;
   let body;
   if (kind === 'report') {
     body = head('Rapport om hendelse, farlig forhold eller forbedringsforslag', 'rapporteringsmal for personell uten tilgang til portalen') +
@@ -2623,7 +2627,7 @@ function tplDoc(kind) {
 function tplDownload(kind) {
   const name = `${kind === 'report' ? 'Rapporteringsmal' : 'Kontrollmal'}-${String(S.site || 'landingsplass').replace(/[^\wæøåÆØÅ-]+/g, '_')}.doc`, html = tplDoc(kind), type = 'application/msword';
   if (BR && BR.download) BR.download(name, '﻿' + html, type); else { const url = URL.createObjectURL(new Blob(['﻿' + html], {type})); const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); }
-  toast(`${kind === 'report' ? 'Rapporteringsmalen' : 'Kontrollmalen'} er lastet ned.${CTX.profile ? '' : ' Send den bare på samme lukkede nett og med samme gradering.'}`);
+  toast(`${kind === 'report' ? 'Rapporteringsmalen' : 'Kontrollmalen'} er lastet ned.`);
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-tpl]'); if (b) { e.preventDefault(); tplDownload(b.dataset.tpl); } });
 /* Manuell registrering av noe som er mottatt på e-post fra personell utenfor systemet. */
@@ -2911,10 +2915,10 @@ function showReport(id) {
     ${!isProposal && (r.significant || P.sm) ? `<section class="sec" data-perm="handle">
       <h3>Betydelig sikkerhetsmessig betydning ${ref('AATMP-01 0106 k')}</h3>
       ${P.sm ? `<label class="check"><input type="checkbox" id="sigBox" ${r.significant ? 'checked' : ''}><span>Saken har betydelig sikkerhetsmessig betydning <span class="text-xs muted">(${r.sigSet === undefined ? 'satt automatisk ut fra alvorlighet A eller B' : 'satt av Safety Manager'})</span></span></label>` : ''}
-      ${r.significant ? `${invOk(r) ? '<div class="notice ok">Granskningen er registrert.</div>' : '<div class="notice crit">Saken skal granskes og rapporteres i kommandolinjen. Den kan ikke lukkes før granskningsleder, funn og dato rapportert er registrert.</div>'}
+      ${r.significant ? `${invOk(r) ? '<div class="notice ok">Granskningen er registrert.</div>' : `<div class="notice crit">Saken skal granskes og rapporteres ${chainTxt()}. Den kan ikke lukkes før granskningsleder, funn og dato rapportert er registrert.</div>`}
       <form id="invForm" class="grid gap-3 sm:grid-cols-2">
         ${fld('Granskningsleder', whoSel('invLead', inv.lead, '', 'u'))}
-        ${fld('Dato rapportert i kommandolinjen', inp('invChainDate', inv.chainDate, 'date'))}
+        ${fld('Dato rapportert ' + chainTxt(), inp('invChainDate', inv.chainDate, 'date'))}
         ${fld('Funn', txt('invFindings', inv.findings, 3), '', 'sm:col-span-2')}
         <div class="sm:col-span-2"><button class="btn btn-sm btn-primary">Lagre granskning</button></div>
       </form>` : '<p class="text-sm muted">Settes automatisk ved alvorlighet A eller B.</p>'}
@@ -3015,7 +3019,7 @@ function showReport(id) {
 }
 function closeBlock(r, v) {
   if (v !== 'Lukket' || r.type === 'Forbedringsforslag') return '';
-  if (r.significant && !invOk(r)) return 'Saken har betydelig sikkerhetsmessig betydning. Registrer granskningsleder, funn og dato rapportert i kommandolinjen før saken lukkes.';
+  if (r.significant && !invOk(r)) return `Saken har betydelig sikkerhetsmessig betydning. Registrer granskningsleder, funn og dato rapportert ${chainTxt()} før saken lukkes.`;
   const nv = r.capa.filter(c => c.status !== 'Verifisert');
   if (nv.length) return `Avviket kan ikke lukkes før alle tiltak er verifisert (LPB 3.9 e). ${nv.length} tiltak gjenstår.`;
   if (r.source === 'Tilsyn fra militær luftfartsmyndighet' && !r.mlaClosed) return 'Avvik fra militær luftfartsmyndighet lukkes av myndigheten. Registrer lukkedato fra myndigheten først.';
@@ -3136,6 +3140,11 @@ function unlink(reportId, riskId) {
 
 /* ================= 03 Risikostyring (SRM) ================= */
 function viewRisks() {
+  if (!isMil()) return pageHead('Risikovurdering · ADR.OR.D.005', 'Risiko',
+    `<button class="btn btn-primary" data-new="risk">+ Ny risikovurdering</button>`,
+    'Risikovurdering etter ADR.OR.D.005 (b)(3) og (4): identifiser farene, analyser og vurder risikoen, og sett inn risikoreduserende tiltak. Følg med på at tiltakene virker. Restrisikoen aksepteres på riktig nivå før aktiviteten gjennomføres.') +
+    tabs('riskTab', [['srm', 'Risikovurderinger'], ['fare', 'Fareregister'], ['bib', 'Farebibliotek'], ['krit', 'Risikokriterier']]) +
+    (UI.riskTab === 'fare' ? viewHazardLog() : UI.riskTab === 'krit' ? viewCriteria() : UI.riskTab === 'bib' ? viewHazLib() : viewSrmList());
   return pageHead('Luftforsvarets ORM · AATMP-01 SRM', 'Risiko',
     `<button class="btn btn-primary" data-new="risk">+ Ny ORM</button>`,
     'ORM etter Prosedyre for risikohåndtering i Luftforsvaret: identifiser farene, vurder og kalkuler risiko, utvikle tiltak, iverksett og overvåk. ORM-skjemaet kvalitetssikres, godkjennes av ansvarlig sjef, og restrisikoen aksepteres på riktig nivå før aktiviteten gjennomføres.') +
@@ -3145,7 +3154,7 @@ function viewRisks() {
 function viewSrmList() {
   const list = S.risks.filter(r => !UI.riskStatus || r.status === UI.riskStatus).sort((a, b) => b.id.localeCompare(a.id));
   return `<section class="panel">
-    <div class="panel-head"><h2>ORM-analyser</h2>
+    <div class="panel-head"><h2>${isMil() ? 'ORM-analyser' : 'Risikovurderinger'}</h2>
       <div class="flex flex-wrap gap-1" role="group" aria-label="Filtrer på status">${[['', 'Alle'], ...SRM_STATUS.map(s => [s, s])].map(([v, l]) => `<button type="button" class="btn btn-sm ${UI.riskStatus === v ? 'btn-primary' : ''}" data-rstatus="${v}">${l}</button>`).join('')}</div></div>
     <div>${list.length ? list.map(srmRow).join('') : '<p class="panel-body muted">Ingen analyser matcher filteret.</p>'}</div>
   </section>`;
@@ -4127,11 +4136,11 @@ function _reportFormNew(pre) { if (pre.pos !== undefined) UI.posPend = pre.pos; 
   $('#f-type', f)?.dispatchEvent(new Event('change')); if (pre.type === 'Forbedringsforslag') $('#modalTitle').textContent = 'Nytt forbedringsforslag'; }
 
 /* ================= Drift – status, arbeid, journal og midlertidig fare (etter Heliportal) =================
-   Status for landingsplassen (Åpen / Begrenset / Stengt) står øverst på alle SMS-sider. Ledelsen (Safety Manager, LPS, LPOS) endrer den;
-   åpning etter Begrenset eller Stengt krever undersøkelse og tiltak. Arbeid som påvirker flygingen godkjennes, kan begrense eller stenge
+   Status for landingsplassen (I drift / I drift med restriksjoner / Stengt) står øverst på alle SMS-sider. Ledelsen (Safety Manager, LPS, LPOS) endrer den;
+   å sette i drift igjen etter restriksjoner eller stengt krever undersøkelse og tiltak. Arbeid som påvirker flygingen godkjennes, kan begrense eller stenge
    landingsplassen mens det pågår, og avsluttes med inspeksjon. Journalen viser status, arbeid, kontroller og egne poster i tidsrekkefølge.
    En sak eller et arbeid kan gi en midlertidig fare i ORM, som avsluttes av seg selv når saken lukkes eller arbeidet er ferdig. */
-const OPS = {open:['Åpen', 'ok'], limited:['Begrenset', 'warn'], closed:['Stengt', 'crit']};
+const OPS = {open:['I drift', 'ok'], limited:['I drift med restriksjoner', 'warn'], closed:['Stengt', 'crit']};
 const OPS_RANK = {open:0, limited:1, closed:2};
 const opSt = () => (S && S.opStatus) || {state:'open'};
 const canOps = () => !!(CTX.canEdit && (P.sm || P.op || P.lps || P.adm));
@@ -4155,28 +4164,28 @@ function statusForm(pre = {}) {
   openModal('Status for landingsplassen', `<form id="opForm" class="grid gap-4">
     <p class="text-sm">Nå: ${pill(OPS[cur][0], OPS[cur][1])}${pre.src ? ` · fra ${chipOpen(pre.src.kind, pre.src.id)}` : ''}</p>
     ${fld('Ny status', sel('opState', Object.entries(OPS).map(([k, v]) => [k, v[0]]), to0))}
-    <div id="opClose" class="grid gap-4">${fld('Årsak', txt('opReason', pre.reason || '', 2), 'Hva er begrenset eller stengt, og hvorfor. Vises øverst på alle sider og i journalen.')}</div>
-    <div id="opOpen" class="grid gap-4">${fld('Undersøkelse', txt('opInv', '', 2), 'Hva er undersøkt før landingsplassen åpnes?')}${fld('Tiltak', txt('opAct', '', 2), 'Hvilke tiltak er gjort?')}</div>
+    <div id="opClose" class="grid gap-4">${fld('Årsak', txt('opReason', pre.reason || '', 2), 'Hvilke restriksjoner, eller hvorfor den er stengt. Vises øverst på alle sider og i journalen.')}</div>
+    <div id="opOpen" class="grid gap-4">${fld('Undersøkelse', txt('opInv', '', 2), 'Hva er undersøkt før landingsplassen settes i drift igjen?')}${fld('Tiltak', txt('opAct', '', 2), 'Hvilke tiltak er gjort?')}</div>
     <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Lagre status</button></div></form>`, {narrow:true, onMount: b => {
       const mode = () => { const op = $('#f-opState', b).value === 'open', fromBad = cur !== 'open';
         $('#opClose', b).style.display = op ? 'none' : ''; $('#opOpen', b).style.display = op && fromBad ? '' : 'none';
         $('#f-opReason', b).required = !op; $('#f-opInv', b).required = op && fromBad; $('#f-opAct', b).required = op && fromBad; };
       $('#f-opState', b).addEventListener('change', mode); mode();
       $('#opForm', b).addEventListener('submit', e => { e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
-        if (fd.opState === 'open' && cur === 'open') return toast('Landingsplassen er allerede åpen.');
+        if (fd.opState === 'open' && cur === 'open') return toast('Landingsplassen er allerede i drift.');
         setOpStatus(fd.opState, {reason:(fd.opReason || '').trim(), inv:(fd.opInv || '').trim(), act:(fd.opAct || '').trim(), src:fd.opState === 'open' ? null : (pre.src || null)}); closeModal(); render(); });
     }});
 }
 function setOpStatus(state, {reason = '', inv = '', act = '', src = null} = {}) {
   const prev = opSt().state;
   S.opStatus = {state, reason:state === 'open' ? '' : reason, since:new Date().toISOString(), by:MY_NAME, src, ...(state === 'open' && prev !== 'open' ? {inv, act} : {})};
-  jAdd('status', state === 'open' ? `Åpnet${prev !== 'open' ? `. Undersøkelse: ${inv}. Tiltak: ${act}` : ''}` : `${OPS[state][0]}: ${reason}`, src ? src.id : '');
+  jAdd('status', state === 'open' ? `I drift${prev !== 'open' ? `. Undersøkelse: ${inv}. Tiltak: ${act}` : ''}` : `${OPS[state][0]}: ${reason}`, src ? src.id : '');
   save('Status for landingsplassen: ' + OPS[state][0], src ? src.id : '');
 }
 function opReportBtns(r) {
   if (CTX.masterMode || isProp(r)) return '';
   const t = tempOf('report', r.id), b = [];
-  if (canOps() && r.status !== 'Lukket') b.push(`<button type="button" class="btn btn-sm" data-opfrom="report:${esc(r.id)}">Begrens eller steng landingsplassen</button>`);
+  if (canOps() && r.status !== 'Lukket') b.push(`<button type="button" class="btn btn-sm" data-opfrom="report:${esc(r.id)}">Sett restriksjoner eller steng</button>`);
   if (t) b.push(`<button type="button" class="chip" data-open="risk:${esc(t.id)}">Midlertidig fare ${esc(t.id)}${t.status === 'Avsluttet' ? ' (avsluttet)' : ''}</button>`);
   else if (CTX.canEdit && (P.sm || P.op || P.lps || P.adm || P.dlead) && r.status !== 'Lukket') b.push(`<button type="button" class="btn btn-sm" data-tempfrom="report:${esc(r.id)}">Registrer midlertidig fare</button>`);
   return b.length ? `<div class="flex flex-wrap gap-2">${b.join('')}</div>` : '';
@@ -4220,7 +4229,7 @@ function tempEndForm(k) {
 
 /* ---- Arbeid på landingsplassen ---- */
 const WORK_ST = {'Registrert':'info', 'Godkjent':'accent', 'Pågår':'warn', 'Ferdig':'ok', 'Avvist':'muted'};
-const WORK_IMPACT = [['none', 'Ingen virkning på flygingen'], ['limited', 'Landingsplassen begrenses'], ['closed', 'Landingsplassen stenges']];
+const WORK_IMPACT = [['none', 'Ingen virkning på flygingen'], ['limited', 'I drift med restriksjoner'], ['closed', 'Landingsplassen stenges']];
 const impName = w => (WORK_IMPACT.find(x => x[0] === w.impact) || WORK_IMPACT[0])[1];
 const impTone = w => w.impact === 'closed' ? 'crit' : w.impact === 'limited' ? 'warn' : 'muted';
 UI.wf = 'aktive';
@@ -4247,7 +4256,7 @@ function workForm(w, keep) {
     ${fld('Fra', inp('from', d.from, 'datetime-local', 'required'))}${fld('Til', inp('to', d.to, 'datetime-local', 'required'))}
     ${fld('Sted', inp('place', d.place, 'text', 'placeholder="F.eks. taksebane B mellom A2 og A3"'), '', mapHas() ? '' : 'sm:col-span-2')}
     ${mapHas() ? `<div class="fld"><span class="fld-l">Kart</span><div class="flex flex-wrap items-center gap-2"><span id="wPosTxt" class="text-sm">${d.pos ? 'Markert på kartet' : 'Ikke markert'}</span><button type="button" class="btn btn-sm" id="wPosPick">${d.pos ? 'Flytt' : 'Marker på kart'}</button></div></div>` : ''}
-    ${fld('Virkning på flygingen', sel('impact', WORK_IMPACT, d.impact), 'Begrenset eller stengt settes når arbeidet startes, og vises øverst på alle sider.', 'sm:col-span-2')}
+    ${fld('Virkning på flygingen', sel('impact', WORK_IMPACT, d.impact), 'Restriksjoner eller stengt settes når arbeidet startes, og vises øverst på alle sider.', 'sm:col-span-2')}
     ${fld('Utføres av', inp('by', d.by, 'text', 'placeholder="Avdeling eller firma"'))}${fld('Kontaktperson', inp('contact', d.contact, 'text'))}
     ${fld('Beskrivelse og sikkerhetstiltak', txt('desc', d.desc, 3), 'Sperring, merking, vakthold, radiokontakt …', 'sm:col-span-2')}
     <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">${isNew ? 'Registrer' : 'Lagre'}</button></div></form>`, {onMount: b => {
@@ -4307,7 +4316,7 @@ function workDoneForm(w) {
     ${openC.length ? `<div class="notice warn">${openC.length} tiltak er ikke utført.</div>` : ''}
     ${fld('Inspeksjon etter arbeidet', txt('wdNote', '', 3, 'required placeholder="Hva er kontrollert? F.eks. området ryddet, ingen FOD, merking og lys i orden."'))}
     <div class="flex flex-col gap-2"><label class="check"><input type="radio" name="wdOk" value="1" checked><span><b>Klar til bruk</b></span></label><label class="check"><input type="radio" name="wdOk" value="0"><span><b>Ikke klar</b> – må følges opp</span></label></div>
-    ${mine ? `<p class="text-sm">Landingsplassen er ${OPS[opSt().state][0].toLowerCase()} på grunn av arbeidet. Med «Klar til bruk» åpnes den, med inspeksjonen som undersøkelse.</p>` : ''}
+    ${mine ? `<p class="text-sm">Landingsplassen er ${OPS[opSt().state][0].toLowerCase()} på grunn av arbeidet. Med «Klar til bruk» settes den i drift igjen, med inspeksjonen som undersøkelse.</p>` : ''}
     <div class="flex justify-end gap-2"><button type="button" class="btn" data-open="work:${esc(w.id)}">Avbryt</button><button class="btn btn-primary">Registrer</button></div></form>`, {narrow:true, onMount: b => {
       $('#wdForm', b).addEventListener('submit', e => { e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target)), ok = fd.wdOk === '1', note = fd.wdNote.trim(), now = new Date().toISOString();
         w.status = 'Ferdig'; w.doneAt = now; w.insp = {note, ok, by:MY_NAME, at:now};

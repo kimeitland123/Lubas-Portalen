@@ -188,6 +188,16 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(dSms.pt2 === 0.5 && /^AMC1 ADR\.OPS\.B\.015/.test(dSms.ref || ''), 'Bare EASA: EASA-varianten med hyppighet etter kodetall 3 (0,5 døgn)');
   ok(!dSms.lps && dSms.am && dSms.alle && dSms.mil === 0, 'Bare EASA: ingen militære roller eller kontroller, EASA-rollene er med');
   ok(dSms.scale === 'ICAO', 'Bare EASA: ICAO-matrisen');
+  // Bare EASA: ingen militære tekster i Rapporter, Saker og Risiko
+  const dTxt = df ? await df.evaluate(() => { const out = {}; UI.prTab = 'aars'; out.rap = viewProducts(); out.prTab = UI.prTab; out.saker = viewReports(); out.risk = viewRisks(); out.chain = chainTxt(); out.ops = statusBar(); return out; }) : {};
+  ok(dTxt.prTab === 'rapporter' && !/MLFM|BL 391/.test(dTxt.rap || 'MLFM'), 'Bare EASA: Rapporter har ikke MLFM-fanene eller årsrapporten til MLFM');
+  ok(/Risikovurdering/.test(dTxt.risk || '') && !/Luftforsvaret|ORM/.test(dTxt.risk || 'ORM'), 'Bare EASA: Risiko sier risikovurdering, ikke ORM');
+  ok(dTxt.chain === 'til Luftfartstilsynet' && /til Luftfartstilsynet/.test(dTxt.saker || '') && !/kommandolinjen|AATMP/.test(dTxt.saker || 'AATMP'), 'Bare EASA: betydelige saker rapporteres til Luftfartstilsynet');
+  ok(/Landingsplassen: I drift/.test(dTxt.ops || ''), 'Statuslinjen sier «I drift»');
+  const eTxt = ef ? await ef.evaluate(() => ({ chain: chainTxt(), tabs: (UI.prTab = 'rapporter', viewProducts()).includes('BL 3912 B') })) : {};
+  ok(eTxt.chain === 'i kommandolinjen og til Luftfartstilsynet' && eTxt.tabs, 'Begge regelverk: militære rapporter og kommandolinjen er med');
+  const dTypes = await ds.evaluate(() => adsTypes());
+  ok(dTypes.length && !dTypes.includes('Standing Orders Flying (SOF)') && !dTypes.includes('Årsrapport til MLFM'), 'Bare EASA: ingen militære dokumenttyper');
   ok(dSms.wha === 'Hyppighet settes lokalt', 'Kontroll uten sentral hyppighet ber om lokal hyppighet');
   // Lokal hyppighet: bare strengere
   const loc = df ? await df.evaluate(async () => { const c = S.checks.find(x => x.id === 'k-e-ins7'); c.localDays = 3; c.active = true; await save('test'); return checkStatus(c).label; }) : '';

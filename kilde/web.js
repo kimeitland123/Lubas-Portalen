@@ -484,7 +484,11 @@ ROUTES.samsvar = { group: 'client', label: 'SMS – Samsvarsovervåking' };
 MOD_CLS.samsvar = 'm-sms'; ROUTE_MOD.samsvar = 'sms';
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.1.3 (testfase)', date: '10.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.1.4 (testfase)', date: '11.12.2026', items: [
+  'Plass med bare EASA får ikke militært innhold: ingen rapporter til MLFM, ingen militære dokumenttyper, og Risiko heter risikovurdering etter ADR.OR.D.005. Betydelige saker rapporteres til Luftfartstilsynet.',
+  'Statusen for landingsplassen heter I drift, I drift med restriksjoner eller Stengt, på alle plasser. Lagret status leses som før.',
+  'Fanene under Rapporter brytes over flere linjer i stedet for å kuttes.'] },
+  { v: 'LuBaS 1.1.3 (testfase)', date: '10.12.2026', items: [
   'Endringsflyten i SMS sier «myndigheten» i stedet for «MLFM»: «Sendt til myndigheten» og lukkedato fra myndigheten. Eldre statuser leses som før.',
   'Feltet Gradering er fjernet fra dokumentene.',
   'Menyen på smal skjerm: sidemenyen vises ned til 768 px. Under det ligger en kort rad øverst, og sidene i modulen vises som knapper under.',
