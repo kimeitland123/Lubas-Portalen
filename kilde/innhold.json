@@ -1,6 +1,6 @@
 {
  "merknad": "Militært innhold fra forskrift om militære landingsplasser (FOR-2025-11-25-2328). EASA-innhold fra Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026, godkjent av systemeier 10.12.2026. BSL-kravregisteret er ordrett fra Lovdata 11.12.2026, til kvalitetssikring hos systemeier.",
- "versjon": "2026-12-11",
+ "versjon": "2026-12-11.2",
  "roles": [
   {
    "deputy": "",
@@ -84,7 +84,7 @@
     "klarert": "ja",
     "title": "Safety Manager",
     "duties": [
-     "Utvikler, administrerer og vedlikeholder SMS. Fasiliterer fareidentifikasjon og risikoanalyse, overvåker SMS og sikkerhetstiltak, styrer rapporteringssystemet, lager periodiske rapporter om sikkerhetsytelse, sikrer SMS-dokumentasjon og -opplæring, gir råd og deltar i interne undersøkelser. Uavhengig av andre ledere, direkte tilgang til accountable manager."
+     "Utvikler, administrerer og vedlikeholder SMS. Fasiliterer fareidentifikasjon og risikoanalyse, overvåker SMS og sikkerhetstiltak, styrer rapporteringssystemet, lager periodiske rapporter om sikkerhetsytelse, sikrer SMS-dokumentasjon og -opplæring, gir råd og deltar i interne undersøkelser. Uavhengig av andre ledere, direkte tilgang til ansvarlig leder."
     ]
    },
    "bsl": {
@@ -505,15 +505,15 @@
   {
    "id": "c-am",
    "key": "am",
-   "title": "Accountable manager",
+   "title": "Ansvarlig leder (Accountable Manager)",
    "ref": "ADR.OR.D.015(a); AMC1 ADR.OR.D.015(a)",
    "duties": [
-    "Har myndighet til å sikre at all virksomhet kan finansieres og utføres etter kravene. Ansvarlig for et effektivt styringssystem. Sikrer ressurser, reduserer driften ved redusert ressursnivå, fastsetter og fremmer sikkerhetspolicyen, sikrer samsvar. Leder Safety Review Board. Mottar funn fra samsvarsovervåkingen."
+    "Har myndighet til å sikre at all virksomhet kan finansieres og utføres etter kravene. Ansvarlig for et effektivt styringssystem. Sikrer ressurser, reduserer driften ved redusert ressursnivå, fastsetter og fremmer sikkerhetspolicyen, sikrer samsvar. Leder sikkerhetsrådet. Mottar funn fra samsvarsovervåkingen."
    ],
    "reqs": [
     {
      "id": "kp-am",
-     "name": "Kompetanse accountable manager",
+     "name": "Kompetanse ansvarlig leder",
      "ref": "AMC1 ADR.OR.D.015(a)(a)(2)",
      "source": "sentral",
      "required": true,
@@ -541,7 +541,7 @@
    "reportsTo": "",
    "directAccess": false,
    "skillCheck": false,
-   "note": "På plass med begge avkrysninger kan landingsplassjef og accountable manager være samme person. Signerer sikkerhetspolicyen (ADR.OR.D.005(b)(2)).",
+   "note": "På plass med begge avkrysninger kan landingsplassjef og ansvarlig leder være samme person. Signerer sikkerhetspolicyen (ADR.OR.D.005(b)(2)).",
    "source": "sentral",
    "regelverk": [
     "easa",
@@ -556,11 +556,11 @@
     "henvisning": "ADR.OR.D.015(a); AMC1 ADR.OR.D.015(a)",
     "gjelderFra": "2014-03-06",
     "utdrag": "The aerodrome operator shall appoint an accountable manager, who has the authority for ensuring that all activities can be financed and carried out in accordance with the applicable requirements.",
-    "merknad": "På plass med begge avkrysninger kan landingsplassjef og accountable manager være samme person. Signerer sikkerhetspolicyen (ADR.OR.D.005(b)(2)).",
+    "merknad": "På plass med begge avkrysninger kan landingsplassjef og ansvarlig leder være samme person. Signerer sikkerhetspolicyen (ADR.OR.D.005(b)(2)).",
     "klarert": "ja",
-    "title": "Accountable manager",
+    "title": "Ansvarlig leder (Accountable Manager)",
     "duties": [
-     "Har myndighet til å sikre at all virksomhet kan finansieres og utføres etter kravene. Ansvarlig for et effektivt styringssystem. Sikrer ressurser, reduserer driften ved redusert ressursnivå, fastsetter og fremmer sikkerhetspolicyen, sikrer samsvar. Leder Safety Review Board. Mottar funn fra samsvarsovervåkingen."
+     "Har myndighet til å sikre at all virksomhet kan finansieres og utføres etter kravene. Ansvarlig for et effektivt styringssystem. Sikrer ressurser, reduserer driften ved redusert ressursnivå, fastsetter og fremmer sikkerhetspolicyen, sikrer samsvar. Leder sikkerhetsrådet. Mottar funn fra samsvarsovervåkingen."
     ]
    },
    "bsl": {
@@ -577,7 +577,7 @@
   {
    "id": "c-ops",
    "key": "ops",
-   "title": "Utpekt leder for operative tjenester",
+   "title": "Utpekt leder for operative tjenester (Operational Services Manager)",
    "ref": "ADR.OR.D.015(b)(1); AMC1 ADR.OR.D.015(b)",
    "duties": [
     "Leder og fører tilsyn med landingsplassens operative tjenester. Funksjon, navn, ansvar og fullmakter står i flyplasshåndboken. Sørger for kontinuitet ved fravær."
@@ -613,7 +613,7 @@
    "reportsTo": "c-am",
    "directAccess": false,
    "skillCheck": false,
-   "note": "Kan ikke samtidig være compliance monitoring manager (AMC2 ADR.OR.D.005(b)(11)).",
+   "note": "Kan ikke samtidig være leder for samsvarsovervåking (AMC2 ADR.OR.D.005(b)(11)).",
    "source": "sentral",
    "regelverk": [
     "easa"
@@ -627,9 +627,9 @@
     "henvisning": "ADR.OR.D.015(b)(1); AMC1 ADR.OR.D.015(b)",
     "gjelderFra": "2014-03-06",
     "utdrag": "operational services of the aerodrome; and",
-    "merknad": "Kan ikke samtidig være compliance monitoring manager (AMC2 ADR.OR.D.005(b)(11)).",
+    "merknad": "Kan ikke samtidig være leder for samsvarsovervåking (AMC2 ADR.OR.D.005(b)(11)).",
     "klarert": "ja",
-    "title": "Utpekt leder for operative tjenester",
+    "title": "Utpekt leder for operative tjenester (Operational Services Manager)",
     "duties": [
      "Leder og fører tilsyn med landingsplassens operative tjenester. Funksjon, navn, ansvar og fullmakter står i flyplasshåndboken. Sørger for kontinuitet ved fravær."
     ]
@@ -638,7 +638,7 @@
   {
    "id": "c-mnt",
    "key": "mnt",
-   "title": "Utpekt leder for vedlikehold",
+   "title": "Utpekt leder for vedlikehold (Maintenance Manager)",
    "ref": "ADR.OR.D.015(b)(2); AMC1 ADR.OR.D.015(b)",
    "duties": [
     "Leder og fører tilsyn med vedlikeholdet av landingsplassen: dekker, lys og elektriske systemer, skilt og merking, kjøretøy. Eier vedlikeholdsprogrammene i ADR.OPS.C."
@@ -690,7 +690,7 @@
     "utdrag": "maintenance of the aerodrome.",
     "merknad": "En person kan ha flere utpekte stillinger hvis det passer organisasjonen (AMC1 ADR.OR.D.015(b)(a)(5)).",
     "klarert": "ja",
-    "title": "Utpekt leder for vedlikehold",
+    "title": "Utpekt leder for vedlikehold (Maintenance Manager)",
     "duties": [
      "Leder og fører tilsyn med vedlikeholdet av landingsplassen: dekker, lys og elektriske systemer, skilt og merking, kjøretøy. Eier vedlikeholdsprogrammene i ADR.OPS.C."
     ]
@@ -699,15 +699,15 @@
   {
    "id": "c-cmm",
    "key": "cmm",
-   "title": "Compliance monitoring manager",
+   "title": "Leder for samsvarsovervåking (Compliance Monitoring Manager)",
    "ref": "ADR.OR.D.005(b)(11); AMC1 og AMC2 ADR.OR.D.005(b)(11)",
    "duties": [
-    "Ansvarlig for samsvarsovervåkingen: revisjonsprogram, revisjoner og inspeksjoner, oppfølging av funn og korrigerende tiltak, tilbakemelding til accountable manager. Revisjoner gjøres av personell som ikke er ansvarlig for det som revideres."
+    "Ansvarlig for samsvarsovervåkingen: revisjonsprogram, revisjoner og inspeksjoner, oppfølging av funn og korrigerende tiltak, tilbakemelding til ansvarlig leder. Revisjoner gjøres av personell som ikke er ansvarlig for det som revideres."
    ],
    "reqs": [
     {
      "id": "kp-cmm",
-     "name": "Kompetanse og opplæring compliance monitoring",
+     "name": "Kompetanse og opplæring samsvarsovervåking",
      "ref": "AMC1 ADR.OR.D.005(b)(11)(d)(2); AMC2 ADR.OR.D.005(b)(11)(b)",
      "source": "sentral",
      "required": true,
@@ -751,19 +751,19 @@
     "utdrag": "be with a person who has direct access to, and is responsible to the accountable manager;",
     "merknad": "Kan være Safety Manager hvis ressursene holder (AMC1 (b)(1)). Ikke en av de utpekte lederne, unntatt på mindre komplekse plasser.",
     "klarert": "ja",
-    "title": "Compliance monitoring manager",
+    "title": "Leder for samsvarsovervåking (Compliance Monitoring Manager)",
     "duties": [
-     "Ansvarlig for samsvarsovervåkingen: revisjonsprogram, revisjoner og inspeksjoner, oppfølging av funn og korrigerende tiltak, tilbakemelding til accountable manager. Revisjoner gjøres av personell som ikke er ansvarlig for det som revideres."
+     "Ansvarlig for samsvarsovervåkingen: revisjonsprogram, revisjoner og inspeksjoner, oppfølging av funn og korrigerende tiltak, tilbakemelding til ansvarlig leder. Revisjoner gjøres av personell som ikke er ansvarlig for det som revideres."
     ]
    }
   },
   {
    "id": "c-trm",
    "key": "trm",
-   "title": "Opplæringsleder (valgfri)",
+   "title": "Opplæringsleder (Training Manager)",
    "ref": "AMC1 ADR.OR.D.015(a)(b)(3)",
    "duties": [
-    "Kan utpekes av accountable manager. Etablerer, koordinerer og gjennomfører opplæringsprogrammer og ferdighetssjekker, og fører opplæringsregister."
+    "Kan utpekes av ansvarlig leder. Etablerer, koordinerer og gjennomfører opplæringsprogrammer og ferdighetssjekker, og fører opplæringsregister."
    ],
    "reqs": [],
    "boards": [],
@@ -771,7 +771,7 @@
    "reportsTo": "c-am",
    "directAccess": false,
    "skillCheck": false,
-   "note": "Opprettes bare ved behov.",
+   "note": "Valgfri. Opprettes bare ved behov.",
    "source": "sentral",
    "regelverk": [
     "easa"
@@ -785,11 +785,11 @@
     "henvisning": "AMC1 ADR.OR.D.015(a)(b)(3)",
     "gjelderFra": "2014-03-06",
     "utdrag": "by nominating a training manager whose responsibilities should be the establishment, coordination, implementation of training programmes",
-    "merknad": "Opprettes bare ved behov.",
+    "merknad": "Valgfri. Opprettes bare ved behov.",
     "klarert": "ja",
-    "title": "Opplæringsleder (valgfri)",
+    "title": "Opplæringsleder (Training Manager)",
     "duties": [
-     "Kan utpekes av accountable manager. Etablerer, koordinerer og gjennomfører opplæringsprogrammer og ferdighetssjekker, og fører opplæringsregister."
+     "Kan utpekes av ansvarlig leder. Etablerer, koordinerer og gjennomfører opplæringsprogrammer og ferdighetssjekker, og fører opplæringsregister."
     ]
    }
   },
@@ -1097,7 +1097,7 @@
     "ref": "ADR.OR.D.005(b)(7)",
     "henvisning": "ADR.OR.D.005(b)(7)",
     "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
-    "chair": "Accountable manager",
+    "chair": "Ansvarlig leder",
     "utdrag": "a formal process to review the management system referred to in point (a), identify the cause(s) of substandard performance of the safety management system, determine the implications of such substandard performance in operations, and eliminate or mitigate such cause(s);"
    },
    "bsl": {
@@ -1110,8 +1110,8 @@
   },
   {
    "code": "VKO",
-   "name": "Snøkomité",
-   "no": "Snøkomité",
+   "name": "Snøkomité (Snow Committee)",
+   "no": "Snøkomité (Snow Committee)",
    "freqMonths": null,
    "chair": "Leder for vinterdrift",
    "source": "sentral",
@@ -1149,7 +1149,7 @@
     "utdrag": "the Snow Committee members and the person in charge of the winter operation",
     "merknad": "",
     "klarert": "ja",
-    "name": "Snøkomité",
+    "name": "Snøkomité (Snow Committee)",
     "freq": "Settes lokalt",
     "freqMonths": null,
     "mandate": [
@@ -1161,10 +1161,10 @@
   },
   {
    "code": "SRB",
-   "name": "Safety Review Board",
-   "no": "Safety Review Board",
+   "name": "Sikkerhetsråd (Safety Review Board)",
+   "no": "Sikkerhetsråd (Safety Review Board)",
    "freqMonths": null,
-   "chair": "Accountable manager",
+   "chair": "Ansvarlig leder",
    "source": "sentral",
    "ref": "AMC1 ADR.OR.D.005(b)(1)(b); GM1 ADR.OR.D.005(b)(1)(a)",
    "mr": true,
@@ -1172,7 +1172,7 @@
    "topics": [],
    "invitees": [],
    "mandate": [
-    "Strategisk sikkerhetskomité ledet av accountable manager med lederne for fagområdene. Overvåker sikkerhetsytelse mot policy og mål, at tiltak gjøres i tide og at SMS-prosessene virker. Sikrer ressurser."
+    "Strategisk sikkerhetsråd ledet av ansvarlig leder med lederne for fagområdene. Overvåker sikkerhetsytelse mot policy og mål, at tiltak gjøres i tide og at SMS-prosessene virker. Sikrer ressurser."
    ],
    "regelverk": [
     "easa"
@@ -1186,21 +1186,21 @@
     "henvisning": "AMC1 ADR.OR.D.005(b)(1)(b); GM1 ADR.OR.D.005(b)(1)(a)",
     "gjelderFra": "2014-03-06",
     "utdrag": "The Safety Review Board should be chaired by the accountable manager, and be composed of heads of functional areas.",
-    "merknad": "Kan legges inn i andre ledermøter (GM1). Ledelsens gjennomgang kan dekke SRB.",
+    "merknad": "Kan legges inn i andre ledermøter (GM1). Ledelsens gjennomgang kan dekke sikkerhetsrådet.",
     "klarert": "ja",
-    "name": "Safety Review Board",
+    "name": "Sikkerhetsråd (Safety Review Board)",
     "freq": "Settes lokalt",
     "freqMonths": null,
     "mandate": [
-     "Strategisk sikkerhetskomité ledet av accountable manager med lederne for fagområdene. Overvåker sikkerhetsytelse mot policy og mål, at tiltak gjøres i tide og at SMS-prosessene virker. Sikrer ressurser."
+     "Strategisk sikkerhetsråd ledet av ansvarlig leder med lederne for fagområdene. Overvåker sikkerhetsytelse mot policy og mål, at tiltak gjøres i tide og at SMS-prosessene virker. Sikrer ressurser."
     ],
-    "chair": "Accountable manager"
+    "chair": "Ansvarlig leder"
    }
   },
   {
    "code": "SAG",
-   "name": "Safety Action Group",
-   "no": "Safety Action Group",
+   "name": "Sikkerhetsgruppe (Safety Action Group)",
+   "no": "Sikkerhetsgruppe (Safety Action Group)",
    "freqMonths": null,
    "chair": "Safety Manager",
    "source": "sentral",
@@ -1210,7 +1210,7 @@
    "topics": [],
    "invitees": [],
    "mandate": [
-    "Fast eller ad hoc-gruppe under SRB med ledere, arbeidsledere og operativt personell. Overvåker operativ sikkerhet, løser risikoer og sikrer at tiltak gjennomføres i tide."
+    "Fast gruppe eller gruppe ved behov under sikkerhetsrådet, med ledere, arbeidsledere og operativt personell. Overvåker operativ sikkerhet, løser risikoer og sikrer at tiltak gjennomføres i tide."
    ],
    "regelverk": [
     "easa"
@@ -1226,19 +1226,19 @@
     "utdrag": "A Safety Action Group may be established as a standing group, or as an ad hoc group to assist or act on behalf of the Safety Review Board.",
     "merknad": "Valgfritt (GM).",
     "klarert": "ja",
-    "name": "Safety Action Group",
+    "name": "Sikkerhetsgruppe (Safety Action Group)",
     "freq": "Settes lokalt",
     "freqMonths": null,
     "mandate": [
-     "Fast eller ad hoc-gruppe under SRB med ledere, arbeidsledere og operativt personell. Overvåker operativ sikkerhet, løser risikoer og sikrer at tiltak gjennomføres i tide."
+     "Fast gruppe eller gruppe ved behov under sikkerhetsrådet, med ledere, arbeidsledere og operativt personell. Overvåker operativ sikkerhet, løser risikoer og sikrer at tiltak gjennomføres i tide."
     ],
     "chair": "Safety Manager"
    }
   },
   {
    "code": "LRST",
-   "name": "Local runway safety team",
-   "no": "Local runway safety team",
+   "name": "Lokalt rullebanesikkerhetsteam (Local Runway Safety Team)",
+   "no": "Lokalt rullebanesikkerhetsteam (Local Runway Safety Team)",
    "freqMonths": null,
    "chair": "Utpekt leder for operative tjenester",
    "source": "sentral",
@@ -1264,7 +1264,7 @@
     "utdrag": "regularly convene meetings, the frequency of which shall be determined based [at least] on:",
     "merknad": "",
     "klarert": "ja",
-    "name": "Local runway safety team",
+    "name": "Lokalt rullebanesikkerhetsteam (Local Runway Safety Team)",
     "freq": "Jevnlig. Hyppighet settes lokalt ut fra trafikk, utforming, type operasjoner og hendelser",
     "freqMonths": null,
     "mandate": [
@@ -1275,8 +1275,8 @@
   },
   {
    "code": "ASC",
-   "name": "Sikkerhetskomité for manøvreringsområde og forplass",
-   "no": "Sikkerhetskomité for manøvreringsområde og forplass",
+   "name": "Sikkerhetskomité for manøvreringsområde og forplass (Apron Safety Committee)",
+   "no": "Sikkerhetskomité for manøvreringsområde og forplass (Apron Safety Committee)",
    "freqMonths": null,
    "chair": "Utpekt leder for operative tjenester",
    "source": "sentral",
@@ -1302,7 +1302,7 @@
     "utdrag": "The aerodrome operator should establish (a) Manoeuvring area/Apron Safety Committee(s).",
     "merknad": "",
     "klarert": "ja",
-    "name": "Sikkerhetskomité for manøvreringsområde og forplass",
+    "name": "Sikkerhetskomité for manøvreringsområde og forplass (Apron Safety Committee)",
     "freq": "Jevnlig, settes lokalt",
     "freqMonths": null,
     "mandate": [
@@ -2459,7 +2459,7 @@
    "freq": "Første revisjon innen 12 måneder etter sertifikat. Deretter syklus som settes lokalt, inntil 36 måneder etter avtale med Luftfartstilsynet",
    "ref": "AMC1 ADR.OR.D.005(b)(11)(e)",
    "source": "sentral",
-   "owner": "Compliance monitoring manager",
+   "owner": "Leder for samsvarsovervåking",
    "docWhere": "",
    "debrief": false,
    "records": [],
@@ -2480,7 +2480,7 @@
     "title": "Revisjonsprogram for samsvarsovervåking",
     "freq": "Første revisjon innen 12 måneder etter sertifikat. Deretter syklus som settes lokalt, inntil 36 måneder etter avtale med Luftfartstilsynet",
     "intervalDays": null,
-    "owner": "Compliance monitoring manager",
+    "owner": "Leder for samsvarsovervåking",
     "service": "Landingsplassledelse",
     "hyppighetFra": "Settes lokalt",
     "innhold": "Revisjonsplan for en fast periode som dekker hele landingsplassen, styringssystemet og driften. Uanmeldte revisjoner ved trender og oppfølgingsrevisjoner etter korrigerende tiltak. Samsvarsovervåkingen revideres selv."
@@ -2529,7 +2529,7 @@
    "freq": "Minst årlig",
    "ref": "ADR.OR.D.027(a)",
    "source": "sentral",
-   "owner": "Accountable manager",
+   "owner": "Ansvarlig leder",
    "docWhere": "",
    "debrief": false,
    "records": [],
@@ -2545,12 +2545,12 @@
     "henvisning": "ADR.OR.D.027(a)",
     "gjelderFra": "2025-05-24",
     "utdrag": "The aerodrome operator shall review, at least on an annual basis, the effectiveness of its safety programmes.",
-    "merknad": "Kan legges som fast sak på LÅG eller SRB.",
+    "merknad": "Kan legges som fast sak i ledelsens gjennomgang eller sikkerhetsrådet.",
     "klarert": "ja",
     "title": "Gjennomgang av sikkerhetsprogrammene",
     "freq": "Minst årlig",
     "intervalDays": 365,
-    "owner": "Accountable manager",
+    "owner": "Ansvarlig leder",
     "service": "Landingsplassledelse",
     "hyppighetFra": "Forordning",
     "innhold": "Effekten av sikkerhetsprogrammene, også for rullebanesikkerhet, gjennomgås."
@@ -2694,7 +2694,7 @@
     "radio i kjøretøy",
     "prosedyrer for baneinspeksjon samordnet med lufttrafikktjenesten",
     "stoppbarer",
-    "local runway safety team"
+    "lokalt rullebanesikkerhetsteam"
    ],
    "ref": "",
    "source": "sentral",
@@ -2720,7 +2720,7 @@
      "radio i kjøretøy",
      "prosedyrer for baneinspeksjon samordnet med lufttrafikktjenesten",
      "stoppbarer",
-     "local runway safety team"
+     "lokalt rullebanesikkerhetsteam"
     ],
     "cause": ""
    },
@@ -2934,7 +2934,7 @@
    "controls": [
     "rapportering av baneforhold",
     "friksjonsvedlikehold",
-    "overvåking i local runway safety team"
+    "overvåking i lokalt rullebanesikkerhetsteam"
    ],
    "ref": "AMC1 ADR.OR.D.027(d)(1);(d)(2)(a)(2)",
    "source": "sentral",
@@ -2956,7 +2956,7 @@
     "controls": [
      "rapportering av baneforhold",
      "friksjonsvedlikehold",
-     "overvåking i local runway safety team"
+     "overvåking i lokalt rullebanesikkerhetsteam"
     ],
     "cause": ""
    }
@@ -3528,8 +3528,8 @@
   },
   {
    "punkt": "ADR.OR.D.005(b)(2)",
-   "tittel": "Sikkerhetspolicy signert av accountable manager",
-   "portal": "Sikkerhetspolicy signert av accountable manager",
+   "tittel": "Sikkerhetspolicy signert av ansvarlig leder",
+   "portal": "Sikkerhetspolicy signert av ansvarlig leder",
    "modul": "Dokumentasjon",
    "dekning": "Delvis",
    "prioritet": "1",
@@ -3590,7 +3590,7 @@
    "punkt": "ADR.OR.D.005(b)(7)",
    "tittel": "Gjennomgang av styringssystemet og årsaker til svak ytelse",
    "portal": "Gjennomgang av styringssystemet og årsaker til svak ytelse",
-   "modul": "Møter (LÅG)",
+   "modul": "Møter (ledelsens gjennomgang)",
    "dekning": "Dekket",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
@@ -3636,8 +3636,8 @@
   },
   {
    "punkt": "ADR.OR.D.005(b)(11)",
-   "tittel": "Samsvarsovervåking med funn til accountable manager",
-   "portal": "Samsvarsovervåking med funn til accountable manager",
+   "tittel": "Samsvarsovervåking med funn til ansvarlig leder",
+   "portal": "Samsvarsovervåking med funn til ansvarlig leder",
    "modul": "Kravregister, Revisjoner",
    "dekning": "Mangler",
    "prioritet": "1",
@@ -3685,7 +3685,7 @@
   {
    "punkt": "ADR.OR.D.015",
    "tittel": "Personnel requirements",
-   "portal": "Accountable manager, utpekte personer for drift og vedlikehold, ansvarlig for SMS med direkte tilgang til accountable manager",
+   "portal": "Ansvarlig leder, utpekte ledere for drift og vedlikehold, Safety Manager med direkte tilgang til ansvarlig leder",
    "modul": "Brukere og roller",
    "dekning": "Delvis",
    "prioritet": "1",
@@ -3733,7 +3733,7 @@
   {
    "punkt": "ADR.OR.D.027",
    "tittel": "Safety programmes and aerodrome safety committees",
-   "portal": "Sikkerhetsprogrammer og sikkerhetskomiteer (for eksempel runway safety team)",
+   "portal": "Sikkerhetsprogrammer og sikkerhetskomiteer (for eksempel lokalt rullebanesikkerhetsteam)",
    "modul": "Møter",
    "dekning": "Delvis",
    "prioritet": "2",
@@ -9399,7 +9399,7 @@
     "c-mnt"
    ],
    "regel": "mindre",
-   "tekst": "Safety Manager må kunne handle uavhengig av andre ledere, ha kunnskapen i AMC1 (c) og direkte tilgang til accountable manager.",
+   "tekst": "Safety Manager må kunne handle uavhengig av andre ledere, ha kunnskapen i AMC1 (c) og direkte tilgang til ansvarlig leder.",
    "henvisning": "AMC1 ADR.OR.D.015(c)(d)",
    "grunnlag": "EASA",
    "regelverk": "easa",
@@ -9429,7 +9429,7 @@
     "c-sm"
    ],
    "regel": "vilkar",
-   "tekst": "Accountable manager sikrer nok ressurser til begge funksjonene.",
+   "tekst": "Ansvarlig leder sikrer nok ressurser til begge funksjonene.",
    "henvisning": "AMC1 ADR.OR.D.005(b)(11)(b)(1)",
    "grunnlag": "EASA",
    "regelverk": "easa",
@@ -9475,7 +9475,7 @@
     "dep:c-am"
    ],
    "regel": "vilkar",
-   "tekst": "Daglig ansvar kan delegeres ved fravær. Ansvaret blir hos accountable manager.",
+   "tekst": "Daglig ansvar kan delegeres ved fravær. Ansvaret blir hos ansvarlig leder.",
    "henvisning": "AMC1 ADR.OR.D.015(a)(b)(2)",
    "grunnlag": "EASA",
    "regelverk": "easa",
@@ -9490,7 +9490,7 @@
     "c-am"
    ],
    "regel": "tillatt",
-   "tekst": "På plass med begge profilene kan landingsplassjefen være accountable manager.",
+   "tekst": "På plass med begge profilene kan landingsplassjefen være ansvarlig leder.",
    "henvisning": "–",
    "grunnlag": "Forslag",
    "regelverk": "easa",
@@ -9520,7 +9520,7 @@
     "c-lps"
    ],
    "regel": "mindre",
-   "tekst": "Følger av regelen for c-cmm og c-am når landingsplassjefen er accountable manager.",
+   "tekst": "Følger av regelen for c-cmm og c-am når landingsplassjefen er ansvarlig leder.",
    "henvisning": "AMC2 ADR.OR.D.005(b)(11)(a)(2)",
    "grunnlag": "Avledet",
    "regelverk": "easa",
@@ -9536,7 +9536,7 @@
     "c-mnt"
    ],
    "regel": "tillatt",
-   "tekst": "EAR regulerer ikke dette. Training manager er ikke en utpekt person etter ADR.OR.D.015(b), men en delegering fra accountable manager. Ansvaret blir hos accountable manager.",
+   "tekst": "EAR regulerer ikke dette. Opplæringsleder (Training Manager) er ikke en utpekt person etter ADR.OR.D.015(b), men en delegering fra ansvarlig leder. Ansvaret blir hos ansvarlig leder.",
    "henvisning": "AMC1 ADR.OR.D.015(a)(b)(3)",
    "grunnlag": "EASA",
    "regelverk": "easa",

@@ -26,7 +26,7 @@
     "c-mnt"
    ],
    "regel": "mindre",
-   "tekst": "Safety Manager må kunne handle uavhengig av andre ledere, ha kunnskapen i AMC1 (c) og direkte tilgang til accountable manager.",
+   "tekst": "Safety Manager må kunne handle uavhengig av andre ledere, ha kunnskapen i AMC1 (c) og direkte tilgang til ansvarlig leder.",
    "henvisning": "AMC1 ADR.OR.D.015(c)(d)",
    "grunnlag": "EASA",
    "regelverk": "easa",
@@ -56,7 +56,7 @@
     "c-sm"
    ],
    "regel": "vilkar",
-   "tekst": "Accountable manager sikrer nok ressurser til begge funksjonene.",
+   "tekst": "Ansvarlig leder sikrer nok ressurser til begge funksjonene.",
    "henvisning": "AMC1 ADR.OR.D.005(b)(11)(b)(1)",
    "grunnlag": "EASA",
    "regelverk": "easa",
@@ -102,7 +102,7 @@
     "dep:c-am"
    ],
    "regel": "vilkar",
-   "tekst": "Daglig ansvar kan delegeres ved fravær. Ansvaret blir hos accountable manager.",
+   "tekst": "Daglig ansvar kan delegeres ved fravær. Ansvaret blir hos ansvarlig leder.",
    "henvisning": "AMC1 ADR.OR.D.015(a)(b)(2)",
    "grunnlag": "EASA",
    "regelverk": "easa",
@@ -117,7 +117,7 @@
     "c-am"
    ],
    "regel": "tillatt",
-   "tekst": "På plass med begge profilene kan landingsplassjefen være accountable manager.",
+   "tekst": "På plass med begge profilene kan landingsplassjefen være ansvarlig leder.",
    "henvisning": "–",
    "grunnlag": "Forslag",
    "regelverk": "easa",
@@ -147,7 +147,7 @@
     "c-lps"
    ],
    "regel": "mindre",
-   "tekst": "Følger av regelen for c-cmm og c-am når landingsplassjefen er accountable manager.",
+   "tekst": "Følger av regelen for c-cmm og c-am når landingsplassjefen er ansvarlig leder.",
    "henvisning": "AMC2 ADR.OR.D.005(b)(11)(a)(2)",
    "grunnlag": "Avledet",
    "regelverk": "easa",
@@ -163,7 +163,7 @@
     "c-mnt"
    ],
    "regel": "tillatt",
-   "tekst": "EAR regulerer ikke dette. Training manager er ikke en utpekt person etter ADR.OR.D.015(b), men en delegering fra accountable manager. Ansvaret blir hos accountable manager.",
+   "tekst": "EAR regulerer ikke dette. Opplæringsleder (Training Manager) er ikke en utpekt person etter ADR.OR.D.015(b), men en delegering fra ansvarlig leder. Ansvaret blir hos ansvarlig leder.",
    "henvisning": "AMC1 ADR.OR.D.015(a)(b)(3)",
    "grunnlag": "EASA",
    "regelverk": "easa",

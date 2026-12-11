@@ -60,7 +60,8 @@ def easa_del(r):
     return {'ref': r['EASA-henvisning'], 'kilde': EAR, 'henvisning': r['EASA-henvisning'], 'gjelderFra': r.get('Gjelder fra (EAR)', ''), 'utdrag': r.get('Utdrag fra EAR', ''), 'merknad': r.get('Merknad', ''), 'klarert': 'ja'}
 
 def rolle_tittel(rid):
-    if rid in roller: return roller[rid]['Navn']
+    # Ansvarlig for kontroller og leder av møter vises med det norske navnet alene. EASA-navnet i parentes står bare i rollenavnet (beslutning 11.12.2026).
+    if rid in roller: return re.sub(r'\s*\([A-Z][A-Za-z ]+\)$', '', roller[rid]['Navn'])
     return {'c-airside': 'Ferdsel på flyoperative flater', 'c-e-alle': 'Alt personell (EASA)'}.get(rid, rid)
 
 # Roller
@@ -201,7 +202,7 @@ krav_tidligere = [k for k in json.load(open(os.path.join(ROT, 'innhold', 'kravre
 # Rettet 11.12.2026: BSL A 1-3 (FOR-2016-07-01-868) gjelder fortsatt og utfyller (EU) 376/2014. A 1-3 blir i LuBaS, med punktene fra kravregisteret.
 krav_tidligere = [k for k in krav_tidligere if not re.match(r'AATMP', k.get('punkt') or '')]
 ut = {'merknad': 'Militært innhold fra forskrift om militære landingsplasser (FOR-2025-11-25-2328). EASA-innhold fra ' + EAR + ', godkjent av systemeier 10.12.2026. BSL-kravregisteret er ordrett fra Lovdata 11.12.2026, til kvalitetssikring hos systemeier.',
-      'versjon': '2026-12-11', 'roles': innhold['roles'], 'boards': innhold['boards'], 'checks': innhold['checks'], 'hazLib': innhold['hazLib'], 'airsideEasa': airside_krav, 'kravregister': krav, 'kravregisterMil': krav_mil, 'kravregisterBsl': krav_bsl,
+      'versjon': '2026-12-11.2', 'roles': innhold['roles'], 'boards': innhold['boards'], 'checks': innhold['checks'], 'hazLib': innhold['hazLib'], 'airsideEasa': airside_krav, 'kravregister': krav, 'kravregisterMil': krav_mil, 'kravregisterBsl': krav_bsl,
       'kravTidligere': krav_tidligere, 'rollekombinasjoner': komb}
 open(os.path.join(ROT, 'kilde', 'innhold.json'), 'w', encoding='utf8').write(json.dumps(ut, ensure_ascii=False, indent=1))
 os.makedirs(os.path.join(ROT, 'server', 'app', 'innhold'), exist_ok=True)
