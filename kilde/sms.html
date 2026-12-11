@@ -593,6 +593,31 @@ let CTX = BR ? BR.ctx() : {airportId:'demo', airportName:'Landingsplass', user:{
 const isMil = () => !CTX.profile || CTX.profile.mil !== false;
 const isEasa = () => !!(CTX.profile && CTX.profile.easa);
 const chainTxt = () => isMil() ? (isEasa() ? 'i kommandolinjen og til Luftfartstilsynet' : 'i kommandolinjen') : 'til Luftfartstilsynet';
+/* Plass med bare EASA: militære ORM-ord vises som «risikovurdering». Gjøres på teksten som vises (sider, vinduer, meldinger og utskrift),
+   ikke på lagrede data eller i skjemafelt. Militær plass og plass med begge ser teksten uendret. */
+const CIV_RULES = [
+  [/Luftforsvarets ORM-prosess/g, 'Risikovurderingen'], [/Luftforsvarets ORM/g, 'Risikovurdering'], [/Luftforsvarets risikomatrise \(ORM\)/g, 'Risikomatrisen'],
+  [/ORM-prosedyren [\d.]+(?:,? (?:trinn \d+|\d+|[a-z]–[a-z]|[a-z])(?: og punkt [\d.]+)?)?(?: · figur \d+)?/g, 'ADR.OR.D.005'],
+  [/Prosedyre for risikohåndtering i (?:Luftforsvaret|LF)(?: [\d.]+)?/g, 'ADR.OR.D.005'],
+  [/ \(ORM\)/g, ''], [/\(ORM /g, '(risikovurdering '],
+  [/ORM-analysene/g, 'risikovurderingene'], [/ORM-analyser/g, 'risikovurderinger'], [/ORM-analyse/g, 'risikovurdering'],
+  [/ORM-ene/g, 'risikovurderingene'], [/ORM-en/g, 'risikovurderingen'],
+  [/ORM-skjemaet/g, 'skjemaet for risikovurdering'], [/ORM-skjema/g, 'skjema for risikovurdering'],
+  [/ORM-trinn/g, 'trinn i risikovurderingen'], [/ORM-kjennskap/g, 'kjennskap til risikovurdering'], [/ORM-nivå/g, 'nivå'], [/ORM-prosess/g, 'risikovurderingsprosess'],
+  [/(Mine|ksepterte|Alle) ORM\b/g, '$1 risikovurderinger'], [/\bORM\b/g, 'risikovurdering']];
+const civStr = t => { if (isMil() || !t || t.indexOf('ORM') < 0 && t.indexOf('Prosedyre for risiko') < 0) return t; let o = t; for (const [re, to] of CIV_RULES) o = o.replace(re, to);
+  return o.replace(/(^\s*|[.!?:·+]\s+|>\s*)(risikovurdering|skjema|trinn|kjennskap|nivå)/g, (m, a, w) => a + w[0].toUpperCase() + w.slice(1)); };
+const civHtml = h => isMil() ? h : String(h).replace(/>([^<]+)</g, (m, t) => '>' + civStr(t) + '<').replace(/^([^<]+)/, (m, t) => civStr(t));
+function civNode(root) {
+  if (isMil() || !root) return; const skip = n => n && n.closest && n.closest('textarea,input,[contenteditable],script,style');
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; const xs = []; while ((n = w.nextNode())) if (n.nodeValue.indexOf('ORM') >= 0 || n.nodeValue.indexOf('Prosedyre for risiko') >= 0) xs.push(n);
+  for (const x of xs) { if (skip(x.parentElement)) continue; const v = civStr(x.nodeValue); if (v !== x.nodeValue) x.nodeValue = v; }
+  if (root.querySelectorAll) for (const el of root.querySelectorAll('[title],[aria-label],[placeholder]')) for (const at of ['title', 'aria-label', 'placeholder']) { const v = el.getAttribute(at); if (v && v.indexOf('ORM') >= 0) el.setAttribute(at, civStr(v)); }
+}
+const civStart = () => { civNode(document.body);
+  new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') { const p = m.target.parentElement; if (p && !p.closest('textarea,input,[contenteditable]')) { const v = civStr(m.target.nodeValue); if (v !== m.target.nodeValue) m.target.nodeValue = v; } } else for (const a of m.addedNodes) a.nodeType === 1 ? civNode(a) : a.nodeType === 3 && a.parentElement ? civNode(a.parentElement) : 0; } })
+    .observe(document.body, {childList:true, subtree:true, characterData:true}); };
+if (!isMil() && typeof MutationObserver === 'function') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', civStart); else civStart(); }
 const ME = () => `${CTX.user.name || CTX.user.username || 'Ukjent bruker'} (${CTX.user.roleLabel || CTX.user.role})`;
 /* Hvem som gjør hva. Tilgangsrollen kommer fra portalen; funksjonene (landingsplassjef, landingsplassoperativ sjef) gis på brukeren.
    Safety Manager og Master Admin styrer SMS. Ledere behandler rapporter. Andre brukere rapporterer og følger opp egne tiltak. */
@@ -1122,6 +1147,9 @@ function checkStatus(c) {
   const days = ckDays(c);
   if (days == null) return c.eventDriven ? {last, due:'', tone:'ok', label:'Ved behov'} : {last, due:'', tone:'warn', label:'Hyppighet settes lokalt'};
   const iv = Math.max(1, Math.round(days));
+  const from = c.onb && c.onb.state === 'on' ? c.onb.from : '';
+  if (!last && from && from > today()) return {last, due:from, tone:'ok', label:'Starter ' + fmtD(from)};
+  if (!last && from) { const d0 = addDays(from, iv); if (d0 >= today()) return {last, due:d0, tone:d0 === today() ? 'warn' : 'ok', label:d0 === today() ? 'Skal gjøres i dag' : 'Ikke registrert ennå'}; }
   if (!last) return {last, due:today(), tone:'crit', label:'Ikke registrert'};
   const due = addDays(last, iv);
   if (due < today()) return {last, due, tone:'crit', label:`Forfalt for ${daysSince(due)} d siden`};
@@ -1137,8 +1165,9 @@ const canPick = () => !!CTX.canEdit && (P.adm || P.sm || P.op || P.lps);
 const boardBy = code => S.boards.find(b => b.code === code) || {code, name:code, no:'', freqMonths:12, chair:'', source:'lokal', ref:'', mr:false, topics:[], invitees:[], mandate:[]};
 function boardStatus(b) {
   const last = S.meetings.filter(m => m.board === b.code && m.status === 'Gjennomført').map(m => m.date).sort().at(-1) || '';
-  if (!last) return {last, due:'', tone:b.source === 'sentral' ? 'crit' : 'muted', label:'Ikke gjennomført'};
-  const fm = bdMonths(b); if (fm == null) return {last, due:'', tone:'warn', label:'Hyppighet settes lokalt'};
+  const fm = bdMonths(b), from = b.onb && b.onb.state === 'on' ? b.onb.from : '';
+  if (!last && from && fm != null) { const d0 = addMonths(from, fm); if (d0 >= today()) return {last, due:d0, tone:'ok', label:from > today() ? 'Starter ' + fmtD(from) : 'Første møte innen ' + fmtD(d0)}; }
+  if (!last) return {last, due:'', tone:b.source === 'sentral' ? 'crit' : 'muted', label:'Ikke gjennomført'}; if (fm == null) return {last, due:'', tone:'warn', label:'Hyppighet settes lokalt'};
   const due = addMonths(last, fm);
   if (due < today()) return {last, due, tone:'crit', label:'Forfalt'};
   if (due <= addDays(today(), fm >= 3 ? 30 : 7)) return {last, due, tone:'warn', label:'Forfaller snart'};
@@ -2294,7 +2323,7 @@ function mgmtLinksPanel() {
 function viewMine() {
   const all = S.reports.filter(isMyReport).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)), mine = all.filter(r => r.status !== 'Lukket'), arch = all.filter(r => r.status === 'Lukket');
   return pageHead(`${esc(S.site)} · ${fmtD(today())}`, 'Min oversikt', `<button class="btn btn-primary btn-big" data-new="report">${lppIco('report')} Meld hendelse</button><button class="btn" data-new="proposal">${lppIco('bulb')} Forbedringsforslag</button>${P.lead ? `<button class="btn" data-new="orm">${lppIco('shield')} Ny ORM</button>` : ''}<button class="btn" data-new="work">${lppIco('hard')} Arbeid</button>${CTX.masterMode ? '' : `<button class="btn" data-gomod="adm" title="Dokumentasjon: instrukser, prosedyrer, håndbøker og rapporter">${lppIco('doc')} Dokumentasjon</button>`}`,
-    'Hva du skal gjøre nå: varsler, saker i ditt steg, oppgaver, avdelingens kontroller og dokumenter du må lese.') + welcomePanel() + searchPanel() + myPanels() + modTasksPanel() + healthPanel() + drillPanel() + (lpsOnly() ? '' : myChecksPanel() + deptCompPanel()) + myCompPanel() + docsPanel() + mgmtLinksPanel() +
+    'Hva du skal gjøre nå: varsler, saker i ditt steg, oppgaver, avdelingens kontroller og dokumenter du må lese.') + (onbOn(S) && onbCan() ? onbPanel() : '') + welcomePanel() + searchPanel() + myPanels() + modTasksPanel() + healthPanel() + drillPanel() + (lpsOnly() ? '' : myChecksPanel() + deptCompPanel()) + myCompPanel() + docsPanel() + mgmtLinksPanel() +
   (() => { const mr = S.risks.filter(k => U.id && k.createdBy === U.id); return mr.length ? `<section class="panel mb-6"><div class="panel-head"><h2>Mine ORM</h2></div><div>${mr.map(srmRow).join('')}</div></section>` : ''; })() +
   `<section class="panel"><div class="panel-head"><h2>Mine rapporter</h2><span class="text-xs muted">Saker under behandling. Lukkede saker ligger i arkivet under.</span></div><div>${mine.length ? mine.map(reportRow).join('') : '<p class="panel-body muted">Ingen saker under behandling.</p>'}</div></section>` +
   (arch.length ? `<details class="panel mt-6"><summary class="panel-head" style="cursor:pointer"><h2>Arkiv · mine lukkede saker (${arch.length})</h2></summary><div>${arch.map(reportRow).join('')}</div></details>` : '');
@@ -3570,6 +3599,7 @@ function viewChecks() {
       <td><button type="button" class="btn btn-sm" data-checkrec="${c.id}">Registrer</button></td></tr>`).join('') || `<tr><td colspan="8" class="muted">${act.length ? 'Ingen i denne avdelingen.' : 'Ingen kontroller er tatt i bruk ennå. Velg fra biblioteket under.'}</td></tr>`}
     </tbody></table></div>
     <p class="panel-body text-xs muted" style="border-top:1px solid var(--line)">Kontroller som skjer flere ganger i døgnet, kan dokumenteres i daglig logg eller SAP. Registrer da minst én samlet gjennomføring per døgn her. Øvelser i brann og redning krever evaluering og debrief (BR-bestemmelsen 7).</p></section>
+  ${onbOn(S) ? onbPanel() : ''}
   <section class="panel mt-4"><div class="panel-head"><h2>Valgfrie – ikke tatt i bruk (${lib.length})</h2><span class="text-xs muted">Fastsatt av Master Admin. Ta i bruk de som gjelder landingsplassen. Påkrevde er alltid i bruk.</span></div>
     <div>${lib.map(c => `<div class="row" style="cursor:default"><span class="min-w-0 flex-1"><button type="button" class="title block text-left" data-check="${c.id}" style="background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer">${esc(c.title)}</button><span class="text-xs muted">${esc(deptName(c.dept) || c.service || '')} · ${esc(c.freq)} · ${esc(c.ref || '')}</span></span>
       ${can ? `<button type="button" class="btn btn-sm" data-ckon="${c.id}">Ta i bruk</button>` : ''}</div>`).join('') || '<p class="panel-body muted">Alle kontrollene er i bruk.</p>'}</div></section>`;
@@ -3916,6 +3946,7 @@ function regForm(m) {
 /* Utskrift av referatet. */
 let PRINT_TARGET = ''; /* '' = skriv ut, 'adm' = lagre som dokument i dokumentasjonen (type SMS-rapport) */
 function printHtml(title, html) {
+  title = civStr(title); html = civHtml(html);
   if (PRINT_TARGET === 'adm') { PRINT_TARGET = ''; return saveToAdm(title, html); }
   let w = $('#lppPrint'); if (!w) { document.body.insertAdjacentHTML('beforeend', '<div id="lppPrint"></div><style>#lppPrint{display:none}@media print{html,body{background:#fff!important}body>*:not(#lppPrint){display:none!important}#lppPrint{display:block;font:12pt/1.45 var(--f-body);color:#000}#lppPrint h1{font:700 20pt var(--f-display);margin:0 0 4pt;color:#0B1F3F}#lppPrint h2{font:700 13pt var(--f-display);margin:14pt 0 4pt;text-transform:uppercase;color:#0B1F3F}#lppPrint th{background:#E9EEF5}#lppPrint table{border-collapse:collapse;width:100%}#lppPrint td,#lppPrint th{border:1px solid #999;padding:3pt 5pt;text-align:left;vertical-align:top}}</style>'); w = $('#lppPrint'); }
   const em = (() => { try { return window.parent.LPP_LOGO || window.parent.LPP_MERKE || ''; } catch (e) { return ''; } })();
@@ -4598,8 +4629,62 @@ function ensureDepts(st) {
   (st.meetings || []).forEach(m => { m.actions = m.actions || []; m.goals = m.goals || []; m.decisions = m.decisions || []; m.riskIds = m.riskIds || []; });
   (st.checks || []).forEach(c => { if (c.required) c.active = true; });
   (st.boards || []).forEach(b => { if (b.source === 'sentral' && b.required) b.active = true; });
+  /* Oppstart: punkter som ikke er valgt ennå, er «Ikke aktivert». De gir ingen frister og vises ikke som avvik. */
+  if (onbOn(st)) { (st.checks || []).forEach(c => { if (!c.onb) c.active = false; else c.active = c.onb.state === 'on'; }); (st.boards || []).forEach(b => { if (b.source !== 'sentral') return; if (!b.onb) b.active = false; else b.active = b.onb.state === 'on'; }); }
   return st;
 }
+/* ================= Oppstartsveiviser (grunnlaget 3b) =================
+   En ny landingsplass starter med alle kontroller og møteforum som «Ikke aktivert». Safety Manager velger for hvert punkt:
+   ta i bruk fra en startdato (fristen regnes fra startdatoen), eller velg bort med begrunnelse (bare valgfrie punkter).
+   Valgene logges i journalen. Etter remindDays (30, kan settes lokalt) får Safety Manager en påminnelse om punkter som ikke er valgt. */
+const onbOn = st => !!(st && st.onboard && !st.onboard.doneAt);
+const onbCan = () => !!(CTX.canEdit && (P.sm || P.adm));
+const onbItems = () => [...(S.checks || []).map(c => ({kind:'check', x:c, title:c.title, sub:[c.service, c.freq].filter(Boolean).join(' · '), req:!!c.required})),
+  ...(S.boards || []).filter(b => b.source === 'sentral').map(b => ({kind:'board', x:b, title:b.name, sub:['Møteforum', b.freq].filter(Boolean).join(' · '), req:!!b.required}))];
+const onbPending = () => onbItems().filter(i => !i.x.onb);
+const onbLate = () => onbOn(S) && daysSince(S.onboard.startedAt) >= (+S.onboard.remindDays || 30);
+function onbPanel() {
+  const p = onbPending(), all = onbItems(), late = onbLate();
+  return `<section class="panel mb-6" id="onbPanel"><div class="panel-head"><h2>${lppIco('flag')} Oppstart av landingsplassen</h2><span class="text-xs muted">Startet ${fmtD(S.onboard.startedAt)}</span></div>
+    <div class="panel-body grid gap-3">
+      ${late && p.length ? `<div class="notice"><b>Påminnelse.</b> ${p.length} punkter er fortsatt ikke aktivert etter ${+S.onboard.remindDays || 30} dager.</div>` : ''}
+      <p class="text-sm">${all.length - p.length} av ${all.length} punkter er valgt. Punkter som ikke er valgt, står som «Ikke aktivert». De gir ingen frister og vises ikke som avvik.</p>
+      ${onbCan() ? `<div class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary" data-onb="open">Åpne oppstartsveiviseren</button>${p.length ? '' : '<button type="button" class="btn" data-onb="done">Fullfør oppstarten</button>'}</div>` : '<p class="text-sm muted">Safety Manager går gjennom oppstartsveiviseren.</p>'}
+    </div></section>`;
+}
+function onbForm() {
+  if (!onbCan()) return toast('Bare Safety Manager kan gå gjennom oppstartsveiviseren.');
+  MODAL_OK = true;
+  const items = onbItems(), row = (i, n) => { const o = i.x.onb || {}, id = i.kind + ':' + (i.x.id || i.x.code);
+    return `<div class="onb-row grid gap-2" style="grid-template-columns:minmax(0,2fr) 150px 150px minmax(0,2fr);align-items:start;padding:8px 0;border-top:1px solid var(--line)" data-onbrow="${esc(id)}">
+      <div class="min-w-0"><b>${esc(i.title)}</b><div class="text-xs muted">${esc(i.sub)} · ${i.req ? 'Påkrevd' : 'Valgfri'}</div></div>
+      <label class="fld"><span class="fld-l">Valg</span><select class="inp" name="v${n}" aria-label="Valg for ${esc(i.title)}"><option value="">Ikke aktivert</option><option value="on" ${o.state === 'on' ? 'selected' : ''}>Ta i bruk</option>${i.req ? '' : `<option value="off" ${o.state === 'off' ? 'selected' : ''}>Velg bort</option>`}</select></label>
+      <label class="fld"><span class="fld-l">Startdato</span><input class="inp" type="date" name="d${n}" value="${esc(o.from || today())}"></label>
+      <label class="fld"><span class="fld-l">Begrunnelse ved bortvalg</span><input class="inp" name="r${n}" value="${esc(o.reason || '')}" placeholder="Hvorfor gjelder ikke punktet her?"></label></div>`; };
+  openModal('Oppstartsveiviser', `<form id="onbForm" class="grid gap-3">
+    <p class="text-sm">Velg det som gjelder landingsplassen. Fristen for et punkt regnes fra startdatoen. Påkrevde punkter kan ikke velges bort, men kan få en senere startdato. Begrunnelsen for et bortvalg logges, så den kan vises ved tilsyn.</p>
+    <div class="flex flex-wrap gap-2"><button type="button" class="btn btn-sm" id="onbAllReq">Ta i bruk alle påkrevde fra i dag</button></div>
+    <div>${items.map(row).join('')}</div>
+    <label class="fld" style="max-width:260px"><span class="fld-l">Påminnelse etter (dager)</span><input class="inp" type="number" min="1" max="365" name="remind" value="${+S.onboard.remindDays || 30}"></label>
+    <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Lagre valgene</button></div></form>`, {onMount: b => {
+      $('#onbAllReq', b).addEventListener('click', () => items.forEach((i, n) => { if (i.req) { const s1 = $(`[name="v${n}"]`, b); if (!s1.value) s1.value = 'on'; } }));
+      $('#onbForm', b).addEventListener('submit', e => { e.preventDefault(); const fd = new FormData(e.target), now = new Date().toISOString(); let nOn = 0, nOff = 0;
+        for (let n = 0; n < items.length; n++) { const v = fd.get('v' + n), r = String(fd.get('r' + n) || '').trim(), d = String(fd.get('d' + n) || '') || today();
+          if (v === 'off' && !r) return toast(`Skriv en begrunnelse for å velge bort «${items[n].title}».`); }
+        items.forEach((i, n) => { const v = fd.get('v' + n), r = String(fd.get('r' + n) || '').trim(), d = String(fd.get('d' + n) || '') || today(), o = i.x.onb;
+          if (!v) { if (o) { delete i.x.onb; i.x.active = false; jAdd('oppstart', `Ikke aktivert: ${i.title}`, ''); } return; }
+          if (o && o.state === v && o.from === d && (o.reason || '') === (v === 'off' ? r : '')) return;
+          i.x.onb = {state:v, from:v === 'on' ? d : '', reason:v === 'off' ? r : '', by:MY_NAME, at:now}; i.x.active = v === 'on';
+          if (v === 'on') { nOn++; jAdd('oppstart', `Tatt i bruk fra ${fmtD(d)}: ${i.title}`, ''); } else { nOff++; jAdd('oppstart', `Valgt bort: ${i.title}. Begrunnelse: ${r}`, ''); } });
+        S.onboard.remindDays = Math.min(365, Math.max(1, +fd.get('remind') || 30));
+        save(`Oppstart: ${nOn} tatt i bruk, ${nOff} valgt bort`); closeModal(); render(); });
+    }});
+}
+function onbDone() {
+  if (!onbCan() || !onbOn(S)) return; if (onbPending().length) return toast('Velg først for alle punktene.');
+  S.onboard.doneAt = today(); S.onboard.doneBy = MY_NAME; jAdd('oppstart', 'Oppstarten er fullført', ''); save('Oppstarten er fullført'); render();
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-onb]'); if (!b) return; e.preventDefault(); if (b.dataset.onb === 'open') onbForm(); else if (b.dataset.onb === 'done') onbDone(); });
 /* Første gang SMS åpnes for en landingsplass: Safety Manager eller Master Admin velger hvordan registeret skal starte. */
 function startScreen() {
   if (CTX.orgMode) { $('#view').innerHTML = `<div class="notice">SMS er ikke tatt i bruk på ${esc(CTX.airportName)} ennå. Avdelinger, roller og innstillinger ligger i SMS-registeret: åpne SMS for landingsplassen og trykk «Ta i bruk SMS» først.</div>`; return; }
@@ -4612,8 +4697,9 @@ function startScreen() {
   </div>`;
   const begin = (d, msg) => { applyMaster(d, CTX.master); ensureDepts(d); BR && BR.subscribe && BR.subscribe(remoteUpdate); S = d; S.site = CTX.airportName; BASE = {}; renderNav(); render(); save(msg); };
   /* SMS er alltid aktivt så snart Safety Manager er satt. */
-  if (CTX.canEdit && hasFunc('smgr')) { begin(emptyFor(), 'SMS aktivert automatisk: Safety Manager er satt'); return; }
-  $('#stEmpty')?.addEventListener('click', () => begin(emptyFor(), 'SMS tatt i bruk'));
+  const fresh = () => { const d = emptyFor(); d.onboard = {startedAt:today(), remindDays:30}; return d; };
+  if (CTX.canEdit && hasFunc('smgr')) { begin(fresh(), 'SMS aktivert automatisk: Safety Manager er satt'); return; }
+  $('#stEmpty')?.addEventListener('click', () => begin(fresh(), 'SMS tatt i bruk'));
 }
 /* ---- Master-innstillinger (Master Admin): risikokriterier, roller og kompetansekrav, møteforum, faste kontroller og farebibliotek.
    De gjelder alle landingsplasser. På hver landingsplass legges de inn som «sentralt fastsatt» og kan ikke endres lokalt;
@@ -4622,7 +4708,7 @@ function startScreen() {
 const AUDIT_TYPES = ['Intern', 'Ekstern', 'Tilsyn fra MLFM'];
 const AUDIT_STD = [{id:'rv-sms', name:'Intern revisjon av SMS', type:'Intern', freqMonths:12, ref:'', required:false}];
 const MASTER_KEYS = [['roles', 'id'], ['boards', 'code'], ['checks', 'id'], ['hazLib', 'id']];
-const LOCAL_FIELDS = {roles:[], checks:['owner', 'docWhere', 'records', 'dept', 'active', 'docRefs', 'localDays'], boards:['active', 'docRefs', 'localMonths'], hazLib:[]};
+const LOCAL_FIELDS = {roles:[], checks:['owner', 'docWhere', 'records', 'dept', 'active', 'docRefs', 'localDays', 'onb'], boards:['active', 'docRefs', 'localMonths', 'onb'], hazLib:[]};
 /* ---- Roller hører til en standardavdeling og har kompetansekrav. Ferdighetssjekk (LPB 3.7) er tre krav på rollen.
    Eldre master-innstillinger (roller uten avdeling, «roller i avdelingen» som tekst, skillCheck) gjøres om til denne formen. ---- */
 const ROLE_DEPT = {lps:'d-led', lpos:'d-led', sm:'d-led', el:'d-fbel', lpt:'d-plass', broy:'d-plass', wild:'d-plass', ppers:'d-plass', marsh:'d-plass', lbr:'d-br', url:'d-br', rdl:'d-br', brp:'d-br', bvf:'d-br'};

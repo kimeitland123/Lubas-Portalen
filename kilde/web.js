@@ -175,6 +175,7 @@ const WebGate = {
   lost() { if (!WebGate.inside) return; WebGate.inside = false; Store.unsub && Store.unsub(); Store.unsub = null; SmsHost.unmount(); AUTHUSER = null; S.ui.modal = null; renderModal(); Api.status().then(st => WebGate.route(st, 'Økten er avsluttet. Logg inn på nytt.')).catch(() => WebGate.login('Økten er avsluttet. Logg inn på nytt.')); },
   async start() {
     S.loading = false; Api.onAuthLost = () => this.lost();
+    try { applyLogo(await Api.call('logo')); } catch { /* LuBaS-logoen */ }
     try { this.route(await Api.status()); } catch (e) { this.login(dbMsg(e)); }
   }
 };

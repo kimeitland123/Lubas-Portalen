@@ -153,6 +153,31 @@ T::nektet($smA, 'compare', null, 'Safety Manager ser ikke sammenligningen');
 $c = T::tillatt($adm, 'compare', null, 'Master Admin ser sammenligningen');
 T::sjekk(count($c) === 3 && !preg_match('/Bjørn|Sara|RAP-2026|Test/u', json_encode($c, JSON_UNESCAPED_UNICODE)), 'sammenligningen har bare tall, ingen navn eller saker');
 
+echo "== Logo\n";
+$png = function (int $b, int $h): string { if (function_exists('imagecreatetruecolor')) { $im = imagecreatetruecolor($b, $h); ob_start(); imagepng($im); return (string)ob_get_clean(); }
+  return base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='); };
+$anonL = new Klient('anonym-logo'); $anonL->status();
+$l0 = T::tillatt($anonL, 'logo', null, 'logoen kan hentes uten innlogging (for innloggingssiden)');
+T::sjekk($l0 && $l0->lys === null, 'uten egen logo brukes LuBaS-logoen');
+T::nektet($smA, 'logoPut', ['variant' => 'lys', 'data' => base64_encode($png(10, 10))], 'Safety Manager kan ikke bytte logoen');
+T::nektet($anonL, 'logoPut', ['variant' => 'lys', 'data' => base64_encode($png(10, 10))], 'logoen kan ikke byttes uten innlogging', 401);
+T::nektet($adm, 'logoPut', ['variant' => 'lys', 'data' => base64_encode('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')], 'SVG avvises', 400);
+T::nektet($adm, 'logoPut', ['variant' => 'lys', 'data' => base64_encode("\x89PNG\r\n\x1a\n" . str_repeat('x', 520000))], 'for stor fil avvises', 400);
+T::nektet($adm, 'logoPut', ['variant' => 'lys', 'data' => base64_encode("\x89PNG\r\n\x1a\n" . 'ikke et bilde')], 'fil som bare later som den er PNG, avvises', 400);
+T::nektet($adm, 'metaPut', ['items' => [['id' => 'logo', 'lys' => 'data:image/svg+xml;base64,AAAA']]], 'logoen kan ikke legges inn utenom kontrollen', 400);
+if (function_exists('imagecreatetruecolor')) {
+  T::nektet($adm, 'logoPut', ['variant' => 'lys', 'data' => base64_encode($png(2100, 10))], 'for stort bilde (over 2000 px) avvises', 400);
+  $l1 = T::tillatt($adm, 'logoPut', ['variant' => 'lys', 'data' => 'data:image/png;base64,' . base64_encode($png(40, 20))], 'Master Admin bytter logoen');
+  T::sjekk($l1 && str_starts_with((string)$l1->lys, 'data:image/png;base64,'), 'logoen lagres som PNG');
+  T::sjekk($anonL->kall('logo')->lys === $l1->lys, 'den nye logoen vises på innloggingen');
+  T::sjekk(!isset($smA->kall('start')->meta->logo), 'logoen sendes ikke med i start');
+  $l2 = T::tillatt($adm, 'logoReset', null, 'Master Admin går tilbake til LuBaS-logoen');
+  T::sjekk($l2 && $l2->lys === null && $anonL->kall('logo')->lys === null, 'LuBaS-logoen er tilbake');
+  $lg = $adm->kall('logList', ['limit' => 50]); T::sjekk(count(array_filter($lg, fn($l) => in_array($l->action, ['logo.put', 'logo.reset'], true))) >= 2, 'byttet og tilbakestillingen er logget');
+} else {
+  [$h, $j] = $adm->raa('logoPut', ['variant' => 'lys', 'data' => base64_encode($png(1, 1))]); T::sjekk($h === 503, 'uten GD sier serveren fra og lagrer ingenting');
+}
+
 echo "== Rollekombinasjoner (EASA)\n";
 T::nektet($adm, 'userUpdate', ['id' => $amB->user['id'], 'b' => ['role' => 'mgmt', 'airportIds' => ['lp-b'], 'funcs' => ['am', 'smgr']]], 'accountable manager og Safety Manager stoppes på plass som ikke er mindre kompleks', 409);
 T::tillatt($adm, 'userUpdate', ['id' => $smB->user['id'], 'b' => ['role' => 'mgmt', 'airportIds' => ['lp-b'], 'funcs' => ['smgr', 'cmm']]], 'compliance monitoring manager og Safety Manager godtas (vilkår)');

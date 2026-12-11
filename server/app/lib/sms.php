@@ -99,7 +99,7 @@ final class Sms {
           if ($op->t === 'set') { unset($patch->keys->$k); $ignorert[] = $k; continue; }
           if ($op->t === 'arr' && felt($op, 'rm')) { $op->rm = []; $ignorert[] = $k . '.rm'; }
         }
-        if ($k === 'journal' && $op->t === 'set' && !$ny) { unset($patch->keys->$k); $ignorert[] = $k; }
+        if ($k === 'journal' && $op->t === 'set' && !$ny && count((array)felt($gammel, 'journal', [])) > 0) { /* første innførsel på en plass uten journal kommer som set */ unset($patch->keys->$k); $ignorert[] = $k; }
       }
       $saker = self::sakerIEndring($patch);
       $f = self::fortrolig($aid);

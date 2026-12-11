@@ -400,12 +400,20 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.1.4 (testfase)';
+const VER = 'LuBaS 1.2.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
-const MERKE = '__LOGO_IKON__', LOGO_LYS = '__LOGO_LYS__', LOGO_MORK = '__LOGO_MORK__', LOGO_MORK_MENY = '__LOGO_MORK_MENY__';
+const LOGO_STD = { merke: '__LOGO_IKON__', lys: '__LOGO_LYS__', mork: '__LOGO_MORK__', meny: '__LOGO_MORK_MENY__' };
+let MERKE = LOGO_STD.merke, LOGO_LYS = LOGO_STD.lys, LOGO_MORK = LOGO_STD.mork, LOGO_MORK_MENY = LOGO_STD.meny, LOGO_EGEN = { lys: null, mork: null };
 window.LPP_MERKE = MERKE; window.LPP_LOGO = LOGO_LYS;
+/* Master Admin kan bytte logoen (PNG fra serveren). Den lyse brukes på lys bakgrunn og utskrift, den mørke i menyen og i mørk modus. */
+function applyLogo(l) {
+  l = l || {}; LOGO_EGEN = { lys: l.lys || null, mork: l.mork || null };
+  LOGO_LYS = l.lys || l.mork || LOGO_STD.lys; LOGO_MORK = l.mork || l.lys || LOGO_STD.mork; LOGO_MORK_MENY = l.mork || l.lys || LOGO_STD.meny; MERKE = l.lys || l.mork || LOGO_STD.merke;
+  window.LPP_MERKE = MERKE; window.LPP_LOGO = LOGO_LYS;
+  try { let k = document.querySelector('link[rel="icon"]'); if (!k) { k = document.createElement('link'); k.rel = 'icon'; document.head.appendChild(k); } k.href = MERKE; } catch { /* uten fanikon */ }
+}
 /* Den lyse logoen på innloggingen og Om-siden (mørk i mørk modus), den mørke i sidemenyen. */
 const BRAND = (lg) => lg ? `<div class="brand brand-lg"><img class="lb-logo lb-lys" src="${LOGO_LYS}" alt="LuBaS – Luft- og bakke sikkerhetsstyringssystem"><img class="lb-logo lb-mork" src="${LOGO_MORK}" alt="LuBaS – Luft- og bakke sikkerhetsstyringssystem"></div>`
   : `<div class="brand"><img class="lb-meny" src="${LOGO_MORK_MENY}" alt="LuBaS"></div>`;
@@ -413,7 +421,7 @@ const BRAND = (lg) => lg ? `<div class="brand brand-lg"><img class="lb-logo lb-l
 const MOD_CLS = { sms: 'm-sms', adm: 'm-sms' };
 const ROUTE_MOD = { sms: 'sms', smsinnst: 'sms', smsdata: 'sms', adm: 'sms', adminnst: 'sms' };
 const modClsOf = id => MOD_CLS[ROUTE_MOD[id] || id] || '';
-(() => { try { const l = document.createElement('link'); l.rel = 'icon'; l.href = MERKE; document.head.appendChild(l); } catch { /* uten fanikon */ } })();
+applyLogo(null);
 /* én modul per landingsplass, SMS. Dokumentasjonen (ADM) er en del av SMS og vises i SMS-menyen. ACM og AAM er fjernet. */
 const MODULES = [
   { id: 'sms', short: 'SMS', name: 'SMS – Safety Management System', status: 'aktiv', admin: 'smsinnst', desc: 'Sikkerhetsstyring for landingsplassen: Min oversikt, sikkerhetsbilde, saker, risiko (ORM), endringer, kontroller, møter, arbeid, journal, revisjoner, sikkerhetsmeldinger, dokumentasjon, organisasjon og kompetanse, og rapporter.' },
@@ -835,9 +843,7 @@ function setupSteps(a, sms) {
   const st = (S.staff || {})[a.id] || [], has = f => st.some(p => (p.funcs || []).includes(f));
   const depts = sms && Array.isArray(sms.depts) ? sms.depts.filter(d => !d.mgmt) : [];
   const steps = [
-    ['Safety Manager', st.some(p => (p.funcs || []).includes('smgr')), 'brukere'],
-    ['Landingsplassjef', has('lpsjef'), 'brukere'],
-    ['Safety Manager', has('smgr'), 'brukere']];
+    ...keyFuncs(a).map(([f, l]) => [l, has(f), 'brukere'])];
   if (modOn('sms')) steps.push(
     ['SMS tatt i bruk', !!(sms && Object.keys(sms).length), 'sms'],
     ['Avdelingsledere satt', depts.length > 0 && depts.some(d => d.leader), 'avd'],
@@ -944,7 +950,7 @@ function viewFeedbackHandleModal(m) {
   </div></div>`;
 }
 /* ===== Hjelp: veiledningen for rollen. Teksten ligger i filen (template#help-*), bygget fra src/help/*.md. ===== */
-const HELP_GUIDES = [['bruker', 'Veiledning for bruker'], ['leder', 'Veiledning for avdelingsleder'], ['sm', 'Veiledning for Safety Manager og ledelsen'], ['admin', 'Veiledning for Master Admin']];
+const HELP_GUIDES = [['bruker', 'Veiledning for bruker'], ['leder', 'Veiledning for avdelingsleder'], ['sm', 'Veiledning for Safety Manager og ledelsen'], ['admin', 'Veiledning for Master Admin'], ['oppstart', 'Sett opp systemet klart til bruk']];
 const isLps = u => !!u && u.role === 'mgmt' && (u.funcs || []).includes('lpsjef');
 function helpGuide() {
   const me = ME(); if (!me) return 'bruker';
@@ -957,8 +963,8 @@ function helpHtml(k) { const t = document.getElementById('help-' + k); return (t
 function viewHelpModal(m) {
   const g = HELP_GUIDES.find(x => x[0] === m.guide) || HELP_GUIDES[0];
   return `<div class="modal-back" data-act="closeModal" data-self="1"><div class="modal card p-6 flex flex-col gap-3" role="dialog" aria-modal="true" aria-labelledby="helpTitle" style="width:min(900px,100%);max-height:92vh">
-    <div class="flex items-start justify-between gap-3"><div><div class="eyebrow">Veiledning · LuBaS-portalen ${esc(VER)}</div><h2 class="h-display text-2xl" id="helpTitle">${esc(g[1])}</h2></div><span class="flex gap-2"><button class="btn btn-sm" data-act="helpPrint">Skriv ut</button><button class="btn btn-sm btn-ghost" id="helpClose" data-act="closeModal" aria-label="Lukk">✕</button></span></div>
-    <div class="seg seg-plain" role="tablist" aria-label="Veiledninger">${HELP_GUIDES.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === g[0]}" aria-pressed="${k === g[0]}" data-act="helpPick" data-v="${k}">${esc(l.replace('Veiledning for ', '').replace(/^./, c => c.toUpperCase()))}</button>`).join('')}</div>
+    <div class="flex items-start justify-between gap-3"><div><img class="help-logo" src="${LOGO_LYS}" alt="LuBaS" style="height:36px;width:auto;margin-bottom:6px"><div class="eyebrow">Veiledning · LuBaS-portalen ${esc(VER)}</div><h2 class="h-display text-2xl" id="helpTitle">${esc(g[1])}</h2></div><span class="flex gap-2"><button class="btn btn-sm" data-act="helpPrint">Skriv ut</button><button class="btn btn-sm btn-ghost" id="helpClose" data-act="closeModal" aria-label="Lukk">✕</button></span></div>
+    <div class="seg seg-plain" role="tablist" aria-label="Veiledninger">${HELP_GUIDES.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === g[0]}" aria-pressed="${k === g[0]}" data-act="helpPick" data-v="${k}">${esc(k === 'oppstart' ? 'Oppstart' : l.replace('Veiledning for ', '').replace(/^./, c => c.toUpperCase()))}</button>`).join('')}</div>
     <div id="helpBody" class="help-body card p-5" style="overflow:auto;min-height:0">${helpHtml(g[0])}</div>
     <p class="text-xs text-muted">Finner du feil i veiledningen, bruk «Meld feil eller forslag».</p>
   </div></div>`;
@@ -1034,6 +1040,13 @@ function viewSettings() {
       <div><button class="btn btn-primary" data-act="backupNow">Ta sikkerhetskopi nå</button></div>
       ${u.backupDone ? `<div class="text-sm" style="color:rgb(var(--ok))">${esc(u.backupDone)}</div>` : ''}
       <p class="text-xs text-muted">${u.backupsLoading ? 'Henter listen …' : `${list.length} kopier på serveren.${list[0] ? ' Siste: ' + esc(list[0].replace(/^LPP-/, '').replace(/\.json$/, '')) + '.' : ''}`}</p>
+    </div>
+    <div class="card p-5 flex flex-col gap-3 min-w-0" id="logoCard">
+      <h2 class="h-display text-xl">Logo</h2>
+      <p class="text-sm leading-relaxed">Logoen står i menyen, på innloggingen, som fanikon, i veiledningene og på utskrifter og rapporter. Bruk PNG, høyst 500 kB og 2000 × 2000 piksler.</p>
+      <div class="flex flex-wrap gap-3 items-center">${[['lys', 'Lys', '#fff'], ['mork', 'Mørk', '#0B1626']].map(([k, l, bg]) => `<div class="text-xs text-muted flex flex-col gap-1">${l}<img src="${k === 'lys' ? LOGO_LYS : LOGO_MORK}" alt="${l} logo" style="height:40px;max-width:160px;object-fit:contain;background:${bg};padding:4px;border:1px solid rgb(var(--line))"></div>`).join('')}</div>
+      <p class="text-xs text-muted">${LOGO_EGEN.lys || LOGO_EGEN.mork ? 'Egen logo er i bruk.' : 'LuBaS-logoen er i bruk.'}</p>
+      <div class="flex flex-wrap gap-2"><button class="btn" data-act="logoPick" data-v="lys">Last opp lys logo</button><button class="btn" data-act="logoPick" data-v="mork">Last opp mørk logo</button>${LOGO_EGEN.lys || LOGO_EGEN.mork ? '<button class="btn" data-act="logoReset">Gå tilbake til LuBaS-logoen</button>' : ''}</div>
     </div>
     <div class="card p-5 flex flex-col gap-3 min-w-0">
       <h2 class="h-display text-xl">Gjenopprett</h2>
@@ -1500,7 +1513,7 @@ const Actions = {
   helpOpen(el) { S.ui.modal = { kind: 'help', guide: (el && el.dataset.v) || helpGuide() }; renderModal(); setTimeout(() => { const h = $('#helpBody'); if (!h) return; const lps = S.ui.modal.guide === 'sm' && isLps(ME()) && !isSmUser(ME()) ? [...h.querySelectorAll('h2')].find(x => /Landingsplassjef/.test(x.textContent)) : null; (lps || h).scrollIntoView({ block: 'start' }); const c = $('#helpClose'); c && c.focus(); }, 0); },
   helpPick(el) { Actions.helpOpen(el); },
   helpPrint() { const m = S.ui.modal; if (!m || m.kind !== 'help') return; const g = HELP_GUIDES.find(x => x[0] === m.guide); const w = window.open('', '_blank'); if (!w) { Toast.err('Nettleseren blokkerte utskriftsvinduet.'); return; }
-    w.document.write(`<!doctype html><html lang="nb"><head><meta charset="utf-8"><title>${esc(g[1])}</title><style>body{font-family:Segoe UI,Arial,sans-serif;font-size:11pt;line-height:1.45;max-width:820px;margin:24px auto;padding:0 16px;color:#0B1626}h1{font-size:20pt;border-bottom:2px solid #0B1626;padding-bottom:6px}h2{font-size:14pt;margin-top:18pt}h3{font-size:12pt}table{border-collapse:collapse;width:100%;font-size:10pt;margin:8px 0}th,td{border:1px solid #c9d0d8;padding:4px 6px;vertical-align:top;text-align:left}th{background:#e8ecef}code{background:#eef1f4;padding:0 3px}.help-fig{font-size:9pt;color:#4f5964;font-style:italic}@media print{body{margin:0}}</style></head><body><h1>${esc(g[1])}</h1><p><i>LuBaS-portalen ${esc(VER)}</i></p>${helpHtml(m.guide)}</body></html>`);
+    w.document.write(`<!doctype html><html lang="nb"><head><meta charset="utf-8"><title>${esc(g[1])}</title><style>body{font-family:Segoe UI,Arial,sans-serif;font-size:11pt;line-height:1.45;max-width:820px;margin:24px auto;padding:0 16px;color:#0B1626}h1{font-size:20pt;border-bottom:2px solid #0B1626;padding-bottom:6px}h2{font-size:14pt;margin-top:18pt}h3{font-size:12pt}table{border-collapse:collapse;width:100%;font-size:10pt;margin:8px 0}th,td{border:1px solid #c9d0d8;padding:4px 6px;vertical-align:top;text-align:left}th{background:#e8ecef}code{background:#eef1f4;padding:0 3px}.help-fig{font-size:9pt;color:#4f5964;font-style:italic}@media print{body{margin:0}}</style></head><body><img src="${LOGO_LYS}" alt="LuBaS" style="height:40pt;width:auto"><h1>${esc(g[1])}</h1><p><i>LuBaS-portalen ${esc(VER)}</i></p>${helpHtml(m.guide)}</body></html>`);
     w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 300); },
   feedbackOpen() { S.ui.modal = { kind: 'feedback', draft: { kind: 'feil', text: '' } }; renderModal(); setTimeout(() => { const t = $('#fbText'); t && t.focus(); }, 0); },
   async feedbackSend() {
@@ -1530,6 +1543,16 @@ const Actions = {
   async apRestore(el) { const a = S.data.airports[el.dataset.id]; if (!a) return; const { archived, archivedBy, ...next } = a;
     try { await Store.put('airports', next); S.data.airports[a.id] = next; ensureAirport(); Toast.ok(`${a.name} er gjenopprettet.`); renderAll(); } catch (e) { Toast.err('Gjenoppretting feilet: ' + dbMsg(e)); } },
   async apDelete(el) { const id = el.dataset.id; try { await Store.del('airports', id); delete S.data.airports[id]; S.ui.airports.confirmDel = null; ensureAirport(); Toast.ok('Flyplassen er slettet.'); renderAll(); } catch (e) { Toast.err('Sletting feilet: ' + dbMsg(e)); } },
+  logoPick(el) {
+    const v = el.dataset.v, inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/png';
+    inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return;
+      if (f.type !== 'image/png') return Toast.warn('Bare PNG kan brukes.');
+      if (f.size > 512000) return Toast.warn('Filen er for stor. Største størrelse er 500 kB.');
+      const r = new FileReader(); r.onload = () => Actions.logoSend(v, String(r.result)); r.readAsDataURL(f); };
+    inp.click();
+  },
+  async logoSend(v, data) { try { applyLogo(await Api.call('logoPut', { variant: v, data })); Toast.ok('Logoen er byttet.'); renderAll(); } catch (e) { Toast.err(dbMsg(e)); } },
+  async logoReset() { try { applyLogo(await Api.call('logoReset')); Toast.ok('LuBaS-logoen er tilbake.'); renderAll(); } catch (e) { Toast.err(dbMsg(e)); } },
   async backupNow() { const u = S.ui.settings; try { const n = (await Api.call('backupNow')).name; u.backups = null; u.backupDone = `Kopien ${n} er lagret.`; renderMain(); } catch (e) { Toast.err(dbMsg(e)); } },
   railToggle(el) { const R = S.ui.rail, g = el.dataset.g; R[g] = el.getAttribute('aria-expanded') !== 'true'; renderRail(); },
   smsGo(el) { const w = SmsHost.win(); if (w && w.LPP_go) w.LPP_go(el.dataset.v); },

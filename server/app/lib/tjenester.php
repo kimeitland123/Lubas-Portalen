@@ -43,10 +43,44 @@ final class Tjenester {
   public static function lagreSentralt(array $me, array $liste): void {
     Tilgang::krevAdmin($me);
     foreach ($liste as $o) {
-      $id = (string)felt($o, 'id', ''); if (!preg_match('/^[a-z]{2,30}$/', $id)) feil('invalid', 'Ugyldig id.');
+      $id = (string)felt($o, 'id', ''); if (!preg_match('/^[a-z]{2,30}$/', $id)) feil('invalid', 'Ugyldig id.'); if ($id === 'logo') feil('invalid', 'Logoen byttes under Sikkerhetskopi og lagring.');
       Db::q('INSERT INTO sentralt (id, doc, updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE doc=VALUES(doc), updated_at=VALUES(updated_at)', [$id, J($o), naa()]);
       Logg::skriv('put', 'meta', $id, null, $me);
     }
+  }
+
+  /* ---------- Logo: Master Admin kan bytte LuBaS-logoen. Bare PNG, høyst 500 kB og 2000 × 2000 px. Bildet lagres på nytt med GD,
+     slik at bare pikslene blir med. SVG tas ikke imot, fordi en SVG kan inneholde skript. Logoen er ikke hemmelig og vises på innloggingen. */
+  const LOGO_MAKS = 512000, LOGO_PX = 2000;
+  public static function logo(): array { $l = Sentralt::hent('logo'); $l = is_object($l) ? (array)$l : $l; return ['lys' => is_array($l) ? ($l['lys'] ?? null) : null, 'mork' => is_array($l) ? ($l['mork'] ?? null) : null]; }
+  public static function logoLagre(array $me, string $variant, string $b64): array {
+    Tilgang::krevAdmin($me);
+    if (!in_array($variant, ['lys', 'mork'], true)) feil('invalid', 'Ukjent variant.');
+    $b64 = preg_replace('#^data:image/png;base64,#', '', $b64);
+    $bin = base64_decode($b64, true);
+    if ($bin === false || $bin === '') feil('invalid', 'Filen kunne ikke leses.');
+    if (strlen($bin) > self::LOGO_MAKS) feil('invalid', 'Filen er for stor. Største størrelse er 500 kB.');
+    if (substr($bin, 0, 8) !== "\x89PNG\r\n\x1a\n") feil('invalid', 'Bare PNG kan brukes.');
+    $info = @getimagesizefromstring($bin);
+    if (!$info || ($info[2] ?? 0) !== IMAGETYPE_PNG) feil('invalid', 'Bare PNG kan brukes.');
+    if ($info[0] < 1 || $info[1] < 1 || $info[0] > self::LOGO_PX || $info[1] > self::LOGO_PX) feil('invalid', 'Bildet er for stort. Største størrelse er 2000 × 2000 piksler.');
+    if (!function_exists('imagecreatefromstring')) feil('unavailable', 'Serveren mangler bildestøtte (GD). Logoen kan ikke byttes.', 503);
+    $im = @imagecreatefromstring($bin);
+    if (!$im) feil('invalid', 'Filen kunne ikke leses som bilde.');
+    imagealphablending($im, false); imagesavealpha($im, true);
+    ob_start(); imagepng($im, null, 9); $ny = (string)ob_get_clean(); imagedestroy($im);
+    if ($ny === '' || strlen($ny) > self::LOGO_MAKS * 2) feil('invalid', 'Bildet kunne ikke lagres.');
+    $l = Sentralt::hent('logo'); $l = is_object($l) ? (array)$l : (is_array($l) ? $l : []);
+    $l[$variant] = 'data:image/png;base64,' . base64_encode($ny); $l['by'] = $me['id'] ?? ''; $l['at'] = naa();
+    Db::q('INSERT INTO sentralt (id, doc, updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE doc=VALUES(doc), updated_at=VALUES(updated_at)', ['logo', J($l), naa()]);
+    Logg::skriv('logo.put', 'logo', $variant, ['b' => $info[0], 'h' => $info[1], 'bytes' => strlen($bin)], $me);
+    return self::logo();
+  }
+  public static function logoTilbake(array $me): array {
+    Tilgang::krevAdmin($me);
+    Db::q('DELETE FROM sentralt WHERE id=?', ['logo']);
+    Logg::skriv('logo.reset', 'logo', null, null, $me);
+    return self::logo();
   }
 
   /* ---------- Moduler: dokumentasjon og samsvar (SMS har egne regler i Sms) ---------- */
