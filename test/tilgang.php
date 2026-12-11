@@ -23,6 +23,13 @@ T::nektet($halv, 'totp', ['code' => '000000'], 'feil tofaktorkode', 401);
 echo "== Master Admin\n";
 $adm = new Klient('admin'); $adm->loggInn($adminEpost, $adminPw);
 T::sjekk($adm->user['role'] === 'admin', 'Master Admin er logget inn med tofaktor og nytt passord');
+/* 1.15.0: tofaktornøkkelen ligger kryptert i databasen. En eldre nøkkel uten kryptering virker og krypteres ved neste innlogging. */
+$lagret = (string)$pdo->query("SELECT totp_secret FROM brukere WHERE epost=" . $pdo->quote($adminEpost))->fetchColumn();
+T::sjekk(preg_match('/^enc[12]:/', $lagret) === 1 && !str_contains($lagret, (string)$adm->nokkel), 'tofaktornøkkelen er lagret kryptert');
+$pdo->prepare('UPDATE brukere SET totp_secret=? WHERE epost=?')->execute([(string)$adm->nokkel, $adminEpost]);
+$adm2 = new Klient('admin-eldre-nokkel'); $adm2->nokkel = $adm->nokkel; $adm2->loggInn($adminEpost, $adm->pw);
+$lagret = (string)$pdo->query("SELECT totp_secret FROM brukere WHERE epost=" . $pdo->quote($adminEpost))->fetchColumn();
+T::sjekk(($adm2->user['role'] ?? '') === 'admin' && preg_match('/^enc[12]:/', $lagret) === 1, 'eldre ukryptert nøkkel virker og krypteres ved innlogging');
 $best = ['av' => 'Kari Kunde, daglig leder', 'henvisning' => 'Avtale 2026-01'];
 $lp = fn($id, $navn, $x) => array_merge(['id' => $id, 'name' => $navn, 'icao' => '', 'bestilling' => $best], $x);
 T::tillatt($adm, 'airportsPut', ['items' => [$lp('lp-a', 'Alfa', ['mil' => true]), $lp('lp-b', 'Bravo', ['easa' => true, 'codeNumber' => 3, 'certNo' => 'NO.ADR.999']), $lp('lp-c', 'Charlie', ['mil' => true, 'easa' => true, 'codeNumber' => 2])]], 'oppretter tre landingsplasser');

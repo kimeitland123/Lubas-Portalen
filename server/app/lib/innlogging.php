@@ -109,10 +109,11 @@ final class Innlogging {
     if (!$uid || !in_array($st, ['totp', 'totp_oppsett'], true)) feil('auth', 'Logg inn med e-post og passord først.', 401);
     $u = Brukere::hent($uid); if (!$u || $u['disabled']) { Okt::avslutt(); feil('auth', 'Logg inn på nytt.', 401); }
     if ((int)$u['locked_until'] > ms()) feil('locked', self::ventTekst($u), 429);
-    $nokkel = $st === 'totp_oppsett' ? (string)($_SESSION['ny_totp'] ?? '') : (string)$u['totp_secret'];
+    $nokkel = $st === 'totp_oppsett' ? (string)($_SESSION['ny_totp'] ?? '') : self::totpNokkel($u);
     $steg = $nokkel ? Totp::sjekk($nokkel, $kode, (int)$u['totp_last']) : null;
     if ($steg === null) { self::brukerFeil($u); self::ipFeil(); Logg::skriv('login.totp_failed', 'users', $u['id'], null, $u); feil('totp', 'Feil kode. Bruk den sekssifrede koden som vises i autentiseringsappen nå.', 401); }
-    if ($st === 'totp_oppsett') { Db::q('UPDATE brukere SET totp_secret=?, totp_last=? WHERE id=?', [$nokkel, $steg, $u['id']]); unset($_SESSION['ny_totp']); Logg::skriv('totp.setup', 'users', $u['id'], null, $u); }
+    if ($st === 'totp_oppsett') { Db::q('UPDATE brukere SET totp_secret=?, totp_last=? WHERE id=?', [Krypto::lag($nokkel), $steg, $u['id']]); unset($_SESSION['ny_totp']); Logg::skriv('totp.setup', 'users', $u['id'], null, $u); }
+    elseif (!Krypto::kryptert((string)$u['totp_secret'])) Db::q('UPDATE brukere SET totp_secret=?, totp_last=? WHERE id=?', [Krypto::lag($nokkel), $steg, $u['id']]); /* eldre nøkkel uten kryptering */
     else Db::q('UPDATE brukere SET totp_last=? WHERE id=?', [$steg, $u['id']]);
     Db::q('UPDATE brukere SET failed=0, locked_until=0, prev_login=last_login, last_login=? WHERE id=?', [naa(), $u['id']]);
     if ($u['must_change']) { Okt::sett($u['id'], 'bytt'); Logg::skriv('login.totp', 'users', $u['id'], null, $u); return self::status(); }
@@ -121,12 +122,16 @@ final class Innlogging {
     return self::status();
   }
 
+  /* Tofaktornøkkelen ligger kryptert i databasen (1.15.0). Eldre nøkler uten kryptering leses som før. */
+  private static function totpNokkel(array $u): string { return (string)(Krypto::les((string)$u['totp_secret']) ?? ''); }
+
   /* Bytte passord: påkrevd etter midlertidig passord (stadium «bytt»), ellers når som helst for innlogget bruker. */
   public static function byttPassord(string $naa, string $p1, string $p2): array {
     $st = Okt::stadium(); $uid = Okt::uid();
     if (!$uid || !in_array($st, ['bytt', 'ok'], true)) feil('auth', 'Du er ikke logget inn.', 401);
     $u = Brukere::hent($uid); if (!$u || $u['disabled']) { Okt::avslutt(); feil('auth', 'Logg inn på nytt.', 401); }
-    if (!self::riktig($naa, $u['pw_hash'])) { self::brukerFeil($u); feil('invalid', 'Nåværende passord er feil.'); }
+    if ((int)$u['locked_until'] > ms()) feil('locked', self::ventTekst($u), 429);
+    if (!self::riktig($naa, $u['pw_hash'])) { self::brukerFeil($u); feil('invalid', 'Nåværende passord er feil. Det er passordet du logget inn med nå.'); }
     if ($p1 !== $p2) feil('invalid', 'De to nye passordene er ikke like.');
     if ($p = self::problem($p1, $u['epost'])) feil('invalid', $p);
     if (self::riktig($p1, $u['pw_hash'])) feil('invalid', 'Velg et annet passord enn det du har nå.');

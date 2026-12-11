@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS brukere (
   full_meny     TEXT         NULL,                -- JSON {on, from, to}: Full SMS-meny i en periode
   pw_hash       VARCHAR(255) NOT NULL,            -- password_hash()
   must_change   TINYINT(1)   NOT NULL DEFAULT 1,
-  totp_secret   VARCHAR(64)  NULL,                -- base32. NULL = tofaktor ikke satt opp ennå
+  totp_secret   VARCHAR(255) NULL,                -- kryptert base32 (Krypto, 1.15.0). NULL = tofaktor ikke satt opp ennå
   totp_last     BIGINT       NOT NULL DEFAULT 0,  -- siste brukte tidssteg (hindrer gjenbruk av kode)
   failed        INT          NOT NULL DEFAULT 0,
   locked_until  BIGINT       NOT NULL DEFAULT 0,  -- unix-tid i ms

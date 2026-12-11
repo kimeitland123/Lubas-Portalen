@@ -529,18 +529,20 @@ async function byttPlass(aid) {
 }
 
 /* ---------- Innlogging ---------- */
-function loginSide(stage, msg) {
+/* epost: det brukeren skrev sist. Det står igjen etter en feil, og vises i feilmeldingen så en skrivefeil er lett å se (1.15.0). */
+function loginSide(stage, msg, epost = '') {
   const totp = stage === 'totp';
   $('#app').innerHTML = `<div class="login"><img src="${LOGO}" alt="LuBaS"><h1 style="margin:0;font:700 28px/1.1 var(--fd)">${totp ? 'Tofaktorkode' : 'Logg inn i LuBaS'}</h1>
     ${msg ? `<div class="err" role="alert">${esc(msg)}</div>` : ''}
     <form id="lg" class="f" style="gap:14px">${totp ? `<div class="f"><label class="lbl" for="lgC">Koden fra autentiseringsappen</label><input id="lgC" name="code" class="fld" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="8" required></div>`
-      : `<div class="f"><label class="lbl" for="lgE">E-post</label><input id="lgE" name="email" type="email" class="fld" autocomplete="username" required></div><div class="f"><label class="lbl" for="lgP">Passord</label><input id="lgP" name="password" type="password" class="fld" autocomplete="current-password" required></div>`}
+      : `<div class="f"><label class="lbl" for="lgE">E-post</label><input id="lgE" name="email" type="email" class="fld" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(epost)}" required></div><div class="f"><label class="lbl" for="lgP">Passord</label><input id="lgP" name="password" type="password" class="fld" autocomplete="current-password" required></div>`}
       <button class="big" type="submit">${totp ? 'Bekreft kode' : 'Logg inn'}</button></form>
     <p class="hint">Første innlogging, nytt passord eller ny tofaktor gjøres i <a href="../index.php">portalen</a>.</p></div>`;
   $('#lg').addEventListener('submit', async e => { e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)), b = e.target.querySelector('button'); b.disabled = true;
     try { if (totp) await Api.call('totp', { code: String(v.code).replace(/\s/g, '') }); else await Api.call('login', { email: v.email, password: v.password }); await boot(); }
-    catch (er) { loginSide(totp ? 'totp' : 'ute', errMsg(er)); } });
-  setTimeout(() => { const i = $('#lg input'); if (i) i.focus(); }, 30);
+    catch (er) { const ep = totp ? '' : String(v.email || '').trim();
+      loginSide(totp ? 'totp' : 'ute', !totp && er && er.code === 'login' ? `Feil e-post eller passord. Du skrev e-posten ${ep}. Sjekk at den er stavet riktig, og at Caps Lock er av.` : errMsg(er), ep); } });
+  setTimeout(() => { const i = epost ? $('#lgP') : $('#lg input'); if (i) i.focus(); }, 30);
 }
 async function boot() {
   let st; try { st = await Api.status(); } catch (e) { $('#app').innerHTML = `<div class="login"><img src="${LOGO}" alt="LuBaS"><div class="err">${esc(errMsg(e))}</div><button class="big" type="button" data-act="retry">Prøv igjen</button></div>`; return; }

@@ -20,6 +20,7 @@ CFG
 php "$APP/cli/opprett-master-admin.php" eier@test.no "Eier Test" >/dev/null
 q "INSERT INTO landingsplasser (id, doc, updated_at) VALUES ('lp-x', '{\"name\":\"Testplass\"}', '2026-12-10T12:00:00.000Z')"
 mkdir -p /tmp/lpp-migr-data/filer/lp-x && echo "dokument" > /tmp/lpp-migr-data/filer/lp-x/f1.txt
+q "UPDATE brukere SET totp_secret='JBSWY3DPEHPK3PXP'"
 FOR_B=$(q "SELECT COUNT(*) FROM brukere"); FOR_L=$(q "SELECT COUNT(*) FROM landingsplasser"); FOR_H=$(q "SELECT pw_hash FROM brukere LIMIT 1")
 LPP_APP_DIR="$APP" php -S 127.0.0.1:$PORT -t "$R/server/public" >/tmp/lpp-migr.log 2>&1 & SRV=$!; trap 'kill $SRV 2>/dev/null' EXIT; sleep 1
 U="http://127.0.0.1:$PORT/api.php"
@@ -37,6 +38,7 @@ KOPI=$(q "SELECT kopi FROM skjemaversjon WHERE versjon=2"); [ -n "$KOPI" ] && [ 
 ls /tmp/lpp-migr-data/sikkerhetskopi/filer-*-for-oppdatering.tar.gz >/dev/null 2>&1; ok $? "filene er med i kopien"
 php -r '$d=json_decode(file_get_contents($argv[1]),true); exit(isset($d["tabeller"]["brukere"][0]["pw_hash"], $d["tabeller"]["landingsplasser"][0]) ? 0 : 1);' "/tmp/lpp-migr-data/sikkerhetskopi/$KOPI"; ok $? "kopien har alle tabeller og kolonner"
 [ "$(q 'SELECT COUNT(*) FROM brukere')" = "$FOR_B" ] && [ "$(q 'SELECT COUNT(*) FROM landingsplasser')" = "$FOR_L" ] && [ "$(q 'SELECT pw_hash FROM brukere LIMIT 1')" = "$FOR_H" ] && [ -f /tmp/lpp-migr-data/filer/lp-x/f1.txt ]; ok $? "ingen data er borte etter oppdateringen"
+T=$(q "SELECT totp_secret FROM brukere LIMIT 1"); case "$T" in enc1:*|enc2:*) ! echo "$T" | grep -q JBSWY3DPEHPK3PXP;; *) false;; esac; ok $? "migrasjon 9 krypterer tofaktornøkkelen som fantes"
 q "SELECT COUNT(*) FROM logg WHERE handling='migrering'" | grep -qv '^0$'; ok $? "migrasjonen står i loggen"
 st >/dev/null; [ "$(q 'SELECT COUNT(*) FROM skjemaversjon')" = "$(( $(ls "$APP"/migrasjoner/[0-9][0-9][0-9]-*.sql | wc -l) + 1 ))" ]; ok $? "migrasjonene kjøres bare én gang"
 
