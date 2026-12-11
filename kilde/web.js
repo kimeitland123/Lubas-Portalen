@@ -755,7 +755,7 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.14.0 (testfase)', date: '11.12.2026', items
   'Legg til og ta ut medlemmer og fagområder rett på avdelingen. Saker → Mottak per fagområde virker som før.',
   'Leder og stedfortreder velges blant medlemmene først. Personer med lesetilgang kan ikke velges.',
   'Samme rolle vises bare én gang i avdelingen, også når en gammel lokal kopi har samme navn.',
-  '«Område» heter «Fagområde». «Apron, flymottak og bakkeutstyr» heter «Oppstillingsplass og bakketjenester». Bremsesystem (RAG) vises bare på militære plasser.',
+  '«Område» heter «Fagområde». «Apron, flymottak og bakkeutstyr» heter «Oppstillingsplass og bakketjenester». Fagområdet «Bremsesystem (RAG)» er tatt ut. Gamle saker beholder navnet.',
   'Ny: Hendelseskategori (ICAO) på saken. Fagområdet gir et forslag. Kategorien er med i eksporten.',
   'Norske navn først: ansvarlig leder (accountable manager), leder for samsvarsovervåking (CMM) og kurs for flyoperative flater.',
   'Tilgangsnivåene heter Ledelse og Bruker. Master Admin ser rollene merket med regelverk. Leder plasstjeneste og Leder elektrotjeneste har fått plikter fra BSL E 4-2 og E 4-3.',
