@@ -791,7 +791,10 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.19.0 (testfase)', date: '11.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.20.0 (testfase)', date: '11.12.2026', items: [
+  'BSL-kravregisteret: 159 av 199 punkter viser nå den ordrette teksten fra forskriften under «Ordrett tekst». Punkter som gjelder hele kapitler eller vedlegg, viser henvisningen.',
+  'Rollekombinasjonen «Safety Manager har ikke ansvar innenfor drift» (forskriften § 6) er godkjent av systemeier.'
+] }, { v: 'LuBaS 1.19.0 (testfase)', date: '11.12.2026', items: [
   'Tilgang i dokumentasjonen på serveren: Safety Manager endrer alle dokumenter, avdelingsledere dokumentene i egen avdeling. Andre kan lese og registrere «lest og forstått».',
   'Godkjenning sjekkes på serveren. Den som lastet opp en versjon, godkjenner den ikke selv når noen andre kan.',
   'Utkast som venter på godkjenning, og filene i dem, vises bare for dem som kan endre eller godkjenne.'
