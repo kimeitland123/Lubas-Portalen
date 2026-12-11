@@ -73,6 +73,8 @@ final class Innlogging {
   }
   /* K14 (1.9.0): bremsing i stedet for full låsing. Fra femte feil må brukeren vente, først 30 sekunder, så dobbelt så lenge for hver feil, høyst 15 minutter.
      Telleren nullstilles først ved riktig innlogging. */
+  /* Feil passord utenfor innloggingen (Min profil) teller likt og kan sperre kontoen en stund. */
+  public static function feilForsok(array $u): void { self::brukerFeil($u); }
   private static function brukerFeil(array $u): void {
     $f = (int)$u['failed'] + 1;
     $vent = $f >= self::MAXFEIL ? min(self::LASMIN * 60, 30 * (2 ** min(10, $f - self::MAXFEIL))) : 0;

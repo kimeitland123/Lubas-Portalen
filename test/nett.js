@@ -428,9 +428,19 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await ap.click('[data-go="mer"].me'); await ap.click('[data-act="natt"]');
   await ap.evaluate(() => { S.view = 'start'; render(); }); await ap.click('[data-act="vaktSlutt"]'); await ap.waitForSelector('[data-act="vaktStart"]', { timeout: 15000 });
   await ap.screenshot({ path: OUT + 'n-app-heli.png' });
+  // Min profil (1.15.0) i appen og i portalen
+  await ap.evaluate(() => { S.view = 'mer'; render(); }); await ap.click('[data-act="profil"]'); await ap.waitForSelector('#pfF');
+  await ap.fill('#pfT', '+47 911 22 333'); await ap.click('#pfF [type=submit]'); await ap.waitForSelector('#pfF', { state: 'detached' });
+  ok(await ap.evaluate(() => S.user.phone === '+47 911 22 333' && document.querySelector('#main').textContent.includes('+47 911 22 333')), 'Min profil: telefon lagres fra appen');
   ok(ap.errs.length === 0, 'Appen: ingen feil i konsollen ' + JSON.stringify(ap.errs));
   await ap.close();
 
+  await es.evaluate(() => Actions.profileOpen()); await es.waitForSelector('#pfName');
+  await es.fill('#pfName', 'Erik Echo Endret'); await es.click('[data-act="profileSave"]'); await es.waitForFunction(() => AUTHUSER.name === 'Erik Echo Endret', null, { timeout: 10000 }).catch(() => {});
+  const pfv = await es.evaluate(() => [AUTHUSER.name, AUTHUSER.phone, (document.querySelector('[role=alert]') || {}).textContent, (document.querySelector('#toast,.toast') || {}).textContent]);
+  ok(pfv[0] === 'Erik Echo Endret' && pfv[3] === 'Profilen er lagret.', 'Min profil: navnet endres i portalen ' + JSON.stringify(pfv));
+  ok(await es.evaluate(() => !!document.querySelector('#pfEmail') && !!document.querySelector('[data-act="emailStart"]')), 'Min profil: e-post kan endres med kode');
+  await es.evaluate(() => { S.ui.modal = null; renderModal(); });
   const dm = await page('Uinnlogget');
   await dm.goto(URL0 + 'app/'); await dm.waitForSelector('#lg');
   ok(!(await dm.$('#main')) && (await dm.textContent('#app')).includes('Logg inn i LuBaS'), 'Appen uten innlogging viser bare innloggingen');

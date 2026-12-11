@@ -185,6 +185,7 @@ function viewMer() {
   const u = S.user, flere = sites().length > 1;
   return `<div class="row" style="gap:12px;padding:4px 0 6px"><div class="me" style="width:52px;height:52px;margin:0;cursor:default">${esc(initials(u.name || u.email))}</div><div><strong style="font-size:18px">${esc(u.name || u.email)}</strong><div class="meta">${esc(u.email || '')}</div></div></div>
     ${flere ? `<h2 class="gh">Plass</h2><div class="grp"><button type="button" class="ln" data-act="pickSite">Bytt plass<span>${esc(site().name || S.aid)}</span></button></div>` : ''}
+    <h2 class="gh">Min profil</h2><div class="grp"><button type="button" class="ln" data-act="profil">Navn og telefon<span>${esc(u.phone || 'Ingen telefon')}</span></button><a class="ln" href="../index.php">Endre e-post<span>I portalen, under Min profil</span></a></div>
     <h2 class="gh">Startsiden</h2><div class="grp"><button type="button" class="ln" data-act="tilpass">Tilpass startsiden<span>${startCfg().filter(x => x.on).length} valgt</span></button></div>
     <h2 class="gh">Varsler</h2><div class="grp"><button type="button" class="ln" data-act="mailNotify" role="switch" aria-checked="${u.mailNotify !== false}">E-post dagen før en frist<div class="sw ${u.mailNotify === false ? 'off' : ''}"></div></button></div>
     ${heli() ? `<h2 class="gh">Heli</h2><div class="grp"><button type="button" class="ln" data-act="natt" role="switch" aria-checked="${NATT}">Nattmodus<div class="sw ${NATT ? '' : 'off'}"></div></button><button type="button" class="ln" data-go="dok">Dokumenter</button><button type="button" class="ln" data-go="sektorer">Sektorer</button></div>` : ''}
@@ -294,6 +295,17 @@ function ark(html, onMount) {
   const s = document.createElement('div'); s.className = 'sheet'; s.innerHTML = `<div role="dialog" aria-modal="true">${html}</div>`; document.body.appendChild(s);
   const lukk = () => s.remove(); s.addEventListener('click', e => { if (e.target === s || e.target.closest('[data-lukk]')) lukk(); });
   onMount && onMount(s.firstElementChild, lukk); (s.querySelector('button,input') || s).focus(); return lukk;
+}
+function profil() {
+  const u = S.user;
+  ark(`<h2 style="margin:0">Min profil</h2><form id="pfF" class="f" style="gap:12px">
+    <div class="f"><label class="lbl" for="pfN">Navn</label><input id="pfN" name="name" class="fld" maxlength="190" autocomplete="name" value="${esc(u.name || '')}" required></div>
+    <div class="f"><label class="lbl" for="pfT">Telefon</label><input id="pfT" name="phone" class="fld" maxlength="30" inputmode="tel" autocomplete="tel" placeholder="+47 900 00 000" value="${esc(u.phone || '')}"></div>
+    <p class="hint">Saker og journal beholder navnet slik det var da de ble skrevet.</p>
+    <button type="submit" class="big">Lagre profil</button><button type="button" class="ghost" data-lukk>Avbryt</button></form>`, (b, lukk) => {
+    const f = $('#pfF', b); f.addEventListener('submit', async e => { e.preventDefault(); if (!f.reportValidity()) return;
+      try { const r = await Api.call('profileSet', { name: f.elements.name.value, phone: f.elements.phone.value }); S.user = { ...S.user, ...r.user }; lukk(); toast('Profilen er lagret.'); render(); } catch (er) { toast(errMsg(er)); } });
+  });
 }
 function velgPlass() {
   ark(`<h2 style="margin:0">Bytt landingsplass</h2>${sites().map(a => `<button type="button" class="card" data-aid="${esc(a.id)}" ${a.id === S.aid ? 'aria-current="true"' : ''}><div class="t"><strong>${esc(a.name || a.id)}</strong>${a.id === S.aid ? '<span class="chip c-muted">Valgt</span>' : ''}</div>${a.icao ? `<div class="meta">${esc(a.icao)}</div>` : ''}</button>`).join('')}<button type="button" class="ghost" data-lukk>Lukk</button>`,
@@ -579,6 +591,7 @@ document.addEventListener('click', async e => {
     navigator.geolocation.getCurrentPosition(p => { const i = $('#mfLoc'); if (i) { i.value = (i.value ? i.value + ' · ' : '') + p.coords.latitude.toFixed(5) + ', ' + p.coords.longitude.toFixed(5); i.dispatchEvent(new Event('input', { bubbles: true })); } },
       () => toast(T('Fikk ikke posisjonen.', 'Could not get the location.')), { enableHighAccuracy: true, timeout: 10000 }); return; }
   if (act === 'pickSite') return velgPlass();
+  if (act === 'profil') return profil();
   if (act === 'tilpass') return tilpass();
   if (act === 'mailNotify') { const on = S.user.mailNotify === false; try { const r = await Api.call('mailNotifySet', { on }); S.user.mailNotify = r.mailNotify; render(); } catch (er) { toast(errMsg(er)); } return; }
   if (act === 'logout') { try { await Api.call('logout'); } catch { /* ok */ } S.user = null; S.sms = null; return loginSide('ute'); }

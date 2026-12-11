@@ -398,6 +398,36 @@ $dc3 = json_decode($pdo->query("SELECT doc FROM landingsplasser WHERE id='lp-c'"
 T::sjekk(($dc3->slettBekreftet->av ?? '') !== '' && isset($dc3->slettBekreftet->at), 'serveren fører hvem som førte bekreftelsen');
 $dc3->archived = null; $dc3->bestilling = $best; T::tillatt($adm, 'airportsPut', ['items' => [$dc3]], 'Charlie gjenopprettes');
 
+echo "== Min profil (1.15.0)\n";
+$r = T::tillatt($amB, 'profileSet', ['name' => '  Arne   B. Bravo ', 'phone' => '+47 900 00 000'], 'brukeren endrer eget navn og telefon');
+T::sjekk(($r->user->name ?? '') === 'Arne B. Bravo' && ($r->user->phone ?? '') === '+47 900 00 000', 'navn og telefon er lagret og vises');
+T::nektet($amB, 'profileSet', ['name' => '', 'phone' => ''], 'tomt navn avvises', 400);
+T::nektet($amB, 'profileSet', ['name' => 'Arne', 'phone' => 'ring meg'], 'telefon uten sifre avvises', 400);
+T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM logg WHERE handling='user.profile'")->fetchColumn() >= 1, 'endringen står i loggen');
+T::nektet($amB, 'emailStart', ['password' => 'x', 'email' => 'ny@test.no'], 'uten e-post på serveren må Master Admin endre adressen', 409);
+$cfg = getenv('LPP_CONFIG') ?: '/tmp/lpp-test-config.php'; $cfgFor = file_get_contents($cfg);
+file_put_contents($cfg, str_replace("return [", "return ['smtp_host'=>'smtp.test.invalid',", $cfgFor)); sleep(3);
+T::nektet($amB, 'emailStart', ['password' => 'feil-passord-her', 'email' => 'arne.ny@test.no'], 'feil passord avvises', 400);
+T::nektet($amB, 'emailStart', ['password' => $amB->pw, 'email' => 'sm.b@test.no'], 'adresse som brukes av en annen, avvises', 400);
+$r = T::tillatt($amB, 'emailStart', ['password' => $amB->pw, 'email' => 'Arne.Ny@test.no'], 'brukeren ber om kode til ny adresse');
+T::sjekk(($r->sent ?? '') === 'arne.ny@test.no', 'koden sendes til den nye adressen');
+T::sjekk(strlen((string)$pdo->query("SELECT kode_hash FROM epostbytte WHERE ny_epost='arne.ny@test.no'")->fetchColumn()) === 64, 'bare hash av koden er lagret');
+$pdo->prepare("UPDATE epostbytte SET kode_hash=? WHERE ny_epost='arne.ny@test.no' AND brukt IS NULL")->execute([hash('sha256', '123456')]);
+T::nektet($amB, 'emailConfirm', ['code' => '000000'], 'feil kode avvises', 400);
+$r = T::tillatt($amB, 'emailConfirm', ['code' => '123 456'], 'riktig kode bytter adressen');
+T::sjekk(($r->user->email ?? '') === 'arne.ny@test.no', 'ny e-post er lagret');
+T::nektet($amB, 'emailConfirm', ['code' => '123456'], 'koden kan bare brukes én gang', 400);
+file_put_contents($cfg, $cfgFor); sleep(3);
+$nyK = new Klient('arne-ny'); $nyK->status(); $lg = $nyK->kall('login', ['email' => 'arne.ny@test.no', 'password' => $amB->pw]);
+T::sjekk(in_array($lg->stage ?? '', ['totp', 'ok'], true), 'brukeren logger inn med den nye adressen');
+T::nektet($rA, 'userIdentity', ['id' => $amB->user['id'], 'name' => 'X', 'email' => 'x@test.no'], 'bruker med lesetilgang kan ikke endre andres navn og e-post');
+T::nektet($smA, 'userIdentity', ['id' => $amB->user['id'], 'name' => 'X', 'email' => 'x@test.no'], 'Safety Manager på Alfa kan ikke endre bruker på Bravo');
+$r = T::tillatt($smB, 'userIdentity', ['id' => $amB->user['id'], 'name' => 'Arne Bravo', 'email' => 'am.b@test.no'], 'Safety Manager på Bravo endrer navn og e-post på egen bruker');
+T::sjekk(($r->user->email ?? '') === 'am.b@test.no' && ($r->user->name ?? '') === 'Arne Bravo', 'navn og e-post er endret');
+T::nektet($adm, 'userIdentity', ['id' => $amB->user['id'], 'name' => 'Arne', 'email' => 'sm.a@test.no'], 'Master Admin kan ikke gi en adresse som er i bruk', 400);
+$li = $pdo->query("SELECT detalj FROM logg WHERE handling='user.identity' ORDER BY nr DESC LIMIT 1")->fetchColumn();
+T::sjekk(is_string($li) && str_contains($li, 'arne.ny@test.no') && str_contains($li, 'am.b@test.no'), 'loggen har gammel og ny adresse');
+
 echo "== Fase 3: egne tabeller og testdata\n";
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM sms_poster WHERE landingsplass_id='lp-a' AND samling='reports'")->fetchColumn() > 0, 'sakene på Alfa har egne rader i sms_poster');
 $fr = (int)$pdo->query("SELECT COUNT(*) FROM sms_poster")->fetchColumn(); $pdo->exec("DELETE FROM sms_poster");
