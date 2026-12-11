@@ -499,7 +499,7 @@ function renderRail() {
       if (!['sms', 'adm'].includes(S.view) || !SmsHost.views || !Object.keys(SmsHost.views).length) return '';
       return `<div class="mob-sub" role="navigation" aria-label="Sider i SMS">${Object.entries(SmsHost.views).map(([k, v]) => `<button type="button" class="${S.view === 'sms' && SmsHost.view === k ? 'is-active' : ''}" data-act="smsGo" data-v="${esc(k)}">${esc(v[0])}</button>`).join('')}<button type="button" class="${S.view === 'adm' ? 'is-active' : ''}" data-act="admGo">Dokumentasjon</button></div>`; })()}
     <div class="rail-foot">
-      ${me ? `<div class="flex items-center justify-between gap-2"><span class="min-w-0"><b class="block truncate">${esc(me.name || me.username || me.email)}</b><span>${esc(ROLE_LABEL[me.role] || me.role)}</span> · <a class="underline" href="#" data-act="gateChangeOpen">Bytt passord</a></span><button type="button" class="btn btn-sm rail-btn" data-act="logout">Logg ut</button></div>` : ''}
+      ${me ? `<div class="flex items-center justify-between gap-2"><span class="min-w-0"><b class="block truncate">${esc(me.name || me.username || me.email)}</b><span>${esc(ROLE_LABEL[me.role] || me.role)}</span> · <a class="underline" href="#" data-act="gateChangeOpen">Bytt passord</a> · <a class="underline" href="#" data-act="myData">Last ned mine data</a></span><button type="button" class="btn btn-sm rail-btn" data-act="logout">Logg ut</button></div>` : ''}
       <div class="flex items-center justify-between gap-2"><a href="#om" class="text-xs" style="color:inherit">Om portalen</a><span class="lpp-version" title="Versjon av LuBaS-portalen">${esc(VER)}</span></div>
     </div>
   </div>`;
@@ -1564,6 +1564,7 @@ const Actions = {
   async apRestore(el) { const a = S.data.airports[el.dataset.id]; if (!a) return; const { archived, archivedBy, ...next } = a;
     try { await Store.put('airports', next); S.data.airports[a.id] = next; ensureAirport(); Toast.ok(`${a.name} er gjenopprettet.`); renderAll(); } catch (e) { Toast.err('Gjenoppretting feilet: ' + dbMsg(e)); } },
   async apDelete(el) { const id = el.dataset.id; try { await Store.del('airports', id); delete S.data.airports[id]; S.ui.airports.confirmDel = null; ensureAirport(); Toast.ok('Flyplassen er slettet.'); renderAll(); } catch (e) { Toast.err('Sletting feilet: ' + dbMsg(e)); } },
+  async myData(el, e) { if (e && e.preventDefault) e.preventDefault(); try { const d = await Api.call('myData'); const b = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = 'LuBaS-mine-data.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); Toast.ok('Dataene dine er lastet ned.'); } catch (err) { Toast.err(dbMsg(err)); } },
   testdataAsk() { S.ui.settings.tdAsk = true; S.ui.settings.tdTxt = ''; renderMain(); },
   testdataCancel() { S.ui.settings.tdAsk = false; renderMain(); },
   async testdataGo() { const u = S.ui.settings; if ((u.tdTxt || '').trim() !== 'SLETT TESTDATA') return Toast.warn('Skriv SLETT TESTDATA for å bekrefte.');

@@ -18,6 +18,7 @@ final class Api {
       case 'changePassword': return Innlogging::byttPassord(self::s($a, 'current', 300), self::s($a, 'pw1', 300), self::s($a, 'pw2', 300));
       case 'logout': return Innlogging::loggUt();
       case 'logo': return Tjenester::logo();
+      case 'myData': return Personvern::mineData($me);
       case 'weather': return Ekstern::vaer($me, self::s($a, 'aid', 60));
       case 'testdataStatus': return Tjenester::testdataStatus($me);
       case 'testdataDelete': return Tjenester::testdataSlett($me, self::s($a, 'confirm', 40));

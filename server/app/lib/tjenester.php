@@ -388,3 +388,16 @@ final class Varsel {
     Logg::skriv('varsel.epost', 'varsel', $aid, ['hva' => $hva, 'mottakere' => count(array_unique($til)), 'sendt' => $ok]);
   }
 }
+
+/* Personvern (grunnlaget 6.8): hver bruker kan laste ned det portalen har lagret om seg selv: kontoen, tilgangen og loggen over egne handlinger.
+   Passord og tofaktornøkkel er aldri med. Saker brukeren har meldt, ligger i SMS og vises der. */
+final class Personvern {
+  public static function mineData(array $me): array {
+    $u = Brukere::pub($me);
+    $logg = []; foreach (Db::rader('SELECT at, handling, samling, dok_id, ip FROM logg WHERE bruker_id=? ORDER BY nr DESC LIMIT 2000', [$me['id']]) as $r) $logg[] = ['tid' => $r['at'], 'handling' => $r['handling'], 'hva' => $r['samling'], 'id' => $r['dok_id'], 'ip' => $r['ip']];
+    $plasser = []; foreach ((array)($u['airportIds'] ?? []) as $a) { $x = Landingsplasser::hent($a); $plasser[] = ['id' => $a, 'navn' => (string)felt($x, 'name', '')]; }
+    Logg::skriv('personvern.eksport', 'brukere', $me['id'], null, $me);
+    return ['format' => 'lubas-mine-data', 'laget' => naa(), 'bruker' => $u, 'landingsplasser' => $plasser, 'logg' => $logg,
+      'merknad' => 'Passord og tofaktornøkkel lagres bare som sikre verdier og er ikke med. Saker du har meldt, ser du i SMS.'];
+  }
+}

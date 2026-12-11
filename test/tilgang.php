@@ -205,6 +205,8 @@ $logg = $adm->kall('logList', ['limit' => 500]); T::sjekk(count(array_filter($lo
 T::nektet($smA, 'logList', null, 'bare Master Admin ser hele loggen');
 $vl = array_values(array_filter($adm->kall('logList', ['limit' => 500]), fn($l) => $l->action === 'varsel.epost'));
 T::sjekk(count($vl) >= 1 && !str_contains(json_encode($vl, JSON_UNESCAPED_UNICODE), 'Test'), 'Safety Manager varsles på e-post om ny sak, uten innholdet');
+$md = T::tillatt($smA, 'myData', null, 'brukeren laster ned sine egne data');
+T::sjekk($md && $md->bruker->id === $smA->user['id'] && !preg_match('/pw_hash|totp_secret|"secret"/i', json_encode($md)), 'egne data er med, passord og tofaktornøkkel er ikke med');
 echo "== Vær (METAR og TAF)\n";
 $adm->kall('airportsPut', ['items' => [array_merge((array)$adm->kall('start')->airports->{'lp-a'}, ['icao' => 'ENZZ'])]]);
 $wx = T::tillatt($smA, 'weather', ['aid' => 'lp-a'], 'Safety Manager på Alfa henter været');
