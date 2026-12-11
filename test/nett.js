@@ -147,7 +147,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(admSms === 'forbidden', 'Master Admin får ikke lese SMS (' + admSms + ')');
   ok(await a.evaluate(() => { location.hash = 'sms'; return new Promise(r => setTimeout(() => r(S.view !== 'sms'), 600)); }), 'Master Admin kommer ikke inn i SMS via adressen');
   const roller = await a.evaluate(() => [keyFuncs({ mil: true, easa: false }), keyFuncs({ mil: false, easa: true }), keyFuncs({ mil: true, easa: true })].map(l => l.map(x => x[2]).join(',')));
-  ok(roller[0] === 'SM,Landingsplassjef' && roller[1] === 'SM,AM,CMM' && roller[2] === 'SM,Landingsplassjef,AM,CMM', 'Rollene på kortene følger plasstypen ' + JSON.stringify(roller));
+  ok(roller[0] === 'SM,LPOS,LPS' && roller[1] === 'SM,AM,CMM' && roller[2] === 'SM,LPOS,LPS,AM,CMM', 'Rollene på kortene følger plasstypen ' + JSON.stringify(roller));
 
   // 6 Nullstill tofaktor og utlogging
   await a.evaluate(() => { location.hash = 'brukere'; S.ui.users.list = null; renderMain(); }); await a.waitForTimeout(1500);
@@ -223,7 +223,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     applyMaster(st, CTX.master); ensureDepts(st);
     const f = (k, id, key = 'id') => st[k].find(x => x[key] === id) || {};
     return { lpos: f('roles', 'c-lpos'), lpsReq: ((f('roles', 'c-lps').reqs || []).find(q => q.id === 'lps1') || {}), br1: f('checks', 'k-br1'), lpf: f('boards', 'LPF', 'code'), hl5: f('hazLib', 'hl5'), mx: st.matrix, tag: srcTag(f('checks', 'k-br1')) }; }) : {};
-  ok(mig.lpos && !mig.lpos.id, 'Migrering 1.13.0: den sentrale rollen LPOS er tatt helt ut og blir ikke lokal');
+  ok(mig.lpos && mig.lpos.source === 'lokal' && mig.lpos.fra === 'sentral' && (mig.lpos.reqs || []).length === 1, 'Migrering 1.4.0: rollen LPOS blir lokal med kompetansekravet');
   ok(mig.lpsReq.source === 'lokal' && mig.br1.source === 'lokal' && mig.lpf.source === 'lokal' && mig.hl5.source === 'lokal', 'Migrering 1.4.0: krav, kontroll, møteforum og fare blir lokale, ingenting slettes');
   ok(mig.mx && mig.mx.scale === 'LF' && mig.mx.source === 'lokal' && /fra før 1\.4\.0/.test(mig.tag || ''), 'Migrering 1.4.0: matrisen fra før beholdes som lokal, og lokalt innhold er merket');
   // Oppstartsveiviser på ny plass (Delta)
@@ -268,7 +268,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   const v = await ds.evaluate(async aid => (await Store.modGet('samsvar', aid)).vurd, delta.id);
   ok(Array.isArray(v) && v.some(x => x.id === 'ADR.OR.D.005' && x.status === 'delvis'), 'Vurdering av kravpunkt lagres på serveren');
   await ds.click('[data-act="samTab"][data-v="funn"]'); await ds.click('[data-act="samFunnNew"]'); await ds.fill('#sfT', 'Mangler revisjonsplan'); await ds.click('[data-act="samFunnSave"]'); await ds.waitForTimeout(1200);
-  ok((await ds.textContent('#main')).includes('ikke rapportert til ansvarlig leder (accountable manager)'), 'Funn registreres og varsler om rapport til accountable manager');
+  ok((await ds.textContent('#main')).includes('ikke rapportert til accountable manager'), 'Funn registreres og varsler om rapport til accountable manager');
   await ds.click('[data-act="samTab"][data-v="lt"]'); await ds.click('[data-act="samLtNew"]'); await ds.fill('#slT', 'Fugletreff'); await ds.fill('#slH', '2026-12-10T08:00'); await ds.fill('#slL', 'LT-2026-1'); await ds.click('[data-act="samLtSave"]'); await ds.waitForTimeout(1500);
   ok((await ds.textContent('#main')).includes('LT-2026-1'), 'Rapport til Luftfartstilsynet registreres');
   await ds.screenshot({ path: OUT + 'n-samsvar.png', fullPage: false });

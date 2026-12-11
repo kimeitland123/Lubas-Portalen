@@ -7,7 +7,7 @@
 declare(strict_types=1);
 
 final class Rollekombinasjoner {
-  const FUNC_ROLLE = ['smgr' => 'c-sm', 'lpsjef' => 'c-lps', 'am' => 'c-am', 'cmm' => 'c-cmm'];
+  const FUNC_ROLLE = ['smgr' => 'c-sm', 'lpsjef' => 'c-lps', 'opsjef' => 'c-lpos', 'am' => 'c-am', 'cmm' => 'c-cmm'];
   private static ?array $regler = null;
   public static function regler(): array {
     if (self::$regler === null) { $f = dirname(__DIR__) . '/innhold/rollekombinasjoner.json'; self::$regler = is_file($f) ? (json_decode((string)file_get_contents($f), true)['regler'] ?? []) : []; }

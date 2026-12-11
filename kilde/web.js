@@ -424,7 +424,7 @@ SmsHost.mountMaster = function (main) {
 /* ---- Samsvarsovervåking (EASA) ----
    For EASA-sertifiserte landingsplasser: kravregisteret punkt for punkt, funn til accountable manager, revisjonsprogram,
    vilkår for rollekombinasjoner og rapporter til Luftfartstilsynet. Grunnlag: ADR.OR.D.005(b)(11) og AMC/GM til den.
-   Ledelsen (Safety Manager, landingsplassjef, ansvarlig leder og CMM) endrer. Andre på landingsplassen leser. */
+   Ledelsen (Safety Manager, accountable manager, compliance monitoring manager, LPS, LPOS) endrer. Andre på landingsplassen leser. */
 const SAM_ST = { '': ['Ikke vurdert', 'muted'], ok: ['Samsvar', 'ok'], delvis: ['Delvis', 'warn'], avvik: ['Avvik', 'bad'], na: ['Ikke relevant', 'muted'] };
 const SAM_TABS = [['krav', 'Kravregister'], ['funn', 'Funn'], ['avvik', 'Avvik fra krav'], ['program', 'Revisjonsprogram'], ['roller', 'Rollekombinasjoner'], ['lt', 'Luftfartstilsynet']];
 /* Samsvarsovervåking for alle regelverk plassen har. Hvert regelverk har sitt kravregister. */
@@ -436,7 +436,7 @@ const SAM_REG = {
 const samRegs = a => profileOf(a).regs;
 const samKravAlle = a => samRegs(a).flatMap(r => SAM_REG[r].reg().filter(k => r === 'bsl' ? bslGjelder(k, a) : r === 'easa' ? easaGjelder(k, a) : true));
 /* Hvem funn rapporteres til: accountable manager (EASA), ansvarlig leder (BSL), landingsplassjef (militær). */
-const samLeder = a => { const p = profileOf(a); return p.easa ? 'ansvarlig leder (accountable manager)' : p.bsl ? 'ansvarlig leder' : 'landingsplassjef'; };
+const samLeder = a => { const p = profileOf(a); return p.easa ? 'accountable manager' : p.bsl ? 'ansvarlig leder' : 'landingsplassjef'; };
 /* Avvik fra krav: én felles vei for alle regelverk. Typen og hjemmelen følger regelverket. */
 const AVVIK_TYPER = {
   mil: [['Dispensasjon', 'Forskrift om militære landingsplasser § 19', 'MLFM, etter søknad. Søknaden skal minst ha en risikovurdering og en vurdering av kompenserende tiltak.'],
@@ -746,21 +746,7 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.13.0 (testfase)', date: '11.12.2026', items: [
-  'Avdelinger og roller: hver avdeling vises som én linje med leder, medlemmer, fagområder og hva som mangler. Åpne den for å endre.',
-  'Legg til og ta ut medlemmer og fagområder rett på avdelingen. Saker → Mottak per fagområde virker som før.',
-  'Leder og stedfortreder velges blant medlemmene først. Personer med lesetilgang kan ikke velges.',
-  'Samme rolle vises bare én gang i avdelingen, også når en gammel lokal kopi har samme navn.',
-  '«Område» heter «Fagområde». «Apron, flymottak og bakkeutstyr» heter «Oppstillingsplass og bakketjenester». Bremsesystem (RAG) vises bare på militære plasser.',
-  'Ny: Hendelseskategori (ICAO) på saken. Fagområdet gir et forslag. Kategorien er med i eksporten.',
-  'Norske navn først: ansvarlig leder (accountable manager), leder for samsvarsovervåking (CMM) og kurs for flyoperative flater.',
-  'Tilgangsnivåene heter Ledelse og Bruker. Master Admin ser rollene merket med regelverk. Leder plasstjeneste og Leder elektrotjeneste har fått plikter fra BSL E 4-2 og E 4-3.',
-  'Knappene begynner med et verb («Legg til krav», «Slett»). Oppstartslisten viser også medlemmer og fagområder.',
-  'Landingsplassoperativ sjef (LPOS) er tatt ut. Saker uten avdeling går til Safety Manager. Eskalering går fra avdelingsleder til Safety Manager og så til landingsplassjefen.',
-  'Landingsplassjefen lukker saker og kan gi avdelingsledere lov til å lukke. «Landingsplassjef» skrives fullt ut.',
-  'Ledelsesfunksjonene på brukeren følger plassens profil: militær plass viser landingsplassjef, EASA-plass viser ansvarlig leder og CMM.',
-  'Militære ord er tatt ut av innholdet: snøkomiteen har nøytrale deltakere, og «Wildlife manager» heter «Ansvarlig for viltforebygging».'
-] }, { v: 'LuBaS 1.12.0 (testfase)', date: '11.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.12.0 (testfase)', date: '11.12.2026', items: [
   'Heli-utgaven av appen: gjelder på helikopterplasser. heli.eitlandgruppen.no åpner den direkte.',
   'Start vakten, sett status for plassen og registrer daglig inspeksjon og lys før mørke fra telefonen.',
   'Sektorer med kompass: hvilke sektorer som er åpne eller stengt, og når de sist ble inspisert. Ledelsen endrer dem.',

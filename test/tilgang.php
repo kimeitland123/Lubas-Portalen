@@ -44,7 +44,7 @@ T::nektet($adm, 'userCreate', ['b' => ['email' => 'ny.myndighet@test.no', 'name'
 $pdo->prepare("UPDATE brukere SET rolle='mlfm' WHERE epost=?")->execute(['gammel.rolle@test.no']);
 
 echo "== Roller per landingsplass (K2)\n";
-T::nektet($adm, 'userUpdate', ['id' => $smA->user['id'], 'b' => ['role' => 'mgmt', 'airportIds' => ['lp-a'], 'funcsAt' => ['lp-a' => ['smgr', 'lpsjef']]]], 'ny rolle uten henvisning til dokument avvises', 400);
+T::nektet($adm, 'userUpdate', ['id' => $smA->user['id'], 'b' => ['role' => 'mgmt', 'airportIds' => ['lp-a'], 'funcsAt' => ['lp-a' => ['smgr', 'opsjef']]]], 'ny rolle uten henvisning til dokument avvises', 400);
 T::tillatt($adm, 'userUpdate', ['id' => $smA->user['id'], 'b' => ['role' => 'mgmt', 'airportIds' => ['lp-a', 'lp-c'], 'funcsAt' => ['lp-a' => ['smgr'], 'lp-c' => ['lpsjef']], 'henvisning' => 'Flyplassmanual 1.3']], 'Sara får tilgang til Charlie med en annen rolle der');
 $su = $smA->kall('start')->user; T::sjekk((array)$su->funcsAt->{'lp-a'} === ['smgr'] && (array)$su->funcsAt->{'lp-c'} === ['lpsjef'], 'rollene gjelder per landingsplass');
 $r = $pdo->query("SELECT henvisning FROM roller WHERE landingsplass_id='lp-c' AND funksjon='lpsjef' AND til IS NULL")->fetchColumn(); T::sjekk($r === 'Flyplassmanual 1.3', 'rollen lagres med henvisning til dokumentet');
