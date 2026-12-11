@@ -1,4 +1,4 @@
-/* LuBaS APP (1.11.0): mobilappen for alle brukere. Samme server, database og innlogging som portalen.
+/* LuBaS APP (1.11.0, Heli-utgaven 1.12.0): mobilappen for alle brukere. Samme server, database og innlogging som portalen.
    Design fra mobilskissen (Liam 11.12.2026) med portalens farger og skrift. Startside etter brukerens valg, «Venter på deg», «Meld fra»
    med bilder og utkast, kalender, dokumenter og Min side. Meldinger som ikke kommer fram, lagres på telefonen og sendes når det er nett.
    Nettleseren får bare data fra plassene brukeren har tilgang til. Det avgjøres i PHP på serveren (api.php). */
@@ -97,18 +97,18 @@ const errMsg = e => (e && e.message) || 'Noe gikk galt.';
 function header() {
   const st = opSt(), o = OPS[st.state] || OPS.open, flere = sites().length > 1;
   return `<header class="top"><div class="top-row"><img src="${LOGO}" alt="LuBaS">
-    <button type="button" class="site" data-act="pickSite" ${flere ? '' : 'disabled'} aria-label="${flere ? 'Bytt landingsplass. Nå: ' : 'Landingsplass: '}${esc(site().name || S.aid)}"><span>${esc(site().name || S.aid)}</span>${flere ? ico(I.ned, '#C9CED4', 14) : ''}</button>
+    ${heli() ? '<span class="heli-tag">Heli</span>' : ''}<button type="button" class="site" data-act="pickSite" ${flere ? '' : 'disabled'} aria-label="${flere ? 'Bytt landingsplass. Nå: ' : 'Landingsplass: '}${esc(site().name || S.aid)}"><span>${esc(site().name || S.aid)}</span>${flere ? ico(I.ned, '#C9CED4', 14) : ''}</button>
     <button type="button" class="me" data-go="mer" aria-label="Min side: ${esc(S.user.name || '')}">${esc(initials(S.user.name || S.user.email))}</button></div>
     ${S.sms ? `<span class="chip ${o[1]}"><i></i>${esc(o[0])}${st.state !== 'open' && st.reason ? ' · ' + esc(st.reason) : ''}</span>` : ''}</header>`;
 }
 function footer() {
   const tab = (v, l, p) => `<button type="button" class="tab" data-go="${v}" ${S.view === v ? 'aria-current="page"' : ''}>${ico(p)}${l}</button>`;
   return `<div class="foot">${canWrite() ? `<button type="button" class="big" data-act="meld">${ico(I.pluss, 'var(--accent)')}Meld fra</button>` : ''}
-    <nav class="tabs" aria-label="Hovedmeny">${tab('start', 'Start', I.start)}${tab('kalender', 'Kalender', I.cal)}${tab('dok', 'Dokumenter', I.doc)}${tab('mer', 'Mer', I.mer)}</nav></div>`;
+    <nav class="tabs" aria-label="Hovedmeny">${tab('start', 'Start', I.start)}${heli() ? tab('inspeksjon', 'Inspeksjon', I.ok) : ''}${tab('kalender', 'Kalender', I.cal)}${heli() ? '' : tab('dok', 'Dokumenter', I.doc)}${tab('mer', 'Mer', I.mer)}</nav></div>`;
 }
 function render() {
   if (!S.user) return;
-  const v = { start: viewStart, kalender: viewKalender, dok: viewDok, mer: viewMer }[S.view] || viewStart;
+  const v = { start: viewStart, kalender: viewKalender, dok: viewDok, mer: viewMer, inspeksjon: viewInspeksjon, sektorer: viewSektorer, forflyging: viewForFlyging }[S.view] || viewStart;
   $('#app').innerHTML = header() + `<main id="main">${v()}</main>` + footer();
 }
 
@@ -158,6 +158,7 @@ function viewStart() {
   const venter = calHere().filter(x => x.date <= addDays(t, 2));
   const W = { vaer: wVaer, kalender: wKalender, meldinger: wMeldinger, inspeksjon: wInspeksjon, ledelse: wLedelse };
   return (u && canWrite() ? `<button type="button" class="note" data-act="meld" style="border:0;text-align:left;cursor:pointer">${ico(I.doc, '#1D3447', 18)}Du har et utkast fra ${fmtD(new Date(u.at).toISOString())}. Trykk for å fortsette.</button>` : '')
+    + (heli() ? heliStart() : '')
     + `<h2>Venter på deg</h2>${venter.length ? venter.map(calCard).join('') : '<p class="empty">Ingenting venter på deg nå.</p>'}`
     + startCfg().filter(x => x.on && W[x.id]).map(x => W[x.id]()).join('')
     + `<button type="button" class="ghost" data-act="tilpass" style="align-self:flex-start;margin-top:8px">Tilpass startsiden</button>`;
@@ -183,8 +184,9 @@ function viewMer() {
     ${flere ? `<h2 class="gh">Plass</h2><div class="grp"><button type="button" class="ln" data-act="pickSite">Bytt plass<span>${esc(site().name || S.aid)}</span></button></div>` : ''}
     <h2 class="gh">Startsiden</h2><div class="grp"><button type="button" class="ln" data-act="tilpass">Tilpass startsiden<span>${startCfg().filter(x => x.on).length} valgt</span></button></div>
     <h2 class="gh">Varsler</h2><div class="grp"><button type="button" class="ln" data-act="mailNotify" role="switch" aria-checked="${u.mailNotify !== false}">E-post dagen før en frist<div class="sw ${u.mailNotify === false ? 'off' : ''}"></div></button></div>
-    <h2 class="gh">Konto</h2><div class="grp"><button type="button" class="ln" data-act="spraak">Språk i «Meld fra»<span>${EN ? 'English' : 'Norsk'}</span></button><a class="ln" href="../">Åpne hele portalen<span>Bytt passord, veiledning</span></a></div>
-    <h2 class="gh">Hjelp</h2><div class="grp"><a class="ln" href="../#hjelp">Veiledning</a><button type="button" class="ln red" data-act="logout">Logg ut</button></div>
+    ${heli() ? `<h2 class="gh">Heli</h2><div class="grp"><button type="button" class="ln" data-act="natt" role="switch" aria-checked="${NATT}">Nattmodus<div class="sw ${NATT ? '' : 'off'}"></div></button><button type="button" class="ln" data-go="dok">Dokumenter</button><button type="button" class="ln" data-go="sektorer">Sektorer</button></div>` : ''}
+    <h2 class="gh">Konto</h2><div class="grp"><button type="button" class="ln" data-act="spraak">Språk i «Meld fra»<span>${EN ? 'English' : 'Norsk'}</span></button><a class="ln" href="../index.php">Åpne hele portalen<span>Bytt passord, veiledning</span></a></div>
+    <h2 class="gh">Hjelp</h2><div class="grp"><a class="ln" href="../index.php#hjelp">Veiledning</a><button type="button" class="ln red" data-act="logout">Logg ut</button></div>
     <p class="hint" style="margin-top:12px">LuBaS APP __VER__</p>`;
 }
 
@@ -308,6 +310,202 @@ function tilpass() {
     }));
 }
 
+/* ---------- Heli-utgaven (1.12.0): gjelder på helikopterplasser (plasstype «heli»). heli.eitlandgruppen.no åpner den først. ---------- */
+const heli = () => site().plasstype === 'heli';
+let NATT = false; try { NATT = localStorage.getItem('lubas-natt') === '1'; } catch { /* ok */ }
+const settNatt = () => { document.documentElement.classList.toggle('natt', NATT); const m = $('meta[name="theme-color"]'); if (m) m.content = NATT ? '#05080D' : '#0B1626'; };
+const navn = () => S.user.name || S.user.email;
+const vakt = () => (S.sms && S.sms.heliVakt && S.sms.heliVakt.uid) ? S.sms.heliVakt : null;
+const harVakt = () => { const v = vakt(); return !!v && v.uid === S.user.id; };
+const kanStatus = () => canWrite() && (isLed() || harVakt());
+const fmtDT = v => { if (!v) return ''; const d = new Date(v); return isNaN(d) ? String(v) : d.toLocaleString('nb-NO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
+const daysSince = d => Math.round((new Date(today() + 'T12:00:00') - new Date(d + 'T12:00:00')) / 864e5);
+const nyId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* Kontrollstatus: samme regel som i SMS (lokal hyppighet foran sentral, «Settes lokalt» når den mangler). */
+const ckDays = c => +c.localDays > 0 ? +c.localDays : c.intervalDays == null || c.intervalDays === '' ? null : +c.intervalDays;
+function checkStatus(c) {
+  const recs = [...(c.records || [])].sort((a, b) => String(a.date).localeCompare(String(b.date))), last = (recs[recs.length - 1] || {}).date || '', days = ckDays(c);
+  if (days == null) return c.eventDriven ? { last, due: '', tone: 'ok', label: 'Ved behov' } : { last, due: '', tone: 'warn', label: 'Hyppighet settes lokalt' };
+  const iv = Math.max(1, Math.round(days)), from = c.onb && c.onb.state === 'on' ? c.onb.from : '';
+  if (!last && from && from > today()) return { last, due: from, tone: 'ok', label: 'Starter ' + fmtD(from) };
+  if (!last && from) { const d0 = addDays(from, iv); if (d0 >= today()) return { last, due: d0, tone: d0 === today() ? 'warn' : 'ok', label: d0 === today() ? 'Skal gjøres i dag' : 'Ikke registrert ennå' }; }
+  if (!last) return { last, due: today(), tone: 'crit', label: 'Ikke registrert' };
+  const due = addDays(last, iv);
+  if (due < today()) return { last, due, tone: 'crit', label: `Forfalt for ${daysSince(due)} d siden` };
+  if (days < 1) { const n = recs.filter(r => r.date === today()).length, need = Math.round(1 / days); return n < need ? { last, due: today(), tone: 'warn', label: `${n} av ${need} i dag` } : { last, due: addDays(today(), 1), tone: 'ok', label: 'I rute' }; }
+  const lead = iv >= 90 ? 30 : iv >= 28 ? 7 : 0;
+  if (due <= addDays(today(), lead)) return { last, due, tone: 'warn', label: due === today() ? 'Skal gjøres i dag' : 'Forfaller snart' };
+  return { last, due, tone: 'ok', label: 'I rute' };
+}
+const kontroller = () => (S.sms && S.sms.checks || []).filter(c => c.active);
+const finnKontroll = re => kontroller().find(c => re.test(c.title || ''));
+
+/* Lagring i SMS: henter siste versjon, gjør endringen og sender bare forskjellen. Serveren sjekker tilgangen. Prøver igjen ved samtidig endring. */
+function diffSms(base, next) {
+  base = base || {}; const keys = {}, J = JSON.stringify, idKey = a => Array.isArray(a) && a.length && a.every(x => x && typeof x === 'object' && typeof x.id === 'string') ? 'id' : null;
+  for (const k of new Set([...Object.keys(base), ...Object.keys(next)])) {
+    const a = base[k], b = next[k]; if (J(a) === J(b)) continue;
+    if (b === undefined) { keys[k] = { t: 'set', del: true }; continue; }
+    if (k === 'log' && Array.isArray(b)) { const old = new Set((a || []).map(x => J(x))); keys[k] = { t: 'log', add: b.filter(x => !old.has(J(x))) }; continue; }
+    if (k === 'seq' && b && typeof b === 'object') { keys[k] = { t: 'seq', v: b }; continue; }
+    if (idKey(b) && Array.isArray(a) && (!a.length || idKey(a))) {
+      const am = new Map(a.map(x => [x.id, J(x)])), bm = new Set(b.map(x => x.id)), up = b.filter(x => am.get(x.id) !== J(x));
+      keys[k] = { t: 'arr', id: 'id', up, rm: a.map(x => x.id).filter(x => !bm.has(x)), nw: b.filter(x => !am.has(x.id)).map(x => x.id), order: b.map(x => x.id), bs: Object.fromEntries(up.filter(x => am.has(x.id)).map(x => [x.id, JSON.parse(am.get(x.id))])) };
+      continue;
+    }
+    keys[k] = { t: 'set', v: b };
+  }
+  return Object.keys(keys).length ? { v: 1, keys } : null;
+}
+async function lagreSms(endre, msg, ref) {
+  const aid = S.aid;
+  for (let n = 0; n < 3; n++) {
+    const g = await Api.call('modGet', { mod: 'sms', aid }), base = g.data || {};
+    if (!Array.isArray(base.reports)) throw { code: 'error', message: 'SMS er ikke tatt i bruk på denne plassen ennå.' };
+    const d = JSON.parse(JSON.stringify(base)); if (endre(d) === false) return null;
+    if (msg) d.log = [{ ts: new Date().toISOString().slice(0, 19), user: navn(), msg, ref: ref || '' }, ...(d.log || [])];
+    const patch = diffSms(base, d); if (!patch) return null;
+    try { const r = await Api.call('modPatch', { mod: 'sms', aid, patch }); if (aid === S.aid) S.sms = r.data || d; return r; }
+    catch (e) { if (e && e.code === 'conflict') continue; throw e; }
+  }
+  throw { code: 'error', message: 'Endringen kunne ikke lagres. Prøv igjen.' };
+}
+const jPost = (d, kind, text, ref) => { d.journal = [{ id: 'j' + nyId(), at: new Date().toISOString(), by: navn(), kind, text, ref: ref || '' }, ...(d.journal || [])]; };
+const nesteRap = d => { const used = new Set(['reports', 'risks', 'meetings', 'revs', 'lessons', 'changes', 'works'].flatMap(k => (d[k] || []).map(x => x.id))), aar = today().slice(0, 4); d.seq = { ...(d.seq || {}) }; let id;
+  do { d.seq.RAP = (d.seq.RAP || 0) + 1; id = `RAP-${aar}-${String(d.seq.RAP).padStart(3, '0')}`; } while (used.has(id)); return id; };
+
+/* Startsiden for heli: stort statuskort, vakten, fliser og «Før flyging». */
+function heliStart() {
+  const st = opSt(), o = OPS[st.state] || OPS.open, v = vakt(), dag = finnKontroll(/daglig/i), lys = finnKontroll(/lys/i), sek = sektorer(), stengt = sek.filter(x => !x.open).length;
+  const tone = { 'c-ok': '', 'c-warn': 'warn', 'c-crit': 'crit' }[o[1]];
+  const kt = c => c ? checkStatus(c) : null, kd = kt(dag), kl = kt(lys);
+  const tb = (act, tittel, under, t, extra = '') => `<button type="button" class="tbtn ${t || ''}" ${act}${extra}><strong>${tittel}</strong><small>${esc(under)}</small></button>`;
+  return `<div class="stcard ${tone}" id="heliStatus"><span class="meta">Status nå</span><b>${esc(o[0])}</b>${st.state !== 'open' && st.reason ? `<div>${esc(st.reason)}</div>` : ''}${st.since ? `<div class="meta">Siden ${esc(fmtDT(st.since))}${st.by ? ' · ' + esc(st.by) : ''}</div>` : ''}</div>
+    <div class="card" id="heliVakt"><div class="t"><strong>${v ? 'Vakt: ' + esc(v.name) : 'Ingen har vakten'}</strong>${v ? `<span class="chip c-ok">Siden ${esc(fmtDT(v.since))}</span>` : '<span class="chip c-warn">Ledig</span>'}</div>
+      ${canWrite() ? (harVakt() ? '<button type="button" class="ghost" data-act="vaktSlutt" style="align-self:flex-start">Avslutt vakten</button>' : `<button type="button" class="big" data-act="vaktStart">${v ? 'Ta over vakten' : 'Start vakten'}</button>`) : ''}</div>
+    <div class="tiles">${tb('data-go="inspeksjon"', 'Daglig inspeksjon', kd ? kd.label : 'Ikke satt opp', kd ? kd.tone : '', dag ? ` data-ck="${esc(dag.id)}"` : '')}
+      ${tb('data-go="inspeksjon"', 'Lys før mørke', kl ? kl.label : 'Ikke satt opp', kl ? kl.tone : '', lys ? ` data-ck="${esc(lys.id)}"` : '')}
+      ${tb('data-go="sektorer"', 'Sektorer', sek.length ? (stengt ? `${stengt} av ${sek.length} stengt` : `Alle ${sek.length} åpne`) : 'Ingen registrert', sek.length ? (stengt ? 'warn' : 'ok') : '')}
+      ${tb('data-act="status"', 'Sett status', kanStatus() ? 'Endre status for plassen' : 'Ledelsen eller den som har vakten', '')}</div>
+    <button type="button" class="card" data-go="forflyging"><div class="t"><strong>Før flyging</strong>${ico(I.ned, 'currentColor', 18).replace('<svg', '<svg style="transform:rotate(-90deg)"')}</div><div class="meta">Status, sektorer, siste inspeksjon og vær på ett sted.</div></button>`;
+}
+
+/* Inspeksjoner: alle aktive kontroller, med frist og knapp for å registrere. */
+function viewInspeksjon() {
+  if (!S.sms) return '<h2>Inspeksjon</h2><p class="empty">Henter …</p>';
+  const xs = kontroller().map(c => ({ c, s: checkStatus(c) })).sort((a, b) => ({ crit: 0, warn: 1, ok: 2 }[a.s.tone] - { crit: 0, warn: 1, ok: 2 }[b.s.tone]) || String(a.c.title).localeCompare(String(b.c.title), 'nb'));
+  const chip = { ok: 'c-ok', warn: 'c-warn', crit: 'c-crit' };
+  return `<h2>Inspeksjon</h2><p class="hint">Kontrollene for plassen. Det som haster, står først.</p>${xs.length ? xs.map(({ c, s }) => `<div class="card"><div class="t"><strong>${esc(c.title)}</strong><span class="chip ${chip[s.tone]}">${esc(s.label)}</span></div>
+    <div class="meta">${s.last ? 'Sist ' + fmtD(s.last) : 'Ikke registrert'}${s.due ? ' · frist ' + fmtD(s.due) : ''}</div>${canWrite() ? `<button type="button" class="ghost" data-reg="${esc(c.id)}" style="align-self:flex-start">Registrer inspeksjon</button>` : ''}</div>`).join('') : '<p class="empty">Ingen kontroller er satt opp ennå. Det gjøres i portalen.</p>'}`;
+}
+function registrer(cid) {
+  const c = kontroller().find(x => x.id === cid); if (!c || !canWrite()) return;
+  ark(`<h2 style="margin:0">${esc(c.title)}</h2><form id="rgF" class="f" style="gap:12px">
+    <div class="f"><label class="lbl" for="rgD">Dato</label><input id="rgD" name="date" type="date" class="fld" value="${today()}" max="${today()}" required></div>
+    <div class="f"><span class="lbl">Resultat</span><label class="box chk"><input type="radio" name="result" value="Utført" checked>Utført uten avvik</label><label class="box chk"><input type="radio" name="result" value="Avvik">Utført med avvik</label></div>
+    <div class="note warn" id="rgAv" hidden>Avviket blir en sak automatisk. Skriv hva du fant.</div>
+    <div class="f"><label class="lbl" for="rgN">Merknad</label><textarea id="rgN" name="note" class="fld" rows="3"></textarea></div>
+    ${c.debrief ? '<div class="f"><label class="lbl" for="rgDb">Evaluering og debrief</label><textarea id="rgDb" name="debrief" class="fld" rows="3" required></textarea></div>' : ''}
+    <button type="submit" class="big">Registrer</button><button type="button" class="ghost" data-lukk>Avbryt</button></form>`, (b, lukk) => {
+    const f = $('#rgF', b); f.addEventListener('change', () => { const av = f.result.value === 'Avvik'; $('#rgAv', b).hidden = !av; $('#rgN', b).required = av; });
+    f.addEventListener('submit', async e => { e.preventDefault(); if (!f.reportValidity()) return; const v = Object.fromEntries(new FormData(f)), knapp = f.querySelector('[type=submit]'); knapp.disabled = true; let sak = '';
+      try {
+        await lagreSms(d => { const k = (d.checks || []).find(x => x.id === c.id); if (!k) throw { code: 'error', message: 'Kontrollen finnes ikke lenger.' }; k.records = k.records || [];
+          const due0 = checkStatus(k).due || '', note = String(v.note || '').trim();
+          k.records.push({ id: nyId().slice(-6), date: v.date, by: navn(), result: v.result === 'Utført' ? 'Utført' : 'Avvik', note, debrief: String(v.debrief || '').trim(), due: due0, onTime: !due0 || v.date <= due0 });
+          if (v.result !== 'Utført') { const dep = (d.depts || []).find(x => x.id === k.dept) || null, id = nesteRap(d); sak = id;
+            d.reports.push({ id, type: 'Farlig forhold/avvik', title: `Avvik ved ${String(k.title).toLowerCase()}`.slice(0, 90), desc: note || `Avvik funnet ved ${k.title} ${fmtD(v.date)}.`, area: dep && (dep.areas || [])[0] || 'other', date: v.date, time: new Date().toTimeString().slice(0, 5), location: '', immediate: '', severity: 'C', anonymous: false, significant: false,
+              source: 'Kontroll', check: k.id, status: 'Tiltak', dept: dep ? dep.id : '', reporter: navn(), reporterId: S.user.id, createdBy: S.user.id, jc: { cls: '', note: '', q: {} }, capa: [], riskIds: [], inv: {}, feedback: {}, flow: [{ at: new Date().toISOString().slice(0, 16), by: navn(), what: `Avvik ved kontrollen ${k.title} (LuBaS APP)` }] }); }
+          jPost(d, 'kontroll', `${k.title}: ${v.result === 'Utført' ? 'utført uten avvik' : 'utført med avvik'}`, k.id);
+        }, `${c.title}: gjennomføring registrert`, c.id);
+        lukk(); toast(sak ? `${c.title} er registrert. Avviket er sak ${sak}.` : `${c.title} er registrert.`); render();
+      } catch (er) { knapp.disabled = false; toast(errMsg(er)); } });
+  });
+}
+
+/* Sektorer: inn- og utflygingssektorer med retning, åpen eller stengt, årsak og når de sist ble inspisert. Ledelsen endrer dem. */
+const sektorer = () => (S.sms && Array.isArray(S.sms.heliSektorer) ? S.sms.heliSektorer : []).filter(x => x && x.id);
+function kompass(xs) {
+  const R = 120, C = 140, pt = (g, r) => { const a = (g - 90) * Math.PI / 180; return [C + r * Math.cos(a), C + r * Math.sin(a)]; };
+  const bue = x => { const f = +x.from || 0, t0 = +x.to || 0, t = t0 <= f ? t0 + 360 : t0, [x1, y1] = pt(f, R), [x2, y2] = pt(t, R); return `M${C},${C} L${x1.toFixed(1)},${y1.toFixed(1)} A${R},${R} 0 ${t - f > 180 ? 1 : 0} 1 ${x2.toFixed(1)},${y2.toFixed(1)} Z`; };
+  const mid = x => { const f = +x.from || 0, t0 = +x.to || 0, t = t0 <= f ? t0 + 360 : t0; return pt((f + t) / 2, R * .66); };
+  return `<svg class="kompass" viewBox="0 0 280 280" role="img" aria-label="Sektorer: ${esc(xs.map(x => `${x.name} ${x.open ? 'åpen' : 'stengt'}`).join(', ') || 'ingen')}">
+    <circle cx="${C}" cy="${C}" r="${R}" fill="var(--surface)" stroke="var(--line)" stroke-width="2"/>
+    ${xs.map(x => `<path d="${bue(x)}" fill="${x.open ? 'var(--ok)' : 'var(--crit)'}" fill-opacity=".28" stroke="${x.open ? 'var(--ok)' : 'var(--crit)'}" stroke-width="2"/>`).join('')}
+    ${xs.map(x => { const [mx, my] = mid(x); return `<text x="${mx.toFixed(1)}" y="${my.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="700" fill="var(--fg)">${esc(String(x.name).slice(0, 10))}</text>`; }).join('')}
+    ${[['N', 0], ['Ø', 90], ['S', 180], ['V', 270]].map(([l, g]) => { const [x, y] = pt(g, R + 12); return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="700" fill="var(--muted)">${l}</text>`; }).join('')}
+    <circle cx="${C}" cy="${C}" r="5" fill="var(--fg)"/></svg>`;
+}
+function viewSektorer() {
+  if (!S.sms) return '<h2>Sektorer</h2><p class="empty">Henter …</p>';
+  const xs = sektorer(), led = canWrite() && isLed();
+  return `<h2>Sektorer</h2>${kompass(xs)}${xs.length ? xs.map(x => `<div class="card"><div class="t"><strong>${esc(x.name)} · ${esc(String(x.from).padStart(3, '0'))}°–${esc(String(x.to).padStart(3, '0'))}°</strong><span class="chip ${x.open ? 'c-ok' : 'c-crit'}">${x.open ? 'Åpen' : 'Stengt'}</span></div>
+      ${!x.open && x.reason ? `<div>${esc(x.reason)}${x.until ? ' · til ' + fmtD(x.until) : ''}</div>` : ''}<div class="meta">${x.inspected ? 'Inspisert ' + fmtD(x.inspected) : 'Ikke inspisert'}</div>
+      ${led ? `<button type="button" class="ghost" data-sek="${esc(x.id)}" style="align-self:flex-start">Endre sektor</button>` : ''}</div>`).join('') : '<p class="empty">Ingen sektorer er registrert.</p>'}
+    ${led ? '<button type="button" class="ghost" data-sek="" style="align-self:flex-start">Legg til sektor</button>' : '<p class="hint">Ledelsen endrer sektorene.</p>'}`;
+}
+function endreSektor(id) {
+  if (!canWrite() || !isLed()) return;
+  const x = sektorer().find(s => s.id === id) || { id: '', name: '', from: '', to: '', open: true, reason: '', until: '', inspected: '' };
+  ark(`<h2 style="margin:0">${x.id ? 'Endre sektor' : 'Ny sektor'}</h2><form id="skF" class="f" style="gap:12px">
+    <div class="f"><label class="lbl" for="skN">Navn</label><input id="skN" name="name" class="fld" value="${esc(x.name)}" maxlength="40" required></div>
+    <div class="row"><div class="f" style="flex:1"><label class="lbl" for="skFr">Fra (grader)</label><input id="skFr" name="from" type="number" min="0" max="359" class="fld" value="${esc(x.from)}" required></div>
+      <div class="f" style="flex:1"><label class="lbl" for="skTi">Til (grader)</label><input id="skTi" name="to" type="number" min="0" max="360" class="fld" value="${esc(x.to)}" required></div></div>
+    <label class="box chk"><input type="checkbox" name="open" id="skO" ${x.open ? 'checked' : ''}>Sektoren er åpen</label>
+    <div class="f" id="skSt"><label class="lbl" for="skR">Årsak til stengt</label><input id="skR" name="reason" class="fld" value="${esc(x.reason || '')}"><label class="lbl" for="skU">Stengt til</label><input id="skU" name="until" type="date" class="fld" value="${esc(x.until || '')}"></div>
+    <div class="f"><label class="lbl" for="skI">Sist inspisert</label><input id="skI" name="inspected" type="date" class="fld" value="${esc(x.inspected || '')}" max="${today()}"></div>
+    <button type="submit" class="big">Lagre sektor</button>${x.id ? '<button type="button" class="ghost" id="skDel" style="color:var(--crit)">Fjern sektoren</button>' : ''}<button type="button" class="ghost" data-lukk>Avbryt</button></form>`, (b, lukk) => {
+    const f = $('#skF', b), vis = () => { $('#skSt', b).hidden = f.open.checked; $('#skR', b).required = !f.open.checked; }; f.open.addEventListener('change', vis); vis();
+    const lagre = async (fjern) => { const v = Object.fromEntries(new FormData(f)), ny = { id: x.id || 's' + nyId(), name: String(v.name || '').trim(), from: Math.max(0, Math.min(359, Math.round(+v.from || 0))), to: Math.max(0, Math.min(360, Math.round(+v.to || 0))) % 360, open: !!v.open, reason: v.open ? '' : String(v.reason || '').trim(), until: v.open ? '' : (v.until || ''), inspected: v.inspected || '' };
+      try { await lagreSms(d => { const l = Array.isArray(d.heliSektorer) ? d.heliSektorer : []; const i = l.findIndex(s => s.id === ny.id);
+          if (fjern) { if (i >= 0) l.splice(i, 1); } else if (i >= 0) l[i] = ny; else l.push(ny); d.heliSektorer = l;
+          jPost(d, 'sektor', fjern ? `Sektor ${x.name} er fjernet` : `Sektor ${ny.name} (${ny.from}°–${ny.to}°): ${ny.open ? 'åpen' : 'stengt. ' + ny.reason}`, ny.id); }, fjern ? `Sektor ${x.name} fjernet` : `Sektor ${ny.name} lagret`, ny.id);
+        lukk(); toast(fjern ? 'Sektoren er fjernet.' : 'Sektoren er lagret.'); render(); } catch (er) { toast(errMsg(er)); } };
+    f.addEventListener('submit', e => { e.preventDefault(); if (f.reportValidity()) lagre(false); });
+    const del = $('#skDel', b); if (del) del.addEventListener('click', () => lagre(true));
+  });
+}
+
+/* Før flyging: alt på ett sted. LuBaS gir aldri klarering. */
+function viewForFlyging() {
+  if (!S.sms) return '<h2>Før flyging</h2><p class="empty">Henter …</p>';
+  const st = opSt(), o = OPS[st.state] || OPS.open, xs = sektorer(), dag = finnKontroll(/daglig/i);
+  const siste = kontroller().flatMap(c => (c.records || []).map(r => ({ c, r }))).sort((a, b) => String(b.r.date).localeCompare(String(a.r.date)))[0];
+  return `<h2>Før flyging</h2><div class="disclaim">LuBaS gir aldri klarering. Fartøysjefen avgjør.</div>
+    <div class="card"><div class="t"><strong>Status</strong><span class="chip ${o[1]}"><i></i>${esc(o[0])}</span></div>${st.state !== 'open' && st.reason ? `<div>${esc(st.reason)}</div>` : ''}${vakt() ? `<div class="meta">Vakt: ${esc(vakt().name)}</div>` : ''}</div>
+    <div class="card"><strong>Sektorer</strong>${xs.length ? xs.map(x => `<div class="t"><span>${esc(x.name)} ${esc(String(x.from).padStart(3, '0'))}°–${esc(String(x.to).padStart(3, '0'))}°</span><span class="chip ${x.open ? 'c-ok' : 'c-crit'}">${x.open ? 'Åpen' : 'Stengt' + (x.reason ? ': ' + esc(x.reason) : '')}</span></div>`).join('') : '<p class="empty">Ingen sektorer registrert.</p>'}</div>
+    <div class="card"><strong>Siste inspeksjon</strong>${siste ? `<div>${esc(siste.c.title)} · ${fmtD(siste.r.date)}${siste.r.by ? ' · ' + esc(siste.r.by) : ''}</div><div class="meta">${esc(siste.r.result || '')}${siste.r.note ? ' · ' + esc(siste.r.note) : ''}</div>` : '<p class="empty">Ingen inspeksjon registrert.</p>'}
+      ${dag ? `<div class="meta">Daglig inspeksjon: ${esc(checkStatus(dag).label)}</div>` : ''}</div>
+    ${wVaer()}`;
+}
+
+/* Status for plassen: ledelsen eller den som har vakten. Journalen får en innførsel. */
+function settStatus() {
+  if (!kanStatus()) return toast('Bare ledelsen eller den som har vakten, kan endre status.');
+  const cur = opSt().state;
+  ark(`<h2 style="margin:0">Status for plassen</h2><p class="hint">Nå: ${esc((OPS[cur] || OPS.open)[0])}</p><form id="opF" class="f" style="gap:12px">
+    <div class="f">${Object.entries(OPS).map(([k, v]) => `<label class="box chk"><input type="radio" name="state" value="${k}" ${k === (cur === 'open' ? 'limited' : 'open') ? 'checked' : ''}>${esc(v[0])}</label>`).join('')}</div>
+    <div class="f" id="opR"><label class="lbl" for="opRe">Årsak</label><textarea id="opRe" name="reason" class="fld" rows="2" placeholder="Hvilke restriksjoner, eller hvorfor plassen er stengt"></textarea></div>
+    <div class="f" id="opO"><label class="lbl" for="opIn">Undersøkelse</label><textarea id="opIn" name="inv" class="fld" rows="2" placeholder="Hva er undersøkt før plassen settes i drift igjen?"></textarea><label class="lbl" for="opAc">Tiltak</label><textarea id="opAc" name="act" class="fld" rows="2"></textarea></div>
+    <button type="submit" class="big">Lagre status</button><button type="button" class="ghost" data-lukk>Avbryt</button></form>`, (b, lukk) => {
+    const f = $('#opF', b), mode = () => { const op = f.state.value === 'open', fra = cur !== 'open'; $('#opR', b).hidden = op; $('#opO', b).hidden = !(op && fra); $('#opRe', b).required = !op; $('#opIn', b).required = op && fra; $('#opAc', b).required = op && fra; };
+    f.addEventListener('change', mode); mode();
+    f.addEventListener('submit', async e => { e.preventDefault(); if (!f.reportValidity()) return; const v = Object.fromEntries(new FormData(f));
+      if (v.state === 'open' && cur === 'open') return toast('Plassen er allerede i drift.');
+      try { await lagreSms(d => { const prev = (d.opStatus || { state: 'open' }).state, reason = String(v.reason || '').trim(), inv = String(v.inv || '').trim(), act = String(v.act || '').trim();
+          d.opStatus = { state: v.state, reason: v.state === 'open' ? '' : reason, since: new Date().toISOString(), by: navn(), src: null, ...(v.state === 'open' && prev !== 'open' ? { inv, act } : {}) };
+          jPost(d, 'status', v.state === 'open' ? `I drift${prev !== 'open' ? `. Undersøkelse: ${inv}. Tiltak: ${act}` : ''}` : `${OPS[v.state][0]}: ${reason}`, ''); }, 'Status for landingsplassen: ' + OPS[v.state][0]);
+        lukk(); toast('Status er lagret.'); render(); } catch (er) { toast(errMsg(er)); } });
+  });
+}
+async function vaktEndre(start) {
+  try { await lagreSms(d => { const for0 = d.heliVakt && d.heliVakt.uid ? d.heliVakt : null;
+      if (start) { d.heliVakt = { uid: S.user.id, name: navn(), since: new Date().toISOString() }; jPost(d, 'vakt', for0 && for0.uid !== S.user.id ? `${navn()} tok over vakten fra ${for0.name}` : `${navn()} startet vakten`, ''); }
+      else { if (!for0 || for0.uid !== S.user.id) return false; d.heliVakt = { uid: '', name: '', since: '' }; jPost(d, 'vakt', `${navn()} avsluttet vakten`, ''); } }, start ? 'Vakten er startet' : 'Vakten er avsluttet');
+    toast(start ? 'Du har vakten.' : 'Vakten er avsluttet.'); render(); } catch (er) { toast(errMsg(er)); }
+}
+
 /* ---------- Data ---------- */
 async function lastPlass() {
   if (!S.aid) return; S.loading = true; S.msg = ''; const aid = S.aid;
@@ -335,7 +533,7 @@ function loginSide(stage, msg) {
     <form id="lg" class="f" style="gap:14px">${totp ? `<div class="f"><label class="lbl" for="lgC">Koden fra autentiseringsappen</label><input id="lgC" name="code" class="fld" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="8" required></div>`
       : `<div class="f"><label class="lbl" for="lgE">E-post</label><input id="lgE" name="email" type="email" class="fld" autocomplete="username" required></div><div class="f"><label class="lbl" for="lgP">Passord</label><input id="lgP" name="password" type="password" class="fld" autocomplete="current-password" required></div>`}
       <button class="big" type="submit">${totp ? 'Bekreft kode' : 'Logg inn'}</button></form>
-    <p class="hint">Første innlogging, nytt passord eller ny tofaktor gjøres i <a href="../">portalen</a>.</p></div>`;
+    <p class="hint">Første innlogging, nytt passord eller ny tofaktor gjøres i <a href="../index.php">portalen</a>.</p></div>`;
   $('#lg').addEventListener('submit', async e => { e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)), b = e.target.querySelector('button'); b.disabled = true;
     try { if (totp) await Api.call('totp', { code: String(v.code).replace(/\s/g, '') }); else await Api.call('login', { email: v.email, password: v.password }); await boot(); }
     catch (er) { loginSide(totp ? 'totp' : 'ute', errMsg(er)); } });
@@ -345,12 +543,12 @@ async function boot() {
   let st; try { st = await Api.status(); } catch (e) { $('#app').innerHTML = `<div class="login"><img src="${LOGO}" alt="LuBaS"><div class="err">${esc(errMsg(e))}</div><button class="big" type="button" data-act="retry">Prøv igjen</button></div>`; return; }
   if (st.stage === 'ute' || !st.stage) return loginSide('ute');
   if (st.stage === 'totp') return loginSide('totp');
-  if (st.stage !== 'ok') { $('#app').innerHTML = `<div class="login"><img src="${LOGO}" alt="LuBaS"><h1 style="margin:0;font:700 28px/1.1 var(--fd)">Fullfør i portalen</h1><p>Du må sette opp tofaktor eller lage nytt passord først. Det gjør du i portalen. Kom tilbake hit etterpå.</p><a class="big" href="../">Åpne portalen</a></div>`; return; }
+  if (st.stage !== 'ok') { $('#app').innerHTML = `<div class="login"><img src="${LOGO}" alt="LuBaS"><h1 style="margin:0;font:700 28px/1.1 var(--fd)">Fullfør i portalen</h1><p>Du må sette opp tofaktor eller lage nytt passord først. Det gjør du i portalen. Kom tilbake hit etterpå.</p><a class="big" href="../index.php">Åpne portalen</a></div>`; return; }
   const r = await Api.call('start');
   S.user = r.user; S.airports = r.airports || {};
-  if (S.user.role === 'admin') { $('#app').innerHTML = `<div class="login"><img src="${LOGO}" alt="LuBaS"><h1 style="margin:0;font:700 28px/1.1 var(--fd)">Master Admin bruker portalen</h1><p>Appen er for dem som jobber på en landingsplass. Master Admin har ikke innsyn i innholdet.</p><a class="big" href="../">Åpne portalen</a><button type="button" class="ghost" data-act="logout">Logg ut</button></div>`; return; }
+  if (S.user.role === 'admin') { $('#app').innerHTML = `<div class="login"><img src="${LOGO}" alt="LuBaS"><h1 style="margin:0;font:700 28px/1.1 var(--fd)">Master Admin bruker portalen</h1><p>Appen er for dem som jobber på en landingsplass. Master Admin har ikke innsyn i innholdet.</p><a class="big" href="../index.php">Åpne portalen</a><button type="button" class="ghost" data-act="logout">Logg ut</button></div>`; return; }
   let lagret = ''; try { lagret = localStorage.getItem('lubas-app-plass') || ''; } catch { /* ok */ }
-  const ss = sites(); S.aid = S.airports[lagret] && !S.airports[lagret].archived ? lagret : (ss[0] || {}).id || '';
+  const ss = sites(), hs = HELI_HOST ? ss.filter(a => a.plasstype === 'heli') : ss; S.aid = S.airports[lagret] && !S.airports[lagret].archived && (!HELI_HOST || !hs.length || S.airports[lagret].plasstype === 'heli') ? lagret : ((hs[0] || ss[0]) || {}).id || '';
   if (!S.aid) { $('#app').innerHTML = `<div class="login"><img src="${LOGO}" alt="LuBaS"><p>Du har ikke tilgang til noen landingsplass ennå. Spør Safety Manager.</p><button type="button" class="ghost" data-act="logout">Logg ut</button></div>`; return; }
   S.ko = (await Ko.all()).filter(j => j.uid === S.user.id).length;
   render(); await lastPlass(); sendKo();
@@ -363,6 +561,8 @@ document.addEventListener('click', async e => {
   const doc = e.target.closest('[data-doc]'); if (doc) { const d = (S.docs || []).find(x => x.id === doc.dataset.doc); const l = d ? (d.versions || []).filter(v => !v.status || v.status === 'Godkjent') : []; const v = l[l.length - 1];
     if (!v || !v.file) return toast('Dokumentet har ingen fil. Åpne det i portalen.');
     try { const f = await Api.download(S.aid, v.file.ref || v.file); const u = URL.createObjectURL(f); const a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } catch (er) { toast(errMsg(er)); } return; }
+  const rg = e.target.closest('[data-reg]'); if (rg) return registrer(rg.dataset.reg);
+  const sk = e.target.closest('[data-sek]'); if (sk) return endreSektor(sk.dataset.sek);
   const a = e.target.closest('[data-act]'); if (!a) return; const act = a.dataset.act;
   if (act === 'meld') return meldFra([]);
   if (act === 'avbryt') { render(); return; }
@@ -378,8 +578,13 @@ document.addEventListener('click', async e => {
   if (act === 'mailNotify') { const on = S.user.mailNotify === false; try { const r = await Api.call('mailNotifySet', { on }); S.user.mailNotify = r.mailNotify; render(); } catch (er) { toast(errMsg(er)); } return; }
   if (act === 'logout') { try { await Api.call('logout'); } catch { /* ok */ } S.user = null; S.sms = null; return loginSide('ute'); }
   if (act === 'retry') return boot();
+  if (act === 'status') return settStatus();
+  if (act === 'vaktStart') return vaktEndre(true);
+  if (act === 'vaktSlutt') return vaktEndre(false);
+  if (act === 'natt') { NATT = !NATT; try { localStorage.setItem('lubas-natt', NATT ? '1' : '0'); } catch { /* ok */ } settNatt(); return render(); }
 });
 window.addEventListener('online', () => sendKo());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.user) sendKo(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* appen virker uten */ });
+settNatt();
 boot();

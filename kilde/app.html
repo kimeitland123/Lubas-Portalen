@@ -95,6 +95,23 @@ details.box summary{font-weight:600;cursor:pointer;min-height:24px}
 .login img{width:64px;height:64px}
 .err{background:var(--crit-bg);color:#7A1616;border-radius:12px;padding:10px 12px;font-size:15px}
 .cal-d{font:600 13px/1 var(--f);color:var(--muted);margin:8px 0 0;text-transform:uppercase;letter-spacing:.04em}
+/* Heli-utgaven (1.12.0): statuskort, vakt, fliser, sektorkompass og nattmodus. */
+.heli-tag{font:700 11px/1 var(--f);letter-spacing:.08em;text-transform:uppercase;background:var(--accent);color:var(--ink);border-radius:6px;padding:4px 6px;flex:none}
+.stcard{border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-left:8px solid var(--ok);background:var(--surface)}
+.stcard.warn{border-left-color:#A86A00}.stcard.crit{border-left-color:var(--crit)}
+.stcard b{font:700 30px/1.05 var(--fd)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tbtn{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.tbtn strong{font-size:16px;font-weight:600}.tbtn small{font-size:13px;color:var(--muted)}
+.tbtn:focus-visible{outline:3px solid #0B5C73;outline-offset:2px}
+.tbtn.crit{border-left:6px solid var(--crit)}.tbtn.warn{border-left:6px solid #A86A00}.tbtn.ok{border-left:6px solid var(--ok)}
+.kompass{width:100%;max-width:320px;margin:0 auto;display:block}
+.disclaim{background:var(--ink);color:#fff;border-radius:12px;padding:12px 14px;font-weight:600}
+html.natt{--bg:#05080D;--surface:#0E1621;--line:#233142;--line2:#1A2532;--fg:#E3E8EE;--muted:#9AA6B2;--ok-bg:#12321F;--warn-bg:#3A2A06;--crit-bg:#3D0E1A;--info-bg:#132433;color-scheme:dark}
+html.natt .fld,html.natt .ghost,html.natt .box,html.natt .grp{background:var(--surface);border-color:#3A4A5C;color:var(--fg)}
+html.natt .c-ok{color:#A7E3BE}html.natt .c-warn{color:#F0D28A}html.natt .c-crit{color:#F4A9BB}html.natt .c-muted{background:#1F2B3B;color:#C9CED4}
+html.natt .note{color:#C9D9E6}html.natt .note.warn{color:#F0D28A}html.natt .err{color:#F4A9BB}html.natt a{color:#7FC4D6}
+html.natt .big{background:#1F2B3B}html.natt .tile b{color:var(--fg)}
 @media (prefers-reduced-motion:no-preference){.toast{animation:inn .18s ease-out}@keyframes inn{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}}
 </style>
 </head>

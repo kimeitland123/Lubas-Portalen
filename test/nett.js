@@ -397,6 +397,37 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await ap.click('#stL li:nth-child(2) [data-mv="-1"]'); await ap.click('#stLagre'); await ap.waitForTimeout(800);
   ok(await ap.evaluate(() => Array.isArray(S.user.start) && S.user.start[0].id === 'kalender'), 'Appen: startsiden tilpasses og lagres');
   await ap.screenshot({ path: OUT + 'n-app-start.png' });
+  // Heli-utgaven (1.12.0): plassen vises som helikopterplass i appen
+  await ap.evaluate(() => { S.airports[S.aid].plasstype = 'heli'; S.view = 'start'; render(); });
+  ok(await ap.evaluate(() => !!document.querySelector('.heli-tag') && !!document.querySelector('#heliStatus') && !!document.querySelector('[data-go="inspeksjon"].tab')), 'Heli: statuskort, Heli-merke og fanen Inspeksjon vises');
+  await ap.click('[data-act="vaktStart"]'); await ap.waitForSelector('[data-act="vaktSlutt"]', { timeout: 15000 });
+  const hv = await ap.evaluate(async () => { const g = await Api.call('modGet', { mod: 'sms', aid: S.aid }); return [g.data.heliVakt && g.data.heliVakt.uid === S.user.id, (g.data.journal || [])[0] && g.data.journal[0].kind]; });
+  ok(hv[0] && hv[1] === 'vakt', 'Heli: vakten er startet og står i journalen ' + JSON.stringify(hv));
+  await ap.click('#heliStatus ~ .tiles [data-act="status"]'); await ap.waitForSelector('#opF');
+  await ap.check('#opF input[value="limited"]'); await ap.fill('#opRe', 'Sektor nord stengt for kran'); await ap.click('#opF [type=submit]'); await ap.waitForSelector('#opF', { state: 'detached' });
+  const hs = await ap.evaluate(async () => { const g = await Api.call('modGet', { mod: 'sms', aid: S.aid }); return [g.data.opStatus.state, g.data.opStatus.reason]; });
+  ok(hs[0] === 'limited' && hs[1] === 'Sektor nord stengt for kran', 'Heli: status er satt fra appen ' + JSON.stringify(hs));
+  await ap.click('.tiles [data-go="sektorer"]'); await ap.click('[data-sek=""]'); await ap.waitForSelector('#skF');
+  await ap.fill('#skN', 'Nord'); await ap.fill('#skFr', '330'); await ap.fill('#skTi', '30'); await ap.uncheck('#skO'); await ap.fill('#skR', 'Kran'); await ap.click('#skF [type=submit]'); await ap.waitForSelector('#skF', { state: 'detached' });
+  const hk = await ap.evaluate(async () => { const g = await Api.call('modGet', { mod: 'sms', aid: S.aid }); const x = (g.data.heliSektorer || [])[0]; return x && [x.name, x.from, x.to, x.open, x.reason]; });
+  ok(hk && hk.join('|') === 'Nord|330|30|false|Kran', 'Heli: sektoren er lagret ' + JSON.stringify(hk));
+  ok(await ap.evaluate(() => document.querySelectorAll('svg.kompass path').length === 1), 'Heli: kompasset viser sektoren');
+  await ap.evaluate(async () => { if (!kontroller().length) await lagreSms(d => { const c = (d.checks || []).find(x => !x.debrief) || (d.checks || [])[0]; if (!c) return false; c.active = true; }); });
+  await ap.click('.tab[data-go="inspeksjon"]');
+  const regKn = await ap.$('[data-reg]');
+  if (regKn) { const ckId = await regKn.getAttribute('data-reg'); await regKn.click(); await ap.waitForSelector('#rgF'); if (await ap.$('#rgDb')) await ap.fill('#rgDb', 'Debrief fra appen'); await ap.fill('#rgN', 'Alt i orden'); await ap.click('#rgF [type=submit]'); await ap.waitForSelector('#rgF', { state: 'detached' });
+    const hr = await ap.evaluate(async id => { const g = await Api.call('modGet', { mod: 'sms', aid: S.aid }); const c = (g.data.checks || []).find(x => x.id === id); const r = c && (c.records || []).slice(-1)[0]; return r && [r.note, r.result, r.by]; }, ckId);
+    ok(hr && hr[0] === 'Alt i orden' && hr[1] === 'Utført', 'Heli: inspeksjonen er registrert ' + JSON.stringify(hr)); }
+  else ok(false, 'Heli: plassen har kontroller å registrere');
+  await ap.goto(URL0 + 'app/'); await ap.waitForSelector('.foot .big'); await ap.waitForFunction(() => !!S.sms, null, { timeout: 15000 }); await ap.evaluate(() => { S.airports[S.aid].plasstype = 'heli'; S.view = 'forflyging'; render(); });
+  const hff = await ap.textContent('#main');
+  ok(hff.includes('LuBaS gir aldri klarering. Fartøysjefen avgjør.') && hff.includes('Nord') && hff.includes('I drift med restriksjoner'), 'Heli: «Før flyging» viser status, sektorer og at LuBaS ikke gir klarering');
+  await ap.evaluate(() => { S.view = 'mer'; render(); }); await ap.click('[data-act="natt"]');
+  ok(await ap.evaluate(() => document.documentElement.classList.contains('natt') && localStorage.getItem('lubas-natt') === '1'), 'Heli: nattmodus slås på og huskes');
+  await ap.evaluate(() => { S.view = 'start'; render(); }); await ap.screenshot({ path: OUT + 'n-app-heli-natt.png' });
+  await ap.click('[data-go="mer"].me'); await ap.click('[data-act="natt"]');
+  await ap.evaluate(() => { S.view = 'start'; render(); }); await ap.click('[data-act="vaktSlutt"]'); await ap.waitForSelector('[data-act="vaktStart"]', { timeout: 15000 });
+  await ap.screenshot({ path: OUT + 'n-app-heli.png' });
   ok(ap.errs.length === 0, 'Appen: ingen feil i konsollen ' + JSON.stringify(ap.errs));
   await ap.close();
 

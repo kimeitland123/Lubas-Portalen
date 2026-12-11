@@ -12,6 +12,7 @@ cp "$R/server/app/bootstrap.php" "$R/server/app/schema.sql" "$R/server/app/utlos
 cp "$R/server/public/index.php" "$R/server/public/api.php" "$R/server/public/oppsett.php" "$R/server/public/robots.txt" "$R/server/public/.htaccess" "$UT/intern/"
 cp -r "$R/server/public/app" "$UT/intern/"
 cp "$R/dokumentasjon/OPPLASTING.md" "$UT/LES-MEG-FØRST-OPPLASTING.md" 2>/dev/null || true
+cp "$R/dokumentasjon/RESTART.md" "$UT/LES-MEG-FØRST-RESTART.md"
 ( cd "$UT" && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt )
 ( cd "$UT/.." && rm -f "$(basename "$UT").zip" && zip -qr "$(basename "$UT").zip" "$(basename "$UT")" )
 echo "Pakken er klar: $UT (og $(basename "$UT").zip)"

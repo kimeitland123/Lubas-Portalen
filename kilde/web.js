@@ -746,7 +746,14 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.11.0 (testfase)', date: '11.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.12.0 (testfase)', date: '11.12.2026', items: [
+  'Heli-utgaven av appen: gjelder på helikopterplasser. heli.eitlandgruppen.no åpner den direkte.',
+  'Start vakten, sett status for plassen og registrer daglig inspeksjon og lys før mørke fra telefonen.',
+  'Sektorer med kompass: hvilke sektorer som er åpne eller stengt, og når de sist ble inspisert. Ledelsen endrer dem.',
+  '«Før flyging» viser status, sektorer, siste inspeksjon og vær på ett sted. LuBaS gir aldri klarering. Fartøysjefen avgjør.',
+  'Nattmodus med mørke farger for bruk ute om kvelden.',
+  'Nye navn på faste avdelinger for nye plasser: Operativ avdeling (før Flyplassdrift), Vakthold/Sikkerhet og Teknisk avdeling.'
+] }, { v: 'LuBaS 1.11.0 (testfase)', date: '11.12.2026', items: [
   'LuBaS APP: egen app for mobil på adressen /app. Legg den på hjemskjermen fra nettleseren.',
   'Appen har startsiden du har valgt, «Venter på deg», «Meld fra» med bilder, kalender, dokumenter og Min side.',
   'Meldinger som ikke kommer fram, lagres på telefonen og sendes av seg selv når du har nett.',
