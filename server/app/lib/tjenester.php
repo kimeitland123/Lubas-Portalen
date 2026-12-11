@@ -180,6 +180,7 @@ final class Tjenester {
       return Db::tx(function () use ($me, $mod, $aid, $patch) {
         $gammel = Register::data($mod, $aid, true);
         $ny = Fletting::bruk($gammel, $patch);
+        if ($mod === 'samsvar') self::sjekkBevis($ny);
         /* 1.19.0: dokumentasjonen. Serveren sjekker hvem som kan endre hvert dokument (Dokumenttilgang). */
         if ($mod === 'adm') $ny = Dokumenttilgang::sjekk($me, $aid, $gammel, $ny);
         $v = Register::lagre($mod, $aid, $ny);
@@ -189,6 +190,23 @@ final class Tjenester {
     } catch (Feil $e) {
       if (Dokumenttilgang::$nektet !== null) Logg::skriv('adm.nektet', 'adm', $aid, Dokumenttilgang::$nektet, $me);
       throw $e;
+    }
+  }
+
+  /* 1.21.0: bevis i samsvarsovervåkingen. Hvert krav kan peke på dokumenter og poster i SMS. Bare type og id lagres;
+     navnet hentes i nettleseren fra det brukeren selv har tilgang til, så samsvar aldri bærer titler fra skjulte dokumenter eller saker. */
+  const BEVIS_TYPER = ['doc', 'check', 'risk', 'meeting', 'rev'];
+  private static function sjekkBevis($ny): void {
+    $vurd = is_object($ny) ? ($ny->vurd ?? null) : (is_array($ny) ? ($ny['vurd'] ?? null) : null);
+    if (!is_array($vurd)) return;
+    foreach ($vurd as $v) {
+      if (!is_object($v) || !property_exists($v, 'bevis')) continue;
+      if (!is_array($v->bevis) || count($v->bevis) > 50) feil('invalid', 'Bevis har feil format, eller det er for mange (høyst 50 per krav).');
+      foreach ($v->bevis as $b) {
+        if (!is_object($b) || array_diff(array_keys(get_object_vars($b)), ['t', 'id'])
+          || !in_array($b->t ?? null, self::BEVIS_TYPER, true)
+          || !is_string($b->id ?? null) || !preg_match('/^[A-Za-z0-9._:-]{1,80}$/', $b->id)) feil('invalid', 'Bevis har feil format.');
+      }
     }
   }
 

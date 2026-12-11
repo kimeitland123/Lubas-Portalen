@@ -206,7 +206,7 @@ const Gate = {
    rolle og lagring fra portalen gjennom window.LPP_SMS. Kildekoden ligger som tekst i elementet med id «lpp-sms-src»
    (der «<script» er skrevet som «<\script», slik at den ikke tolkes som skript i portalen). */
 const SmsHost = {
-  frame: null, aid: null, view: 'oversikt', views: null, status: '', unwatch: null, _src: null,
+  frame: null, aid: null, view: 'oversikt', views: null, status: '', unwatch: null, _src: null, pendingOpen: null,
   src() { if (this._src == null) { const el = document.getElementById('lpp-sms-src'); this._src = el ? el.textContent.replace(/<\\(\/?)script/gi, '<$1script') : ''; } return this._src; },
   role() { const me = ME(); if (me) return me.role; return S.role.canAdmin ? 'admin' : S.role.readOnly ? 'reader' : 'user'; },
   /* Master-innstillingene (Master Admin) åpnes i samme ramme, men uten landingsplass. De lagres i meta/smsmaster. */
@@ -282,6 +282,8 @@ const SmsHost = {
         return l; },
       goModule: v => { if (host.aid !== key) return; if (v === 'brukere:forslag') { S.ui.users.tab = 'forslag'; return go('brukere'); } go(v); },
       openDoc: id => { S.ui.ads = S.ui.ads || { q: '', type: '', dept: '', open: null, form: null, confirm: null }; S.ui.ads.open = id; go('adm'); },
+      /* 1.21.0: en post som skal åpnes når SMS er lastet (bevis fra samsvarsovervåkingen). Brukes én gang. */
+      takeOpen: () => { if (host.aid !== key || extraCtx) return null; const r = host.pendingOpen || null; host.pendingOpen = null; return r; },
       /* Rapporter fra SMS lagres i dokumentasjonen som HTML-dokumenter med typen «SMS-rapport». Samme tittel samme dag = ny versjon. */
       saveDoc: async ({ title, html, type }) => { type = type || 'SMS-rapport';
         if (!modOn('adm')) throw { message: 'Dokumentasjonen er ikke slått på.' };
@@ -453,7 +455,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.20.0 (testfase)';
+const VER = 'LuBaS 1.21.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */

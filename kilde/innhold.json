@@ -1,6 +1,6 @@
 {
  "merknad": "Militært innhold fra forskrift om militære landingsplasser (FOR-2025-11-25-2328). EASA-innhold fra Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026, godkjent av systemeier 10.12.2026. BSL-kravregisteret har et kort sammendrag og den ordrette teksten fra Lovdata 11.12.2026 for hvert punkt der den kan hentes. Punkter som gjelder hele kapitler eller vedlegg, viser henvisningen.",
- "versjon": "2026-12-11.4",
+ "versjon": "2026-12-11.5",
  "roles": [
   {
    "deputy": "",
@@ -3281,7 +3281,7 @@
    "tittel": "Competent Authority",
    "portal": "Luftfartstilsynet som myndighet på EASA-plasser",
    "modul": "Landingsplassregister",
-   "dekning": "Mangler",
+   "dekning": "Støttet",
    "prioritet": "2",
    "gjelderFra": "2014-03-06",
    "merknad": "Myndighet per landingsplass",
@@ -3293,7 +3293,7 @@
    "tittel": "Means of compliance",
    "portal": "Registrere alternative samsvarsmidler (AltMoC) og godkjenning",
    "modul": "Kravregister",
-   "dekning": "Mangler",
+   "dekning": "Støttet",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
    "merknad": "",
@@ -3305,7 +3305,7 @@
    "tittel": "Certification obligations of aerodromes and aerodrome operators",
    "portal": "Sertifikatforpliktelser, registrert per landingsplass",
    "modul": "Landingsplassregister",
-   "dekning": "Mangler",
+   "dekning": "Delvis",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
    "merknad": "",
@@ -3329,7 +3329,7 @@
    "tittel": "Demonstration of compliance",
    "portal": "Samsvarsdokumentasjon per krav",
    "modul": "Kravregister",
-   "dekning": "Mangler",
+   "dekning": "Støttet",
    "prioritet": "1",
    "gjelderFra": "2014-03-06",
    "merknad": "",
@@ -3341,7 +3341,7 @@
    "tittel": "Terms of the certificate and privileges of the certificate holder",
    "portal": "Sertifikatets vilkår og rettigheter per landingsplass",
    "modul": "Landingsplassregister",
-   "dekning": "Mangler",
+   "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2014-03-06",
    "merknad": "",
@@ -3353,7 +3353,7 @@
    "tittel": "Continued validity of a certificate",
    "portal": "Gyldighet og forutsetninger for sertifikatet",
    "modul": "Landingsplassregister",
-   "dekning": "Mangler",
+   "dekning": "Delvis",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
    "merknad": "",
@@ -3473,7 +3473,7 @@
    "tittel": "Occurrence reporting",
    "portal": "Hendelser til Luftfartstilsynet etter (EU) 376/2014, med frist",
    "modul": "Saker",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "prioritet": "1",
    "gjelderFra": "2025-05-24",
    "merknad": "Rapport til myndigheten lastes ned og sendes utenfor portalen",
@@ -3485,7 +3485,7 @@
    "tittel": "Prevention of fire",
    "portal": "Ikke en portalfunksjon utover farer og kontroller",
    "modul": "Risiko",
-   "dekning": "Utenfor portalen",
+   "dekning": "Dokumenteres med bevis",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
    "merknad": "",
@@ -3497,7 +3497,7 @@
    "tittel": "Use of alcohol, psychoactive substances and medicines",
    "portal": "Ikke en portalfunksjon",
    "modul": "–",
-   "dekning": "Utenfor portalen",
+   "dekning": "Dokumenteres med bevis",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
    "merknad": "",
@@ -3545,7 +3545,7 @@
    "tittel": "Fareidentifikasjon",
    "portal": "Fareidentifikasjon",
    "modul": "Risiko",
-   "dekning": "Dekket",
+   "dekning": "Støttet",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
    "merknad": "",
@@ -3557,7 +3557,7 @@
    "tittel": "Analyse, vurdering og reduksjon av risiko",
    "portal": "Analyse, vurdering og reduksjon av risiko",
    "modul": "Risiko",
-   "dekning": "Dekket",
+   "dekning": "Støttet",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
    "merknad": "",
@@ -3569,7 +3569,7 @@
    "tittel": "Sikkerhetsytelse mot indikatorer og mål",
    "portal": "Sikkerhetsytelse mot indikatorer og mål",
    "modul": "Sikkerhetsbilde, Møter",
-   "dekning": "Dekket",
+   "dekning": "Støttet",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
    "merknad": "",
@@ -3593,7 +3593,7 @@
    "tittel": "Gjennomgang av styringssystemet og årsaker til svak ytelse",
    "portal": "Gjennomgang av styringssystemet og årsaker til svak ytelse",
    "modul": "Møter (ledelsens gjennomgang)",
-   "dekning": "Dekket",
+   "dekning": "Støttet",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
    "merknad": "",
@@ -3617,7 +3617,7 @@
    "tittel": "Sikkerhetskommunikasjon",
    "portal": "Sikkerhetskommunikasjon",
    "modul": "Sikkerhetsmeldinger",
-   "dekning": "Dekket",
+   "dekning": "Støttet",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
    "merknad": "",
@@ -3641,7 +3641,7 @@
    "tittel": "Samsvarsovervåking med funn til ansvarlig leder",
    "portal": "Samsvarsovervåking med funn til ansvarlig leder",
    "modul": "Kravregister, Revisjoner",
-   "dekning": "Mangler",
+   "dekning": "Støttet",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
    "merknad": "",
@@ -3713,7 +3713,7 @@
    "tittel": "Facilities requirements",
    "portal": "Ikke en portalfunksjon",
    "modul": "–",
-   "dekning": "Utenfor portalen",
+   "dekning": "Dokumenteres med bevis",
    "prioritet": "3",
    "gjelderFra": "2028-03-27",
    "merknad": "",
@@ -3749,7 +3749,7 @@
    "tittel": "Safety reporting system",
    "portal": "Intern rapportering, også anonym, og rettferdig kultur",
    "modul": "Saker",
-   "dekning": "Dekket",
+   "dekning": "Støttet",
    "prioritet": "1",
    "gjelderFra": "2025-05-24",
    "merknad": "Anonym rapportør må skjermes bedre",
@@ -3761,7 +3761,7 @@
    "tittel": "Record keeping",
    "portal": "Oppbevaringstid per type registrering",
    "modul": "Logg, Dokumentasjon",
-   "dekning": "Mangler",
+   "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2021-01-07",
    "merknad": "Knyttes til personvern",
@@ -3785,7 +3785,7 @@
    "tittel": "Documentation requirements",
    "portal": "Dokumentstyring",
    "modul": "Dokumentasjon",
-   "dekning": "Dekket",
+   "dekning": "Støttet",
    "prioritet": "2",
    "gjelderFra": "2014-03-06",
    "merknad": "",
@@ -4061,7 +4061,7 @@
    "tittel": "Data quality requirements",
    "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
    "modul": "–",
-   "dekning": "Utenfor portalen",
+   "dekning": "Dokumenteres med bevis",
    "prioritet": "3",
    "gjelderFra": "2022-01-27",
    "merknad": "",
@@ -4085,7 +4085,7 @@
    "tittel": "Common reference systems",
    "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
    "modul": "–",
-   "dekning": "Utenfor portalen",
+   "dekning": "Dokumenteres med bevis",
    "prioritet": "3",
    "gjelderFra": "2022-01-27",
    "merknad": "",
@@ -4097,7 +4097,7 @@
    "tittel": "Data error detection and authentication",
    "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
    "modul": "–",
-   "dekning": "Utenfor portalen",
+   "dekning": "Dokumenteres med bevis",
    "prioritet": "3",
    "gjelderFra": "2022-01-27",
    "merknad": "",
@@ -4109,7 +4109,7 @@
    "tittel": "Aeronautical data catalogue",
    "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
    "modul": "–",
-   "dekning": "Utenfor portalen",
+   "dekning": "Dokumenteres med bevis",
    "prioritet": "3",
    "gjelderFra": "2022-01-27",
    "merknad": "",
@@ -4121,7 +4121,7 @@
    "tittel": "Data validation and verification",
    "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
    "modul": "–",
-   "dekning": "Utenfor portalen",
+   "dekning": "Dokumenteres med bevis",
    "prioritet": "3",
    "gjelderFra": "2022-01-27",
    "merknad": "",
@@ -4133,7 +4133,7 @@
    "tittel": "Error handling requirements",
    "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
    "modul": "–",
-   "dekning": "Utenfor portalen",
+   "dekning": "Dokumenteres med bevis",
    "prioritet": "3",
    "gjelderFra": "2022-01-27",
    "merknad": "",
@@ -4145,7 +4145,7 @@
    "tittel": "Metadata",
    "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
    "modul": "–",
-   "dekning": "Utenfor portalen",
+   "dekning": "Dokumenteres med bevis",
    "prioritet": "3",
    "gjelderFra": "2022-01-27",
    "merknad": "",
@@ -4157,7 +4157,7 @@
    "tittel": "Data transmission",
    "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
    "modul": "–",
-   "dekning": "Utenfor portalen",
+   "dekning": "Dokumenteres med bevis",
    "prioritet": "3",
    "gjelderFra": "2022-01-27",
    "merknad": "",
@@ -4169,7 +4169,7 @@
    "tittel": "Tools and software",
    "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
    "modul": "–",
-   "dekning": "Utenfor portalen",
+   "dekning": "Dokumenteres med bevis",
    "prioritet": "3",
    "gjelderFra": "2022-01-27",
    "merknad": "",
@@ -4205,7 +4205,7 @@
    "tittel": "Reporting of the runway surface condition",
    "portal": "Rapportering av baneforhold (GRF/RCR)",
    "modul": "Kontroller",
-   "dekning": "Mangler",
+   "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2021-08-12",
    "merknad": "",
@@ -4217,7 +4217,7 @@
    "tittel": "Information on the aerodrome lighting system",
    "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
    "modul": "–",
-   "dekning": "Utenfor portalen",
+   "dekning": "Dokumenteres med bevis",
    "prioritet": "3",
    "gjelderFra": "2022-08-01",
    "merknad": "",
@@ -4229,7 +4229,7 @@
    "tittel": "Charts",
    "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
    "modul": "–",
-   "dekning": "Utenfor portalen",
+   "dekning": "Dokumenteres med bevis",
    "prioritet": "3",
    "gjelderFra": "2022-08-01",
    "merknad": "",
@@ -4241,7 +4241,7 @@
    "tittel": "Information on radio navigation and landing aids",
    "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
    "modul": "–",
-   "dekning": "Utenfor portalen",
+   "dekning": "Dokumenteres med bevis",
    "prioritet": "3",
    "gjelderFra": "2022-08-01",
    "merknad": "",
@@ -4253,7 +4253,7 @@
    "tittel": "Information on visual segment surface (VSS) penetration",
    "portal": "Kvalitet på luftfartsdata; ikke en portalfunksjon",
    "modul": "–",
-   "dekning": "Utenfor portalen",
+   "dekning": "Dokumenteres med bevis",
    "prioritet": "3",
    "gjelderFra": "2022-08-01",
    "merknad": "",
@@ -4313,7 +4313,7 @@
    "tittel": "Removal of disabled aircraft",
    "portal": "Plan for fjerning av havarert fly",
    "modul": "Dokumentasjon",
-   "dekning": "Mangler",
+   "dekning": "Delvis",
    "prioritet": "3",
    "gjelderFra": "2025-05-24",
    "merknad": "",
@@ -4325,7 +4325,7 @@
    "tittel": "Monitoring and inspection of movement area and related facilities",
    "portal": "Inspeksjoner med hyppighet og funn",
    "modul": "Kontroller",
-   "dekning": "Dekket",
+   "dekning": "Støttet",
    "prioritet": "1",
    "gjelderFra": "2014-03-06",
    "merknad": "",
@@ -4373,7 +4373,7 @@
    "tittel": "Authorisation of vehicles",
    "portal": "Autorisasjon av kjøretøy",
    "modul": "Kontroller",
-   "dekning": "Mangler",
+   "dekning": "Delvis",
    "prioritet": "3",
    "gjelderFra": "2021-01-07",
    "merknad": "",
@@ -4481,7 +4481,7 @@
    "tittel": "Assessment of runway surface condition and assignment of runway condition code",
    "portal": "Vurdering av baneforhold og RWYCC",
    "modul": "Kontroller",
-   "dekning": "Mangler",
+   "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2021-08-12",
    "merknad": "",
@@ -4529,7 +4529,7 @@
    "tittel": "Fuel quality",
    "portal": "Kontroller av drivstoffkvalitet",
    "modul": "Kontroller",
-   "dekning": "Mangler",
+   "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2014-03-06",
    "merknad": "",
@@ -4541,7 +4541,7 @@
    "tittel": "Visual aids and aerodrome electrical systems",
    "portal": "Funksjonstest og overvåking av lys og nødstrøm",
    "modul": "Kontroller",
-   "dekning": "Dekket",
+   "dekning": "Støttet",
    "prioritet": "1",
    "gjelderFra": "2014-03-06",
    "merknad": "v.19 bygger på landingsplassbestemmelsen 5.13",
@@ -4553,7 +4553,7 @@
    "tittel": "Aerodrome works safety",
    "portal": "Arbeid med godkjenning, tiltak og inspeksjon",
    "modul": "Arbeid",
-   "dekning": "Dekket",
+   "dekning": "Støttet",
    "prioritet": "1",
    "gjelderFra": "2025-05-24",
    "merknad": "",
@@ -4601,7 +4601,7 @@
    "tittel": "Use of the aerodrome by aircraft exceeding the certified design characteristics of the aerodrome",
    "portal": "Vurdering når fly overskrider flyplassens sertifiserte egenskaper",
    "modul": "Endringer, Risiko",
-   "dekning": "Mangler",
+   "dekning": "Delvis",
    "prioritet": "3",
    "gjelderFra": "2025-05-24",
    "merknad": "",
@@ -4917,7 +4917,7 @@
    "tittel": "Landingsplassen er godkjent av militær luftfartsmyndighet.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Landingsplassregister",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "",
@@ -4930,7 +4930,7 @@
    "tittel": "Etaten med konsesjon utpeker en landingsplassoperatør som sørger for drift etter forskriften.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Landingsplassregister",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "",
@@ -4943,7 +4943,7 @@
    "tittel": "Forvaltnings-, drifts- og vedlikeholdsorganisasjon tilpasset bruken og lokale forhold.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Brukere og roller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "",
@@ -4956,7 +4956,7 @@
    "tittel": "Alle deler av organisasjonen har nødvendig kompetanse for sikker drift.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Kompetanse",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "",
@@ -4969,7 +4969,7 @@
    "tittel": "Ansvar og myndighet er dokumentert. Ferdighetssjekker sikrer riktig kunnskapsnivå.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Brukere og roller; Kompetanse",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "Intervallet for ferdighetssjekk settes lokalt.",
@@ -4982,7 +4982,7 @@
    "tittel": "Operatøren utnevner en militær landingsplassjef, godkjent av militær luftfartsmyndighet.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Brukere og roller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "",
@@ -4995,7 +4995,7 @@
    "tittel": "En person har særlig ansvar for styringssystemet, rapporterer direkte til landingsplassjefen og har ikke ansvar innenfor drift.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Brukere og roller; Rollekombinasjoner",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "Safety Manager.",
@@ -5008,7 +5008,7 @@
    "tittel": "Styringssystem med dokumentene som trengs for å oppfylle krav til utforming, utstyr, anlegg, aktiviteter og tjenester, og egne krav og rutiner.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Dokumentasjon; Kravregister",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "",
@@ -5021,7 +5021,7 @@
    "tittel": "Dokumentasjonen er tilgjengelig for aktuelle brukere i et elektronisk verktøy.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "LuBaS er verktøyet.",
@@ -5034,7 +5034,7 @@
    "tittel": "Data er tilgjengelige for brukerne, samtidig som Forsvarets behov for skjerming ivaretas.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "LuBaS er ugradert. Informasjon som må skjermes, holdes utenfor.",
@@ -5047,7 +5047,7 @@
    "tittel": "Landingsplassmanual med prosedyrer for alle aktiviteter og tjenester.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "",
@@ -5060,7 +5060,7 @@
    "tittel": "Avtaler mellom militær landingsplass og sivil flyplass som spesifiserer militære behov.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "Gjelder plass knyttet til sivil flyplass.",
@@ -5073,7 +5073,7 @@
    "tittel": "Utforming og vedlikehold gir ikke unødig risiko, og følger nærmere krav fastsatt av militær luftfartsmyndighet og fagmyndigheten.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Ikke vurdert",
+   "dekning": "Dokumenteres med bevis",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "Nærmere krav legges inn lokalt.",
@@ -5086,7 +5086,7 @@
    "tittel": "Brann- og redningstjeneste dimensjonert etter trafikken, etter krav fra fagmyndigheten.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Kontroller; Kompetanse",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "Nærmere krav og hyppighet settes lokalt.",
@@ -5099,7 +5099,7 @@
    "tittel": "Lokalt tilpasset plasstjeneste som holder luftoperativt område i stand.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "Nærmere krav og hyppighet settes lokalt.",
@@ -5112,7 +5112,7 @@
    "tittel": "Lufttrafikktjeneste tilpasset luftfartøyene og operasjonene i fred, krise og krig.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "",
@@ -5125,7 +5125,7 @@
    "tittel": "Tjenester og rutiner som understøtter landingsplassens elektroniske systemer.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "Nærmere krav og hyppighet settes lokalt.",
@@ -5138,7 +5138,7 @@
    "tittel": "Landingsplassdata kunngjøres og holdes ajour i AIP Norge.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Dokumentasjon (AIP)",
-   "dekning": "Mangler",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "Egen dokumenttype for AIP med påminnelse (Liam 11.12.2026). Militært supplement dokumenteres som håndbok.",
@@ -5151,7 +5151,7 @@
    "tittel": "Rutiner for å varsle om forhold som gir risiko for luftfartøy.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Meld fra; Status og journal",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "",
@@ -5164,7 +5164,7 @@
    "tittel": "Rapport om endringer som påvirker godkjenningsvilkårene.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Endringer; Rapporter",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "Generell endringsrapport til myndigheten.",
@@ -5177,7 +5177,7 @@
    "tittel": "Årsrapport.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Rapporter",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "Generell årsrapport.",
@@ -5190,7 +5190,7 @@
    "tittel": "Hele eller deler av plassen stenges ved unødig risiko. Stengt plass brukes ikke.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Status og journal",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "",
@@ -5203,7 +5203,7 @@
    "tittel": "Drift uten at kravene er oppfylt ved militære operasjoner, med dokumenterte prosedyrer, risikovurdering og tiltak.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Avvik fra krav; Risiko",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "",
@@ -5216,7 +5216,7 @@
    "tittel": "Søknad om dispensasjon med risikovurdering og kompenserende tiltak.",
    "kilde": "Forskrift om militære landingsplasser (FOR-2025-11-25-2328)",
    "modul": "Avvik fra krav",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "easaRef": "",
    "kontrollert": "Kontrollert mot ordrett tekst fra Lovdata 11.12.2026",
    "merknad": "",
@@ -5300,7 +5300,7 @@
    "tittel": "Utrykningslederen organiserer og leder utrykningsstyrken, og leder slokke- og redningsarbeidet på skadestedet til politiet eller brannvesenet eventuelt overtar.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Organisasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -5352,7 +5352,7 @@
    "tittel": "Brann- og redningstjenesten har slik beredskap at den uten unødig tap av tid kan settes i gang på skadestedet.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Kontroller og status",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -5403,7 +5403,7 @@
    "tittel": "Havariplanen omfatter nødsituasjoner i vann, bløte områder eller vanskelig terreng når plassen er omgitt av slike områder, eller når vesentlige deler av innflygingen går over dem.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -5471,7 +5471,7 @@
    "tittel": "Store plasser omgitt av vann, bløte områder eller vanskelig terreng har spesiell redningstjeneste og slokkeutstyr tilpasset situasjonen og risikoen.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Landingsplassregister",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "stor"
@@ -5489,7 +5489,7 @@
    "tittel": "Store flyplasser omgitt av vann eller bløte områder kan raskt bringe fram flyte- og førstehjelpsutstyr innenfor 300 m etter baneendene og 60–90 m til siden for senterlinjen. Kapasitet etter største luftfartøy.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog",
     "stor",
@@ -5526,7 +5526,7 @@
    "tittel": "I perioder med mindre typer enn de dimensjonerende er tjenesten minst dimensjonert etter høyeste kategori for typene som bruker plassen i perioden.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Landingsplassregister og status",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "stor"
@@ -5579,7 +5579,7 @@
    "tittel": "Ved klargjøring, tanking og motorstart er slokkeutstyr lett tilgjengelig og synlig nær luftfartøyet, minst for innledende slokking av drivstoffbrann. Store plasser: trenet personell og anordning for rask alarmering av brann- og redningstjenesten.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545); BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -5596,7 +5596,7 @@
    "tittel": "Store flyplasser: slokke- og redningsutstyret står på utrykningskjøretøy, minst så mange som kategorien krever (tabell 3). Store helikopterplasser: utstyret er plassert slik at innsatstiden holdes.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Landingsplassregister",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "stor"
@@ -5614,7 +5614,7 @@
    "tittel": "System for forebyggende vedlikehold av utrykningskjøretøyene og øvrig slokke- og redningsutstyr, så utstyret alltid er i god stand og innsatstiden kan holdes.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -5667,7 +5667,7 @@
    "tittel": "Skumkonsentrat nok til minst det dobbelte av tilgjengelig vannmengde. Er vannmengden begrenset, finnes ekstra vann for rask etterfylling.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog",
     "stor"
@@ -5685,7 +5685,7 @@
    "tittel": "Stor flyplass: reservebeholdning på 200 % av primær- og sekundærslokkemidlene på kjøretøyene, lagret for rask etterfylling. Økes hvis etterfylling av reserven tar lang tid.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog",
     "stor",
@@ -5704,7 +5704,7 @@
    "tittel": "System for lagring og kontroll av slokkemidlene.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -5759,7 +5759,7 @@
    "tittel": "Innsatstiden for utrykningsbåt og annet spesielt utstyr er slik at kravene i § 8 (3) kan oppfylles.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog",
     "stor",
@@ -5778,7 +5778,7 @@
    "tittel": "Oppstillingsplass uten eget slokkeutstyr: innsatstid høyst 60 sekunder. Det samme gjelder ved tanking med passasjerer om bord.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -5795,7 +5795,7 @@
    "tittel": "Store plasser: utrykningsveier der terrenget tillater, ut til 1000 m (kategori 4–10) eller 500 m (kategori 1–3 og helikopterplasser) fra innflygingsflatens innerkant. Alltid farbare og tydelig merket.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog",
     "stor"
@@ -5813,7 +5813,7 @@
    "tittel": "Utrykningskjøretøyene står normalt i oppvarmet brannstasjon.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -5830,7 +5830,7 @@
    "tittel": "Store plasser: permanent kommandorom når havariplanen sier det, og mobil kommandoplass om nødvendig.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "stor"
@@ -5848,7 +5848,7 @@
    "tittel": "Store plasser: eget sambandssystem mellom kommandorom, brannstasjon, lufttrafikktjenesten og utrykningsenhetene, og alarmsystem som kan utløses fra brannstasjonen og lufttrafikktjenesten.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog",
     "stor"
@@ -5919,7 +5919,7 @@
    "tittel": "Alt personell i utrykningsstyrken har tilgang til beskyttende bekledning, pusteutstyr og kommunikasjonsutstyr.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -5970,7 +5970,7 @@
    "tittel": "Den som anlegger, har eller driver landingsplassen, har konsesjon fra luftfartsmyndigheten. Konsesjonen er gitt før anlegget starter, eller før en tidligere anlagt plass tas i bruk igjen. Konsesjonshaver har eksklusiv rett til å bruke området.",
    "kilde": "BSL E 1-1 (FOR-2007-01-11-40)",
    "modul": "Landingsplassregister",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
@@ -5985,7 +5985,7 @@
    "tittel": "Unntatt fra konsesjon: naturlig landingsplass med høyst 12 flybevegelser i uken, petroleumsinnretninger på sokkelen, plass brukt høyst én måned, bygg- og anlegg inntil ett år, og skip. Luftfartstilsynet kan likevel kreve konsesjon.",
    "kilde": "BSL E 1-1 (FOR-2007-01-11-40)",
    "modul": "Landingsplassregister",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
@@ -6000,7 +6000,7 @@
    "tittel": "Der teknisk/operativ godkjenning kreves, har konsesjonshaver den.",
    "kilde": "BSL E 1-1 (FOR-2007-01-11-40)",
    "modul": "Landingsplassregister",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -6017,7 +6017,7 @@
    "tittel": "Helikopterplass på bygning har risiko- og sårbarhetsanalyse (ROS). Luftfartstilsynet kan kreve ROS også for andre plasser.",
    "kilde": "BSL E 1-1 (FOR-2007-01-11-40)",
    "modul": "Risiko",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "heli"
    ],
@@ -6034,7 +6034,7 @@
    "tittel": "Søknad om fornyet konsesjon bør komme inn senest 6 måneder før konsesjonen utløper. Da forlenges den til søknaden er avgjort. Senere søknad gir gebyr. Etter utløp kreves dispensasjon for fortsatt bruk. Søknaden viser trafikk og utvikling, plansituasjon, oppdaterte kart og nye bilag etter § 11 ved vesentlige endringer.",
    "kilde": "BSL E 1-1 (FOR-2007-01-11-40)",
    "modul": "Landingsplassregister",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
@@ -6049,7 +6049,7 @@
    "tittel": "Konsesjon gis som hovedregel for 20 år ved offentlig bruk og 10 år ved privat bruk.",
    "kilde": "BSL E 1-1 (FOR-2007-01-11-40)",
    "modul": "Landingsplassregister",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
@@ -6064,7 +6064,7 @@
    "tittel": "Luftfartstilsynet varsles i rimelig tid før større endringer i bruken, og før fysiske eller juridiske endringer ved plassen. Tilsynet avgjør om ny konsesjonsbehandling trengs.",
    "kilde": "BSL E 1-1 (FOR-2007-01-11-40)",
    "modul": "Endringer",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [],
    "easaRef": "ADR.OR.B.040",
    "milRef": "",
@@ -6079,7 +6079,7 @@
    "tittel": "Spesielle konsesjonsvilkår kan fastsettes for plassen og endres i konsesjonsperioden.",
    "kilde": "BSL E 1-1 (FOR-2007-01-11-40)",
    "modul": "Kravregister (lokale krav)",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
@@ -6109,7 +6109,7 @@
    "tittel": "Teknisk/operativ godkjenning kreves for IFR, luftrutetrafikk, landfly med betalende passasjerer (ikke på vann eller is) og hoved- eller sekundærbase for ervervsmessig luftfartsforetak. Luftfartstilsynet kan kreve det også i andre tilfeller. Gjelder ikke EASA-sertifiserte plasser.",
    "kilde": "BSL E 1-2 (FOR-2001-10-30-1231)",
    "modul": "Landingsplassregister",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
@@ -6123,7 +6123,7 @@
    "tittel": "Søknad sendes i god tid før plassen tas i bruk eller godkjenningen utløper. Retningslinjene: senest 6 måneder før for IFR, luftrutetrafikk eller luftfartøy over 5700 kg eller med 10 eller flere passasjerseter, ellers senest 3 måneder før. Plassen brukes bare mens godkjenningen er gyldig.",
    "kilde": "BSL E 1-2 (FOR-2001-10-30-1231)",
    "modul": "Landingsplassregister",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -6139,7 +6139,7 @@
    "tittel": "Søknaden angir avvik fra kravene til utforming og forslag til kompenserende tiltak.",
    "kilde": "BSL E 1-2 (FOR-2001-10-30-1231)",
    "modul": "Avvik fra krav",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -6155,7 +6155,7 @@
    "tittel": "Operatøren har plasstjeneste som drifter og vedlikeholder ferdselsområdet, sikkerhetsområdene, hinderfriheten, skilt og merking. Lederen utpekes av operatøren og er underlagt flyplassjefen. Stor flyplass: lederen har daglig tjeneste på plassen.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Organisasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -6172,7 +6172,7 @@
    "tittel": "Lederen lager og vedlikeholder prosedyrer og dokumentasjon, kontrollerer at de følges, og sikrer opplæring og trening. Prosedyrene tar hensyn til menneskelige faktorer.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Dokumentasjon og kompetanse",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -6189,7 +6189,7 @@
    "tittel": "Inspeksjonsprosedyrene er grunnlag for vedlikehold og rapportering. Resultat og tiltak loggføres og rapporteres. Registreringene oppbevares i minst to år.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -6206,7 +6206,7 @@
    "tittel": "Stor flyplass: prosedyrene har klare, konkrete vedlikeholdskrav for hver del av ferdselsområdet. Trafikk tillates ikke før kravene er oppfylt.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Dokumentasjon og status",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "stor"
@@ -6224,7 +6224,7 @@
    "tittel": "Ferdselsområdet og tilstøtende områder inspiseres rutinemessig når plassen brukes. Plass som ikke er åpen hele tiden, inspiseres før første flyging hvis forholdene kan ha endret seg. Stor flyplass: alltid før første flyging, og når forholdene har endret seg. Egne inspeksjoner er grunnlag for vedlikehold.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -6241,7 +6241,7 @@
    "tittel": "Plass med lufttrafikktjeneste: inspeksjon minst to ganger i døgnet på dager med luftrutetrafikk.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog",
     "ats",
@@ -6260,7 +6260,7 @@
    "tittel": "Plasstjenesten rapporterer forhold fartøysjefen trenger, til lufttrafikktjenesten der den finnes, ellers til flyplassjefen. Stor flyplass: melding når rullebanen kan være glatt fordi den er våt.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Status og journal",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -6277,7 +6277,7 @@
    "tittel": "Stor flyplass: banerapport om vinterforhold straks, etter vedlegg 1, én per rullebane i bruk. Ny rapport ved signifikant endring. Rapportene oppbevares i minst to år.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Status og journal",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "stor",
@@ -6296,7 +6296,7 @@
    "tittel": "Overflaten vedlikeholdes etter godkjenningsvilkårene, fri for løse gjenstander, med god friksjon og vannavrenning. Taksebaner og plattformer holdes fri for snø, slaps og is. Prioritering ved rydding avtales med operatørene. Kjemikalier gir minst mulig korrosjon.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -6313,7 +6313,7 @@
    "tittel": "Stor flyplass: overflatetekstur på fast dekke måles periodisk, og riller kontrolleres. Rullebaner, taksebaner og plattformer holdes fri for snø, is, slaps, vann, olje og gummi. Kjemikalier eller sand brukes når det virker.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog",
     "stor"
@@ -6331,7 +6331,7 @@
    "tittel": "Stor flyplass: nytt belegg mens plassen er åpen, følger krav til overgangshelning, retning, full bredde og merking før trafikken starter igjen.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Endringer",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "stor"
@@ -6349,7 +6349,7 @@
    "tittel": "Sikkerhetsområdene vedlikeholdes etter godkjenningsvilkårene. Ujevnheter jevnes ut, steiner, busker og trær fjernes, og vegetasjon behandles mot fugl og dyr. Områdene ved rulle- og taksebanene holdes fri for løse gjenstander, også om vinteren.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -6366,7 +6366,7 @@
    "tittel": "Hinderflatene holdes hinderfrie etter godkjenningsvilkårene. Vegetasjon og objekter som trenger gjennom flatene, fjernes. Områdene ved navigasjons-, kommunikasjons-, overvåkings- og meteorologisk utstyr vedlikeholdes.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -6383,7 +6383,7 @@
    "tittel": "Skilt og merking vedlikeholdes slik at krav til utforming og synlighet holdes.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -6400,7 +6400,7 @@
    "tittel": "Arbeid som gir avvik fra godkjenningsvilkårene, har kompenserende tiltak som holder sikkerhetsnivået.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Risiko og endringer",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -6417,7 +6417,7 @@
    "tittel": "Merkingen skader ikke luftfartøy og er godt synlig i alle forhold plassen brukes i. Midlertidig flyttet terskel merkes etter vedlegg 2.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -6434,7 +6434,7 @@
    "tittel": "Rullebane stengt over 24 timer, eller kortere når fartøysjefene ikke kan varsles på annen måte: hvite kryss (røde eller gule på snø) i hver ende, høyst 300 m mellom. Plasstjenesten har materiell til minst to kryss. Taksebane som er permanent stengt, eller kortere når fartøysjefene ikke kan varsles: gule kryss i hver ende. Lys på stengte deler er av, unntatt under vedlikehold. Permanent stengt: merking fjernes eller skjules. Krysses den stengte delen av en bane som brukes i mørke, merkes adkomsten med lys som for ubrukbare områder.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller og status",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -6451,7 +6451,7 @@
    "tittel": "Ubrukbare områder merkes tydelig i rødt og hvitt eller oransje og hvitt. I mørke: fast rødt lys på minst 10 candela.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -6468,7 +6468,7 @@
    "tittel": "Snødekte områder: rullebanekant og terskel merkes ved dårlig kontrast. Terskel flyttet over 60 m merkes alltid. Røde linjer på snø ved behov. Stor flyplass: senterlinje, terskel uten terskellys og venteposisjon uten skilt eller lys merkes i rødt.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -6485,7 +6485,7 @@
    "tittel": "Elektrotjenesten drifter og vedlikeholder lysanleggene med forsynings- og fordelingsanlegg. Lederen utpekes av operatøren og er underlagt flyplassjefen. Stor flyplass: lederen har daglig tjeneste på plassen.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Organisasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "lys"
@@ -6503,7 +6503,7 @@
    "tittel": "Lederen lager og vedlikeholder prosedyrer og dokumentasjon, kontrollerer at de følges, og sikrer opplæring og trening. Inspeksjoner og tiltak loggføres og oppbevares i minst to år. Prosedyrene tar hensyn til menneskelige faktorer.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Dokumentasjon og kompetanse",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "lys"
@@ -6521,7 +6521,7 @@
    "tittel": "Stor flyplass: prosedyrene har konkrete vedlikeholdskrav for hver del av lysanleggene, og klare kriterier for når et anlegg settes ut av drift.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Dokumentasjon og status",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "lys",
@@ -6540,7 +6540,7 @@
    "tittel": "Stor flyplass: beredskapsplaner for feil, skader og driftsforstyrrelser som kan forutses. Utstyret til planene er tilgjengelig.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "lys",
@@ -6559,7 +6559,7 @@
    "tittel": "Lysanleggene inspiseres så ofte at de fungerer som forutsatt, gir riktig lysbilde, og feil rapporteres og rettes. Alltid inspeksjon før første flyging i mørke.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog",
     "lys"
@@ -6577,7 +6577,7 @@
    "tittel": "Plass med lufttrafikktjeneste: lysanleggene inspiseres minst én gang i døgnet på dager med luftrutetrafikk.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog",
     "lys",
@@ -6597,7 +6597,7 @@
    "tittel": "Omgivelsene overvåkes for lys som kan være farlige, og for markante lys som er endret eller borte. Farlige eller villedende lys fjernes eller endres.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog",
     "lys"
@@ -6615,7 +6615,7 @@
    "tittel": "Kontroll og tilsyn med lysanlegg og lysenheter etter godkjenningsvilkårene, med kontrollflyging når innstillingen ikke kan sikres på annen måte. Tilsyn med strømforsyning, fordeling, rom, kummer, føringsveier, omkopling og reservekraft.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog",
     "lys"
@@ -6633,7 +6633,7 @@
    "tittel": "Anlegg som kan mistolkes eller ikke gir full kunngjort informasjon, settes ut av drift. Stor flyplass: lysenhet under 50 % av intensiteten i Annex 14 Appendix 2 regnes som ikke operativ.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Status og journal",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "lys"
@@ -6651,7 +6651,7 @@
    "tittel": "Elektrotjenesten rapporterer forhold ved lysanleggene som fartøysjefen trenger, til lufttrafikktjenesten der den finnes, ellers til flyplassjefen.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Status og journal",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "lys"
@@ -6669,7 +6669,7 @@
    "tittel": "Luftfartstilsynet kan stille krav til vedlikeholdsutstyr og prosedyrer.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Kravregister (lokale krav)",
-   "dekning": "Ikke vurdert",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "tog",
     "lys"
@@ -6687,7 +6687,7 @@
    "tittel": "System for forebyggende vedlikehold. Stor flyplass: minst 85 % operative enheter i innflygings-, terskel-, kant- og endelys, og ikke to naboenheter ute. Strengere krav ved rullebanesikt under 550 m og 400 m og for kategori II og III.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog",
     "lys"
@@ -6705,7 +6705,7 @@
    "tittel": "Stor flyplass: reservedeler nok til å holde lysanleggene operative.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog",
     "lys",
@@ -6724,7 +6724,7 @@
    "tittel": "Stor flyplass: funksjonsbeskrivelser, vedlikeholdsinstrukser, oversikts- og koplingsskjema, kabeltilkoplingsskjema og kabelkart for lysanleggene. Enheter er entydig merket og finnes igjen i oversiktene.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "lys",
@@ -6743,7 +6743,7 @@
    "tittel": "Innehaveren varsler Luftfartstilsynet så tidlig som mulig om planer for nye flyplasser og utvidelser.",
    "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
    "modul": "Endringer",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "e32"
    ],
@@ -6760,7 +6760,7 @@
    "tittel": "Rullebane og baneskuldre",
    "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e32"
    ],
@@ -6776,7 +6776,7 @@
    "tittel": "Sikkerhetsområde",
    "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e32"
    ],
@@ -6792,7 +6792,7 @@
    "tittel": "Hinderfritt stigeområde",
    "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e32"
    ],
@@ -6808,7 +6808,7 @@
    "tittel": "Stoppbane",
    "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e32"
    ],
@@ -6824,7 +6824,7 @@
    "tittel": "Område for radiohøydemåler",
    "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e32"
    ],
@@ -6840,7 +6840,7 @@
    "tittel": "Taksebane",
    "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e32"
    ],
@@ -6856,7 +6856,7 @@
    "tittel": "Venteposisjon og ventefelt",
    "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e32"
    ],
@@ -6872,7 +6872,7 @@
    "tittel": "Oppstillingsplattform, oppstillingsplass, avisingsplattform og deviasjonsplattform",
    "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e32"
    ],
@@ -6888,7 +6888,7 @@
    "tittel": "Fastsettelse av hinderflater",
    "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e32"
    ],
@@ -6904,7 +6904,7 @@
    "tittel": "Identifisering, begrensning og merking av hinder",
    "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e32"
    ],
@@ -6920,7 +6920,7 @@
    "tittel": "Merking",
    "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e32"
    ],
@@ -6936,7 +6936,7 @@
    "tittel": "Lysanlegg",
    "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e32"
    ],
@@ -6952,7 +6952,7 @@
    "tittel": "Skilting",
    "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e32"
    ],
@@ -6968,7 +6968,7 @@
    "tittel": "Utstyr, inngjerding m.m.",
    "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e32"
    ],
@@ -6984,7 +6984,7 @@
    "tittel": "Flyplassdata",
    "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e32"
    ],
@@ -7000,7 +7000,7 @@
    "tittel": "Kunngjøring av flyplassdata",
    "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e32"
    ],
@@ -7016,7 +7016,7 @@
    "tittel": "Alle avvik fra utformingskravene dokumenteres av innehaveren. Luftfartstilsynet kan pålegge utbedring med frist. Til utbedring er gjort, gjelder kompenserende tiltak.",
    "kilde": "BSL E 3-2 (FOR-2006-07-06-968)",
    "modul": "Avvik fra krav",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "e32"
    ],
@@ -7033,7 +7033,7 @@
    "tittel": "Rullebane",
    "kilde": "BSL E 3-3 (FOR-2002-12-03-1382)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e33"
    ],
@@ -7050,7 +7050,7 @@
    "tittel": "Sikkerhetsområde",
    "kilde": "BSL E 3-3 (FOR-2002-12-03-1382)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e33"
    ],
@@ -7067,7 +7067,7 @@
    "tittel": "Hinderflater og identifisering av hinder",
    "kilde": "BSL E 3-3 (FOR-2002-12-03-1382)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e33"
    ],
@@ -7084,7 +7084,7 @@
    "tittel": "Fjerning og merking av hinder",
    "kilde": "BSL E 3-3 (FOR-2002-12-03-1382)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e33"
    ],
@@ -7101,7 +7101,7 @@
    "tittel": "Merking av rullebaner, taksebaner mv.",
    "kilde": "BSL E 3-3 (FOR-2002-12-03-1382)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e33"
    ],
@@ -7118,7 +7118,7 @@
    "tittel": "Lysanlegg",
    "kilde": "BSL E 3-3 (FOR-2002-12-03-1382)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e33"
    ],
@@ -7135,7 +7135,7 @@
    "tittel": "Utstyr",
    "kilde": "BSL E 3-3 (FOR-2002-12-03-1382)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e33"
    ],
@@ -7152,7 +7152,7 @@
    "tittel": "Inngjerding m.m.",
    "kilde": "BSL E 3-3 (FOR-2002-12-03-1382)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e33"
    ],
@@ -7169,7 +7169,7 @@
    "tittel": "Flyplassdata og kunngjøring av slike",
    "kilde": "BSL E 3-3 (FOR-2002-12-03-1382)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e33"
    ],
@@ -7186,7 +7186,7 @@
    "tittel": "Landings- og startområde, settings- og løfteområde, sikkerhetsområde og hinderfritt stigeområde",
    "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e35"
    ],
@@ -7202,7 +7202,7 @@
    "tittel": "Taksebane, lufttaksebane og lufttransittrute",
    "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e35"
    ],
@@ -7218,7 +7218,7 @@
    "tittel": "Oppstillingsplattform og oppstillingsplass",
    "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e35"
    ],
@@ -7234,7 +7234,7 @@
    "tittel": "Fastsettelse av hinderflater",
    "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e35"
    ],
@@ -7250,7 +7250,7 @@
    "tittel": "Identifisering, begrensning og merking av hinder",
    "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e35"
    ],
@@ -7266,7 +7266,7 @@
    "tittel": "Merking",
    "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e35"
    ],
@@ -7282,7 +7282,7 @@
    "tittel": "Lysanlegg",
    "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e35"
    ],
@@ -7298,7 +7298,7 @@
    "tittel": "Utstyr og inngjerding med mer",
    "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e35"
    ],
@@ -7314,7 +7314,7 @@
    "tittel": "Helikopterplassdata og kunngjøring av slike",
    "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e35"
    ],
@@ -7330,7 +7330,7 @@
    "tittel": "Landings- og startområde og sikkerhetsområde",
    "kilde": "BSL E 3-6 (FOR-2004-04-16-629)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e36"
    ],
@@ -7346,7 +7346,7 @@
    "tittel": "Identifisering, begrensning og fjerning av hinder",
    "kilde": "BSL E 3-6 (FOR-2004-04-16-629)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e36"
    ],
@@ -7362,7 +7362,7 @@
    "tittel": "Merking",
    "kilde": "BSL E 3-6 (FOR-2004-04-16-629)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e36"
    ],
@@ -7378,7 +7378,7 @@
    "tittel": "Lysanlegg",
    "kilde": "BSL E 3-6 (FOR-2004-04-16-629)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e36"
    ],
@@ -7394,7 +7394,7 @@
    "tittel": "Utstyr og inngjerding med mer",
    "kilde": "BSL E 3-6 (FOR-2004-04-16-629)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e36"
    ],
@@ -7410,7 +7410,7 @@
    "tittel": "Helikopterplassdata og kunngjøring av slike",
    "kilde": "BSL E 3-6 (FOR-2004-04-16-629)",
    "modul": "Samsvarsoversikt (utforming)",
-   "dekning": "Dokumenteres i samsvarsoversikten",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "e36"
    ],
@@ -7426,7 +7426,7 @@
    "tittel": "Ved dispensasjon fra utformingskrav fastsetter Luftfartstilsynet kompenserende tiltak. Innehaveren kan foreslå tiltak og viser at fysisk utbedring er vurdert. Dispensasjon og tiltak registreres i godkjenningsdokumentet (E 3-3).",
    "kilde": "BSL E 3-2, E 3-3, E 3-5 og E 3-6",
    "modul": "Avvik fra krav",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -7443,7 +7443,7 @@
    "tittel": "Gjelder bakketjenesten på flyplasser som skal ha teknisk/operativ godkjenning etter BSL E 1-2. Gjelder ikke tjenester som omfattes av forskrift om bakketjenester på lufthavner (nytt tredje ledd fra 23.10.2026).",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935); FOR-2026-10-23-2200",
    "modul": "Landingsplassregister",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -7459,7 +7459,7 @@
    "tittel": "Luftfartstilsynet kan fastsette tilleggskrav. Operatøren varsles i god tid.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Kravregister (lokale krav)",
-   "dekning": "Ikke vurdert",
+   "dekning": "Dokumenteres med bevis",
    "vilkar": [
     "tog"
    ],
@@ -7476,7 +7476,7 @@
    "tittel": "Operatøren oppnevner flyplassjef og stedfortreder. Flyplassjefen har ansvar for styring og overvåking av utforming og bakketjeneste, dokumentasjon av utbygginger, anskaffelser og bakketjenesten, kontroll med etterlevelse, og opplæring og trening av underlagt personell.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Brukere og roller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -7493,7 +7493,7 @@
    "tittel": "Stor flyplass: flyplassjefen er godkjent av Luftfartstilsynet. Stedfortreder kan fungere inntil 60 dager uten godkjenning. Søknaden underskrives av ansvarlig leder (BSL A 1-1 § 3 pkt. 3.1 b). Krav til kandidaten og tilbakekall.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Brukere og roller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "stor"
@@ -7511,7 +7511,7 @@
    "tittel": "Flyplassjefen dokumenterer og vedlikeholder instrukser og prosedyrer, med delegert myndighet, og kontrollerer at de følges.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -7528,7 +7528,7 @@
    "tittel": "Relevante publikasjoner er tilgjengelige: lover, forskrifter, instrukser, informasjonspublikasjoner og konvensjoner.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -7545,7 +7545,7 @@
    "tittel": "Vesentlige endringer i utforming, omgivelser, utstyr eller bakketjeneste rapporteres omgående til Luftfartstilsynet.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Endringer",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -7562,7 +7562,7 @@
    "tittel": "Forhold som kan påvirke flysikkerheten eller bruken, meldes umiddelbart til brukerne. Stor flyplass: be lufttrafikktjenesten sende NOTAM.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Status og journal",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -7579,7 +7579,7 @@
    "tittel": "Stor flyplass: årlig flyplassrapport til Luftfartstilsynet for 1.1–31.12, innen 1. februar, på Luftfartstilsynets blankett.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Rapporter",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "stor"
@@ -7597,7 +7597,7 @@
    "tittel": "Hele eller deler av flyplassen stenges ved forhold som gir risiko. Melding og signaler etter BSL E 4-2.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Status og journal",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -7614,7 +7614,7 @@
    "tittel": "Operatør som skal ha kvalitetssystem etter BSL A 1-1, har det.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Hele SMS",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "allmenn"
@@ -7632,7 +7632,7 @@
    "tittel": "Sikkerhetsstyring i kvalitetssystemet: sikkerhetsmålsetting, registrering og analyse av ulykker, hendelser og mangler, revisjonsprogram med vekt på flysikkerhet, og ledelsens gjennomgang av risikoanalysene.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Hele SMS",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "allmenn"
@@ -7650,7 +7650,7 @@
    "tittel": "Stor flyplass: flytryggingskomité ledet av flyplassjefen, med lufttrafikktjenesten, flynavigasjonstjenesten, bakketjenesten og flyoperatørene. Behandler hendelser, analyser og revisjonsrapporter og gir råd om lokale prosedyrer.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Møter",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "stor"
@@ -7668,7 +7668,7 @@
    "tittel": "Flyplasshåndbok med innhold etter vedlegg 2 og et dokumentstyringssystem som holder den komplett og korrekt.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -7685,7 +7685,7 @@
    "tittel": "Flyplassens ledelse er dokumentert: ansvarlig leder, kvalitetssjef eller sikkerhetsstyringsfunksjon, flyplassjef og stedfortreder, og ledere for plass-, elektro- og brann- og redningstjenesten. Godkjenning av flyplassjef og stillingsinstrukser.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Brukere og roller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -7701,7 +7701,7 @@
    "tittel": "Flyplassjefen regulerer aktiviteten, lager lokale bestemmelser med lufttrafikktjenesten og flyplasskart. Alle kjenner ordens- og ferdselsbestemmelsene.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -7718,7 +7718,7 @@
    "tittel": "Ferdsel: tillatelse for avsperret område, klarering fra lufttrafikktjenesten på manøvreringsområdet, stopp før rullebane, avstand til luftfartøy, vikeplikt, og gjenstander som utgjør fare fjernes eller meldes.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Dokumentasjon og kompetanse",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -7735,7 +7735,7 @@
    "tittel": "Forbud mot røyking og ild på oppstillingsplattform, i hangarer og innen 20 m fra luftfartøy, tankanlegg og hangarer.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -7752,7 +7752,7 @@
    "tittel": "Plan for oppstilling av luftfartøy med brukerne og lufttrafikktjenesten. Pålegg om taksing, oppstilling og fjerning av hensatt luftfartøy. Materiell plasseres trygt.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -7769,7 +7769,7 @@
    "tittel": "Stor flyplass: trafikken på oppstillingsplattformene reguleres ved behov, med radio. Innvinking med signaler etter SERA.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Dokumentasjon og kompetanse",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "stor"
@@ -7787,7 +7787,7 @@
    "tittel": "Stor flyplass: lavsiktsprosedyrer godkjent av Luftfartstilsynet når det opereres med rullebanesikt under 550 m. Brukerne informeres og ferdselen begrenses.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Dokumentasjon og status",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "stor"
@@ -7805,7 +7805,7 @@
    "tittel": "Fortøyningsmateriell og bremseklosser tilpasset trafikken. Lave forankringsblokker.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -7822,7 +7822,7 @@
    "tittel": "Kjøretøy på manøvreringsområdet har batteridrevet lykt eller annen lysanordning i tilfelle lysanlegget svikter. Plass med lufttrafikktjeneste: kjøretøyene har radio for toveis forbindelse med den, hvis ikke annet er avtalt.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -7839,7 +7839,7 @@
    "tittel": "Luftfartstilsynet får opplysninger, dokumenter og data som trengs for tilsyn.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Eksport",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -7856,7 +7856,7 @@
    "tittel": "Stor flyplass: plan for fjerning av havarert luftfartøy, kjent for brukerne.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "stor"
@@ -7874,7 +7874,7 @@
    "tittel": "Miljøhensyn: tillatelser, vedlikehold og vasking på plattformen, motorkjøring og bruk av hjelpemotor begrenses.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -7891,7 +7891,7 @@
    "tittel": "Merking av hinder. Permanente: etter utformingskravene i godkjenningsvilkårene. Bevegelige: farge, flagg eller varsellykt. Brukes plassen i mørke, har de blinkende gul varsellykt både i dagslys og mørke (utrykningskjøretøy kan bruke blå). Flagg er kvadratiske, minst 0,6 m. Midlertidige faste: farge, flagg eller hinderlys. Brukes plassen i mørke, har de fast rødt hinderlys. Flagg rundt hinderet, høyst 15 m mellom.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Kontroller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -7908,7 +7908,7 @@
    "tittel": "Restriksjonsområder rundt navigasjonshjelpemidler, fastsatt med flynavigasjonstjenesten og lufttrafikktjenesten (BSL G 6-1 § 17).",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -7925,7 +7925,7 @@
    "tittel": "Tiltak mot fugler og dyr. Stor flyplass: data om fugler og dyr samles inn og sendes dit Luftfartstilsynet bestemmer. Der konflikt kan forekomme: tiltak mot fugler på plassen og i inn- og utflygingsområdene, og mot dyr på avsperret område. Der det er lufttrafikktjeneste: tiltakene gjøres i samarbeid med den, og den holdes underrettet.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Kontroller og saker",
-   "dekning": "Ikke vurdert",
+   "dekning": "Delvis",
    "vilkar": [
     "tog"
    ],
@@ -7942,7 +7942,7 @@
    "tittel": "Gjelder operatører av flyplasser til allmenn bruk, og ikke virksomheter godkjent etter en BSL JAR-forskrift.",
    "kilde": "BSL A 1-1 (FOR-2001-01-05-11)",
    "modul": "Landingsplassregister",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -7959,7 +7959,7 @@
    "tittel": "Ansvarlig leder er akseptert av Luftfartstilsynet og har overordnet ansvar for at all operativ og teknisk aktivitet kan finansieres og gjennomføres etter myndighetskrav og egne krav. Ansvarlig leder har overordnet ansvar for kvalitetsledelse og kvalitetssystemet.",
    "kilde": "BSL A 1-1 (FOR-2001-01-05-11)",
    "modul": "Brukere og roller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -7975,7 +7975,7 @@
    "tittel": "Kvalitetssystem basert på en anerkjent standard, som sikrer at alle myndighetskrav og egne krav oppfylles. Minst: kvalitetspolitikk, mål, prosedyrer, ressurs- og opplæringsbehov, ansvar, revisjonsplan, verifikasjon og aksept av fastsatt standard, dokumentasjonssystem, avviksbehandling og korrigerende tiltak, og oppdatering. Tilpasset oppgaver, størrelse og kompleksitet.",
    "kilde": "BSL A 1-1 (FOR-2001-01-05-11)",
    "modul": "Hele SMS",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -7992,7 +7992,7 @@
    "tittel": "Rapport etter hver kvalitetsrevisjon: alle avvik, forbedringsmuligheter med anbefaling, ansvar og frister for tiltak, og ansvar for oppfølging og verifikasjon.",
    "kilde": "BSL A 1-1 (FOR-2001-01-05-11)",
    "modul": "Samsvarsovervåking og saker",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8009,7 +8009,7 @@
    "tittel": "Kvalitetshåndbok, overordnet de andre håndbøkene. Innhold: kvalitetspolitikk, organisasjon, dokumentoversikt, funksjoner og ansvar, prosedyrer for krav, revisjon, rapportering, ledelsens gjennomgang, avvik, korrigerende tiltak, registrering, opplæring og dokumentkontroll.",
    "kilde": "BSL A 1-1 (FOR-2001-01-05-11)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8026,7 +8026,7 @@
    "tittel": "Mellomstor virksomhet (6–20 årsverk) kan bruke ekstern revisjon akseptert av Luftfartstilsynet. Liten virksomhet (5 årsverk eller færre) kan bruke et sjekklistesystem med plan og frister, rapportering til ledelsen og minst én revisjon i året. Totalansvaret ligger hos ansvarlig leder.",
    "kilde": "BSL A 1-1 (FOR-2001-01-05-11)",
    "modul": "Samsvarsovervåking",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8042,7 +8042,7 @@
    "tittel": "Gjelder bakketjenesten på landingsplasser til allmenn bruk, ikke EASA-sertifiserte. Systemet omfatter alle arbeidsprosesser, også underleverandører.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Landingsplassregister",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8059,7 +8059,7 @@
    "tittel": "Flysikkerhet har høyeste prioritet. Systemet for sikkerhetsstyring bør være en del av kvalitetssystemet, og det går klart fram hvilke deler som gjelder flysikkerheten. Systemet, kvalitetssystemet og senere endringer aksepteres av Luftfartstilsynet.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9); BSL A 1-1 (FOR-2001-01-05-11)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8076,7 +8076,7 @@
    "tittel": "Sikkerhetsstrategi som viser målene og gjør det mulig å vurdere måloppnåelse.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Sikkerhetsbilde",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8093,7 +8093,7 @@
    "tittel": "Dokumentasjon som viser ledelses- og ansvarsforhold av betydning for flysikkerheten.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Brukere og roller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8110,7 +8110,7 @@
    "tittel": "Dokumentasjon som viser planer for å nå og videreutvikle sikkerhetsmålene.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Sikkerhetsbilde",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8127,7 +8127,7 @@
    "tittel": "Dokumentasjon som viser myndighetskrav og interne krav, med rutiner, også for underleverandører.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Kravregister",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8144,7 +8144,7 @@
    "tittel": "Dokumentasjon som viser analyser for å finne forhold som kan svekke flysikkerheten, og oppfølging.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Risiko",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8161,7 +8161,7 @@
    "tittel": "Dokumentasjon som viser kriterier for akseptabel risiko og grunnlaget for dem.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Risiko",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8178,7 +8178,7 @@
    "tittel": "Dokumentasjon som viser kompetansekrav og individuelt ansvar for sikkerheten.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Kompetanse",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8195,7 +8195,7 @@
    "tittel": "Dokumentasjon som viser planer for å opprettholde flysikkerheten ved feil på systemer og drift.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Dokumentasjon",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8212,7 +8212,7 @@
    "tittel": "Dokumentasjon som viser krav til intern rapportering og granskning.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Saker",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8229,7 +8229,7 @@
    "tittel": "Dokumentasjon som viser rutiner for å finne og håndtere brudd på myndighetskrav og egne krav.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Avvik fra krav",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8246,7 +8246,7 @@
    "tittel": "Ansvaret for forhold av betydning for flysikkerheten går klart fram av organiseringen.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Brukere og roller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8263,7 +8263,7 @@
    "tittel": "En person utøver sikkerhetsstyringsfunksjonen og har organisatorisk ansvar for systemet. Bør være kvalitetssjef. Det skal være en kvalitetssjef som fører internt tilsyn med at kravene overholdes. Begge er akseptert av Luftfartstilsynet.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9); BSL A 1-1 (FOR-2001-01-05-11)",
    "modul": "Brukere og roller",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8280,7 +8280,7 @@
    "tittel": "Sikkerhetsstyringsfunksjonen er uavhengig av linjen og rapporterer direkte til høyeste nivå. Kvalitetssjefen rapporterer direkte til ansvarlig leder. Kvalitetssjef og revisjon har ikke direkte ansvar for områdene som revideres. Små organisasjoner: uavhengige tilleggsordninger.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9); BSL A 1-1 (FOR-2001-01-05-11)",
    "modul": "Rollekombinasjoner",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8297,7 +8297,7 @@
    "tittel": "Bare kvalifisert personell utfører arbeid av betydning for flysikkerheten. Opplæring, dokumentert kompetanse og sertifisering der stillingen krever det. Ansatte kjenner farene i egne oppgaver.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Kompetanse",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8314,7 +8314,7 @@
    "tittel": "Krav til den som har sikkerhetsstyringsfunksjonen: kunnskap om sikkerhetsstyring, BSL, håndboksystemet, organisasjonen og kvalitetsrevisjon.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Kompetanse",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8331,7 +8331,7 @@
    "tittel": "Kriterier for akseptabel risiko for alle uønskede hendelser, og akseptable sikkerhetsnivåer for kritiske systemer.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Risiko",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8348,7 +8348,7 @@
    "tittel": "System for intern rapportering, registrering og oppfølging av hendelser, mangler og anslag. Hendelser undersøkes straks, og det går fram hvordan tiltak gjennomføres.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Saker",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8365,7 +8365,7 @@
    "tittel": "Systematiske analyser på alle nivåer, også ved anskaffelser, utbygginger og endringer. Resultatene inngår i beslutningene.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Risiko og endringer",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8382,7 +8382,7 @@
    "tittel": "Kvalitetsrevisjon: rutinemessig kontroll av at sikkerhetsarbeidet følger systemet, med anbefalinger og dokumentasjon. Revisjonsplan viser hvordan og hvor ofte alle aktiviteter revideres, og er akseptert av Luftfartstilsynet. Behov for korrigerende tiltak rapporteres til ansvarlig leder.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9); BSL A 1-1 (FOR-2001-01-05-11)",
    "modul": "Samsvarsovervåking",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8399,7 +8399,7 @@
    "tittel": "Måleparametere og indikatorer som viser om sikkerhetsnivåene holdes og målene nås.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Sikkerhetsbilde",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8416,7 +8416,7 @@
    "tittel": "Sikkerhetsarbeidet dokumenteres systematisk. Analyser oppbevares gjennom systemets levetid. Luftfartstilsynet kan kreve dem utlevert.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Dokumentasjon og logg",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8433,7 +8433,7 @@
    "tittel": "Rutiner for erfaringsutveksling, også mellom enheter.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Sikkerhetsmeldinger",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8450,7 +8450,7 @@
    "tittel": "Øverste ledelse gjennomgår systemet med planlagte mellomrom, og gjennomgangene dokumenteres.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9); BSL A 1-1 (FOR-2001-01-05-11)",
    "modul": "Møter (ledelsens gjennomgang)",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8467,7 +8467,7 @@
    "tittel": "Ansatte oppfordres til å foreslå løsninger. Forbedringstiltak følges opp, og effekten evalueres og dokumenteres.",
    "kilde": "Forskrift om sikkerhetsstyring innen bakketjenesten (FOR-2003-08-21-1068, tidligere BSL A 1-9)",
    "modul": "Saker",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [
     "allmenn"
    ],
@@ -8501,7 +8501,7 @@
    "tittel": "Luftfartstilsynet kan dispensere når særlige grunner tilsier det.",
    "kilde": "Flere BSL-forskrifter",
    "modul": "Avvik fra krav",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
@@ -8515,7 +8515,7 @@
    "tittel": "Rapportering, analyse og oppfølging av hendelser i sivil luftfart.",
    "kilde": "(EU) 376/2014",
    "modul": "Saker",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [],
    "easaRef": "(EU) 376/2014",
    "milRef": "",
@@ -8529,7 +8529,7 @@
    "tittel": "Tilfeller som skal rapporteres, klassifiseres etter listen i (EU) 2015/1018. Risikoklassifisering etter (EU) 2020/2034 og 2021/2082.",
    "kilde": "BSL A 1-3 (FOR-2016-07-01-868)",
    "modul": "Saker",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [],
    "easaRef": "ADR.OR.C.030",
    "milRef": "",
@@ -8544,7 +8544,7 @@
    "tittel": "Luftfartsulykke: ansatte i bakketjenesten varsler straks nærmeste enhet av lufttrafikktjenesten, nærmeste politimyndighet eller Hovedredningssentralen. Varselet gis per telefon eller annet egnet middel, med opplysningene i § 6 andre ledd a–k så langt det er praktisk mulig. Varslingen må ikke forsinkes fordi opplysninger mangler.",
    "kilde": "BSL A 1-3 (FOR-2016-07-01-868)",
    "modul": "Saker og beredskap",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
@@ -8559,7 +8559,7 @@
    "tittel": "Alvorlig luftfartshendelse: ansatte i bakketjenesten varsler straks Statens havarikommisjon, per telefon eller annet egnet middel, med opplysningene i § 6 andre ledd så langt det er praktisk mulig.",
    "kilde": "BSL A 1-3 (FOR-2016-07-01-868)",
    "modul": "Saker og beredskap",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
@@ -8574,7 +8574,7 @@
    "tittel": "Alvorlige tekniske feil ved produkter eller utstyr som brukes i bakketjenesten, og som kan gi tiltak på alle produkter av samme type, varsles snarest til Luftfartstilsynet per telefon eller annet egnet middel.",
    "kilde": "BSL A 1-3 (FOR-2016-07-01-868)",
    "modul": "Saker",
-   "dekning": "Ikke vurdert",
+   "dekning": "Støttet",
    "vilkar": [],
    "easaRef": "",
    "milRef": "",

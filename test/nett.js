@@ -131,6 +131,33 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(rg.d === 0 && rg.s > 1 && rg.sty.includes('Dokumentasjon') && !rg.sty.some(x => /Kalender|Journal/.test(x)), 'Sidemenyen i portalen er delt i Daglig og Styring ' + JSON.stringify(rg));
   const other = await sm.evaluate(async aid => { try { await Store.smsGet(aid); return 'fikk data'; } catch (e) { return e.code; } }, sor);
   ok(other === 'forbidden', 'Safety Manager får ikke lese SMS på en annen landingsplass (' + other + ')');
+  // Sporbarhet (Liam 11.12.2026): hele kjeden fare → risikovurdering → sak → tiltak → verifisering → lukking → ny plassering i matrisen.
+  const kj = await fr.evaluate(async () => {
+    const k = {id:nextId('RA'), status:'Utkast', acceptance:null, reportIds:[], opNec:false, opNecText:'', monitoring:{verify:'', effect:'', pia:'', piaDate:'', piaResult:''}, revisions:[], createdBy:U.id || '',
+      title:'Glatt oppstillingsplass', operation:'Vinterdrift', unit:S.site, trigger:'Hendelse/rapport', changeCat:'', srmType:'Sikkerhet', discipline:'Operasjoner', ormLevel:'2', timeframe:'Planlagt', reviewDate:addDays(today(), 180), areas:[], owner:'', ownerOk:false, sqep:[], desc:{},
+      hazards:[{phase:'Hele aktiviteten', hazard:'Is på oppstillingsplassen', cause:'Underkjøling', consequence:'Fall og skade på luftfartøy', affected:'', existing:'', np:4, ns:'C', controls:[], rp:2, rs:'C', alarp:''}]};
+    S.risks.push(k);
+    const r = {id:nextId('RAP'), date:today(), time:'', title:'Fall på glatt apron', type:'Farlig forhold/avvik', area:'', location:'Apron', desc:'Is', immediate:'Strødd', severity:'C', anonymous:false, source:'Intern',
+      status:'Tiltak', dept:'', reporter:MY_NAME, reporterId:U.id || '', createdBy:U.id || '', jc:{cls:'', note:'', q:{}}, capa:[{id:uid(), action:'Strø oftere ved underkjøling', owner:'f:smgr', due:addDays(today(), 7), status:'Fullført', doneAt:today()}],
+      riskIds:[], inv:{}, feedback:{}, flow:[{at:lppStamp(), by:ME(), what:'Registrert'}]};
+    S.reports.push(r); link(r.id, k.id); save('Test: sporbarhet', r.id); await saveChain; return {k:k.id, r:r.id};
+  });
+  const flyt = async (rid, steg, fyll) => { await fr.evaluate(id => showReport(id), rid); await fr.waitForTimeout(300); if (fyll) await fyll(); await fr.click(`#modalBody [data-flow="${steg}"]`); await fr.waitForTimeout(400); return fr.evaluate(id => S.reports.find(x => x.id === id).status, rid); };
+  let kst = await flyt(kj.r, 'toEval', async () => { await fr.fill('#modalBody #f-cause', 'Manglende strøing ved underkjøling'); await fr.check('#modalBody input[name="cg"][value="prosedyre"]'); });
+  ok(kst === 'Evaluering', 'Kjeden: saken med fullført tiltak sendes til evaluering (' + kst + ')');
+  kst = await flyt(kj.r, 'toClose', async () => { await fr.selectOption('#modalBody #f-resP', '1'); await fr.selectOption('#modalBody #f-resS', 'C'); });
+  ok(kst === 'Evaluering', 'Kjeden: saken kan ikke sendes til lukking før tiltaket er verifisert');
+  kst = await flyt(kj.r, 'toClose', async () => { await fr.check('#modalBody input[name="verify"]'); await fr.fill('#modalBody #f-evaluation', 'Ingen nye fall'); await fr.selectOption('#modalBody #f-resP', '1'); await fr.selectOption('#modalBody #f-resS', 'C'); });
+  ok(kst === 'Til lukking', 'Kjeden: verifisert tiltak og restrisiko sender saken til lukking (' + kst + ')');
+  kst = await flyt(kj.r, 'close');
+  ok(kst === 'Lukket', 'Kjeden: saken lukkes (' + kst + ')');
+  await fr.evaluate(() => closeModal()); await fr.evaluate(async () => { await saveChain; });
+  const spor = await sm.evaluate(async ([aid, k, r]) => { const d = await Store.smsGet(aid); const R = d.risks.find(x => x.id === k), S2 = d.reports.find(x => x.id === r); return { reportIds: R.reportIds, move: !!R.movePend, from: R.movePend && R.movePend.from, riskIds: S2.riskIds, ver: S2.capa.every(c => c.status === 'Verifisert'), status: S2.status }; }, [nord, kj.k, kj.r]);
+  ok(spor.reportIds.includes(kj.r) && spor.riskIds.includes(kj.k) && spor.ver && spor.status === 'Lukket', 'Kjeden: serveren har koblingen begge veier, verifisert tiltak og lukket sak ' + JSON.stringify(spor));
+  ok(spor.move && spor.from === kj.r, 'Kjeden: risikovurderingen får forslag om ny plassering etter de verifiserte tiltakene');
+  const risikoTekst = await fr.evaluate(k => { showRisk(k); const t = document.querySelector('#modalBody').innerText; closeModal(); return t; }, kj.k);
+  ok(/Sporbarhet/.test(risikoTekst) && risikoTekst.includes(kj.r), 'Kjeden: risikovurderingen viser saken under Sporbarhet');
+  ok(await fr.evaluate(k => myTasks().some(t => t.id === 'rmove:' + k), kj.k), 'Kjeden: Safety Manager får oppgaven «Risiko: bekreft ny plassering»');
 
   // 3 Bruker på Sør ser ikke Nord
   const us = await page('Bruker Sør');
@@ -312,6 +339,23 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   const milTyper = await sm.$$eval('#avK option', o => o.map(x => x.textContent));
   ok(milTyper.some(t => /Dispensasjon/.test(t)) && milTyper.some(t => /Særbestemmelse/.test(t)) && !milTyper.some(t => /DAAD/.test(t)), 'Militær plass: dispensasjon og særbestemmelse (forskriften § 18 og § 19)');
   await sm.click('[data-act="samFormCancel"]');
+  // Sporbarhet (1.21.0): bevis per krav, åpne beviset, revisjonsrapport
+  await sm.click('[data-act="samTab"][data-v="krav"]'); await sm.waitForTimeout(800);
+  await sm.click('[data-act="bevisPick"][data-id="mil:p4"]'); await sm.waitForTimeout(1200);
+  await sm.click('[data-act="bevisT"][data-v="risk"]'); await sm.waitForTimeout(200);
+  await sm.click(`[data-act="bevisAdd"][data-id="${kj.k}"]`); await sm.waitForTimeout(1500);
+  const bv = await sm.evaluate(async aid => ((await Store.modGet('samsvar', aid)).vurd || []).find(x => x.id === 'mil:p4'), nord);
+  ok(bv && Array.isArray(bv.bevis) && bv.bevis.length === 1 && bv.bevis[0].t === 'risk' && bv.bevis[0].id === kj.k && Object.keys(bv.bevis[0]).length === 2, 'Bevis: kravet kobles til risikovurderingen, og bare type og nummer lagres ' + JSON.stringify(bv && bv.bevis));
+  ok((await sm.textContent('#modal-root')).includes('Koblet'), 'Bevis: vinduet viser at beviset er koblet');
+  await sm.click('#modal-root [data-act="closeModal"].btn-primary'); await sm.waitForTimeout(200);
+  ok((await sm.textContent('#main')).includes('Risikovurdering: ' + kj.k), 'Bevis: kravet viser beviset med navn');
+  const rapp = await sm.evaluate(() => samRapportHtml());
+  ok(/Revisjonsrapport: samsvarsovervåking/.test(rapp) && rapp.includes('Risikovurdering: ' + kj.k) && rapp.includes('Åpne saker i SMS') && rapp.includes('kravregister (24 punkter)') && !/\bKI\b|kunstig intelligens/i.test(rapp.replace(/<[^>]+>/g, ' ')), 'Revisjonsrapport: alle krav, bevis, åpne saker og ingen KI-merking');
+  await sm.click(`[data-act="bevisOpen"][data-t="risk"][data-id="${kj.k}"]`); await sm.waitForTimeout(3000);
+  const fr2 = sm.frames().find(x => x !== sm.mainFrame());
+  const apnet = fr2 ? await fr2.evaluate(() => (document.querySelector('#modal:not([hidden]) #modalPanel') || {}).textContent || '') : '';
+  ok(await sm.evaluate(() => S.view === 'sms') && apnet.includes(kj.k), 'Bevis: lenken åpner risikovurderingen i SMS ' + JSON.stringify([await sm.evaluate(() => S.view), !!fr2, apnet.slice(0, 80)]));
+  await fr2.evaluate(() => { const c = document.querySelector('[data-close]'); c && c.click(); });
 
   // 6c Nasjonal godkjenning (BSL), bak bryteren til Master Admin
   await a.evaluate(() => { location.hash = 'flyplasser'; }); await a.waitForTimeout(500); await a.click('[data-act="apNew"]'); await a.waitForTimeout(300);
