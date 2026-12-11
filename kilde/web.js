@@ -768,7 +768,11 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.15.0 (testfase)', date: '11.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.16.0 (testfase)', date: '11.12.2026', items: [
+  'SMS i egne tabeller (K18): hver sak, risiko, kontroll og oppgave har sin egen rad. Bare det som er endret, skrives.',
+  'Dobbel lagring er avsluttet. Registeret fra før blir liggende urørt som kopi.',
+  'Tilgangssjekkene leser bare stedfortredere og avdelinger, ikke hele SMS-et.'
+] }, { v: 'LuBaS 1.15.0 (testfase)', date: '11.12.2026', items: [
   'Tydeligere innlogging: e-posten står igjen etter en feil, og feilmeldingen viser hvilken e-post du skrev.',
   '«Vis passord» og varsel når Caps Lock er på, ved innlogging, passordbytte og invitasjon.',
   'Tofaktornøkkelen lagres kryptert i databasen. Nøkler som fantes fra før, krypteres ved oppdateringen.'

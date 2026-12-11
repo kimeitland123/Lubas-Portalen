@@ -7,6 +7,15 @@ require __DIR__ . '/klient.php';
 $pdo = new PDO(getenv('LPP_TEST_DSN') ?: 'mysql:host=localhost;dbname=lpp_test;charset=utf8mb4', 'lpp', 'lokaltest-bare-her', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $o = fn(array $a) => json_decode(json_encode($a));
 $patch = fn(array $keys) => ['v' => 1, 'keys' => $keys];
+/* K18 (1.16.0): SMS-et slik det ligger lagret i sms_plass og sms_poster, satt sammen som på serveren. */
+$smsRaa = function (string $aid) use ($pdo) {
+  $inn = json_decode((string)$pdo->query('SELECT innstillinger FROM sms_plass WHERE landingsplass_id=' . $pdo->quote($aid))->fetchColumn()); $ut = new stdClass();
+  foreach ($inn->__nokler as $k) {
+    if (in_array($k, $inn->__rader, true)) { $q = $pdo->prepare('SELECT data FROM sms_poster WHERE landingsplass_id=? AND samling=? ORDER BY pos'); $q->execute([$aid, $k]); $ut->$k = array_map(fn($d) => json_decode($d), $q->fetchAll(PDO::FETCH_COLUMN)); }
+    else $ut->$k = $inn->$k;
+  }
+  return $ut;
+};
 
 echo "== Uten innlogging\n";
 $anon = new Klient('anonym'); $anon->status();
@@ -94,7 +103,7 @@ $rap = ['id' => 'RAP-2026-001', 'type' => 'Hendelse', 'title' => 'Test', 'anonym
 $r = T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => ['t' => 'arr', 'id' => 'id', 'up' => [$rap], 'rm' => [], 'nw' => ['RAP-2026-001'], 'order' => ['RAP-2026-001']],
   'log' => ['t' => 'log', 'add' => [['ts' => '2026-12-10T10:00:00', 'user' => 'Bjørn Alfa (Landingsplassbruker)', 'msg' => 'Rapport sendt', 'ref' => 'RAP-2026-001']]],
   'matrix' => ['t' => 'set', 'v' => ['scale' => 'ICAO']]])], 'bruker sender anonym rapport');
-$raa = json_decode($pdo->query("SELECT data FROM sms_register WHERE landingsplass_id='lp-a'")->fetchColumn());
+$raa = $smsRaa('lp-a');
 T::sjekk(!str_contains(json_encode($raa, JSON_UNESCAPED_UNICODE), 'Bjørn'), 'navnet på anonym rapportør ligger ikke i SMS-registeret');
 $fr = (string)$pdo->query("SELECT rapportor FROM sms_fortrolig WHERE sak_id='RAP-2026-001'")->fetchColumn(); T::sjekk(str_starts_with($fr, 'enc') && !str_contains($fr, 'Bjørn'), 'navnet i den anonyme meldingen er kryptert i databasen');
 T::sjekk($raa->reports[0]->jc->cls === '', 'vanlig bruker kan ikke sette rettferdig kultur');
@@ -108,7 +117,7 @@ $sak = $v->reports[0]; $base = json_decode(json_encode($sak)); $sak->jc = ['cls'
 T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => ['t' => 'arr', 'id' => 'id', 'up' => [$sak], 'rm' => [], 'nw' => [], 'order' => ['RAP-2026-001'], 'bs' => ['RAP-2026-001' => $base]]])], 'Safety Manager vurderer rettferdig kultur');
 T::sjekk($smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data->reports[0]->jc->cls === 'Ærlig feil', 'Safety Manager ser vurderingen');
 T::sjekk($uA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data->reports[0]->jc->cls === '', 'rapportøren ser ikke vurderingen');
-T::sjekk(!str_contains((string)$pdo->query("SELECT data FROM sms_register WHERE landingsplass_id='lp-a'")->fetchColumn(), 'Ærlig feil'), 'vurderingen ligger ikke i SMS-registeret');
+T::sjekk(!str_contains(json_encode($smsRaa('lp-a'), JSON_UNESCAPED_UNICODE), 'Ærlig feil'), 'vurderingen ligger ikke i SMS-tabellene');
 $v = $uA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data; $s2 = $v->reports[0]; $b2 = json_decode(json_encode($s2)); $s2->title = 'Endret tittel';
 T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => ['t' => 'arr', 'id' => 'id', 'up' => [$s2], 'rm' => [], 'nw' => [], 'order' => ['RAP-2026-001'], 'bs' => ['RAP-2026-001' => $b2]]])], 'rapportøren endrer egen sak');
 T::sjekk($smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data->reports[0]->jc->cls === 'Ærlig feil', 'vurderingen beholdes når andre endrer saken');
@@ -400,10 +409,16 @@ $dc3->archived = null; $dc3->bestilling = $best; T::tillatt($adm, 'airportsPut',
 
 echo "== Fase 3: egne tabeller og testdata\n";
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM sms_poster WHERE landingsplass_id='lp-a' AND samling='reports'")->fetchColumn() > 0, 'sakene på Alfa har egne rader i sms_poster');
-$fr = (int)$pdo->query("SELECT COUNT(*) FROM sms_poster")->fetchColumn(); $pdo->exec("DELETE FROM sms_poster");
-$rb = T::tillatt($adm, 'postsRebuild', null, 'Master Admin bygger tabellene på nytt');
-T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM sms_poster")->fetchColumn() === $fr, 'tabellene bygges likt fra registeret');
-T::nektet($smA, 'postsRebuild', null, 'Safety Manager kan ikke bygge tabellene på nytt');
+T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM sms_register")->fetchColumn() === 0 && (int)$pdo->query("SELECT COUNT(*) FROM sms_plass")->fetchColumn() > 0, 'K18: SMS lagres bare i egne tabeller, ikke i registeret som JSON');
+$fr = $pdo->query("SELECT CONCAT(landingsplass_id, samling, post_id, endret_at) FROM sms_poster ORDER BY 1")->fetchAll(PDO::FETCH_COLUMN);
+$rb = T::tillatt($adm, 'postsRebuild', null, 'Master Admin kontrollerer tabellene');
+T::sjekk($rb && $rb->flyttet === 0 && $pdo->query("SELECT CONCAT(landingsplass_id, samling, post_id, endret_at) FROM sms_poster ORDER BY 1")->fetchAll(PDO::FETCH_COLUMN) === $fr, 'kontrollen endrer ingenting når alt er flyttet');
+T::nektet($smA, 'postsRebuild', null, 'Safety Manager kan ikke kjøre kontrollen');
+$fr = $pdo->query("SELECT post_id, endret_at FROM sms_poster WHERE landingsplass_id='lp-a' AND samling<>'reports'")->fetchAll(PDO::FETCH_KEY_PAIR);
+$v = $smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data; $s3 = $v->reports[0]; $b3 = json_decode(json_encode($s3)); $s3->title = 'Tittel endret for K18';
+usleep(5000); T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => ['t' => 'arr', 'id' => 'id', 'up' => [$s3], 'rm' => [], 'nw' => [], 'order' => array_map(fn($r) => $r->id, $v->reports), 'bs' => [$s3->id => $b3]]])], 'Safety Manager endrer én sak');
+T::sjekk(count($fr) > 0 && $pdo->query("SELECT post_id, endret_at FROM sms_poster WHERE landingsplass_id='lp-a' AND samling<>'reports'")->fetchAll(PDO::FETCH_KEY_PAIR) === $fr, 'bare den endrede posten skrives, de andre radene er urørt');
+T::sjekk($smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data->reports[0]->title === 'Tittel endret for K18', 'endringen leses tilbake fra tabellene');
 T::nektet($smA, 'testdataDelete', ['confirm' => 'SLETT TESTDATA'], 'Safety Manager kan ikke slette testdata');
 $ts = T::tillatt($adm, 'testdataStatus', null, 'Master Admin ser om testdata kan slettes');
 T::sjekk($ts && $ts->open && $ts->airports >= 3, 'testdataene kan slettes etter oppdateringen');
@@ -412,7 +427,7 @@ T::nektet($adm, 'metaPut', ['items' => [['id' => 'testdata', 'kanSlettes' => tru
 $brFor = (int)$pdo->query("SELECT COUNT(*) FROM brukere")->fetchColumn();
 $sl = T::tillatt($adm, 'testdataDelete', ['confirm' => 'SLETT TESTDATA'], 'Master Admin sletter testdataene');
 T::sjekk($sl && is_file(getenv('LPP_DATA_DIR') ? getenv('LPP_DATA_DIR') . '/sikkerhetskopi/' . $sl->kopi : '/tmp/lpp-data/sikkerhetskopi/' . $sl->kopi), 'sikkerhetskopi er tatt før slettingen');
-T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM landingsplasser")->fetchColumn() === 0 && (int)$pdo->query("SELECT COUNT(*) FROM sms_register")->fetchColumn() === 0, 'landingsplassene og SMS-dataene er slettet');
+T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM landingsplasser")->fetchColumn() === 0 && (int)$pdo->query("SELECT COUNT(*) FROM sms_plass")->fetchColumn() === 0 && (int)$pdo->query("SELECT COUNT(*) FROM sms_poster")->fetchColumn() === 0, 'landingsplassene og SMS-dataene er slettet');
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM brukere")->fetchColumn() === $brFor && (int)$pdo->query("SELECT COUNT(*) FROM logg")->fetchColumn() > 0, 'brukerne og loggen er beholdt');
 T::nektet($adm, 'testdataDelete', ['confirm' => 'SLETT TESTDATA'], 'testdata kan bare slettes én gang');
 exit(T::slutt());

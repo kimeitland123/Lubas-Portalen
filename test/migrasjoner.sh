@@ -21,6 +21,10 @@ php "$APP/cli/opprett-master-admin.php" eier@test.no "Eier Test" >/dev/null
 q "INSERT INTO landingsplasser (id, doc, updated_at) VALUES ('lp-x', '{\"name\":\"Testplass\"}', '2026-12-10T12:00:00.000Z')"
 mkdir -p /tmp/lpp-migr-data/filer/lp-x && echo "dokument" > /tmp/lpp-migr-data/filer/lp-x/f1.txt
 q "UPDATE brukere SET totp_secret='JBSWY3DPEHPK3PXP'"
+# K18: SMS som JSON i sms_register, med lister med og uten id, tom liste, nestede objekter og norske tegn.
+SMS='{"version":4,"site":"Testplass Ø","matrix":{"cells":{"1A":"T"},"tom":{}},"reports":[{"id":"RAP-2","title":"Andre","status":"Åpen","date":"2026-12-02","flow":[{"by":"Å","at":"x"}]},{"id":"RAP-1","title":"Første","status":"Lukket","date":"2026-12-01","n":1.5}],"risks":[],"log":[{"ts":"1","msg":"uten id"}],"depts":[{"id":"d1","name":"Operativ avdeling","leader":"u-x"}],"deputies":{"smgr":""},"seq":{"RAP":2}}'
+q "INSERT INTO sms_register (landingsplass_id, data, versjon, updated_at) VALUES ('lp-x', '$SMS', 7, '2026-12-10T12:00:00.000Z')"
+FOR_SMS=$(q "SELECT MD5(data) FROM sms_register WHERE landingsplass_id='lp-x'")
 FOR_B=$(q "SELECT COUNT(*) FROM brukere"); FOR_L=$(q "SELECT COUNT(*) FROM landingsplasser"); FOR_H=$(q "SELECT pw_hash FROM brukere LIMIT 1")
 LPP_APP_DIR="$APP" php -S 127.0.0.1:$PORT -t "$R/server/public" >/tmp/lpp-migr.log 2>&1 & SRV=$!; trap 'kill $SRV 2>/dev/null' EXIT; sleep 1
 U="http://127.0.0.1:$PORT/api.php"
@@ -38,6 +42,9 @@ KOPI=$(q "SELECT kopi FROM skjemaversjon WHERE versjon=2"); [ -n "$KOPI" ] && [ 
 ls /tmp/lpp-migr-data/sikkerhetskopi/filer-*-for-oppdatering.tar.gz >/dev/null 2>&1; ok $? "filene er med i kopien"
 php -r '$d=json_decode(file_get_contents($argv[1]),true); exit(isset($d["tabeller"]["brukere"][0]["pw_hash"], $d["tabeller"]["landingsplasser"][0]) ? 0 : 1);' "/tmp/lpp-migr-data/sikkerhetskopi/$KOPI"; ok $? "kopien har alle tabeller og kolonner"
 [ "$(q 'SELECT COUNT(*) FROM brukere')" = "$FOR_B" ] && [ "$(q 'SELECT COUNT(*) FROM landingsplasser')" = "$FOR_L" ] && [ "$(q 'SELECT pw_hash FROM brukere LIMIT 1')" = "$FOR_H" ] && [ -f /tmp/lpp-migr-data/filer/lp-x/f1.txt ]; ok $? "ingen data er borte etter oppdateringen"
+LPP_APP_DIR="$APP" php -r 'require getenv("LPP_APP_DIR") . "/bootstrap.php"; $f = SmsLager::les("lp-x"); $r = JD((string)Db::verdi("SELECT data FROM sms_register WHERE landingsplass_id=?", ["lp-x"])); exit(J($f) === J($r) && SmsLager::versjon("lp-x") === 7 ? 0 : 1);'; ok $? "K18: SMS settes sammen helt likt fra de nye tabellene, med samme versjon"
+[ "$(q "SELECT MD5(data) FROM sms_register WHERE landingsplass_id='lp-x'")" = "$FOR_SMS" ]; ok $? "K18: registeret som JSON er urørt etter flyttingen"
+[ "$(q "SELECT GROUP_CONCAT(post_id ORDER BY pos) FROM sms_poster WHERE landingsplass_id='lp-x' AND samling='reports'")" = "RAP-2,RAP-1" ] && [ "$(q "SELECT COUNT(*) FROM sms_poster WHERE landingsplass_id='lp-x' AND samling='log'")" = 0 ]; ok $? "K18: saker har egne rader i riktig rekkefølge, lister uten id ligger i innstillingene"
 T=$(q "SELECT totp_secret FROM brukere LIMIT 1"); case "$T" in enc1:*|enc2:*) ! echo "$T" | grep -q JBSWY3DPEHPK3PXP;; *) false;; esac; ok $? "migrasjon 9 krypterer tofaktornøkkelen som fantes"
 q "SELECT COUNT(*) FROM logg WHERE handling='migrering'" | grep -qv '^0$'; ok $? "migrasjonen står i loggen"
 st >/dev/null; [ "$(q 'SELECT COUNT(*) FROM skjemaversjon')" = "$(( $(ls "$APP"/migrasjoner/[0-9][0-9][0-9]-*.sql | wc -l) + 1 ))" ]; ok $? "migrasjonene kjøres bare én gang"

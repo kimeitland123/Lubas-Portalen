@@ -77,10 +77,10 @@ final class Tjenester {
   /* Testdata fra testfasen (fase 3, Liam 11.12.2026): Master Admin kan slette landingsplassene og alt som er registrert på dem, én gang.
      Brukerne, de sentrale innstillingene, logoen og loggen beholdes. Journalen kan ikke slettes og blir liggende, men vises ikke. Serveren tar sikkerhetskopi først. Filene på disken blir liggende.
      Valget er bare åpent så lenge migrasjon 3 har merket databasen. Velger Master Admin å beholde dataene, fjernes merket. */
-  const TESTDATA_TABELLER = ['sms_register', 'sms_fortrolig', 'sms_poster', 'dokumenter', 'filer', 'mlfm_saker', 'delte_meldinger', 'samsvar', 'tilgang', 'roller', 'landingsplasser'];
+  const TESTDATA_TABELLER = ['sms_register', 'sms_plass', 'sms_fortrolig', 'sms_poster', 'dokumenter', 'filer', 'mlfm_saker', 'delte_meldinger', 'samsvar', 'tilgang', 'roller', 'landingsplasser'];
   public static function testdataStatus(array $me): array {
     Tilgang::krevAdmin($me); $m = Sentralt::hent('testdata');
-    return ['open' => is_object($m) && !empty($m->kanSlettes), 'airports' => (int)Db::verdi('SELECT COUNT(*) FROM landingsplasser'), 'sms' => (int)Db::verdi('SELECT COUNT(*) FROM sms_register')];
+    return ['open' => is_object($m) && !empty($m->kanSlettes), 'airports' => (int)Db::verdi('SELECT COUNT(*) FROM landingsplasser'), 'sms' => (int)Db::verdi('SELECT COUNT(*) FROM sms_plass')];
   }
   public static function testdataSlett(array $me, string $bekreft): array {
     Tilgang::krevAdmin($me);
@@ -105,7 +105,8 @@ final class Tjenester {
     Logg::skriv('bsl.bryter', null, null, ['paa' => $paa], $me);
     return ['paa' => $paa];
   }
-  public static function posterBygg(array $me): array { Tilgang::krevAdmin($me); $n = Db::tx(fn() => Poster::byggAlle()); Logg::skriv('poster.bygg', null, null, ['plasser' => $n], $me); return ['plasser' => $n]; }
+  /* K18 (1.16.0): kontrollerer at SMS-et på alle plassene ligger i egne tabeller, og flytter plasser som mangler (med kontroll av at alt er likt). */
+  public static function posterBygg(array $me): array { Tilgang::krevAdmin($me); [$n, $alle] = SmsLager::flyttManglende(); Logg::skriv('poster.bygg', null, null, ['flyttet' => $n, 'plasser' => $alle], $me); return ['plasser' => $alle, 'flyttet' => $n]; }
 
   /* Safety Manager tar moduler i bruk på sin landingsplass (bare feltet mods). */
   public static function moduler(array $me, string $aid, $mods): object {
@@ -356,7 +357,7 @@ final class Tjenester {
     $t = fn($sql) => Db::rader($sql);
     return ['format' => 'lpp-web-kopi', 'versjon' => 1, 'laget' => naa(),
       'merknad' => 'Laget av LuBaS-portalen.',
-      'landingsplasser' => $t('SELECT * FROM landingsplasser'), 'sentralt' => $t('SELECT * FROM sentralt'), 'sms_register' => $t('SELECT * FROM sms_register'),
+      'landingsplasser' => $t('SELECT * FROM landingsplasser'), 'sentralt' => $t('SELECT * FROM sentralt'), 'sms_register' => $t('SELECT * FROM sms_register'), 'sms_plass' => $t('SELECT * FROM sms_plass'), 'sms_poster' => $t('SELECT * FROM sms_poster'),
       'sms_fortrolig' => $t('SELECT * FROM sms_fortrolig'), 'journal' => $t('SELECT * FROM journal'), 'dokumenter' => $t('SELECT * FROM dokumenter'), 'filer' => $t('SELECT * FROM filer'),
       'mlfm_saker' => $t('SELECT * FROM mlfm_saker'), 'delte_meldinger' => $t('SELECT * FROM delte_meldinger'), 'tilbakemeldinger' => $t('SELECT * FROM tilbakemeldinger'),
       'samsvar' => $t('SELECT * FROM samsvar'), 'tilgang' => $t('SELECT * FROM tilgang'),
