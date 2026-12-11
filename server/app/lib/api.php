@@ -21,6 +21,10 @@ final class Api {
       case 'inviteAccept': return Invitasjon::godta(self::s($a, 'token', 80), self::s($a, 'pw1', 300), self::s($a, 'pw2', 300));
       case 'mailTest': return Epost::test($me);
       case 'mailNotifySet': return Fristvarsel::sett($me, (bool)felt($a, 'on', true));
+      case 'profileSet': return Profil::lagre($me, $a);
+      case 'emailStart': return Profil::epostStart($me, self::s($a, 'password', 300), self::s($a, 'email', 200));
+      case 'emailConfirm': return Profil::epostBekreft($me, self::s($a, 'code', 20));
+      case 'userIdentity': return Profil::adminEndre($me, self::s($a, 'id', 40), $a);
       case 'startSet': return Startside::sett($me, self::liste($a, 'start'));
       case 'logVerify': Tilgang::krevAdmin($me); return Logg::sjekkKjede();
       case 'logo': return Tjenester::logo();

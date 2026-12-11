@@ -155,3 +155,79 @@ final class Brukeradmin {
     return ['staff' => (object)$staff, 'contacts' => (object)$contacts, 'admins' => $me['rolle'] === 'admin' ? $admins : null];
   }
 }
+
+/* Min profil (1.15.0, Liam 11.12.2026). Brukeren endrer selv navn og telefon. E-post endres med passord og en kode som sendes
+   til den nye adressen. Uten e-post på serveren gjør Master Admin det. Master Admin og Safety Manager kan endre navn og e-post
+   på brukerne de administrerer. Alt står i loggen med gammel og ny verdi. Saker og journal beholder navnet slik det var. */
+final class Profil {
+  const KODE_MIN = 15;
+  const MAX_FORSOK = 5;
+  private static function navn($v): string {
+    $n = trim(preg_replace('/\s+/u', ' ', (string)$v));
+    if ($n === '' || mb_strlen($n) > 190) feil('invalid', 'Skriv navnet ditt. Høyst 190 tegn.');
+    return $n;
+  }
+  private static function telefon($v): ?string {
+    $t = trim((string)$v); if ($t === '') return null;
+    if (!preg_match('/^\+?[0-9 ()-]{5,30}$/', $t)) feil('invalid', 'Skriv telefonnummeret med sifre, for eksempel +47 900 00 000.');
+    return $t;
+  }
+  private static function ledig(string $e, string $uid): void {
+    if (Db::verdi('SELECT COUNT(*) FROM brukere WHERE epost=? AND id<>?', [$e, $uid])) feil('invalid', 'E-postadressen brukes av en annen bruker.');
+  }
+  public static function lagre(array $me, $a): array {
+    $navn = self::navn(felt($a, 'name', '')); $tlf = self::telefon(felt($a, 'phone', ''));
+    $for = ['navn' => $me['navn'], 'telefon' => $me['telefon'] ?? null];
+    Db::q('UPDATE brukere SET navn=?, telefon=? WHERE id=?', [$navn, $tlf, $me['id']]);
+    if ($for['navn'] !== $navn || $for['telefon'] !== $tlf) Logg::skriv('user.profile', 'users', $me['id'], ['fra' => $for, 'til' => ['navn' => $navn, 'telefon' => $tlf]], $me);
+    return ['user' => Brukere::pub(Brukere::hent($me['id']))];
+  }
+  /* Steg 1: passord og ny adresse. Koden sendes til den nye adressen og gjelder i 15 minutter. */
+  public static function epostStart(array $me, string $pw, string $ny): array {
+    if (!Epost::smtp()) feil('nomail', 'E-post er ikke satt opp på serveren. Be Master Admin endre e-postadressen din.', 409);
+    if ((int)$me['locked_until'] > ms()) feil('locked', 'For mange feil forsøk. Vent litt og prøv igjen.', 429);
+    if (!Innlogging::riktig($pw, $me['pw_hash'])) { Innlogging::feilForsok($me); Logg::skriv('user.email.fail', 'users', $me['id'], ['grunn' => 'passord'], $me); feil('invalid', 'Passordet er feil.'); }
+    $e = mb_strtolower(trim($ny));
+    if (!filter_var($e, FILTER_VALIDATE_EMAIL) || mb_strlen($e) > 190) feil('invalid', 'Skriv en gyldig e-postadresse.');
+    if ($e === $me['epost']) feil('invalid', 'Det er den samme adressen som du har nå.');
+    self::ledig($e, $me['id']);
+    $siste = (int)Db::verdi('SELECT COUNT(*) FROM epostbytte WHERE bruker_id=? AND laget_at>?', [$me['id'], date('c', time() - 3600)]);
+    if ($siste >= 5) feil('locked', 'Du har bedt om mange koder. Vent en time og prøv igjen.', 429);
+    $kode = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    Db::q("UPDATE epostbytte SET brukt='erstattet' WHERE bruker_id=? AND brukt IS NULL", [$me['id']]);
+    Db::q('INSERT INTO epostbytte (id, bruker_id, ny_epost, kode_hash, utloper, laget_at) VALUES (?,?,?,?,?,?)', [ny_id('eb'), $me['id'], $e, hash('sha256', $kode), ms() + self::KODE_MIN * 60000, date('c')]);
+    $ok = Epost::send($e, 'Kode for ny e-postadresse i LuBaS', "Hei {$me['navn']}\n\nKoden for å bruke denne adressen i LuBaS er: $kode\n\nKoden gjelder i " . self::KODE_MIN . " minutter. Har du ikke bedt om dette, kan du se bort fra e-posten.\n");
+    Logg::skriv('user.email.start', 'users', $me['id'], ['til' => $e, 'sendt' => $ok], $me);
+    if (!$ok) feil('unavailable', 'E-posten med koden kunne ikke sendes. Prøv igjen senere, eller be Master Admin endre adressen.', 503);
+    return ['sent' => $e, 'minutes' => self::KODE_MIN];
+  }
+  /* Steg 2: koden fra e-posten. Den gamle adressen får beskjed om byttet. */
+  public static function epostBekreft(array $me, string $kode): array {
+    $r = Db::rad('SELECT * FROM epostbytte WHERE bruker_id=? AND brukt IS NULL ORDER BY laget_at DESC LIMIT 1', [$me['id']]);
+    if (!$r || (int)$r['utloper'] < ms()) feil('invalid', 'Koden er utløpt. Be om en ny kode.');
+    if ((int)$r['forsok'] >= self::MAX_FORSOK) feil('locked', 'For mange feil koder. Be om en ny kode.', 429);
+    if (!hash_equals($r['kode_hash'], hash('sha256', preg_replace('/\D/', '', $kode)))) {
+      Db::q('UPDATE epostbytte SET forsok=forsok+1 WHERE id=?', [$r['id']]); feil('invalid', 'Koden stemmer ikke.');
+    }
+    self::ledig($r['ny_epost'], $me['id']);
+    $gammel = $me['epost'];
+    Db::tx(function () use ($r, $me) { Db::q('UPDATE brukere SET epost=? WHERE id=?', [$r['ny_epost'], $me['id']]); Db::q('UPDATE epostbytte SET brukt=? WHERE id=?', [naa(), $r['id']]); });
+    Logg::skriv('user.email', 'users', $me['id'], ['fra' => $gammel, 'til' => $r['ny_epost']], $me);
+    Epost::send($gammel, 'E-postadressen din i LuBaS er endret', "Hei {$me['navn']}\n\nE-postadressen du logger inn med i LuBaS, er endret til {$r['ny_epost']}.\n\nHar du ikke gjort dette selv, kontakt Master Admin med en gang.\n");
+    return ['user' => Brukere::pub(Brukere::hent($me['id']))];
+  }
+  /* Master Admin og Safety Manager: navn og e-post på en bruker de administrerer. */
+  public static function adminEndre(array $me, string $id, $a): array {
+    $t = Brukere::hent($id); if (!$t) feil('not_found', 'Brukeren finnes ikke.', 404);
+    if (!Tilgang::administrerbar($me, $t)) nekt('Du kan bare endre brukere på dine egne landingsplasser.');
+    $navn = self::navn(felt($a, 'name', $t['navn']));
+    $e = mb_strtolower(trim((string)felt($a, 'email', $t['epost'])));
+    if (!filter_var($e, FILTER_VALIDATE_EMAIL) || mb_strlen($e) > 190) feil('invalid', 'Skriv en gyldig e-postadresse. Den brukes til innlogging.');
+    self::ledig($e, $id);
+    if ($navn === $t['navn'] && $e === $t['epost']) return ['user' => Brukere::pub($t)];
+    Db::q('UPDATE brukere SET navn=?, epost=? WHERE id=?', [$navn, $e, $id]);
+    Logg::skriv('user.identity', 'users', $id, ['fra' => ['navn' => $t['navn'], 'epost' => $t['epost']], 'til' => ['navn' => $navn, 'epost' => $e]], $me);
+    if ($e !== $t['epost'] && Epost::smtp()) Epost::send($t['epost'], 'E-postadressen din i LuBaS er endret', "Hei $navn\n\nE-postadressen du logger inn med i LuBaS, er endret til $e av {$me['navn']}.\n\nEr dette feil, kontakt Master Admin.\n");
+    return ['user' => Brukere::pub(Brukere::hent($id))];
+  }
+}

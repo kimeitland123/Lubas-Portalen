@@ -46,6 +46,7 @@ LPP_APP_DIR="$APP" php -r 'require getenv("LPP_APP_DIR") . "/bootstrap.php"; $f 
 [ "$(q "SELECT MD5(data) FROM sms_register WHERE landingsplass_id='lp-x'")" = "$FOR_SMS" ]; ok $? "K18: registeret som JSON er urørt etter flyttingen"
 [ "$(q "SELECT GROUP_CONCAT(post_id ORDER BY pos) FROM sms_poster WHERE landingsplass_id='lp-x' AND samling='reports'")" = "RAP-2,RAP-1" ] && [ "$(q "SELECT COUNT(*) FROM sms_poster WHERE landingsplass_id='lp-x' AND samling='log'")" = 0 ]; ok $? "K18: saker har egne rader i riktig rekkefølge, lister uten id ligger i innstillingene"
 T=$(q "SELECT totp_secret FROM brukere LIMIT 1"); case "$T" in enc1:*|enc2:*) ! echo "$T" | grep -q JBSWY3DPEHPK3PXP;; *) false;; esac; ok $? "migrasjon 9 krypterer tofaktornøkkelen som fantes"
+q "SELECT COUNT(*) FROM epostbytte" >/dev/null && q "SELECT telefon FROM brukere LIMIT 1" >/dev/null; ok $? "migrasjon 10 legger til telefon og epostbytte"
 q "SELECT COUNT(*) FROM logg WHERE handling='migrering'" | grep -qv '^0$'; ok $? "migrasjonen står i loggen"
 st >/dev/null; [ "$(q 'SELECT COUNT(*) FROM skjemaversjon')" = "$(( $(ls "$APP"/migrasjoner/[0-9][0-9][0-9]-*.sql | wc -l) + 1 ))" ]; ok $? "migrasjonene kjøres bare én gang"
 
