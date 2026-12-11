@@ -1266,7 +1266,7 @@ function viewSettings() {
   </section>` : ''}${u.tdDone ? `<div class="card p-4 mb-4 text-sm" style="color:rgb(var(--ok))">${esc(u.tdDone)}</div>` : ''}
   ${head('Master Admin', 'Sikkerhetskopi og lagring', 'Portalen lagrer alt i databasen på serveren. Opplastede filer ligger i en egen mappe utenfor den offentlige delen av nettstedet.', `<span class="chip-plain">${esc(VER)}</span>`)}
   <section class="card p-5 mb-4 flex flex-col gap-2 min-w-0" id="bslCard"><h2 class="h-display text-xl">Nasjonal godkjenning (BSL)</h2>
-    <p class="text-sm leading-relaxed">${bslOn() ? 'Slått på. Landingsplasser kan registreres med «Nasjonal godkjenning (BSL)» i landingsplassregisteret.' : 'Slått av. Slå på når portalen er oppdatert på serveren og du vil prøve BSL på en testplass.'} Kravregisteret for BSL har foreløpig bare BSL E 4-4 kontrollert mot ordrett tekst. De andre forskriftene står som «Venter på kildetekst».</p>
+    <p class="text-sm leading-relaxed">${bslOn() ? 'Slått på. Landingsplasser kan registreres med «Nasjonal godkjenning (BSL)» i landingsplassregisteret.' : 'Slått av. Slå på for å registrere plasser med nasjonal godkjenning.'} Kravregisteret for BSL er kontrollert mot ordrett tekst og godkjent av systemeier 11.12.2026.</p>
     <p class="text-xs text-muted">Gå ikke tilbake til en eldre versjon etter at en BSL-plass er opprettet. Eldre versjoner viser plassen uten innhold. BSL kan bare slås av når ingen plass har BSL.</p>
     <div><button class="btn ${bslOn() ? '' : 'btn-primary'}" data-act="bslToggle">${bslOn() ? 'Slå av BSL' : 'Slå på BSL'}</button></div></section>
   <section class="grid gap-4 lg:grid-cols-3">
