@@ -1,6 +1,7 @@
 <?php
 /* Sammenslåtte roller. Reglene står i innhold/rollekombinasjoner.json (fra fanen «Rollekombinasjoner», godkjent av systemeier 11.12.2026).
    EASA-reglene gjelder EASA-sertifiserte plasser. Regelen fra forskriften § 6 gjelder militære plasser: Safety Manager har ikke driftsroller («drift:mil» er alle andre roller).
+   BSL-plasser: sikkerhetsstyringsforskriften § 6 (4), uavhengighet fra linjen («drift:bsl», tillatt med vilkår).
    «Ikke tillatt» stoppes. «Bare mindre kompleks plass» stoppes uten merket «mindre kompleks organisasjon». «Tillatt med vilkår» lagres,
    logges og vises på siden Samsvar til den som har ansvaret bekrefter vilkåret. */
 declare(strict_types=1);
@@ -27,11 +28,11 @@ final class Rollekombinasjoner {
   /* Alle brudd på landingsplassen: [{person, regel, …}]. */
   public static function brudd(string $aid, $reg, ?array $overstyr = null): array {
     $a = Landingsplasser::hent($aid); if (!$a) return [];
-    $prof = Landingsplasser::profil($a); if (!$prof['easa'] && !$prof['mil']) return [];
+    $prof = Landingsplasser::profil($a); /* K3: reglene gjelder alle regelverk (EASA, militær og BSL) */
     $out = [];
     foreach (self::rollerPerPerson($aid, $reg, $overstyr) as $uid => $roller) foreach (self::regler() as $r) {
-      if ($r['regel'] === 'tillatt' || !$prof[($r['regelverk'] ?? 'easa') === 'mil' ? 'mil' : 'easa']) continue;
-      if (in_array('drift:mil', $r['b'], true)) $r['b'] = array_values(array_diff($roller, $r['a']));
+      if ($r['regel'] === 'tillatt' || empty($prof[$r['regelverk'] ?? 'easa'])) continue;
+      if (array_filter($r['b'], fn($x) => str_starts_with((string)$x, 'drift:'))) $r['b'] = array_values(array_diff($roller, $r['a']));
       if (array_intersect($r['a'], $roller) && array_intersect($r['b'], $roller)) {
         $stopp = $r['regel'] === 'ikke' || ($r['regel'] === 'mindre' && !felt($a, 'lessComplex'));
         $out[] = ['person' => $uid, 'regel' => $r['id'], 'type' => $r['regel'], 'stopp' => $stopp, 'tekst' => $r['tekst'], 'henvisning' => $r['henvisning'], 'roller' => array_values(array_merge(array_intersect($r['a'], $roller), array_intersect($r['b'], $roller)))];

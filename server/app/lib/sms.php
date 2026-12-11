@@ -6,7 +6,7 @@ declare(strict_types=1);
 final class Sms {
   /* Innstillinger for landingsplassen. Endres bare av ledelsen (Safety Manager, LPS, LPOS, AM, CMM) og de med Full SMS-meny. */
   const INNSTILLINGER = ['matrix', 'authority', 'atmLocal', 'frist', 'esk', 'indLocal', 'indCustom', 'deputies', 'deputiesP', 'seeAll', 'deptStd', 'map',
-    'roles', 'boards', 'hazLib', 'audits', 'auditUse', 'rnames', 'docTypesLocal', 'notifyDrills', 'ind', 'atm', 'site', 'version', 'annual'];
+    'roles', 'boards', 'hazLib', 'audits', 'auditUse', 'rnames', 'docTypesLocal', 'notifyDrills', 'ind', 'atm', 'site', 'version', 'annual', 'acceptCrit'];
   /* Avdelinger: ledelsen, Full SMS-meny og avdelingsledere. */
   const ORG = ['depts'];
   /* Master Admin (brukeradministrasjon: flytte oppgaver når en bruker slettes) får bare endre disse, og bare med enkeltposter. */
@@ -113,6 +113,8 @@ final class Sms {
 
       /* Rollekombinasjoner (EASA): stoppes før noe lagres. */
       if (!$admin) Rollekombinasjoner::sjekkRegister($u, $aid, $gammel, $resultat);
+      /* Aksept, godkjenning og lukking: rollen sjekkes, og navn og tid settes her (K1, K4). */
+      if (!$admin && !$ny) Signatur::sjekk($u, $aid, $gammel, $resultat, $ledelse, $leder);
 
       /* Fortrolige felt fra sakene brukeren sendte. */
       foreach ($saker as $id => $r) {

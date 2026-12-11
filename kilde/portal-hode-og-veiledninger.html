@@ -156,7 +156,7 @@ button.sign:hover{filter:brightness(1.15)}
 .prio{display:inline-flex;align-items:center;gap:4px;font-family:var(--font-mono);font-weight:700;font-size:11px;background:rgb(var(--sign-ink));color:rgb(var(--sign));padding:2px 6px;border-radius:3px;white-space:nowrap}
 
 /* Typografi */
-.h-display{font-family:var(--font-display);font-weight:700;text-transform:uppercase;letter-spacing:.01em;line-height:1.02;text-wrap:balance}
+.h-display{font-family:var(--font-display);font-weight:700;letter-spacing:.01em;line-height:1.02;text-wrap:balance}
 .eyebrow{font-family:var(--font-display);font-size:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:rgb(var(--mod-text,var(--muted)))}
 .label{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgb(var(--muted));margin-bottom:5px}
 .lede{color:rgb(var(--muted));max-width:68ch;line-height:1.55}
@@ -254,7 +254,7 @@ details > summary::-webkit-details-marker{display:none}
 details > summary::before{content:"▸";display:inline-block;margin-right:6px;transition:transform .15s;color:rgb(var(--muted))}
 details[open] > summary::before{transform:rotate(90deg)}
 .empty{padding:40px 20px;text-align:center;color:rgb(var(--muted))}
-.empty h3{font-family:var(--font-display);font-weight:700;text-transform:uppercase;font-size:22px;color:rgb(var(--ink));margin-bottom:6px}
+.empty h3{font-family:var(--font-display);font-weight:700;font-size:22px;color:rgb(var(--ink));margin-bottom:6px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 
@@ -329,7 +329,7 @@ details.tbl-details>summary{cursor:pointer;font-size:12px;font-weight:600;color:
 .nav-chev:hover{background:rgb(var(--rail-hi));color:rgb(var(--rail-ink))}
 .nav-ap{background:transparent;border:0;cursor:pointer;font:inherit;text-align:left;width:100%}
 .nav-ap.is-current{font-weight:700}
-.nav-ap>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-ap>span:first-child{min-width:0;overflow-wrap:anywhere}
 .nav .chev{font-size:11px;color:rgb(var(--rail-muted));flex:none}
 .nav .nav-top{margin-top:10px}
 .rail-inner>.nav{flex:1;min-height:0;overflow-y:auto}

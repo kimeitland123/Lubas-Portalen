@@ -99,6 +99,44 @@ T::sjekk($smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data->reports[
 T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['RAP-2026-001'], 'nw' => [], 'order' => []]])], 'bruker forsøker å slette sak (godtas, men ignoreres)');
 T::sjekk(count($smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data->reports) === 1, 'saken er ikke slettet');
 
+echo "== Aksept, godkjenning og lukking (K1, K4)\n";
+$arr = fn(array $x, $base = null) => ['t' => 'arr', 'id' => 'id', 'up' => [$x], 'rm' => [], 'nw' => $base ? [] : [$x['id']], 'order' => [$x['id']], 'bs' => $base ? [$x['id'] => $base] : new stdClass()];
+$set = fn($v) => ['t' => 'set', 'v' => $v];
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['matrix' => $set(['scale' => 'LF', 'cells' => ['1A' => 'A', '2B' => 'T', '3C' => 'H', '5E' => 'I']])])], 'Safety Manager setter matrisen');
+$ri = ['id' => 'RV-1', 'title' => 'Snørydding', 'status' => 'Til akseptanse', 'hazards' => [['rp' => 3, 'rs' => 'C']]];
+T::nektet($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['risks' => $arr($ri)])], 'risikovurdering kan ikke sendes til akseptanse før akseptkriteriene er lagt inn', 409);
+$ak = array_merge($ri, ['status' => 'Akseptert']);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['risks' => $arr($ak)])], 'ingen aksept før akseptkriteriene er lagt inn', 409);
+$krit = ['ref' => 'Flyplassmanual 2.4.3', 'why' => 'Fastsatt av ledelsen i manualen', 'levels' => ['Intolerabel' => [['t' => 'f', 'id' => 'lpsjef']], 'Høy' => [['t' => 'f', 'id' => 'smgr']], 'Tolerabel' => [['t' => 'u', 'id' => $uA->user['id']]], 'Akseptabel' => [['t' => 'u', 'id' => $uA->user['id']]]]];
+$r = T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['acceptCrit' => $set($krit)])], 'bruker sender akseptkriterier (godtas ikke)');
+T::sjekk(!isset($r->data->acceptCrit), 'akseptkriteriene settes bare av ledelsen');
+$r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['acceptCrit' => $set($krit)])], 'Safety Manager legger inn akseptkriteriene med henvisning');
+T::sjekk(($r->data->acceptCrit->setBy ?? '') === 'Sara Alfa', 'serveren fører hvem som la inn kriteriene');
+$r = T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['risks' => $arr($ri)])], 'bruker legger fram en risikovurdering til akseptanse');
+$ri2 = json_decode(json_encode($r->data->risks[0]), true);
+T::sjekk(($ri2['qa']['by'] ?? '') === 'Bjørn Alfa', 'serveren fører hvem som sendte til akseptanse');
+T::nektet($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['risks' => $arr(array_merge($ri2, ['status' => 'Akseptert']), $ri2)])], 'bruker kan ikke akseptere restrisiko «Høy»');
+$r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['risks' => $arr(array_merge($ri2, ['status' => 'Akseptert', 'acceptance' => ['by' => 'Noen Andre', 'date' => '2020-01-01', 'comment' => 'OK']]), $ri2)])], 'Safety Manager aksepterer restrisiko «Høy»');
+$a = $r->data->risks[0]->acceptance ?? null;
+T::sjekk($a && $a->by === 'Sara Alfa' && $a->date !== '2020-01-01' && $a->level === 'Høy' && $a->criteriaRef === 'Flyplassmanual 2.4.3', 'serveren setter navn, dato, nivå og henvisning, ikke det som ble sendt');
+$ri3 = json_decode(json_encode($r->data->risks[0]), true);
+$r = T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['risks' => $arr(array_merge($ri3, ['acceptance' => array_merge($ri3['acceptance'], ['by' => 'Falsk Navn', 'informed' => '2026-12-11', 'informedHow' => 'Brief'])]), $ri3)])], 'bruker registrerer at deltakerne er informert');
+$a = $r->data->risks[0]->acceptance ?? null;
+T::sjekk($a && $a->by === 'Sara Alfa' && $a->informedHow === 'Brief', 'aksepten kan ikke skrives om etterpå, men informasjonen lagres');
+$sk = ['id' => 'RAP-2026-090', 'title' => 'Test', 'status' => 'Tiltak', 'type' => 'Hendelse'];
+T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr($sk)])], 'bruker melder en sak');
+T::nektet($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr(array_merge($sk, ['status' => 'Lukket', 'closedBy' => 'Meg']), $sk)])], 'bruker kan ikke lukke en sak');
+$r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr(array_merge($sk, ['status' => 'Lukket', 'closedBy' => 'Noen Andre']), $sk)])], 'Safety Manager lukker saken');
+$l = array_values(array_filter($r->data->reports, fn($x) => $x->id === 'RAP-2026-090'))[0] ?? null;
+T::sjekk($l && $l->closedBy === 'Sara Alfa' && $l->closedAt === date('Y-m-d'), 'serveren setter hvem som lukket og når');
+
+echo "== Revisor og rollekombinasjoner (K3)\n";
+$rv = ['id' => 'REV-1', 'name' => 'Intern revisjon', 'date' => '2027-01-10', 'status' => 'Planlagt', 'target' => ['kind' => 'sms', 'id' => ''], 'lead' => $smA->user['id'], 'team' => []];
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr($rv)])], 'Safety Manager kan ikke revidere hele SMS-et', 409);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr(array_merge($rv, ['lead' => $smB->user['id']]))])], 'revisor må være bruker på plassen', 400);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr(array_merge($rv, ['lead' => '']))])], 'revisjon uten revisor (fritekst) avvises', 400);
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr(array_merge($rv, ['lead' => $uA->user['id']]))])], 'bruker uten ansvar for området kan være revisor');
+
 echo "== Journal\n";
 $j1 = ['id' => 'j1', 'at' => '2026-12-10T10:00:00Z', 'by' => 'Bjørn Alfa', 'kind' => 'post', 'text' => 'Vaktskifte', 'ref' => ''];
 T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['journal' => ['t' => 'arr', 'id' => 'id', 'up' => [$j1], 'rm' => [], 'nw' => ['j1'], 'order' => ['j1']]])], 'ny post i journalen');

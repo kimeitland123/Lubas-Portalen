@@ -91,6 +91,12 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   const fr = sm.frames().find(x => x !== sm.mainFrame());
   ok(!!fr, 'SMS åpner i rammen');
   await sm.screenshot({ path: OUT + 'n-sm-sms.png' });
+  // Tilgjengelighet (D5): axe-core med reglene for WCAG 2.2 AA på portalen og i SMS-rammen. Hoppes over hvis axe-core ikke er installert.
+  let axeSrc = null; try { axeSrc = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch { console.log('MERK axe-core mangler, tilgjengelighetstesten hoppes over'); }
+  if (axeSrc) for (const [navn, f] of [['portalen', sm.mainFrame()], ['SMS-rammen', fr]]) {
+    const v = await f.evaluate(async src => { if (!window.axe) (0, eval)(src); const r = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }); return r.violations.map(x => x.id + ': ' + x.nodes.slice(0, 2).map(n => n.target.join(' ')).join(', ')); }, axeSrc);
+    ok(v.length === 0, `Ingen WCAG-feil i ${navn} (axe-core) ` + JSON.stringify(v));
+  }
   // Skriver til SMS via broen og leser tilbake
   const saved = await sm.evaluate(async aid => { const r = await Store.smsPatch(aid, { v: 1, keys: { site: { t: 'set', v: 'Testplass Nord' } } }); const d = await Store.smsGet(aid); return d && d.site; }, nord);
   ok(saved === 'Testplass Nord', 'Safety Manager lagrer i SMS på serveren');

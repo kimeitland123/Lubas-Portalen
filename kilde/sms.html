@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src __SCRIPT_HASHES__; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; object-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="nb"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src __SCRIPT_HASHES__; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; object-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>SMS – LuBaS-portalen</title>
 <style id="sms-utilities">
 /* Grunnoppsett (tilsvarer Tailwind «preflight»), brukt når portalen kjører uten Tailwind-skriptet. */
@@ -163,7 +163,7 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;letter-spacing:.01em}
 .nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 @media (min-width:1024px){.nav{flex-direction:column;overflow:visible}}
 .nav .nav-grp{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-mute, #9aa4ae);padding:10px 12px 2px}
-.nav a{display:flex;align-items:center;gap:10px;white-space:nowrap;padding:7px 12px;border-radius:3px;color:var(--ink-fg);text-decoration:none;font-family:var(--f-display);font-weight:600;font-size:17px;letter-spacing:.06em;text-transform:uppercase;border:2px solid transparent}
+.nav a{display:flex;align-items:center;gap:10px;white-space:normal;overflow-wrap:anywhere;padding:7px 12px;border-radius:3px;color:var(--ink-fg);text-decoration:none;font-family:var(--f-display);font-weight:600;font-size:17px;letter-spacing:.06em;text-transform:uppercase;border:2px solid transparent}
 .nav a:hover{background:var(--ink-2)}
 .nav a .k{font-family:var(--f-mono);font-size:11px;color:var(--ink-muted);letter-spacing:0}
 .nav a[aria-current="page"]{background:var(--sign-bg);color:var(--sign-fg);border-color:var(--sign-fg);box-shadow:inset 0 0 0 2px var(--sign-bg)}
@@ -175,7 +175,7 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;letter-spacing:.01em}
 
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:6px}
 .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.panel-head h2{font-size:20px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.panel-head h2{font-size:20px;font-weight:700}
 .panel-body{padding:16px}
 .btn{display:inline-flex;align-items:center;gap:6px;border-radius:4px;padding:8px 14px;font-weight:500;font-size:13.5px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;white-space:nowrap}
 .btn:hover{background:var(--surface-2)}
@@ -233,7 +233,7 @@ textarea.inp{resize:vertical}
 .src.central::before{content:"";flex:none;width:8px;height:9px;background:currentColor;clip-path:polygon(15% 45%,15% 30%,30% 8%,70% 8%,85% 30%,85% 45%,100% 45%,100% 100%,0 100%,0 45%,30% 45%,30% 30%,40% 20%,60% 20%,70% 30%,70% 45%)}
 .admin-bar{background:var(--accent);color:var(--accent-fg);font-weight:600;font-size:12.5px;padding:6px 12px;border-radius:4px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .cnt{font-family:var(--f-display);font-weight:700;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
-.form-sub{grid-column:1/-1;font-family:var(--f-display);font-weight:700;font-size:17px;text-transform:uppercase;letter-spacing:.05em;padding-top:8px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.form-sub{grid-column:1/-1;font-family:var(--f-display);font-weight:700;font-size:17px;padding-top:8px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 
 .mx-wrap{overflow-x:auto}
 .matrix{display:grid;grid-template-columns:minmax(96px,auto) repeat(5,minmax(48px,1fr));gap:3px;min-width:370px}
@@ -256,7 +256,7 @@ button.mx-cell:hover{border-color:var(--fg)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 
 .tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line)}
-.tabs button{padding:8px 14px;font-family:var(--f-display);font-weight:600;font-size:17px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px;background:none;cursor:pointer;white-space:nowrap}
+.tabs button{padding:8px 14px;font-family:var(--f-display);font-weight:600;font-size:17px;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px;background:none;cursor:pointer;white-space:nowrap}
 .tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
 
 .bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
@@ -275,7 +275,7 @@ dl.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));ga
 dl.meta dt{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 dl.meta dd{font-weight:500;overflow-wrap:anywhere}
 .sec{display:flex;flex-direction:column;gap:10px;padding-top:18px;margin-top:18px;border-top:1px solid var(--line)}
-.sec > h3{font-size:18px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.sec > h3{font-size:18px;font-weight:700;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 
 /* SRM-trinn: en reell sekvens (AATMP-01 fig. 1-2), derfor nummerert */
 .steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
@@ -349,7 +349,7 @@ body.lim [data-new]:not([data-new=report]):not([data-new=proposal]):not([data-ne
 .modal-panel{position:relative;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;width:100%;max-width:880px;margin-block:24px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
 .modal-panel.narrow{max-width:540px}
 .modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
-.modal-head h2{font-size:22px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;min-width:0;overflow-wrap:anywhere}
+.modal-head h2{font-size:22px;font-weight:700;min-width:0;overflow-wrap:anywhere}
 .modal-body{padding:18px}
 .icon-btn{width:34px;height:34px;border-radius:4px;font-size:22px;line-height:1;color:var(--muted);background:none;cursor:pointer;flex:none}
 .icon-btn:hover{background:var(--surface-2);color:var(--fg)}
@@ -742,6 +742,15 @@ const PL = p => SC().P[p][0], PD = p => SC().P[p][1];
 const SL = s => SC().S[s][0], SD = s => SC().S[s][1];
 const codeOf = (p, s) => SC().code(p, s);
 const clsName = t => (LEVEL_NAMES[S.matrix.scale] || {})[t] || t;
+/* Akseptkriterier (K4): hvem som aksepterer hvert risikonivå, med henvisning til manualen og begrunnelse. Serveren sjekker rollen og setter navn og tid. */
+const critOf = () => S.acceptCrit || null;
+const critMissing = () => { const c = critOf(); if (!c || !String(c.ref || '').trim()) return 'Akseptkriteriene er ikke lagt inn.'; if (!String(c.why || '').trim()) return 'Akseptkriteriene mangler begrunnelse.';
+  const miss = levelsNow().filter(t => !((c.levels || {})[t] || []).length); return miss.length ? 'Akseptkriteriene mangler hvem som aksepterer: ' + miss.map(clsName).join(', ') + '.' : ''; };
+const dutyName = id => { for (const d of S.depts || []) for (const u of d.duties || []) if (u.id === id) return `${u.title} (${d.name})`; return 'Ukjent rolle'; };
+const critLabel = e => e.t === 'f' ? (CTX.funcLabels || {})[e.id] || e.id : e.t === 'u' ? personName(e.id) || 'Ukjent person' : e.t === 'd' ? dutyName(e.id) : '';
+const critHit = e => e.t === 'f' ? (UF.includes(e.id) || funcDep(e.id) === U.id) : e.t === 'u' ? e.id === U.id : e.t === 'd' ? (S.depts || []).some(d => (d.duties || []).some(u => u.id === e.id && (u.holders || []).includes(U.id))) : false;
+const canAccept = lvl => { const c = critOf(); return !!c && Object.entries(c.levels || {}).some(([t, L]) => RANK[t] >= RANK[lvl] && (L || []).some(critHit)); };
+const authOf = t => { const c = critOf(), L = ((c || {}).levels || {})[t] || []; return c ? (L.length ? L.map(critLabel).join(', ') : 'Ikke lagt inn') : (S.authority || {})[t] || 'Ikke lagt inn'; };
 const torText = t => (TOR_ALL[S.matrix.scale] || TOR_ALL.AATMP)[t] || '';
 const TOR = new Proxy({}, {get: (_, t) => torText(t)});
 
@@ -1181,7 +1190,7 @@ function pageHead(eyebrow, title, actions = '', lead = '') {
   return `<header class="flex flex-wrap items-end justify-between gap-4 mb-6">
     <div class="min-w-0 flex flex-col gap-1">
       <div class="eyebrow">${eyebrow}</div>
-      <h1 class="text-4xl font-bold uppercase" style="letter-spacing:.03em">${title}</h1>
+      <h1 class="text-4xl font-bold">${title}</h1>
       ${lead ? `<p class="muted max-w-3xl">${lead}</p>` : ''}
     </div>
     <div class="flex flex-wrap gap-2">${actions}</div>
@@ -3147,7 +3156,7 @@ function viewCriteria() {
     <section class="panel"><div class="panel-head"><h2>Akseptansenivå og tolerabilitet ${S.matrix.scale === 'ICAO' ? ref('ICAO Doc 9859') : ''}</h2></div>
       <div class="panel-body flex flex-col gap-3">
         ${levelsNow().map(t => `<div class="flex flex-col gap-1" style="border-left:4px solid var(--${TOL_TONE[t]});padding-left:10px">
-          <div class="font-semibold">${clsName(t)}</div><p class="text-sm">${TOR[t]}</p><p class="text-xs muted">Akseptanse: <b>${esc(S.authority[t])}</b></p></div>`).join('')}
+          <div class="font-semibold">${clsName(t)}</div><p class="text-sm">${TOR[t]}</p><p class="text-xs muted">Akseptanse: <b>${esc(authOf(t))}</b></p></div>`).join('')}
       </div></section>
     <section class="panel lg:col-span-2"><div class="panel-head"><h2>Skalaer</h2></div>
       <div class="grid md:grid-cols-2">
@@ -3302,29 +3311,27 @@ function showRisk(id) {
   if (U.id && k.createdBy === U.id && k.status === 'Utkast') MODAL_OK = true; /* egen risikovurdering kan endres til den sendes videre */
   const st = stepsOf(k), w = worst(k), D = k.desc || {};
   const ready = st.slice(0, 3).every(s => s.done);
-  const auth = w ? S.authority[w] : '';
+  const auth = w ? authOf(w) : '', lock = critMissing();
   const A = k.acceptance || {};
   let acc = '';
   if (['Utkast','Avvist','Stanset'].includes(k.status)) acc = `
     ${k.acceptance && k.status !== 'Utkast' ? `<div class="notice crit">${esc(A.decision)} ${fmtD(A.date)} av ${esc(A.by)}. ${esc(A.comment)}</div>` : ''}
+    ${lock ? `<div class="notice crit"><b>Risikomodulen er låst.</b> ${esc(lock)} Ledelsen legger dem inn under Risiko → Matrise, med henvisning til manualen.</div>` : ''}
     ${!ready ? `<div class="notice warn"><b>Ikke klar for akseptanse.</b><ul class="dash mt-1">${st.slice(0, 3).filter(s => !s.done).map(s => `<li>Trinn ${s.n}: ${s.miss}</li>`).join('')}</ul></div>` : `<div class="notice">Trinn 1–3 er fullført. Restrisiko <b>${clsName(w)}</b> skal aksepteres av minst: <b>${esc(auth)}</b>. Skjemaet kvalitetssikres før det legges fram for den som godkjenner.</div>`}
     <form id="qaForm" class="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] items-end">
-      ${fld('Kvalitetssikret av (en med god kjennskap til risikovurdering)', inp('qaBy', k.qa?.by || MY_NAME, 'text', `required ${ready ? '' : 'disabled'}`), 'Forhåndsutfylt med deg som er logget inn')}
-      ${fld('Dato', inp('qaDate', k.qa?.date || today(), 'date', `required ${ready ? '' : 'disabled'}`))}
-      <button class="btn btn-primary" ${ready ? '' : 'disabled'}>Send til akseptanse</button></form>`;
+      <p class="text-sm sm:col-span-2">Kvalitetssikret av deg: <b>${esc(MY_NAME)}</b>. Navn og dato føres av systemet.</p>
+      <button class="btn btn-primary" ${ready && !lock ? '' : 'disabled'}>Send til akseptanse</button></form>`;
   else if (k.status === 'Til akseptanse') acc = `
     ${k.qa?.by ? `<div class="notice ok">Kvalitetssikret ${fmtD(k.qa.date)} av ${esc(k.qa.by)}.</div>` : ''}
     <div class="notice ${w === 'Intolerabel' ? 'crit' : ''}">Restrisiko <b>${clsName(w)}</b> skal aksepteres av minst: <b>${esc(auth)}</b>.${w === 'Intolerabel' ? ` Eskalert: ${esc(k.opNecText)}` : ''}</div>
-    <form id="apForm" class="grid gap-3 sm:grid-cols-2">
-      <div class="form-sub">Signatur 1 · Risikovurderingen godkjent og tiltakene implementert eller vurdert</div>
-      ${fld('Godkjent av', inp('apprBy', MY_NAME, 'text', 'required placeholder="Navn og stilling"'), 'Forhåndsutfylt med deg som er logget inn')}${fld('Dato', inp('apprDate', today(), 'date', 'required'))}
-      <div class="form-sub">Signatur 2 · Restrisiko akseptert iht. risikomatrisen</div>
-      <label class="check sm:col-span-2"><input type="checkbox" id="f-same"><span>Samme person signerer begge feltene. Det er tillatt når restrisikonivået gir det.</span></label>
-      ${fld('Akseptert av', inp('apBy', MY_NAME, 'text', 'required placeholder="Navn og stilling"'))}${fld('Dato', inp('apDate', today(), 'date', 'required'))}
+    ${lock ? `<div class="notice crit"><b>Risikomodulen er låst.</b> ${esc(lock)}</div>` : ''}
+    ${lock || !canAccept(w) ? `<div class="notice">Du kan ikke ta beslutningen. Restrisiko <b>${clsName(w)}</b> aksepteres av: <b>${esc(auth)}</b>${critOf() ? ` (${esc(critOf().ref)})` : ''}.</div><div><button type="button" class="btn btn-ghost" id="backDraft">Tilbake til utkast</button></div>` : `<form id="apForm" class="grid gap-3 sm:grid-cols-2">
+      <div class="form-sub sm:col-span-2">Risikovurderingen er godkjent, tiltakene er implementert eller vurdert, og restrisikoen aksepteres etter akseptkriteriene (${esc(critOf().ref)}).</div>
+      <p class="text-sm sm:col-span-2">Signeres av deg: <b>${esc(MY_NAME)}</b>. Navn, dato og nivå føres av systemet.</p>
       ${fld('Kommentar', txt('apComment', '', 2), '', 'sm:col-span-2')}
       ${w === 'Intolerabel' ? `<label class="check sm:col-span-2"><input type="checkbox" id="f-apOpNec" required><span>Jeg bekrefter at jeg har myndighet til å akseptere restrisiko på høyeste nivå.</span></label>` : ''}
       <div class="sm:col-span-2 flex gap-2 flex-wrap"><button class="btn btn-primary" data-decision="Akseptert">Aksepter restrisiko</button><button class="btn btn-danger" data-decision="Avvist">Avvis: krev flere tiltak</button><button class="btn btn-danger" data-decision="Stanset">Stans aktiviteten</button><button type="button" class="btn btn-ghost" id="backDraft">Tilbake til utkast</button></div>
-    </form>`;
+    </form>`}`;
   else if (k.status === 'Akseptert') acc = `
     <div class="tbl-wrap"><table class="tbl"><tbody>
       <tr><td class="muted" style="width:42%">Kvalitetssikret</td><td>${esc(A.qaBy || k.qa?.by || '—')} ${fmtD(A.qaDate || k.qa?.date)}</td></tr>
@@ -3384,7 +3391,7 @@ function showRisk(id) {
       </div>`; }).join('') : '<p class="muted text-sm">Ingen farer registrert. Bruk farebiblioteket.</p>'}
       ${hasIntol ? `<form id="opNecForm" class="hz" style="border-color:var(--crit)">
         <div class="font-semibold">Eskalering til øverste nivå</div>
-        <label class="check"><input type="checkbox" id="f-opNec" ${k.opNec ? 'checked' : ''}><span>Be om akseptanse av restrisiko på høyeste nivå (${esc(S.authority.Intolerabel)}).</span></label>
+        <label class="check"><input type="checkbox" id="f-opNec" ${k.opNec ? 'checked' : ''}><span>Be om akseptanse av restrisiko på høyeste nivå (${esc(authOf('Intolerabel'))}).</span></label>
         ${fld('Begrunnelse: hvorfor gevinsten er større enn risikoen, eller operasjonell nødvendighet', txt('opNecText', k.opNecText, 2))}
         <div><button class="btn btn-sm">Lagre eskalering</button></div></form>` : ''}
     </section>
@@ -3420,7 +3427,7 @@ function showRisk(id) {
     $$('[data-hzdel]', b).forEach(x => x.addEventListener('click', () => { if (!arm(x)) return; k.hazards = k.hazards.filter(h => h.id !== x.dataset.hzdel); touchSRM(k, 'Fare slettet'); save('Fare slettet', k.id); showRisk(id); render(); }));
     $$('[data-cstat]', b).forEach(s => s.addEventListener('change', () => { const [hid, cid] = s.dataset.cstat.split(':'); k.hazards.find(h => h.id === hid).controls.find(c => c.id === cid).status = s.value; save(`Tiltak satt til ${s.value.toLowerCase()}`, k.id); showRisk(id); render(); }));
     $('#opNecForm', b)?.addEventListener('submit', e => { e.preventDefault(); k.opNec = $('#f-opNec', b).checked; k.opNecText = $('#f-opNecText', b).value.trim(); touchSRM(k, 'Eskalering endret'); save('Eskalering lagret', k.id); showRisk(id); render(); });
-    $('#qaForm', b)?.addEventListener('submit', e => { e.preventDefault(); k.qa = {by:$('#f-qaBy', b).value.trim(), date:$('#f-qaDate', b).value}; k.status = 'Til akseptanse'; k.acceptance = null;
+    $('#qaForm', b)?.addEventListener('submit', e => { e.preventDefault(); k.qa = {by:MY_NAME, date:today()}; k.status = 'Til akseptanse'; k.acceptance = null;
       revise(k, `Kvalitetssikret av ${k.qa.by} og sendt til akseptanse (restrisiko ${clsName(w).toLowerCase()})`); save('Sendt til akseptanse', k.id); showRisk(id); render(); });
     $('#f-same', b)?.addEventListener('change', e => { if (e.target.checked) { $('#f-apBy', b).value = $('#f-apprBy', b).value; $('#f-apDate', b).value = $('#f-apprDate', b).value; } });
     $('#infForm', b)?.addEventListener('submit', e => { e.preventDefault(); k.acceptance.informed = $('#f-infDate', b).value; k.acceptance.informedHow = $('#f-infHow', b).value.trim(); revise(k, `Gjort kjent for deltakerne (${k.acceptance.informedHow})`); save('Gjort kjent for deltakerne', k.id); showRisk(id); render(); });
@@ -3432,7 +3439,7 @@ function showRisk(id) {
     if (ap) { let decision = 'Akseptert';
       $$('[data-decision]', ap).forEach(btn => btn.addEventListener('click', () => decision = btn.dataset.decision));
       ap.addEventListener('submit', e => { e.preventDefault();
-        k.status = decision; k.acceptance = {qaBy:k.qa?.by || '', qaDate:k.qa?.date || '', approveBy:$('#f-apprBy', b).value.trim(), approveDate:$('#f-apprDate', b).value, by: $('#f-apBy', b).value.trim(), date: $('#f-apDate', b).value, decision, comment: $('#f-apComment', b).value.trim(), informed:'', informedHow:''};
+        k.status = decision; k.acceptance = {qaBy:k.qa?.by || '', qaDate:k.qa?.date || '', approveBy:MY_NAME, approveDate:today(), by:MY_NAME, date:today(), decision, comment: $('#f-apComment', b).value.trim(), informed:'', informedHow:''};
         revise(k, `${decision} av ${k.acceptance.by}`); save(`SRM ${decision.toLowerCase()}`, k.id); showRisk(id); render(); });
     }
     $('#newLessonK', b).addEventListener('click', () => lessonForm(null, {srcKind:'SRM', srcRef:k.id, title:k.title}));
@@ -4779,17 +4786,37 @@ document.addEventListener('change', e => { const t = e.target, ds = t.dataset ||
   if (ds.mind) { const [k, f] = ds.mind.split(':'); S.ind = S.ind || {}; S.ind[k] = S.ind[k] || {}; S.ind[k][f] = f === 'on' ? t.checked : +t.value; save('Indikator endret: ' + (IND_DEF.find(d => d.k === k) || {}).n); }
   if (ds.mfrist) { S.frist = {...frister(), [ds.mfrist]: Math.max(1, +t.value || 1)}; save('Saksfrist endret'); }
 });
+/* Akseptkriteriene (K4): én linje per nivå. Velg funksjoner, roller fra Avdelinger og roller, eller navngitte personer. */
+function critEditor() {
+  const c = critOf() || {}, F = Object.entries(CTX.funcLabels || {}).filter(([k]) => !['am', 'cmm'].includes(k) || isEasa() || k === 'am'),
+    D = (S.depts || []).flatMap(d => (d.duties || []).map(u => [u.id, `${u.title} (${d.name})`])), Pp = (CTX.people || []).map(p => [p.id, p.name]);
+  const box = (t, k, id, label) => { const on = (((c.levels || {})[t]) || []).some(e => e.t === k && e.id === id); return `<label class="check"><input type="checkbox" data-crit="${t}" value="${k}:${esc(id)}" ${on ? 'checked' : ''}><span>${esc(label)}</span></label>`; };
+  const grp = (h, items) => items.length ? `<div><div class="text-xs muted mb-1">${h}</div><div class="flex flex-wrap gap-x-4 gap-y-1">${items.join('')}</div></div>` : '';
+  return `<h3 class="text-lg font-bold">Akseptkriterier</h3>
+    <p class="text-sm muted">Legg inn det manualen sier om hvem som aksepterer hvert risikonivå. Den som kan akseptere et høyere nivå, kan også akseptere et lavere. Til dette er lagt inn, kan ingen risikovurdering sendes til akseptanse.</p>
+    ${fld('Henvisning til manualen', inp('critRef', c.ref || '', 'text', 'required placeholder="F.eks. Flyplassmanual kap. 2.4.3"'))}
+    ${fld('Begrunnelse for matrisen og nivåene', txt('critWhy', c.why || '', 2))}
+    ${levelsNow().slice().reverse().map(t => `<fieldset class="card p-3 flex flex-col gap-2"><legend class="font-semibold">${esc(clsName(t))}</legend>
+      ${grp('Ledelsesfunksjoner', F.map(([k, l]) => box(t, 'f', k, l)))}${grp('Roller i Avdelinger og roller', D.map(([id, l]) => box(t, 'd', id, l)))}${grp('Navngitte personer', Pp.map(([id, l]) => box(t, 'u', id, l)))}</fieldset>`).join('')}
+    ${c.setBy ? `<p class="text-xs muted">Sist lagt inn av ${esc(c.setBy)} ${fmtD(String(c.setAt || "").slice(0, 10))}.</p>` : ''}`;
+}
 const canKrit = () => !CTX.masterMode && (P.adm || P.sm || P.lps || P.op) && CTX.canEdit;
 function masterCriteriaModal() {
   const lok = !CTX.masterMode, mark = () => { if (lok) S.matrix.source = 'lokal'; };
   openModal(lok ? 'Risikokriterier for landingsplassen' : 'Risikokriterier for alle landingsplasser', `<div class="flex flex-col gap-4">
     <p class="text-sm muted">Klikk en celle for å endre risikonivået.</p>${matrixHTML({edit:true})}${legend()}
     <div><button type="button" class="btn btn-sm" id="mPreset">Bytt til ICAO-matrisen</button></div>
-    <h3 class="text-lg font-bold uppercase">Akseptansenivå</h3>${levelsNow().map(t => fld(clsName(t), inp('auth-' + t, S.authority[t]))).join('')}
-    <div><button type="button" class="btn btn-primary" id="mSaveAuth">Lagre akseptansenivå</button></div></div>`, {onMount: b => {
+    ${lok ? critEditor() : `<h3 class="text-lg font-bold uppercase">Akseptansenivå</h3>${levelsNow().map(t => fld(clsName(t), inp('auth-' + t, S.authority[t]))).join('')}`}
+    <div><button type="button" class="btn btn-primary" id="mSaveAuth">${lok ? 'Lagre akseptkriteriene' : 'Lagre akseptansenivå'}</button></div></div>`, {onMount: b => {
       $$('[data-cyc]', b).forEach(x => x.addEventListener('click', () => { const k = x.dataset.cyc; S.matrix.cells[k] = (SC().levels.length === 4 ? {A:'T', T:'H', H:'I', I:'A'} : {A:'T', T:'I', I:'A', H:'I'})[S.matrix.cells[k]]; mark(); save(`Risikoklasse for ${k} endret til ${clsName(T_NAME[S.matrix.cells[k]])}`); masterCriteriaModal(); render(); }));
       $('#mPreset', b).addEventListener('click', e => { if (!arm(e.currentTarget)) return; S.matrix = {scale:'ICAO', cells:PRESETS.ICAO(), source:lok ? 'lokal' : 'sentral', ref:'ICAO Doc 9859'}; S.authority = {...LOCAL_AUTHORITY, ...S.authority}; save('Risikomatrisen er byttet til ICAO-matrisen'); masterCriteriaModal(); render(); });
-      $('#mSaveAuth', b).addEventListener('click', () => { levelsNow().forEach(t => S.authority[t] = $('#f-auth-' + t, b).value.trim()); mark(); save('Akseptansenivå lagret'); closeModal(); render(); });
+      $('#mSaveAuth', b).addEventListener('click', () => {
+        if (lok) { const ref = $('#f-critRef', b).value.trim(), why = $('#f-critWhy', b).value.trim(), levels = {};
+          levelsNow().forEach(t => { levels[t] = $$(`[data-crit="${t}"]:checked`, b).map(x => { const [k, id] = x.value.split(':'); return {t:k, id}; }); });
+          if (!ref) return toast('Skriv hvor i manualen akseptkriteriene står.'); if (!why) return toast('Skriv begrunnelsen for matrisen og nivåene.');
+          const miss = levelsNow().filter(t => !levels[t].length); if (miss.length) return toast('Velg hvem som aksepterer: ' + miss.map(clsName).join(', ') + '.');
+          S.acceptCrit = {ref, why, levels}; levelsNow().forEach(t => S.authority[t] = authOf(t)); mark(); save('Akseptkriteriene er lagt inn'); closeModal(); render(); return; }
+        levelsNow().forEach(t => S.authority[t] = $('#f-auth-' + t, b).value.trim()); mark(); save('Akseptansenivå lagret'); closeModal(); render(); });
     }});
 }
 document.addEventListener('click', e => { if (e.target.closest('#mEditKrit') || (e.target.closest('#locKrit') && canKrit())) masterCriteriaModal(); });

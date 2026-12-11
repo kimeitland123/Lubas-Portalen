@@ -713,7 +713,14 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.5.0 (testfase)', date: '11.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.6.0 (testfase)', date: '11.12.2026', items: [
+  'Akseptkriterier: ledelsen legger inn hvem som aksepterer hvert risikonivå, med henvisning til manualen og begrunnelse. Til det er gjort, kan ingen risikovurdering sendes til akseptanse.',
+  'Den som kan akseptere et høyere nivå, kan også akseptere et lavere. Kriteriene kan peke på ledelsesfunksjoner, roller i Avdelinger og roller eller navngitte personer.',
+  'Serveren sjekker hvem som aksepterer risiko, lukker saker og godkjenner arbeid. Navn og dato settes av systemet og kan ikke skrives om etterpå.',
+  'Revisor velges blant brukerne på plassen. Den som leder avdelingen som revideres, eller er Safety Manager ved revisjon av hele SMS-et, kan ikke være revisor.',
+  'Rollekombinasjoner sjekkes også på BSL-plasser: Safety Manager skal være uavhengig av linjen (sikkerhetsstyringsforskriften § 6 (4)).',
+  'Overskrifter med vanlig skrift, ingen kuttet tekst i menyen, og språket i SMS-rammen er merket som norsk.'
+] }, { v: 'LuBaS 1.5.0 (testfase)', date: '11.12.2026', items: [
   'Roller gjelder per landingsplass. En person kan være Safety Manager på én plass og landingsplassjef på en annen. Serveren sjekker rollen på plassen.',
   'En ny ledelsesrolle registreres med henvisning til dokumentet personen er utpekt i, for eksempel flyplassmanualen. Henvisningen står i loggen, og en rolle som tas bort, beholdes i historikken.',
   'Kunder: hver landingsplass hører til en kunde. Master Admin fører avtale, databehandleravtale og kontaktperson under Landingsplassregister → Kunder.',
