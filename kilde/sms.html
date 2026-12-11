@@ -358,12 +358,13 @@ body.lim [data-new]:not([data-new=report]):not([data-new=proposal]):not([data-ne
 
 /* ===== Design D (valgt 4. november 2026): stålblå bakgrunn, hvite bokser, modulfargen i panelhoder og tall ===== */
 
-:root{--bg:#D9E2EA;--surface:#FFFFFF;--surface-2:#EEF3F7;--line:#BFCBD6;--muted:#46525F}
-.panel{box-shadow:0 2px 6px rgba(11,22,38,.10);border-color:#C9D4DE}
-.panel-head{background:#EEF3F7;border-radius:12px 12px 0 0}
+/* Endret 11.12.2026 (Liam): flatene følger mobilskissen. Lys bakgrunn, hvite kort med tynn kant, ingen fargede panelhoder. */
+:root{--bg:#F3F5F7;--surface:#FFFFFF;--surface-2:#ECF0F3;--line:#D5DBE1;--muted:#46525F}
+.panel{box-shadow:none;border-color:#D5DBE1;border-radius:14px}
+.panel-head{background:transparent;border-radius:14px 14px 0 0}
 .panel-head h2{color:var(--mod-text)}
 .cnt{color:var(--mod);font-size:36px}
-.tile{background:#FBFCFD}
+.tile{background:#FFFFFF}
 .main-inner::before{height:6px}
 .notice{border-radius:10px}
 

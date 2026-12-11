@@ -487,7 +487,12 @@ function renderRail() {
     const pages = dagN && sty.length ? `<div class="nav-sub-head nav-grp-rail" role="presentation">Daglig</div>${dag.join('')}<div class="nav-sub-head nav-grp-rail" role="presentation">Styring</div>${sty.join('')}` : items.join('');
     const many = S.role.canAdmin || airportList().length > 1;
     return `${many ? back('#hub', 'Landingsplasser') : ''}
-      <div class="nav-mod ${MOD_CLS[curMod.id] || ''}"><span class="nav-dot"></span>${(() => { const sa = curAirport() || {}; return `<span class="nav-mod-code">${esc(sa.icao || curMod.short)}</span><span class="nav-mod-name truncate">${esc(sa.name || curMod.name.replace(/^[A-Z]+ – /, ''))}</span>`; })()}</div>
+      ${(() => { const sa = curAirport() || {}, inner = `<span class="nav-dot"></span><span class="nav-mod-code">${esc(sa.icao || curMod.short)}</span><span class="nav-mod-name truncate">${esc(sa.name || curMod.name.replace(/^[A-Z]+ – /, ''))}</span>`;
+        /* Bytt plass rett fra navnet (som i appen). Listen er plassene serveren har gitt brukeren tilgang til. */
+        const andre = airportList().filter(a => a.id !== sa.id);
+        if (!andre.length) return `<div class="nav-mod ${MOD_CLS[curMod.id] || ''}">${inner}</div>`;
+        return `<details class="nav-mod-sw"><summary class="nav-mod ${MOD_CLS[curMod.id] || ''}" aria-label="Bytt landingsplass. Du er på ${esc(sa.name || '')}">${inner}<span class="nav-mod-chev" aria-hidden="true">▾</span></summary>
+          <div class="nav-mod-list" role="group" aria-label="Bytt landingsplass">${andre.map(a => `<button type="button" class="nav-item nav-ap" data-act="hubOpen" data-id="${esc(a.id)}">${a.icao ? `<span class="nav-mod-code" style="font-size:13px">${esc(a.icao)}</span>` : ''}<span class="truncate">${esc(a.name)}</span></button>`).join('')}</div></details>`; })()}
       ${pages ? `<div class="nav-sub nav-pages">${pages}</div>` : ''}`;
   };
   /* Nivå 1: landingsplassene (og Master Admin for systemeier). */
