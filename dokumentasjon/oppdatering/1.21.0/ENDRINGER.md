@@ -22,6 +22,14 @@ Kjeden er nå en fast test i nettlesertesten.
 
 Ingen endring i databasen. Eksisterende vurderinger og merknader beholdes. `bevis` er et nytt felt i vurderingen.
 
-## Ikke med ennå
+## Dekning i portalen
 
-Forslag til ny status for «dekning i portalen» i kravregistrene ligger til godkjenning hos systemeier. Den legges inn etter godkjenning.
+Status for «dekning i portalen» i alle tre kravregistrene er oppdatert (godkjent av systemeier 11.12.2026). Alle regelverk bruker nå de samme ordene: Støttet, Delvis, Mangler, Dokumenteres med bevis og Utenfor portalen. Listen ligger i `innhold/dekning.json` og brukes av `innhold/lag_innhold.py`. Innholdsversjon 2026-12-11.5.
+
+| Regelverk | Før | Etter |
+|---|---|---|
+| Militær (24) | Ikke vurdert 23, Mangler 1 | Støttet 23, Dokumenteres med bevis 1 |
+| EASA (137) | Utenfor portalen 59, Delvis 40, Mangler 28, Dekket 10 | Delvis 49, Utenfor portalen 43, Dokumenteres med bevis 16, Støttet 15, Mangler 14 |
+| BSL (199) | Ikke vurdert 133, Dokumenteres i samsvarsoversikten 40, Støttet 22, Utenfor portalen 4 | Støttet 118, Dokumenteres med bevis 42, Delvis 35, Utenfor portalen 4 |
+
+Dekningen sier hva portalen gjør. Plassens egne vurderinger er urørt.

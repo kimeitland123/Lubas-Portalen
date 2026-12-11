@@ -898,7 +898,8 @@ ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 const WEB_CHANGELOG = [{ v: 'LuBaS 1.21.0 (testfase)', date: '11.12.2026', items: [
   'Bevis per krav i samsvarsoversikten: koble dokumenter, kontroller, risikovurderinger, møter og revisjoner til kravet. Trykk på beviset for å åpne det.',
   'Filteret «Samsvar uten bevis» viser krav som er vurdert som samsvar, men mangler bevis.',
-  'Revisjonsrapport per landingsplass: alle krav med vurdering, bevis og merknad, og åpne funn, avvik fra krav, saker og risikovurderinger. Skriv ut eller last ned.'
+  'Revisjonsrapport per landingsplass: alle krav med vurdering, bevis og merknad, og åpne funn, avvik fra krav, saker og risikovurderinger. Skriv ut eller last ned.',
+  '«Dekning i portalen» er oppdatert i alle kravregistrene, med de samme ordene for alle regelverk.'
 ] }, { v: 'LuBaS 1.20.0 (testfase)', date: '11.12.2026', items: [
   'BSL-kravregisteret: 159 av 199 punkter viser nå den ordrette teksten fra forskriften under «Ordrett tekst». Punkter som gjelder hele kapitler eller vedlegg, viser henvisningen.',
   'Rollekombinasjonen «Safety Manager har ikke ansvar innenfor drift» (forskriften § 6) er godkjent av systemeier.'

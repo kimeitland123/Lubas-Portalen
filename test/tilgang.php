@@ -153,7 +153,7 @@ T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(
 T::nektet($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr(array_merge($sk, ['status' => 'Lukket', 'closedBy' => 'Meg']), $sk)])], 'bruker kan ikke lukke en sak');
 $r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr(array_merge($sk, ['status' => 'Lukket', 'closedBy' => 'Noen Andre']), $sk)])], 'Safety Manager lukker saken');
 $l = array_values(array_filter($r->data->reports, fn($x) => $x->id === 'RAP-2026-090'))[0] ?? null;
-T::sjekk($l && $l->closedBy === 'Sara Alfa' && $l->closedAt === date('Y-m-d'), 'serveren setter hvem som lukket og når');
+T::sjekk($l && $l->closedBy === 'Sara Alfa' && $l->closedAt === (new DateTime('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d'), 'serveren setter hvem som lukket og når');
 
 echo "== Revisor og rollekombinasjoner (K3)\n";
 $rv = ['id' => 'REV-1', 'name' => 'Intern revisjon', 'date' => '2027-01-10', 'status' => 'Planlagt', 'target' => ['kind' => 'sms', 'id' => ''], 'lead' => $smA->user['id'], 'team' => []];

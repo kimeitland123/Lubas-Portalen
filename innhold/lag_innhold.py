@@ -178,6 +178,10 @@ krav_bsl = [{'id': r['ID'], 'regelverk': 'bsl', 'punkt': r['Punkt'], 'tittel': r
 # 1.20.0: hvert BSL-punkt får den ordrette teksten fra Lovdata ved siden av sammendraget (Liam 11.12.2026). Se innhold/bsl_ordrett.py.
 from bsl_ordrett import ordrett_bsl
 ordrett_bsl(krav_bsl, os.path.join(CSV, 'BSL-kilder'))
+# 1.21.0: «dekning i portalen» med felles ord for alle regelverk, godkjent av systemeier 11.12.2026 (innhold/dekning.json).
+DEKNING = json.load(open(os.path.join(ROT, 'innhold', 'dekning.json'), encoding='utf8'))['dekning']
+for reg, liste in (('easa', krav), ('mil', krav_mil), ('bsl', krav_bsl)):
+    for k in liste: k['dekning'] = DEKNING.get(reg + '|' + k['punkt'], k['dekning'])
 for k in krav: k['id'] = k['punkt']; k['regelverk'] = 'easa'
 
 # 4 Rollekombinasjoner (til godkjenning)
@@ -206,7 +210,7 @@ krav_tidligere = [k for k in json.load(open(os.path.join(ROT, 'innhold', 'kravre
 # Rettet 11.12.2026: BSL A 1-3 (FOR-2016-07-01-868) gjelder fortsatt og utfyller (EU) 376/2014. A 1-3 blir i LuBaS, med punktene fra kravregisteret.
 krav_tidligere = [k for k in krav_tidligere if not re.match(r'AATMP', k.get('punkt') or '')]
 ut = {'merknad': 'Militært innhold fra forskrift om militære landingsplasser (FOR-2025-11-25-2328). EASA-innhold fra ' + EAR + ', godkjent av systemeier 10.12.2026. BSL-kravregisteret har et kort sammendrag og den ordrette teksten fra Lovdata 11.12.2026 for hvert punkt der den kan hentes. Punkter som gjelder hele kapitler eller vedlegg, viser henvisningen.',
-      'versjon': '2026-12-11.4', 'roles': innhold['roles'], 'boards': innhold['boards'], 'checks': innhold['checks'], 'hazLib': innhold['hazLib'], 'airsideEasa': airside_krav, 'kravregister': krav, 'kravregisterMil': krav_mil, 'kravregisterBsl': krav_bsl,
+      'versjon': '2026-12-11.5', 'roles': innhold['roles'], 'boards': innhold['boards'], 'checks': innhold['checks'], 'hazLib': innhold['hazLib'], 'airsideEasa': airside_krav, 'kravregister': krav, 'kravregisterMil': krav_mil, 'kravregisterBsl': krav_bsl,
       'kravTidligere': krav_tidligere, 'rollekombinasjoner': komb}
 open(os.path.join(ROT, 'kilde', 'innhold.json'), 'w', encoding='utf8').write(json.dumps(ut, ensure_ascii=False, indent=1))
 os.makedirs(os.path.join(ROT, 'server', 'app', 'innhold'), exist_ok=True)
