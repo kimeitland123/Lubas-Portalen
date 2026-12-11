@@ -18,3 +18,13 @@ Grensesnittet mot nettleseren er uendret. Dokumentasjon og samsvar ligger fortsa
 ## Vei tilbake
 
 Etter 1.16.0 virker ikke 1.15.0 med databasen, fordi endringer ikke lenger skrives til `sms_register` (K18). Veien tilbake er forrige kodepakke og sikkerhetskopien som serveren tar før migrasjonen (7a). Data lagt inn etter oppdateringen går da tapt ved tilbakeføring.
+
+## Min profil (Liam 11.12.2026)
+
+| Hva | Hvor |
+|---|---|
+| Min profil: brukeren endrer navn og telefon selv i portalen (menyen nederst) og i appen (Mer). Saker og journal beholder navnet slik det var | `kilde/portal.js`, `kilde/web.js`, `kilde/app.js`, `server/app/lib/brukeradmin.php` (`Profil`) |
+| E-post endres med passordet og en sekssifret kode til den nye adressen (gjelder 15 minutter, høyst fem forsøk). Den gamle adressen får beskjed. Krever e-post på serveren, ellers gjør Master Admin det | `server/app/lib/brukeradmin.php` |
+| Master Admin og Safety Manager kan endre navn og e-post på brukerne de administrerer: knappen «Endre navn og e-post» i brukerlisten | `kilde/portal.js`, `server/app/lib/brukeradmin.php` |
+| Alle endringene står i loggen med gammel og ny verdi (`user.profile`, `user.email`, `user.identity`) | `server/app/lib/brukeradmin.php` |
+| Migrasjon 10: kolonnen `telefon` og tabellen `epostbytte` (bare hash av koden). Brukte koder merkes, de slettes ikke | `server/app/migrasjoner/010-min-profil.sql` |

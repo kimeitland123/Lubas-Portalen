@@ -792,6 +792,8 @@ ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
 const WEB_CHANGELOG = [{ v: 'LuBaS 1.16.0 (testfase)', date: '11.12.2026', items: [
+  'Min profil: endre navn og telefon selv, i portalen og i appen. E-post endres med passord og en kode til den nye adressen.',
+  'Master Admin og Safety Manager kan endre navn og e-post på brukerne sine. Alt står i loggen med gammel og ny verdi.',
   'SMS i egne tabeller (K18): hver sak, risiko, kontroll og oppgave har sin egen rad. Bare det som er endret, skrives.',
   'Dobbel lagring er avsluttet. Registeret fra før blir liggende urørt som kopi.',
   'Tilgangssjekkene leser bare stedfortredere og avdelinger, ikke hele SMS-et.'
@@ -799,8 +801,6 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.16.0 (testfase)', date: '11.12.2026', items
   'Tydeligere innlogging: e-posten står igjen etter en feil, og feilmeldingen viser hvilken e-post du skrev.',
   '«Vis passord» og varsel når Caps Lock er på, ved innlogging, passordbytte og invitasjon.',
   'Tofaktornøkkelen lagres kryptert i databasen. Nøkler som fantes fra før, krypteres ved oppdateringen.',
-  'Min profil: endre navn og telefon selv, i portalen og i appen. E-post endres med passord og en kode til den nye adressen.',
-  'Master Admin og Safety Manager kan endre navn og e-post på brukerne sine. Alt står i loggen med gammel og ny verdi.',
   'BSL-kravregisteret er kontrollert mot ordrett tekst (199 punkter). EASA-rollene har norsk navn først.'
 ] }, { v: 'LuBaS 1.14.0 (testfase)', date: '11.12.2026', items: [
   'Portalen og appene ligger på eitlandgruppen.no/intern. «Logg inn» på nettsiden åpner portalen.',
