@@ -53,3 +53,18 @@ for ord_ in ('Laget med KI', 'kunstig intelligens', 'KI_MARK', 'DOC_MARK'):
   assert ord_ not in alt, 'Bygget inneholder ' + ord_
 print('portal.html', len(html.encode()), 'byte, sha256', hashlib.sha256(html.encode()).hexdigest())
 print('portal.csp ', len(hasher), 'skript-hasher')
+
+# LuBaS APP (1.11.0): egen side for mobil i lpp-app/app.html, med egen sikkerhetsregel (app.csp). Serveres av www/intern/app/index.php.
+app_js = r('app.js')
+assert app_js.count('__LOGO_IKON__') == 1 and app_js.count('__VER__') == 1
+VER = re.search(r"const VER = 'LuBaS ([^']+)'", portal_js).group(1)
+app_js = app_js.replace('__LOGO_IKON__', LOGO['__LOGO_IKON__']).replace('__VER__', VER)
+app_html = r('app.html').replace('</body>', '<script>\n' + app_js.rstrip('\n') + '\n</script>\n</body>')
+app_hash = sorted(set("'sha256-" + base64.b64encode(hashlib.sha256(b.encode('utf8')).digest()).decode() + "'" for b in skript(app_html)))
+app_html = app_html.replace('__SCRIPT_HASHES__', ' '.join(app_hash)); assert '__SCRIPT_HASHES__' not in app_html
+app_csp = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)">', app_html).group(1) + "; frame-ancestors 'none'"
+for ord_ in ('Laget med KI', 'kunstig intelligens', 'Fjellheim'):
+  assert ord_ not in app_html, 'Appen inneholder ' + ord_
+open(os.path.join(UT, 'app.html'), 'w', encoding='utf8').write(app_html)
+open(os.path.join(UT, 'app.csp'), 'w', encoding='utf8').write(app_csp + '\n')
+print('app.html   ', len(app_html.encode()), 'byte,', len(app_hash), 'skript-hash')

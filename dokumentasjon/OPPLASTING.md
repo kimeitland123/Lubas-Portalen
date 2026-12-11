@@ -1,5 +1,7 @@
 # Slik legger du LuBaS-portalen ut på eitlandgruppen.no
 
+> **Ren restart?** Bruk `LES-MEG-FØRST-RESTART.md`. Den gjelder `lubas.eitlandgruppen.no` og `heli.eitlandgruppen.no`, som begge peker til `www/intern`.
+
 Veiledningen gjelder nettversjonen av LuBaS-portalen på et webhotell hos Domeneshop. Portalen havner på `https://eitlandgruppen.no/intern/`.
 
 Du trenger ikke kunne programmering. Følg trinnene i rekkefølge. Det tar omtrent en time første gang.

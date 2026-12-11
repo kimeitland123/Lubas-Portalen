@@ -4733,15 +4733,15 @@ function emptyFor() {
    Hver avdeling har leder (operativ sjef), medlemmer, områder den mottar saker for (ett område = én avdeling), særskilt ansvar (f.eks. brøyteleder),
    og om lederen kan lukke saker med lav og middels risiko (delegert av landingsplassoperativ sjef). Standarden settes av Master Admin. */
 const DEPT_STD = [
-  {id:'d-drift', name:'Flyplassdrift', areas:['obst','contract','other'], duties:[]},
+  {id:'d-drift', name:'Operativ avdeling', areas:['obst','contract','other'], duties:[]},
   {id:'d-plass', name:'Plasstjenesten', areas:['surf','winter','wild'], duties:['Brøyteleder','Fugle- og viltkontroll']},
   {id:'d-br', name:'Brann og redning', areas:['cfr'], duties:['Utrykningsleder']},
-  {id:'d-vakt', name:'Vakt og sikring', areas:['sec'], duties:[]},
+  {id:'d-vakt', name:'Vakthold/Sikkerhet', areas:['sec'], duties:[]},
   {id:'d-fbdrift', name:'Eiendom og drift', areas:['infra'], duties:[]},
   {id:'d-fbel', name:'Elektro', areas:['light'], duties:['Elektroansvarlig']},
   {id:'d-lts', name:'Lufttrafikktjeneste', areas:['atc'], duties:[]},
   {id:'d-fs', name:'Flysikring', areas:['cns'], duties:[]},
-  {id:'d-ts', name:'Teknisk støtte – bakkeutstyr', areas:['apron','rag'], duties:[]},
+  {id:'d-ts', name:'Teknisk avdeling', areas:['apron','rag'], duties:[]},
   {id:'d-flo', name:'Drivstoff', areas:['fuel'], duties:[]}];
 const SVC_DEPT = {'Plasstjeneste':'d-plass', 'Brann og redning':'d-br', 'Elektro':'d-fbel', 'Drivstoff':'d-flo', 'Landingsplassledelse':'d-drift', 'Lufttrafikktjeneste':'d-lts'};
 const deptById = id => (S.depts || []).find(d => d.id === id);
