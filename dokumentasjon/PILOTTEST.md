@@ -1,7 +1,5 @@
 # Testliste for første pilot
 
-Dette er et kort utdrag. Den fullstendige sjekklisten ligger her: https://claude.ai/artifact/AuR1iGpLvfyU6NUN4patFz
-
 Kryss av etter hvert. Skriv ned det som ikke virker, med plass, rolle og hva du trykket på. Bruk gjerne skjermbilder.
 
 Lag disse før du starter: tre landingsplasser og en testbruker for hver rolle du vil prøve.
