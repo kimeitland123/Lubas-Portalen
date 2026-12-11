@@ -2,6 +2,7 @@
 # Lager opplastingspakken: to mapper som lastes opp til webhotellet med WinSCP.
 #   lpp-app/   → hjemmemappen på webhotellet, ved siden av www (ikke offentlig)
 #   intern/    → inn i www (blir https://eitlandgruppen.no/intern/)
+#   nettside/  → innholdet inn i www (bare når NETTSIDE er satt)
 # Bruk: bygg/pakk.sh [utmappe]
 set -e
 R="$(cd "$(dirname "$0")/.." && pwd)"; UT="${1:-$R/ut/opplasting}"
@@ -13,6 +14,8 @@ cp "$R/server/public/index.php" "$R/server/public/api.php" "$R/server/public/opp
 cp -r "$R/server/public/app" "$UT/intern/"
 cp "$R/dokumentasjon/OPPLASTING.md" "$UT/LES-MEG-FØRST-OPPLASTING.md" 2>/dev/null || true
 cp "$R/dokumentasjon/RESTART.md" "$UT/LES-MEG-FØRST-RESTART.md"
+# Nettsiden eitlandgruppen.no (ligger ikke i kildekoden): NETTSIDE=/sti/til/utpakket/nettside bygg/pakk.sh
+if [ -n "${NETTSIDE:-}" ]; then mkdir -p "$UT/nettside"; cp -r "$NETTSIDE"/. "$UT/nettside/"; rm -rf "$UT/nettside/intern"; fi
 ( cd "$UT" && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt )
 ( cd "$UT/.." && rm -f "$(basename "$UT").zip" && zip -qr "$(basename "$UT").zip" "$(basename "$UT")" )
 echo "Pakken er klar: $UT (og $(basename "$UT").zip)"
