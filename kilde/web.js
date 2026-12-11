@@ -486,7 +486,17 @@ ROUTES.samsvar = { group: 'client', label: 'SMS – Samsvarsovervåking' };
 MOD_CLS.samsvar = 'm-sms'; ROUTE_MOD.samsvar = 'sms';
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.1.4 (testfase)', date: '11.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.2.0 (testfase)', date: '11.12.2026', items: [
+  'Oppstartsveiviser for nye landingsplasser: alt starter som «Ikke aktivert», med startdato per punkt, begrunnelse ved bortvalg og påminnelse etter 30 dager.',
+  'Ny veiledning: «Sett opp systemet klart til bruk».',
+  'Plass med bare EASA: «risikovurdering» i stedet for ORM overalt. Endringer følger ADR.OR.B.040, og arbeid på bevegelsesområdet følger ADR.OPS.B.070.',
+  'Master Admin kan bytte logoen. Logoen står også i veiledningene.',
+  'Min oversikt: «Gjør nå» samler saker og oppgaver, og hovedknappen heter «Meld fra». Vær (METAR og TAF) fra Meteorologisk institutt.',
+  'Menyen er delt i Daglig og Styring. Safety Manager kan slå av Arbeid, Sikkerhetsmeldinger, Kalender og Vær.',
+  'Master Admin ser tall fra 1 til 4 som «under 5». Navnet i anonyme meldinger er kryptert i databasen.',
+  'Safety Manager får e-post når det kommer en ny sak, uten innhold. Alle kan laste ned sine egne data.',
+  'Saker, kontroller, arbeid, endringer og journal har egne tabeller. Testdataene fra testfasen kan slettes én gang.'] },
+  { v: 'LuBaS 1.1.4 (testfase)', date: '11.12.2026', items: [
   'Plass med bare EASA får ikke militært innhold: ingen rapporter til MLFM, ingen militære dokumenttyper, og Risiko heter risikovurdering etter ADR.OR.D.005. Betydelige saker rapporteres til Luftfartstilsynet.',
   'Statusen for landingsplassen heter I drift, I drift med restriksjoner eller Stengt, på alle plasser. Lagret status leses som før.',
   'Fanene under Rapporter brytes over flere linjer i stedet for å kuttes.'] },
