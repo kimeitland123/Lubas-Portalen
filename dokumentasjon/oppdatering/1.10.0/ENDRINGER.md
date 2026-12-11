@@ -12,7 +12,7 @@ Brukerflaten før piloten. Beslutningene står i prosjektgrunnlaget, avsnitt 2a 
 | D2 | Skjemaet for «Meld fra» og brukerveiledningen finnes på engelsk. Det som lagres, er på norsk | `kilde/sms.html`, `kilde/portal-hode-og-veiledninger.html` |
 | K15 | E-post dagen før en frist. E-posten har ikke innhold fra saken. Brukeren slår den av selv nederst i menyen | `lib/sikkerhet.php` (Fristvarsel), `cli/fristvarsel.php` |
 | K12 | Les inn farer, tiltak, funn, avvik og kompetanse fra CSV med forhåndsvisning, og en dokumentliste til dokumentasjonen | `kilde/sms.html`, `kilde/portal.js` |
-| BSL | Fem nye punkter i BSL-kravregisteret fra BSL A 1-3 (FOR-2016-07-01-868) § 1, 2, 6, 7 og 8, med ordrett tekst fra Lovdata. Status «Til godkjenning» hos systemeier | `kilde/innhold.json` (fra `LPP-web-bsl-kravregister.csv`) |
+| BSL | Fem nye punkter i BSL-kravregisteret fra BSL A 1-3 (FOR-2016-07-01-868) § 1, 2, 6, 7 og 8, med ordrett tekst fra Lovdata. § 2 (helikopterdekk) er «Utenfor portalen». Status «Til godkjenning» hos systemeier. K19 er rettet: A 1-3 blir i LuBaS, og merknadene om A 1-3 vises igjen | `innhold/lag_innhold.py`, `kilde/innhold.json` (fra `LPP-web-bsl-kravregister.csv`) |
 | Feil | Nedlasting av maler feilet på grunn av en udefinert variabel | `kilde/sms.html` |
 
 Migrasjon `007-fristvarsel.sql` legger til kolonnene `brukere.varsel_epost`, `brukere.varsel_sendt` og `brukere.startoppsett`. Den sletter ingenting.

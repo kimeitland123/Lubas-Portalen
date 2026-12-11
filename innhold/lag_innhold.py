@@ -192,10 +192,9 @@ for i, r in enumerate(les('LPP-web-rollekombinasjoner', 2)):
 # Punkter fra 1.3.0 som ikke finnes lenger. Vurderinger mot dem slettes ikke; portalen viser dem som tidligere punkter.
 _naa = {k['id'] for k in krav + krav_mil + krav_bsl}
 krav_tidligere = [k for k in json.load(open(os.path.join(ROT, 'innhold', 'kravregister-1.3.0.json'), encoding='utf-8')) if k['id'] not in _naa]
-# K19 (1.8.0): AATMP-01 og BSL A 1-3 er tatt ut av LuBaS. Vurderinger mot dem blir liggende i dataene, men punktene vises ikke lenger.
-krav_tidligere = [k for k in krav_tidligere if not re.match(r'(AATMP|BSL A 1-3\b)', k.get('punkt') or '')]
-for k in krav_bsl:
-    if 'A 1-3' in (k.get('merknad') or ''): k['merknad'] = ''
+# K19 (1.8.0): AATMP-01 er tatt ut av LuBaS. Vurderinger mot det blir liggende i dataene, men punktet vises ikke lenger.
+# Rettet 11.12.2026: BSL A 1-3 (FOR-2016-07-01-868) gjelder fortsatt og utfyller (EU) 376/2014. A 1-3 blir i LuBaS, med punktene fra kravregisteret.
+krav_tidligere = [k for k in krav_tidligere if not re.match(r'AATMP', k.get('punkt') or '')]
 ut = {'merknad': 'Militært innhold fra forskrift om militære landingsplasser (FOR-2025-11-25-2328). EASA-innhold fra ' + EAR + ', godkjent av systemeier 10.12.2026. BSL-kravregisteret er ordrett fra Lovdata 11.12.2026, til kvalitetssikring hos systemeier.',
       'versjon': '2026-12-11', 'roles': innhold['roles'], 'boards': innhold['boards'], 'checks': innhold['checks'], 'hazLib': innhold['hazLib'], 'airsideEasa': airside_krav, 'kravregister': krav, 'kravregisterMil': krav_mil, 'kravregisterBsl': krav_bsl,
       'kravTidligere': krav_tidligere, 'rollekombinasjoner': komb}

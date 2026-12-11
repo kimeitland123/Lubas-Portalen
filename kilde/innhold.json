@@ -8250,7 +8250,7 @@
    "easaRef": "(EU) 376/2014",
    "milRef": "",
    "kontrollert": "Ikke kontrollert ordrett",
-   "merknad": ""
+   "merknad": "BSL A 1-3 gjelder fortsatt (FOR-2016-07-01-868, sist endret 2024). Den erstatter ikke (EU) 376/2014, men gjennomfører listen over rapporteringspliktige tilfeller og legger til varslingsplikt. Se bsl:a13-punktene."
   },
   {
    "id": "bsl:a13-p1",
@@ -8315,7 +8315,7 @@
    "tittel": "Forskriften gjelder også bakkepersonell på helikopterdekk på innretninger og fartøy innenfor norsk område.",
    "kilde": "BSL A 1-3 (FOR-2016-07-01-868)",
    "modul": "–",
-   "dekning": "Ikke vurdert",
+   "dekning": "Utenfor portalen",
    "vilkar": [],
    "easaRef": "",
    "milRef": "",
@@ -9355,6 +9355,12 @@
    "regelverk": "bsl",
    "punkt": "BSL A 1-9 § 18",
    "tittel": "Dispensasjon"
+  },
+  {
+   "id": "bsl:a1-3-x",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-3",
+   "tittel": "Rapportering og varsling av luftfartsulykker og -hendelser, og (EU) 376/2014"
   }
  ],
  "rollekombinasjoner": [
