@@ -5,3 +5,4 @@ server/app/portal.csp
 test/skjermbilder/
 ut/
 server/app/klient.json
+__pycache__/

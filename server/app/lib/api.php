@@ -24,6 +24,7 @@ final class Api {
       case 'testdataDelete': return Tjenester::testdataSlett($me, self::s($a, 'confirm', 40));
       case 'testdataKeep': return Tjenester::testdataBehold($me);
       case 'postsRebuild': return Tjenester::posterBygg($me);
+      case 'bslSet': return Tjenester::bslSett($me, (bool)felt($a, 'on', false));
       case 'logoPut': return Tjenester::logoLagre($me, self::s($a, 'variant', 10), self::s($a, 'data', 800000));
       case 'logoReset': return Tjenester::logoTilbake($me);
 

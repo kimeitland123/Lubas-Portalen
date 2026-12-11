@@ -53,6 +53,14 @@ final class Tjenester {
   public static function testdataBehold(array $me): array {
     Tilgang::krevAdmin($me); Db::q('DELETE FROM sentralt WHERE id=?', ['testdata']); Logg::skriv('testdata.keep', null, null, null, $me); return ['ok' => true];
   }
+  /* Bryter for nasjonal godkjenning (BSL). Kan ikke slås av når en plass har BSL. */
+  public static function bslSett(array $me, bool $paa): array {
+    Tilgang::krevAdmin($me);
+    if (!$paa) foreach (Landingsplasser::alle() as $a) if (Landingsplasser::profil($a)['bsl']) feil('invalid', 'En landingsplass har nasjonal godkjenning (BSL). Fjern den først.');
+    Db::q('INSERT INTO sentralt (id, doc, updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE doc=VALUES(doc), updated_at=VALUES(updated_at)', ['bsl', J(['id' => 'bsl', 'paa' => $paa, 'updatedAt' => naa()]), naa()]);
+    Logg::skriv('bsl.bryter', null, null, ['paa' => $paa], $me);
+    return ['paa' => $paa];
+  }
   public static function posterBygg(array $me): array { Tilgang::krevAdmin($me); $n = Db::tx(fn() => Poster::byggAlle()); Logg::skriv('poster.bygg', null, null, ['plasser' => $n], $me); return ['plasser' => $n]; }
 
   /* Safety Manager tar moduler i bruk på sin landingsplass (bare feltet mods). */
@@ -68,7 +76,7 @@ final class Tjenester {
   public static function lagreSentralt(array $me, array $liste): void {
     Tilgang::krevAdmin($me);
     foreach ($liste as $o) {
-      $id = (string)felt($o, 'id', ''); if (!preg_match('/^[a-z]{2,30}$/', $id)) feil('invalid', 'Ugyldig id.'); if ($id === 'logo') feil('invalid', 'Logoen byttes under Sikkerhetskopi og lagring.'); if ($id === 'testdata') feil('invalid', 'Ugyldig id.');
+      $id = (string)felt($o, 'id', ''); if (!preg_match('/^[a-z]{2,30}$/', $id)) feil('invalid', 'Ugyldig id.'); if ($id === 'logo') feil('invalid', 'Logoen byttes under Sikkerhetskopi og lagring.'); if ($id === 'testdata' || $id === 'bsl') feil('invalid', 'Ugyldig id.');
       Db::q('INSERT INTO sentralt (id, doc, updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE doc=VALUES(doc), updated_at=VALUES(updated_at)', [$id, J($o), naa()]);
       Logg::skriv('put', 'meta', $id, null, $me);
     }
@@ -119,8 +127,7 @@ final class Tjenester {
     if ($mod === 'sms') feil('invalid', 'Bruk SMS-endring.');
     Tilgang::krevSkrive($me, $aid);
     if ($mod === 'samsvar') {
-      $a = Landingsplasser::hent($aid); if (!Landingsplasser::profil($a)['easa']) feil('invalid', 'Samsvarsovervåking gjelder EASA-sertifiserte landingsplasser.');
-      if (!(Tilgang::isMgmt($me) || Tilgang::hasFull($me))) nekt('Bare ledelsen (Safety Manager, accountable manager, compliance monitoring manager, LPS, LPOS) endrer samsvarsovervåkingen.');
+      if (!(Tilgang::isMgmt($me) || Tilgang::hasFull($me))) nekt('Bare ledelsen endrer samsvarsovervåkingen.');
     }
     return Db::tx(function () use ($me, $mod, $aid, $patch) {
       $gammel = Register::data($mod, $aid, true);
@@ -171,7 +178,7 @@ final class Tjenester {
     $aid = (string)felt($x, 'airportId', '');
     if (!Tilgang::smAt($me, $aid)) nekt('Bare Safety Manager registrerer rapporter til Luftfartstilsynet.');
     $a = Landingsplasser::hent($aid); $p = Landingsplasser::profil($a);
-    if (!$p['easa']) feil('invalid', 'Landingsplassen er ikke EASA-sertifisert.');
+    if (!$p['easa'] && !$p['bsl']) feil('invalid', 'Landingsplassen har ikke Luftfartstilsynet som myndighet.');
     $html = (string)felt($x, 'html', ''); if (strlen($html) > 5000000) feil('invalid', 'Rapporten er for stor.');
     $d = kopi($x); unset($d->html);
     $d->id = ny_id('lt'); $d->authority = 'LT'; $d->airport = (string)felt($a, 'name', $aid); $d->icao = (string)felt($a, 'icao', '');

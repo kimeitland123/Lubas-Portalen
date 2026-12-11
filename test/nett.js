@@ -247,8 +247,63 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await ds.screenshot({ path: OUT + 'n-samsvar.png', fullPage: false });
   const admLt = await a.evaluate(async () => (await Store.b.ltList()).length);
   ok(admLt === 0, 'Master Admin ser ikke rapportene til Luftfartstilsynet');
-  ok(!(await sm.evaluate(() => { location.hash = 'sms'; renderRail(); return !!document.querySelector('a[href="#samsvar"]'); })), 'Ingen samsvarsovervåking på militær plass');
-  for (const p of [es, ds]) { ok(p.errs.length === 0, `${p.label}: ingen feil i konsollen ${JSON.stringify(p.errs)}`); }
+  // Avvik fra krav på EASA-plass
+  await ds.click('[data-act="samTab"][data-v="avvik"]'); await ds.click('[data-act="samAvvikNew"]'); await ds.waitForTimeout(300);
+  const avTyper = await ds.$$eval('#avK option', o => o.map(x => x.textContent));
+  ok(avTyper.some(t => /DAAD/.test(t)) && !avTyper.some(t => /Særbestemmelse|BSL/.test(t)), 'Avvikstypene følger regelverket (EASA): ' + avTyper.length);
+  await ds.fill('#avT', 'Sikkerhetsområde kortere enn CS'); await ds.selectOption('#avKr', ['ADR.OR.D.005']); await ds.dispatchEvent('#avKr', 'change');
+  await ds.click('[data-act="samAvvikSave"]'); await ds.waitForTimeout(500);
+  ok((await ds.textContent('body')).includes('Før opp sikkerhetsvurderingen'), 'Avvik krever sikkerhetsvurdering');
+  await ds.fill('#avR', 'Risikovurdering 2026-3'); await ds.selectOption('#avS', 'Godkjent'); await ds.click('[data-act="samAvvikSave"]'); await ds.waitForTimeout(500);
+  ok((await ds.textContent('body')).includes('referanse og dato for vedtaket'), 'Godkjent avvik krever vedtak');
+  await ds.fill('#avV', 'LT 26/1234'); await ds.fill('#avVd', '2026-12-01'); await ds.fill('#avTo', '2027-06-30'); await ds.click('[data-act="samAvvikSave"]'); await ds.waitForTimeout(1500);
+  const av = await ds.evaluate(async aid => (await Store.modGet('samsvar', aid)).avvik, delta.id);
+  ok(Array.isArray(av) && av[0] && av[0].reg === 'easa' && av[0].krav[0] === 'ADR.OR.D.005' && av[0].to === '2027-06-30', 'Avvik fra krav lagres på serveren');
+  await ds.click('[data-act="samTab"][data-v="krav"]'); await ds.waitForTimeout(300);
+  ok((await ds.textContent('#main')).includes('Avvik godkjent til 2027-06-30'), 'Kravet med godkjent avvik viser avviket');
+  // Samsvarsovervåking på militær plass: det militære kravregisteret
+  await sm.evaluate(() => { location.hash = 'sms'; renderRail(); });
+  ok(await sm.evaluate(() => !!document.querySelector('a[href="#samsvar"]')), 'Samsvarsovervåking også på militær plass');
+  await sm.evaluate(() => { location.hash = 'samsvar'; }); await sm.waitForTimeout(1500);
+  const smT = await sm.textContent('#main');
+  ok(/Kravregister \(9\d punkter\)/.test(smT) && smT.includes('BR-bestemmelsen') && !smT.includes('ADR.OR.D.005') && !(await sm.$('[data-v="roller"][data-act="samTab"]')) && !(await sm.$('[data-v="lt"][data-act="samTab"]')), 'Militær plass: militært kravregister, ingen EASA-faner');
+  await sm.click('[data-act="samTab"][data-v="avvik"]'); await sm.click('[data-act="samAvvikNew"]'); await sm.waitForTimeout(300);
+  const milTyper = await sm.$$eval('#avK option', o => o.map(x => x.textContent));
+  ok(milTyper.some(t => /Dispensasjon/.test(t)) && milTyper.some(t => /Særbestemmelse/.test(t)) && !milTyper.some(t => /DAAD/.test(t)), 'Militær plass: dispensasjon og særbestemmelse (forskriften § 18 og § 19)');
+  await sm.click('[data-act="samFormCancel"]');
+
+  // 6c Nasjonal godkjenning (BSL), bak bryteren til Master Admin
+  await a.evaluate(() => { location.hash = 'flyplasser'; }); await a.waitForTimeout(500); await a.click('[data-act="apNew"]'); await a.waitForTimeout(300);
+  ok(!(await a.$('input[data-bind="ui.airports.draft.bsl"]')), 'BSL vises ikke før Master Admin har slått det på');
+  await a.click('[data-act="apCancel"]');
+  await a.evaluate(() => { location.hash = 'innstillinger'; }); await a.waitForTimeout(600); await a.click('[data-act="bslToggle"]'); await a.waitForTimeout(800);
+  ok(await a.evaluate(() => bslOn()), 'Master Admin slår på BSL');
+  await a.evaluate(() => { location.hash = 'flyplasser'; }); await a.waitForTimeout(500); await a.click('[data-act="apNew"]'); await a.waitForTimeout(300);
+  await a.fill('#apName', 'Testplass Foxtrot'); await a.fill('#apIcao', 'ZZTH'); await a.uncheck('input[data-bind="ui.airports.draft.mil"]');
+  await a.check('input[data-bind="ui.airports.draft.bsl"]'); await a.waitForTimeout(300);
+  ok(await a.isDisabled('input[data-bind="ui.airports.draft.easa"]'), 'EASA kan ikke krysses av sammen med BSL');
+  await a.selectOption('#apGodk', 'tog'); await a.waitForTimeout(200); await a.click('[data-act="apTypeAdd"]'); await a.waitForTimeout(200);
+  await a.fill('input[data-bind="ui.airports.draft.flytyper.0.navn"]', 'AW169'); await a.fill('input[data-bind="ui.airports.draft.flytyper.0.lengde"]', '16'); await a.dispatchEvent('input[data-bind="ui.airports.draft.flytyper.0.lengde"]', 'change');
+  await a.fill('input[data-bind="ui.airports.draft.flytyper.0.seter"]', '12'); await a.dispatchEvent('input[data-bind="ui.airports.draft.flytyper.0.seter"]', 'change'); await a.waitForTimeout(300);
+  const bt = await a.textContent('#main');
+  ok(bt.includes('H2') && bt.includes('Stor helikopterplass') && bt.includes('BSL E 3-6'), 'Kategori, størrelse og utformingsforskrift regnes ut fra flytypene');
+  await a.screenshot({ path: OUT + 'n-bsl-skjema.png', fullPage: true });
+  await a.click('[data-act="apSave"]'); await a.waitForTimeout(1500);
+  const fox = await a.evaluate(() => Object.values(S.data.airports).find(x => x.name === 'Testplass Foxtrot'));
+  ok(fox && fox.regelverk.join() === 'bsl' && fox.godkjenning === 'tog' && fox.flytyper.length === 1 && !fox.mil && !fox.easa, 'BSL-plass lagret med feltene');
+  ok((await a.textContent('#main')).includes('Nasjonal godkjenning (BSL)'), 'Registeret viser BSL-profilen');
+  pw.fsm = await mk('fsm@test.no', 'Frida Foxtrot', 'mgmt', [fox.id], ['smgr']);
+  const fs = await page('Safety Manager Foxtrot'); await first(fs, 'fsm@test.no', pw.fsm); await fs.waitForTimeout(2500);
+  const ff = await smsFrame(fs);
+  const fSms = ff ? await ff.evaluate(() => { const c = id => S.checks.find(x => x.id === id) || {}; const r = id => S.roles.find(x => x.id === id) || {};
+    return { fps: !!r('c-fpsjef').id, lbr: r('c-lbr').ref, lps: !!r('c-lps').id, am: r('c-am').title, cmm: !!r('c-cmm').id, br11: c('k-br11').intervalDays, kat: !!c('k-b-kat').id, ins7: !!c('k-e-ins7').id, pt1: !!c('k-pt1').id, scale: S.matrix.scale, easaRef: JSON.stringify(S.checks.concat(S.roles)).includes('ADR.') }; }) : {};
+  ok(fSms.fps && /BSL E 4-4/.test(fSms.lbr || '') && fSms.am === 'Ansvarlig leder' && !fSms.lps && !fSms.cmm, 'BSL-plass: flyplassjef, ansvarlig leder og leder brann og redning etter BSL E 4-4 ' + JSON.stringify(fSms));
+  ok(fSms.br11 === 182 && fSms.kat && !fSms.ins7 && !fSms.pt1 && fSms.scale === 'ICAO' && !fSms.easaRef, 'BSL-plass: havariplanøvelse hvert halvår, ingen militære eller EASA-punkter, ICAO-matrise');
+  await fs.evaluate(() => { location.hash = 'samsvar'; }); await fs.waitForTimeout(1500);
+  const fT = await fs.textContent('#main');
+  ok(fT.includes('BSL E 4-4 § 11 (2)') && !fT.includes('BSL E 4-4 § 11 (1)') && !fT.includes('BSL E 4-3') && fT.includes('Venter på kildetekst') && !fT.includes('ADR.'), 'BSL-kravregisteret følger plassens egenskaper (TOG, stor helikopterplass, uten lysanlegg)');
+  await fs.screenshot({ path: OUT + 'n-bsl-samsvar.png', fullPage: false });
+  for (const p of [es, ds, fs]) { ok(p.errs.length === 0, `${p.label}: ingen feil i konsollen ${JSON.stringify(p.errs)}`); }
 
   // 7 Ingen demo, og ingenting av innholdet uten innlogging
   const dm = await page('Uinnlogget');

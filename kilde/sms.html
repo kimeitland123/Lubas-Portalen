@@ -593,6 +593,10 @@ let CTX = BR ? BR.ctx() : {airportId:'demo', airportName:'Landingsplass', user:{
 /* plasstypen: militært innhold bare på militær plass, sivile tekster på plass med bare EASA. */
 const isMil = () => !CTX.profile || CTX.profile.mil !== false;
 const isEasa = () => !!(CTX.profile && CTX.profile.easa);
+/* Nasjonal godkjenning (BSL). Sivil myndighet (Luftfartstilsynet) som EASA, men ikke EASA-henvisninger. */
+const isBsl = () => !!(CTX.profile && CTX.profile.bsl);
+const easaOnly = () => isEasa() && !isMil();
+const amName = () => isBsl() && !isEasa() ? 'ansvarlig leder' : 'accountable manager';
 const chainTxt = () => isMil() ? (isEasa() ? 'i kommandolinjen og til Luftfartstilsynet' : 'i kommandolinjen') : 'til Luftfartstilsynet';
 /* Plass med bare EASA: militære ORM-ord vises som «risikovurdering». Gjøres på teksten som vises (sider, vinduer, meldinger og utskrift),
    ikke på lagrede data eller i skjemafelt. Militær plass og plass med begge ser teksten uendret. */
@@ -2549,7 +2553,7 @@ function viewReports() {
     `<button class="btn btn-primary" data-new="report">${lppIco('report')} Meld hendelse</button>${P.lead ? '<button type="button" class="btn" data-tpl="report" title="Word-skjema for personell uten tilgang til portalen. Sendes bare på samme lukkede nett.">Rapporteringsmal (e-post)</button>' : ''}${P.seeAll ? '<button type="button" class="btn" id="rfCsv" title="Sakene i listen som regneark (CSV, åpnes i Excel)">Last ned Excel (CSV)</button>' : ''}`,
     'Registrer uønskede hendelser, avvik, farlige forhold og forbedringsforslag. Rapportene vurderes etter prinsippene for rettferdig kultur. Korrigerende tiltak (CAPA) følges opp til de er lukket, og rapportøren får tilbakemelding.') + tabBar +
   (P.seeAll ? '' : `<div class="notice mb-4">Du ser rapportene du selv har sendt, og rapporter der du er ansvarlig for et tiltak.</div>`) +
-  `<div class="notice mb-4"><b>Rettferdig kultur.</b> Rapportene brukes til læring og forbedring. Ærlige feil fører ikke til sanksjoner, og du kan rapportere anonymt. Hendelser med betydelige sikkerhetskonsekvenser granskes straks og rapporteres ${chainTxt()} ${isMil() ? ref('AATMP-01 0106 k') : ref('ADR.OR.C.030; (EU) 376/2014')}.</div>
+  `<div class="notice mb-4"><b>Rettferdig kultur.</b> Rapportene brukes til læring og forbedring. Ærlige feil fører ikke til sanksjoner, og du kan rapportere anonymt. Hendelser med betydelige sikkerhetskonsekvenser granskes straks og rapporteres ${chainTxt()} ${isMil() ? ref('AATMP-01 0106 k') : isEasa() ? ref('ADR.OR.C.030; (EU) 376/2014') : ref('BSL A 1-3; (EU) 376/2014')}.</div>
   <section class="panel">
     <div class="panel-head" style="gap:8px">
       <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,2fr)_1fr_1fr] gap-2 w-full">
@@ -3197,9 +3201,9 @@ function unlink(reportId, riskId) {
 
 /* ================= 03 Risikostyring (SRM) ================= */
 function viewRisks() {
-  if (!isMil()) return pageHead('Risikovurdering · ADR.OR.D.005', 'Risiko',
+  if (!isMil()) return pageHead(isEasa() ? 'Risikovurdering · ADR.OR.D.005' : 'Risikovurdering', 'Risiko',
     `<button class="btn btn-primary" data-new="risk">+ Ny risikovurdering</button>`,
-    'Risikovurdering etter ADR.OR.D.005 (b)(3) og (4): identifiser farene, analyser og vurder risikoen, og sett inn risikoreduserende tiltak. Følg med på at tiltakene virker. Restrisikoen aksepteres på riktig nivå før aktiviteten gjennomføres.') +
+    (isEasa() ? 'Risikovurdering etter ADR.OR.D.005 (b)(3) og (4): identifiser' : 'Risikovurdering: identifiser') + ' farene, analyser og vurder risikoen, og sett inn risikoreduserende tiltak. Følg med på at tiltakene virker. Restrisikoen aksepteres på riktig nivå før aktiviteten gjennomføres.') +
     tabs('riskTab', [['srm', 'Risikovurderinger'], ['fare', 'Fareregister'], ['bib', 'Farebibliotek'], ['krit', 'Risikokriterier']]) +
     (UI.riskTab === 'fare' ? viewHazardLog() : UI.riskTab === 'krit' ? viewCriteria() : UI.riskTab === 'bib' ? viewHazLib() : viewSrmList());
   return pageHead('Luftforsvarets ORM · AATMP-01 SRM', 'Risiko',
@@ -4453,10 +4457,10 @@ function chNext(c) {
   if (st === 'Registrert') return o && o.status === 'Akseptert' ? {to:'Risikovurdert', label:'Marker som risikovurdert', ok:true, text:`ORM ${o.id} er akseptert.`}
     : {ok:false, text:o ? `ORM ${o.id} må aksepteres (nå: ${o.status}).` : 'Endringen må risikovurderes: koble en ORM, eller lag en ny.', who:c.owner};
   if (st === 'Risikovurdert' && !chEasaOk(c)) return {ok:false, text:'Før endringen sendes til godkjenning: skriv hvilke parter som berøres, og hvordan samsvar med regelverket er vurdert (ADR.OR.B.040 (f)). Trykk Rediger.', who:c.owner};
-  if (st === 'Risikovurdert') return {to:'Til godkjenning', label:'Send til godkjenning', ok:true, text:`Risikovurderingen er klar. Send endringen til godkjenning hos ${isMil() ? 'landingsplassjefen' : 'Safety Manager eller accountable manager'}.`, who:c.owner};
-  if (st === 'Til godkjenning') return {to:'Godkjent', label:'Godkjenn endringen', ok:canChApprove(), approve:true, text:isMil() ? 'Venter på godkjenning hos landingsplassjefen (eller LPOS / Safety Manager).' : 'Venter på godkjenning hos accountable manager eller Safety Manager.', who:'f:lpsjef'};
-  if (st === 'Godkjent') { const need = chMla(c) && c.status !== 'Godkjent' && !(!isMil() && chCat(c) === 'melding' && chSent(c.status));
-    return need ? {ok:false, text:c.status === 'Avslått' ? 'Myndigheten har avslått endringen. Avvis den, eller send en ny endringsmelding.' : (!isMil() && chCat(c) === 'melding' ? `Endringen skal meldes til Luftfartstilsynet etter den avtalte prosedyren før den innføres (ADR.OR.B.040 (d)). Nå: ${chStText(c.status)}.` : !isMil() ? `Endringen krever forhåndsgodkjenning fra Luftfartstilsynet. Den kan bare innføres når den formelle godkjenningen er mottatt (ADR.OR.B.040 (c)). Nå: ${chStText(c.status)}.` : `Endringen skal meldes myndigheten og være godkjent der før den innføres (endringsmelding: ${c.status || 'Utkast'}).`), mla:true, who:c.owner, due:c.plannedDate}
+  if (st === 'Risikovurdert') return {to:'Til godkjenning', label:'Send til godkjenning', ok:true, text:`Risikovurderingen er klar. Send endringen til godkjenning hos ${isMil() ? 'landingsplassjefen' : 'Safety Manager eller ' + amName()}.`, who:c.owner};
+  if (st === 'Til godkjenning') return {to:'Godkjent', label:'Godkjenn endringen', ok:canChApprove(), approve:true, text:isMil() ? 'Venter på godkjenning hos landingsplassjefen (eller LPOS / Safety Manager).' : `Venter på godkjenning hos ${amName()} eller Safety Manager.`, who:'f:lpsjef'};
+  if (st === 'Godkjent') { const need = chMla(c) && c.status !== 'Godkjent' && !(easaOnly() && chCat(c) === 'melding' && chSent(c.status));
+    return need ? {ok:false, text:c.status === 'Avslått' ? 'Myndigheten har avslått endringen. Avvis den, eller send en ny endringsmelding.' : (easaOnly() && chCat(c) === 'melding' ? `Endringen skal meldes til Luftfartstilsynet etter den avtalte prosedyren før den innføres (ADR.OR.B.040 (d)). Nå: ${chStText(c.status)}.` : easaOnly() ? `Endringen krever forhåndsgodkjenning fra Luftfartstilsynet. Den kan bare innføres når den formelle godkjenningen er mottatt (ADR.OR.B.040 (c)). Nå: ${chStText(c.status)}.` : `Endringen skal meldes myndigheten og være godkjent der før den innføres (endringsmelding: ${c.status || 'Utkast'}).`), mla:true, who:c.owner, due:c.plannedDate}
       : {to:'Innført', label:'Registrer at endringen er innført', ok:true, text:chMla(c) ? (c.status === 'Godkjent' ? 'Myndigheten har godkjent. Endringen kan innføres.' : 'Endringen er meldt. Den kan innføres.') : 'Endringen skal ikke meldes myndigheten og kan innføres.', who:c.owner, due:c.plannedDate}; }
   if (st === 'Innført') return {to:'Evaluert', label:'Evaluer endringen', ok:true, text:`Evaluer om endringen virket som planlagt, og om risikovurderingen holdt. Frist ${fmtD(chEvalDue(c))}.`, who:c.owner, due:chEvalDue(c)};
   return null;
@@ -4517,7 +4521,7 @@ function showChange(id) {
 function chStepTo(c, to) {
   if (to === 'Evaluert') return chEvalForm(c);
   if (to === 'Innført') return chDoneForm(c);
-  if (to === 'Godkjent' && !canChApprove()) return toast(isMil() ? 'Bare landingsplassjefen, LPOS eller Safety Manager kan godkjenne.' : 'Bare accountable manager eller Safety Manager kan godkjenne.');
+  if (to === 'Godkjent' && !canChApprove()) return toast(isMil() ? 'Bare landingsplassjefen, LPOS eller Safety Manager kan godkjenne.' : `Bare ${amName()} eller Safety Manager kan godkjenne.`);
   c.step = to; if (to === 'Godkjent') c.approved = {by:MY_NAME, at:today()};
   chFlow(c, {Risikovurdert:'Risikovurdert (ORM ' + (c.ormId || '') + ' akseptert)', 'Til godkjenning':'Sendt til godkjenning', Godkjent:'Godkjent internt'}[to] || to);
   save('Endring: ' + to, c.id); showChange(c.id); render();
@@ -4526,7 +4530,7 @@ function chStepTo(c, to) {
 function chLtForm(c) {
   MODAL_OK = true; const cat = chCat(c), sts = cat === 'melding' ? ['Utkast', CH_SENT] : ['Utkast', CH_SENT, 'Godkjent', 'Avslått'];
   openModal('Luftfartstilsynet · ' + c.id, `<form id="cltForm" class="grid gap-4 sm:grid-cols-2">
-    <p class="text-sm sm:col-span-2">${cat === 'melding' ? 'Endringen meldes etter prosedyren som er avtalt med Luftfartstilsynet (ADR.OR.B.040 (d)).' : 'Søknaden sendes før endringen gjøres. Endringen innføres først når den formelle godkjenningen er mottatt (ADR.OR.B.040 (c)).'} Søknaden eller meldingen sendes utenfor portalen. Her registrerer du hva som er sendt, og svaret.</p>
+    <p class="text-sm sm:col-span-2">${!isEasa() ? 'Endringen meldes Luftfartstilsynet før den gjøres, og innføres når svaret er mottatt.' : cat === 'melding' ? 'Endringen meldes etter prosedyren som er avtalt med Luftfartstilsynet (ADR.OR.B.040 (d)).' : 'Søknaden sendes før endringen gjøres. Endringen innføres først når den formelle godkjenningen er mottatt (ADR.OR.B.040 (c)).'} Søknaden eller meldingen sendes utenfor portalen. Her registrerer du hva som er sendt, og svaret.</p>
     ${fld('Status', sel('status', sts.map(x => [x, x]), chStText(c.status)))}${fld('Sendt', inp('sentAt', c.sentAt || '', 'date'))}
     ${cat === 'melding' ? '' : fld('Godkjent eller avslått', inp('approvalDate', c.approvalDate || '', 'date'))}${fld('Referanse hos Luftfartstilsynet', inp('ltRef', c.ltRef || '', 'text', 'maxlength="80"'))}
     <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-open="change:${esc(c.id)}">Avbryt</button><button class="btn btn-primary">Lagre</button></div></form>`, {narrow:true, onMount: b => {
@@ -4579,7 +4583,7 @@ async function chForm(c) {
     ${fld('Beskrivelse', txt('desc', d.desc, 3, 'placeholder="Hva, hvorfor, når og hvem det påvirker."'), '', 'sm:col-span-2')}
     <div class="fld sm:col-span-2"><span class="fld-l">Gjelder</span><div class="flex flex-wrap gap-x-4 gap-y-1">${CHANGE_KINDS.map(([k, l]) => `<label class="check"><input type="checkbox" name="k:${k}" ${(d.kinds || {})[k] ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
     ${fld('Ansvarlig', whoSel('owner', d.owner, 'required'))}${fld('Planlagt innført', inp('plannedDate', d.plannedDate, 'date'))}
-    ${isMil() ? `<label class="check sm:col-span-2"><input type="checkbox" name="mlaNeeded" ${d.mlaNeeded !== false ? 'checked' : ''}><span><b>Skal meldes ${isEasa() ? 'MLFM' : 'myndigheten'}</b> – endringen påvirker godkjenningsgrunnlaget (utforming, organisering, hinderfrihet, tjenester eller flytyper)</span></label>` : ''}
+    ${isMil() || isBsl() ? `<label class="check sm:col-span-2"><input type="checkbox" name="mlaNeeded" ${d.mlaNeeded !== false ? 'checked' : ''}><span><b>Skal meldes ${isMil() && isEasa() ? 'MLFM' : isMil() ? 'myndigheten' : 'Luftfartstilsynet'}</b> – endringen påvirker godkjenningsgrunnlaget (utforming, organisering, hinderfrihet, tjenester eller flytyper)</span></label>` : ''}
     ${chEasa() ? `${fld('Endringen etter ADR.OR.B.040', sel('easaCat', CH_EASA_CAT, chCat(d)), 'Forhåndsgodkjenning: endringer som berører sertifikatet, sertifiseringsgrunnlaget eller sikkerhetskritisk utstyr, eller som påvirker styringssystemet vesentlig.', 'sm:col-span-2')}
     ${fld('Berørte parter', txt('parties', d.parties || '', 2, 'placeholder="F.eks. lufttrafikktjenesten, flyselskapene, bakketjenesten. Hvordan er de med i sikkerhetsvurderingen?"'), 'ADR.OR.B.040 (f)(1) og (2)', 'sm:col-span-2')}
     ${fld('Samsvar med regelverket', txt('compliance', d.compliance || '', 2, 'placeholder="Hvilke krav er vurdert, og hvor er vurderingen dokumentert?"'), 'ADR.OR.B.040 (f)(3) og (4)', 'sm:col-span-2')}` : ''}
@@ -4590,7 +4594,7 @@ async function chForm(c) {
       $('#chEdit', b).addEventListener('submit', e => { e.preventDefault(); const fd = new FormData(e.target), kinds = {};
         CHANGE_KINDS.forEach(([k]) => { kinds[k] = fd.get('k:' + k) === 'on'; });
         const picked = [...b.querySelectorAll('input[name="docs"]:checked')].map(x => ({id:x.value, title:x.dataset.title, done:((d.docs || []).find(y => y.id === x.value) || {}).done || false}));
-        const data = {title:String(fd.get('title')).trim(), desc:String(fd.get('desc') || '').trim(), kinds, owner:String(fd.get('owner') || ''), plannedDate:String(fd.get('plannedDate') || ''), mlaNeeded:isMil() ? fd.get('mlaNeeded') === 'on' : chEasa() ? String(fd.get('easaCat')) !== 'intern' : d.mlaNeeded !== false, ...(chEasa() ? {easaCat:String(fd.get('easaCat') || 'forhand'), parties:String(fd.get('parties') || '').trim(), compliance:String(fd.get('compliance') || '').trim()} : {}), ormId:String(fd.get('ormId') || ''), workIds:fd.getAll('workIds'), docs:picked};
+        const data = {title:String(fd.get('title')).trim(), desc:String(fd.get('desc') || '').trim(), kinds, owner:String(fd.get('owner') || ''), plannedDate:String(fd.get('plannedDate') || ''), mlaNeeded:isMil() || isBsl() ? fd.get('mlaNeeded') === 'on' : chEasa() ? String(fd.get('easaCat')) !== 'intern' : d.mlaNeeded !== false, ...(chEasa() ? {easaCat:String(fd.get('easaCat') || 'forhand'), parties:String(fd.get('parties') || '').trim(), compliance:String(fd.get('compliance') || '').trim()} : {}), ormId:String(fd.get('ormId') || ''), workIds:fd.getAll('workIds'), docs:picked};
         if (isNew) { const nc = {id:nextId('END'), applicant:MY_NAME, date:today(), approvalDate:'', icao:CTX.icao || '', kindText:{}, status:'Utkast', step:'Registrert', createdBy:U.id || '', createdAt:today(), ...data};
           (S.changes = S.changes || []).push(nc); chFlow(nc, 'Registrert'); save('Endring registrert', nc.id); showChange(nc.id); }
         else { Object.assign(c, data); chFlow(c, 'Endret'); save('Endring oppdatert', c.id); showChange(c.id); }

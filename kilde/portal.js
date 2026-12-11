@@ -109,8 +109,11 @@ const AuditLog = {
 const FUNC_LABEL = { smgr: 'Safety Manager', lpsjef: 'Landingsplassjef', opsjef: 'Landingsplassoperativ sjef', am: 'Accountable manager', cmm: 'Compliance monitoring manager' };
 /* Accountable manager og compliance monitoring manager finnes bare på EASA-sertifiserte landingsplasser. */
 const EASA_FUNCS = ['am', 'cmm'];
-const anyEasa = () => Object.values(S.data.airports || {}).some(a => a.easa || a.type === 'Sivil' || a.type === 'Kombinert');
-const funcEntries = sel => Object.entries(FUNC_LABEL).filter(([k]) => !EASA_FUNCS.includes(k) || anyEasa() || (sel || []).includes(k));
+const anyEasa = () => Object.values(S.data.airports || {}).some(a => apProf(a).easa);
+const anyBsl = () => Object.values(S.data.airports || {}).some(a => apProf(a).bsl);
+/* BSL-plass: flyplassjef bruker funksjonen landingsplassjef, og ansvarlig leder bruker accountable manager (samme funksjon, norsk navn). */
+const funcEntries = sel => Object.entries(FUNC_LABEL).filter(([k]) => !EASA_FUNCS.includes(k) || anyEasa() || (k === 'am' && anyBsl()) || (sel || []).includes(k))
+  .map(([k, l]) => anyBsl() && k === 'lpsjef' ? [k, l + ' / flyplassjef'] : anyBsl() && k === 'am' ? [k, anyEasa() ? l + ' / ansvarlig leder' : 'Ansvarlig leder'] : [k, l]);
 /* Rollen «sm» heter nå Lokal administrator, og Safety Manager er en funksjon. Brukere fra før endringen (uten fv) som hadde rollen, får funksjonen. */
 const effFuncs = u => !u ? [] : (!u.fv && u.role === 'sm' ? [...(u.funcs || []), 'smgr'] : (u.funcs || []));
 /* tilgangen «lokal administrator» finnes ikke lenger. Safety Manager (funksjonen smgr, eller stedfortrederen i perioden) har oppgavene.
@@ -400,7 +403,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.2.1 (testfase)';
+const VER = 'LuBaS 1.3.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -469,8 +472,8 @@ function renderRail() {
     const at = entries.findIndex(([k]) => k === 'laering');
     const items = entries.map(([k, v]) => `<button type="button" class="nav-item ${!inDocs && h.view === k ? 'is-active' : ''}" data-act="smsGo" data-v="${esc(k)}">${lppIco(LPP_VIEW_ICONS[k], 'nav-ico')}<span>${esc(v[0])}</span></button>`);
     items.splice(at >= 0 ? at + 1 : items.length, 0, docBtn);
-    /* Nettversjonen: samsvarsovervåking på EASA-sertifiserte landingsplasser */
-    const cap = curAirport(); if (cap && (cap.easa || cap.type === 'Sivil' || cap.type === 'Kombinert') && ROUTES.samsvar) items.push(`<a href="#samsvar" class="nav-item ${S.view === 'samsvar' ? 'is-active' : ''}">${lppIco('check', 'nav-ico')}<span>Samsvarsovervåking</span></a>`);
+    /* Nettversjonen: samsvarsovervåking på alle landingsplasser, med kravregister for hvert regelverk */
+    const cap = curAirport(); if (cap && ROUTES.samsvar) items.push(`<a href="#samsvar" class="nav-item ${S.view === 'samsvar' ? 'is-active' : ''}">${lppIco('check', 'nav-ico')}<span>Samsvarsovervåking</span></a>`);
     /* Samme deling som #nav i SMS (MENU_DAILY): Daglig og Styring. */
     const DAG = ['kalender', 'rapporter', 'sikring', 'arbeid', 'journal'];
     const dagN = entries.filter(([k]) => DAG.includes(k)).length;
@@ -859,8 +862,11 @@ function setupSteps(a, sms) {
 /* Ledelsen på landingsplassen: Safety Manager, LPOS og Landingsplassjef (pluss lokal administrator), med «Mangler» der ingen er satt. */
 const KEY_FUNCS = [['smgr', 'Safety Manager', 'SM'], ['opsjef', 'Landingsplassoperativ sjef', 'LPOS'], ['lpsjef', 'Landingsplassjef', 'LPS'], ['am', 'Accountable manager', 'AM'], ['cmm', 'Compliance monitoring manager', 'CMM']];
 /* Rollene på kortene følger plasstypen (UI-punkt 3): militær viser SM, LPOS og LPS, EASA viser SM, AM og CMM. Begge viser alle fem. */
-const apProf = a => a && (a.mil !== undefined || a.easa !== undefined) ? { mil: !!a.mil, easa: !!a.easa } : { mil: !a || a.type !== 'Sivil', easa: !!a && (a.type === 'Sivil' || a.type === 'Kombinert') };
-const keyFuncs = a => { const p = apProf(a); return KEY_FUNCS.filter(([f]) => f === 'smgr' || (p.mil && ['opsjef', 'lpsjef'].includes(f)) || (p.easa && ['am', 'cmm'].includes(f))); };
+/* Profilen kommer fra regelverkssettet (profileOf i web.js). Ingen plass betyr militær, som før. */
+const apProf = a => profileOf(a || {});
+const keyFuncs = a => { const p = apProf(a);
+  return KEY_FUNCS.filter(([f]) => f === 'smgr' || (p.mil && ['opsjef', 'lpsjef'].includes(f)) || (p.easa && ['am', 'cmm'].includes(f)) || (p.bsl && ['lpsjef', 'am'].includes(f)))
+    .map(([f, l, sh]) => p.bsl && !p.mil && f === 'lpsjef' ? [f, 'Flyplassjef', 'FPS'] : p.bsl && f === 'am' ? [f, 'Ansvarlig leder', 'AL'] : [f, l, sh]); };
 /* (i)-symbolet: forklaringen åpnes med klikk eller trykk, lukkes med Esc eller nytt klikk, og leses av skjermleser (aria-expanded, aria-controls). */
 let INFO_N = 0;
 const infoTip = (label, text) => { const id = 'info-' + (++INFO_N); return `<span class="info-wrap"><button type="button" class="info-btn" data-act="infoToggle" aria-expanded="false" aria-controls="${id}" aria-label="Forklaring: ${esc(label)}">i</button><span id="${id}" class="info-pop" role="note" hidden>${esc(text)}</span></span>`; };
@@ -886,13 +892,46 @@ function setupSection(a, mc) {
 }
 
 /* Regelverksprofil: militær landingsplass, EASA-sertifisert eller begge. Profilen styrer roller, kontroller, farer, myndighet, samsvarsovervåking og rapporter. */
-const apTypeOf = d => d.mil && d.easa ? 'Kombinert' : d.easa ? 'Sivil' : 'Militær';
-const apProfileLabel = a => { const p = a ? (a.mil !== undefined || a.easa !== undefined ? { mil: !!a.mil, easa: !!a.easa } : { mil: a.type !== 'Sivil', easa: a.type === 'Sivil' || a.type === 'Kombinert' }) : { mil: true, easa: false }; return [p.mil ? 'Militær landingsplass' : '', p.easa ? 'EASA-sertifisert' : ''].filter(Boolean).join(' · '); };
+const BSL_FELT = ['plasstype', 'godkjenning', 'ifr', 'fatoTlof', 'dVerdi', 'kodebokstav', 'lysanlegg', 'allmenn', 'flytyper'];
+const REG_LABEL = { mil: 'Militær landingsplass', easa: 'EASA-sertifisert', bsl: 'Nasjonal godkjenning (BSL)' };
+const regsOfDraft = d => ['mil', 'easa', 'bsl'].filter(r => d[r]);
+const apProfileLabel = a => apProf(a).regs.map(r => REG_LABEL[r]).join(' · ');
+/* Nasjonal godkjenning (BSL) vises når Master Admin har slått den på, eller når plassen alt har BSL. */
+const bslOn = () => !!(S.data.meta && S.data.meta.bsl && S.data.meta.bsl.paa);
+function apBslForm(d) {
+  const b = bslInfo(d), typer = d.flytyper || [], heli = d.plasstype === 'heli';
+  const sel = (k, opts, lab, id) => `<div><label class="label" for="${id}">${lab}</label><select id="${id}" class="select" data-bind="ui.airports.draft.${k}" data-change="apProfile">${opts.map(([v, l]) => `<option value="${v}" ${(d[k] || '') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
+  const rad = (t, i) => `<tr><td><select class="select text-sm" style="min-width:130px" data-bind="ui.airports.draft.flytyper.${i}.slag" data-change="apProfile" aria-label="Fly eller helikopter">${[['fly', 'Fly'], ['heli', 'Helikopter']].map(([v, l]) => `<option value="${v}" ${t.slag === v ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+    <td><input class="input text-sm" data-bind="ui.airports.draft.flytyper.${i}.navn" value="${esc(t.navn || '')}" placeholder="F.eks. AW169" aria-label="Type" maxlength="60"></td>
+    <td><input class="input text-sm" type="number" min="0" step="0.1" data-bind="ui.airports.draft.flytyper.${i}.lengde" data-change="apTypeNum" value="${esc(t.lengde ?? '')}" aria-label="Total lengde i meter"></td>
+    <td>${t.slag === 'heli' ? '<span class="text-xs text-muted">–</span>' : `<input class="input text-sm" type="number" min="0" step="0.1" data-bind="ui.airports.draft.flytyper.${i}.skrog" data-change="apTypeNum" value="${esc(t.skrog ?? '')}" aria-label="Skrogbredde i meter">`}</td>
+    <td><input class="input text-sm" type="number" min="0" step="1" data-bind="ui.airports.draft.flytyper.${i}.seter" data-change="apTypeNum" value="${esc(t.seter ?? '')}" aria-label="Passasjerseter"></td>
+    <td>${t.slag === 'heli' ? '<span class="text-xs text-muted">–</span>' : `<input class="input text-sm" type="number" min="0" step="1" data-bind="ui.airports.draft.flytyper.${i}.masse" data-change="apTypeNum" value="${esc(t.masse ?? '')}" aria-label="Største tillatte startmasse i kg">`}</td>
+    <td class="font-mono text-sm">${esc(rffKat(t).txt)}</td><td><button type="button" class="btn btn-sm" data-act="apTypeDel" data-i="${i}" aria-label="Fjern ${esc(t.navn || 'typen')}">Fjern</button></td></tr>`;
+  return `<div class="flex flex-col gap-3 mt-1 p-3" style="border-left:3px solid rgb(var(--line))">
+    <div class="grid gap-3 sm:grid-cols-3">
+      ${sel('plasstype', [['heli', 'Helikopterplass'], ['fly', 'Flyplass']], 'Plasstype', 'apPt')}
+      ${sel('godkjenning', [['konsesjon', 'Bare konsesjon (BSL E 1-1)'], ['tog', 'Konsesjon og teknisk/operativ godkjenning (BSL E 1-1 og E 1-2)']], 'Godkjenning', 'apGodk')}
+      ${sel('ifr', [['VFR', 'VFR'], ['IFR', 'IFR']], 'Flygeregler', 'apIfr')}
+      ${heli ? sel('fatoTlof', [['samlet', 'TLOF ligger i FATO'], ['skilt', 'Egen FATO og egen TLOF']], 'FATO og TLOF', 'apFato') + `<div><label class="label" for="apD">D-verdi (m)</label><input id="apD" class="input" type="number" min="0" step="0.1" data-bind="ui.airports.draft.dVerdi" value="${esc(d.dVerdi ?? '')}"></div>`
+        : `<div><label class="label" for="apKt">Kodetall</label><select id="apKt" class="select" data-bind="ui.airports.draft.codeNumber"><option value="">Velg …</option>${[1, 2, 3, 4].map(n => `<option value="${n}" ${+d.codeNumber === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div><div><label class="label" for="apKb">Kodebokstav</label><select id="apKb" class="select" data-bind="ui.airports.draft.kodebokstav"><option value="">Velg …</option>${['A', 'B', 'C', 'D', 'E', 'F'].map(n => `<option ${d.kodebokstav === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`}
+    </div>
+    <div class="flex flex-wrap gap-x-6 gap-y-1"><label class="check"><input type="checkbox" data-bind="ui.airports.draft.lysanlegg" data-change="apProfile" ${d.lysanlegg ? 'checked' : ''}><span>Plassen har lysanlegg</span></label>
+      <label class="check"><input type="checkbox" data-bind="ui.airports.draft.allmenn" data-change="apProfile" ${d.allmenn ? 'checked' : ''}><span>Landingsplass til allmenn bruk</span></label></div>
+    <div><div class="flex flex-wrap items-center justify-between gap-2"><span class="label">Fly- og helikoptertyper som bruker plassen</span><button type="button" class="btn btn-sm" data-act="apTypeAdd">Legg til type</button></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Slag</th><th>Type</th><th>Lengde (m)</th><th>Skrogbredde (m)</th><th>Passasjerseter</th><th>Startmasse (kg)</th><th>Kategori</th><th></th></tr></thead><tbody>${typer.map(rad).join('') || '<tr><td colspan="8" class="text-muted">Ingen typer lagt inn.</td></tr>'}</tbody></table></div></div>
+    <dl class="grid gap-2 sm:grid-cols-3 text-sm"><div><dt class="text-muted">Brann- og redningskategori</dt><dd><b>${esc(b.kat || '–')}</b></dd></div>
+      <div><dt class="text-muted">Størrelse</dt><dd><b>${b.antall ? (b.stor ? (heli ? 'Stor helikopterplass' : 'Stor flyplass') : (heli ? 'Liten helikopterplass' : 'Liten flyplass')) : '–'}</b></dd></div>
+      <div><dt class="text-muted">Utformingsforskrift</dt><dd><b>${esc(UTFORMING[b.utforming] || (b.tog ? '–' : 'Ingen (bare konsesjon)'))}</b></dd></div></dl>
+    <p class="text-xs text-muted">Kategorien regnes ut fra de største typene etter tabell 1 og 2 i BSL E 4-4 § 8, og kan ikke settes for hånd. Stor flyplass: fly over 5700 kg eller med 10 eller flere passasjerseter. Stor helikopterplass: helikopter med 10 eller flere passasjerseter (BSL E 4-4 § 3).</p></div>`;
+}
 function apProfileForm(d, isNew) {
   const was = !isNew && (S.data.airports[S.ui.airports.editing] || {}).easa;
-  return `<fieldset class="flex flex-col gap-2"><legend class="label">Regelverk (kryss av for ett eller begge)</legend>
+  const visBsl = bslOn() || d.bsl;
+  return `<fieldset class="flex flex-col gap-2"><legend class="label">Regelverk (kryss av for ett eller flere)</legend>
     <label class="check"><input type="checkbox" data-bind="ui.airports.draft.mil" data-change="apProfile" ${d.mil ? 'checked' : ''}><span><b>Militær landingsplass</b>: Luftforsvarets bestemmelser. Myndighet: MLFM.</span></label>
-    <label class="check"><input type="checkbox" data-bind="ui.airports.draft.easa" data-change="apProfile" ${d.easa ? 'checked' : ''}><span><b>EASA-sertifisert</b>: forordning (EU) 139/2014. Myndighet: Luftfartstilsynet.</span></label>
+    <label class="check"><input type="checkbox" data-bind="ui.airports.draft.easa" data-change="apProfile" ${d.easa ? 'checked' : ''} ${d.bsl ? 'disabled' : ''}><span><b>EASA-sertifisert</b>: forordning (EU) 139/2014. Myndighet: Luftfartstilsynet.</span></label>
+    ${visBsl ? `<label class="check"><input type="checkbox" data-bind="ui.airports.draft.bsl" data-change="apProfile" ${d.bsl ? 'checked' : ''} ${d.easa ? 'disabled' : ''}><span><b>Nasjonal godkjenning (BSL)</b>: nasjonale forskrifter. Myndighet: Luftfartstilsynet. Kan ikke kombineres med EASA.</span></label>${d.bsl ? apBslForm(d) : ''}` : ''}
     ${d.easa ? `<div class="grid gap-3 sm:grid-cols-3 mt-1">
       <div><label class="label" for="apCert">Sertifikatnummer</label><input id="apCert" class="input font-mono" maxlength="60" data-bind="ui.airports.draft.certNo" value="${esc(d.certNo || '')}"></div>
       <div><label class="label" for="apCode">Kodetall</label><select id="apCode" class="select" data-bind="ui.airports.draft.codeNumber"><option value="">Velg …</option>${[1, 2, 3, 4].map(n => `<option value="${n}" ${+d.codeNumber === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -1048,6 +1087,10 @@ function viewSettings() {
       : `<div class="flex flex-wrap gap-2"><button class="btn btn-danger" data-act="testdataAsk">Slett testdataene …</button><button class="btn" data-act="testdataKeep">Behold dataene</button></div>`}
   </section>` : ''}${u.tdDone ? `<div class="card p-4 mb-4 text-sm" style="color:rgb(var(--ok))">${esc(u.tdDone)}</div>` : ''}
   ${head('Master Admin', 'Sikkerhetskopi og lagring', 'Portalen lagrer alt i databasen på serveren. Opplastede filer ligger i en egen mappe utenfor den offentlige delen av nettstedet.', `<span class="chip-plain">${esc(VER)}</span>`)}
+  <section class="card p-5 mb-4 flex flex-col gap-2 min-w-0" id="bslCard"><h2 class="h-display text-xl">Nasjonal godkjenning (BSL)</h2>
+    <p class="text-sm leading-relaxed">${bslOn() ? 'Slått på. Landingsplasser kan registreres med «Nasjonal godkjenning (BSL)» i landingsplassregisteret.' : 'Slått av. Slå på når portalen er oppdatert på serveren og du vil prøve BSL på en testplass.'} Kravregisteret for BSL har foreløpig bare BSL E 4-4 kontrollert mot ordrett tekst. De andre forskriftene står som «Venter på kildetekst».</p>
+    <p class="text-xs text-muted">Gå ikke tilbake til en eldre versjon etter at en BSL-plass er opprettet. Eldre versjoner viser plassen uten innhold. BSL kan bare slås av når ingen plass har BSL.</p>
+    <div><button class="btn ${bslOn() ? '' : 'btn-primary'}" data-act="bslToggle">${bslOn() ? 'Slå av BSL' : 'Slå på BSL'}</button></div></section>
   <section class="grid gap-4 lg:grid-cols-3">
     <div class="card p-5 flex flex-col gap-3 min-w-0">
       <h2 class="h-display text-xl">Ta sikkerhetskopi</h2>
@@ -1519,17 +1562,22 @@ const Actions = {
     catch (e) { Toast.err(dbMsg(e)); }
   },
   apNew() { S.ui.airports.editing = 'new'; S.ui.airports.draft = { name: '', icao: '', mil: true, easa: false, certNo: '', codeNumber: '', lessComplex: false, lessComplexRef: '', keyPeople: {}, newUsers: {} }; if (!S.ui.users.list && !S.ui.users.loading) loadUsers().then(() => S.view === 'flyplasser' && renderMain()); renderMain(); const n = $('#apName'); n && n.focus(); },
-  apEdit(el) { if (el.dataset.go && S.view !== 'flyplasser') { location.hash = 'flyplasser'; } const a = S.data.airports[el.dataset.id]; S.ui.airports.editing = a.id; const pr = a.mil !== undefined || a.easa !== undefined ? { mil: !!a.mil, easa: !!a.easa } : { mil: (a.type || 'Militær') !== 'Sivil', easa: a.type === 'Sivil' || a.type === 'Kombinert' }; S.ui.airports.draft = { name: a.name, icao: a.icao || '', ...pr, certNo: a.certNo || '', codeNumber: a.codeNumber || '', lessComplex: !!a.lessComplex, lessComplexRef: a.lessComplexRef || '' }; renderMain(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+  apEdit(el) { if (el.dataset.go && S.view !== 'flyplasser') { location.hash = 'flyplasser'; } const a = S.data.airports[el.dataset.id]; S.ui.airports.editing = a.id; const ap = apProf(a), pr = { mil: ap.mil, easa: ap.easa, bsl: ap.bsl, ...clone(Object.fromEntries(BSL_FELT.filter(k => a[k] !== undefined).map(k => [k, a[k]]))) }; S.ui.airports.draft = { name: a.name, icao: a.icao || '', ...pr, certNo: a.certNo || '', codeNumber: a.codeNumber || '', lessComplex: !!a.lessComplex, lessComplexRef: a.lessComplexRef || '' }; renderMain(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   apSecretsClose() { S.ui.airports.secrets = null; renderMain(); },
   apCancel() { S.ui.airports.editing = null; S.ui.airports.draft = null; renderMain(); },
+  apTypeAdd() { const d = S.ui.airports.draft; d.flytyper = d.flytyper || []; d.flytyper.push({ slag: d.plasstype === 'fly' ? 'fly' : 'heli', navn: '', lengde: '', skrog: '', seter: '', masse: '' }); renderMain(); },
+  apTypeDel(el) { const d = S.ui.airports.draft; (d.flytyper || []).splice(+el.dataset.i, 1); renderMain(); },
   async apSave() {
     const u = S.ui.airports, d = u.draft;
     if (!d.name.trim()) return Toast.warn('Landingsplassen må ha et navn.');
-    if (!d.mil && !d.easa) return Toast.warn('Kryss av for «Militær landingsplass», «EASA-sertifisert» eller begge.');
+    if (!d.mil && !d.easa && !d.bsl) return Toast.warn('Kryss av for minst ett regelverk.');
+    if (d.bsl && d.easa) return Toast.warn('En plass kan ikke være både EASA-sertifisert og ha nasjonal godkjenning (BSL).');
     if (d.easa && d.lessComplex && !String(d.lessComplexRef || '').trim()) return Toast.warn('Før opp hvor avklaringen med Luftfartstilsynet er dokumentert.');
     const id = u.editing === 'new' ? uid('a') : u.editing; const prev = S.data.airports[id] || {};
-    const a = { ...prev, id, name: d.name.trim(), icao: d.icao.trim().toUpperCase(), type: apTypeOf(d), mil: !!d.mil, easa: !!d.easa, updatedAt: nowIso(), createdAt: prev.createdAt || nowIso() };
+    const a = { ...prev, id, name: d.name.trim(), icao: d.icao.trim().toUpperCase(), regelverk: regsOfDraft(d), mil: !!d.mil, easa: !!d.easa, updatedAt: nowIso(), createdAt: prev.createdAt || nowIso() };
     if (d.easa) Object.assign(a, { certNo: String(d.certNo || '').trim(), codeNumber: +d.codeNumber || null, lessComplex: !!d.lessComplex, lessComplexRef: d.lessComplex ? String(d.lessComplexRef || '').trim() : '' }); else { delete a.certNo; delete a.codeNumber; delete a.lessComplex; delete a.lessComplexRef; }
+    BSL_FELT.forEach(k => delete a[k]);
+    if (d.bsl) { BSL_FELT.forEach(k => { if (d[k] !== undefined && d[k] !== '') a[k] = clone(d[k]); }); a.flytyper = (d.flytyper || []).filter(t => String(t.navn || '').trim() || +t.lengde).map(t => ({ slag: t.slag === 'heli' ? 'heli' : 'fly', navn: String(t.navn || '').trim(), lengde: +t.lengde || 0, skrog: +t.skrog || 0, seter: +t.seter || 0, masse: +t.masse || 0 })); if (d.plasstype !== 'heli') a.codeNumber = +d.codeNumber || null; }
     if (d.easa && !prev.easa && u.editing !== 'new') a.easaAuto = false; else if (d.easa && u.editing === 'new') a.easaAuto = true;
     const isNew = u.editing === 'new', kp = d.keyPeople || {}, nu = d.newUsers || {};
     for (const [k, l] of KEY_PEOPLE) if (isNew && kp[k] === 'new') { const x = nu[k] || {}; if (!USERNAME_RX.test(String(x.username || '').trim().toLowerCase())) return Toast.warn(`Skriv e-postadressen til ny ${l.toLowerCase()}.`); if (!String(x.name || '').trim()) return Toast.warn(`Skriv navnet på ny ${l.toLowerCase()}.`); }
@@ -1575,6 +1623,7 @@ const Actions = {
   testdataCancel() { S.ui.settings.tdAsk = false; renderMain(); },
   async testdataGo() { const u = S.ui.settings; if ((u.tdTxt || '').trim() !== 'SLETT TESTDATA') return Toast.warn('Skriv SLETT TESTDATA for å bekrefte.');
     try { const r = await Api.call('testdataDelete', { confirm: 'SLETT TESTDATA' }); u.tdAsk = false; u.testdata = { open: false }; u.tdDone = `Testdataene er slettet. Sikkerhetskopien heter ${r.kopi}.`; location.reload(); } catch (e) { Toast.err(dbMsg(e)); } },
+  async bslToggle() { const on = !bslOn(); try { const r = await Api.call('bslSet', { on }); S.data.meta.bsl = { id: 'bsl', paa: !!r.paa }; Toast.ok(r.paa ? 'BSL er slått på.' : 'BSL er slått av.'); renderMain(); } catch (e) { Toast.err(dbMsg(e)); } },
   async testdataKeep() { try { await Api.call('testdataKeep'); S.ui.settings.testdata = { open: false }; Toast.ok('Dataene beholdes.'); renderMain(); } catch (e) { Toast.err(dbMsg(e)); } },
   async postsRebuild() { try { const r = await Api.call('postsRebuild'); Toast.ok(`Tabellene er bygget på nytt for ${r.plasser} landingsplasser.`); } catch (e) { Toast.err(dbMsg(e)); } },
   logoPick(el) {
@@ -1665,7 +1714,8 @@ const Actions = {
 function selectAirport(id) { S.airportId = id; lsSet('lpp.airport', id); }
 
 const Changes = {
-  apProfile() { renderMain(); },
+  apTypeNum() { setTimeout(() => { if (S.view === 'flyplasser') renderMain(); }, 0); },
+  apProfile() { const d = S.ui.airports.draft; if (d && d.bsl && !d.plasstype) Object.assign(d, { plasstype: 'heli', godkjenning: 'konsesjon', ifr: 'VFR', fatoTlof: 'samlet', flytyper: d.flytyper || [] }); renderMain(); },
   adsSrc(el) { S.ui.ads.form.src = el.value; renderMain(); },
   feedbackKind(el) { const m = S.ui.modal; if (m && m.kind === 'feedback') { m.draft.kind = el.value; renderModal(); } },
   userRole(el) { const u = S.ui.users, x = u.list.find(y => y.id === el.dataset.id); const d = u.drafts[x.id] || (u.drafts[x.id] = { role: x.role, airportIds: [...x.airportIds], funcs: [...(x.funcs || [])] }); d.role = el.value; renderMain(); },

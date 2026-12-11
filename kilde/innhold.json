@@ -1,5 +1,5 @@
 {
- "merknad": "Militært innhold fra Luftforsvarets bestemmelser (klarert av Luftforsvaret 10.12.2026). EASA-innhold fra Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026, godkjent av systemeier 10.12.2026.",
+ "merknad": "Militært innhold fra Luftforsvarets bestemmelser (klarert av Luftforsvaret 10.12.2026). EASA-innhold fra Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026, godkjent av systemeier 10.12.2026. BSL-innhold fra BSL E 4-4 (ordrett tekst fra Lovdata 11.12.2026), til kvalitetssikring hos systemeier. Andre BSL-forskrifter venter på kildetekst.",
  "versjon": "2026-12-10",
  "roles": [
   {
@@ -249,7 +249,8 @@
    "source": "sentral",
    "regelverk": [
     "mil",
-    "easa"
+    "easa",
+    "bsl"
    ],
    "kilde": "Landingsplassbestemmelsen",
    "henvisning": "Landingsplassbestemmelsen 3.1 c, 3.4",
@@ -266,6 +267,11 @@
     "duties": [
      "Utvikler, administrerer og vedlikeholder SMS. Fasiliterer fareidentifikasjon og risikoanalyse, overvåker SMS og sikkerhetstiltak, styrer rapporteringssystemet, lager periodiske rapporter om sikkerhetsytelse, sikrer SMS-dokumentasjon og -opplæring, gir råd og deltar i interne undersøkelser. Uavhengig av andre ledere, direkte tilgang til accountable manager."
     ]
+   },
+   "bsl": {
+    "ref": "BSL A 1-9 § 6 (venter på kildetekst)",
+    "duties": [],
+    "venter": true
    }
   },
   {
@@ -302,11 +308,18 @@
    ],
    "source": "sentral",
    "regelverk": [
-    "mil"
+    "mil",
+    "bsl"
    ],
    "kilde": "Landingsplassbestemmelsen",
    "henvisning": "Landingsplassbestemmelsen 3.1 d, 5.13",
-   "klarert": "ja"
+   "klarert": "ja",
+   "bsl": {
+    "title": "Leder elektrotjeneste",
+    "ref": "BSL E 4-3 § 4 (venter på kildetekst)",
+    "duties": [],
+    "venter": true
+   }
   },
   {
    "deputy": "",
@@ -346,11 +359,17 @@
    ],
    "source": "sentral",
    "regelverk": [
-    "mil"
+    "mil",
+    "bsl"
    ],
    "kilde": "Plasstjenestebestemmelsen",
    "henvisning": "Plasstjenestebestemmelsen 2, 6.2",
-   "klarert": "ja"
+   "klarert": "ja",
+   "bsl": {
+    "ref": "BSL E 4-2 § 4 (venter på kildetekst)",
+    "duties": [],
+    "venter": true
+   }
   },
   {
    "deputy": "",
@@ -703,11 +722,22 @@
    ],
    "source": "sentral",
    "regelverk": [
-    "mil"
+    "mil",
+    "bsl"
    ],
    "kilde": "BR-bestemmelsen",
    "henvisning": "BR-bestemmelsen 2, 6.1.2",
-   "klarert": "ja"
+   "klarert": "ja",
+   "bsl": {
+    "ref": "BSL E 4-4 § 4 (2), § 5 (1)",
+    "duties": [
+     "Utarbeider og vedlikeholder prosedyrer og dokumentasjon, så brann- og redningstjenesten til enhver tid oppfyller godkjenningsvilkårene og forskriften",
+     "Utarbeider havariplanen",
+     "Kontrollerer at prosedyrene følges og at havariplanen øves",
+     "Sikrer at personellet har opplæring og øving, og tåler de fysiske og psykiske belastningene"
+    ],
+    "note": "Underlagt flyplassjefen. På store plasser har lederen daglig tjeneste på plassen (BSL E 4-4 § 4 (2))."
+   }
   },
   {
    "deputy": "",
@@ -770,11 +800,20 @@
    ],
    "source": "sentral",
    "regelverk": [
-    "mil"
+    "mil",
+    "bsl"
    ],
    "kilde": "BR-bestemmelsen",
    "henvisning": "BR-bestemmelsen 4.2.1, 6.1.3",
-   "klarert": "ja"
+   "klarert": "ja",
+   "bsl": {
+    "ref": "BSL E 4-4 § 4 (3), § 5 (3)",
+    "duties": [
+     "Organiserer og leder utrykningsstyrken",
+     "Leder slokke- og redningsarbeidet på skadestedet til politiet eller brannvesenet eventuelt overtar"
+    ],
+    "note": "Kreves der det er utrykningsstyrke (store plasser). Stedfortreder skal være utpekt til enhver tid."
+   }
   },
   {
    "deputy": "",
@@ -1175,7 +1214,8 @@
    "note": "På plass med begge avkrysninger kan LPS og accountable manager være samme person. Signerer sikkerhetspolicyen (ADR.OR.D.005(b)(2)).",
    "source": "sentral",
    "regelverk": [
-    "easa"
+    "easa",
+    "bsl"
    ],
    "kilde": "Easy Access Rules for Aerodromes (EU) 139/2014, mars 2026",
    "henvisning": "ADR.OR.D.015(a); AMC1 ADR.OR.D.015(a)",
@@ -1192,6 +1232,12 @@
     "duties": [
      "Har myndighet til å sikre at all virksomhet kan finansieres og utføres etter kravene. Ansvarlig for et effektivt styringssystem. Sikrer ressurser, reduserer driften ved redusert ressursnivå, fastsetter og fremmer sikkerhetspolicyen, sikrer samsvar. Leder Safety Review Board. Mottar funn fra samsvarsovervåkingen."
     ]
+   },
+   "bsl": {
+    "title": "Ansvarlig leder",
+    "ref": "BSL E 4-1 vedlegg 2 (venter på kildetekst)",
+    "duties": [],
+    "venter": true
    }
   },
   {
@@ -1593,6 +1639,57 @@
    "directAccess": false,
    "skillCheck": false,
    "note": "Laget for nettversjonen: samler kravene som gjelder alt personell."
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": false,
+   "reqs": [],
+   "source": "sentral",
+   "regelverk": [
+    "bsl"
+   ],
+   "klarert": "ja",
+   "id": "c-fpsjef",
+   "key": "fpsjef",
+   "title": "Flyplassjef",
+   "ref": "BSL E 4-1 § 4 (venter på kildetekst)",
+   "kilde": "BSL E 4-1",
+   "henvisning": "BSL E 4-1 § 4",
+   "duties": [
+    "Leder for brann og redning er underlagt flyplassjefen (BSL E 4-4 § 4 (2))",
+    "Ber politiet om katastrofeøvelse minst hvert annet år (BSL E 4-4 § 7 (4))"
+   ],
+   "note": "Godkjennes av Luftfartstilsynet på stor flyplass.",
+   "bsl": {
+    "venter": true
+   }
+  },
+  {
+   "deputy": "",
+   "reportsTo": "",
+   "directAccess": false,
+   "boards": [],
+   "skillCheck": false,
+   "reqs": [],
+   "source": "sentral",
+   "regelverk": [
+    "bsl"
+   ],
+   "klarert": "ja",
+   "id": "c-fpsjef-st",
+   "key": "fpsjefst",
+   "title": "Stedfortreder for flyplassjef",
+   "ref": "BSL E 4-1 § 4 (venter på kildetekst)",
+   "kilde": "BSL E 4-1",
+   "henvisning": "BSL E 4-1 § 4",
+   "duties": [],
+   "note": "",
+   "bsl": {
+    "venter": true
+   }
   }
  ],
  "boards": [
@@ -2480,7 +2577,8 @@
    "records": [],
    "regelverk": [
     "mil",
-    "easa"
+    "easa",
+    "bsl"
    ],
    "kilde": "BR-bestemmelsen",
    "henvisning": "BR-bestemmelsen 6.4.2 d, 3.3",
@@ -2500,6 +2598,14 @@
     "service": "Brann og redning",
     "hyppighetFra": "AMC",
     "innhold": "Delvise øvelser i mellomåret for å sjekke at mangler fra fullskalaøvelsen er rettet. Gjennomgang etter øvelse og etter reell nødsituasjon."
+   },
+   "bsl": {
+    "title": "Øvelse på havariplan",
+    "freq": "Minst hvert halvår",
+    "intervalDays": 182,
+    "ref": "BSL E 4-4 § 7 (4)",
+    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+    "owner": "Leder brann og redning"
    }
   },
   {
@@ -3418,6 +3524,44 @@
     "hyppighetFra": "Forordning",
     "innhold": "Effekten av sikkerhetsprogrammene, også for rullebanesikkerhet, gjennomgås."
    }
+  },
+  {
+   "docWhere": "",
+   "debrief": true,
+   "records": [],
+   "source": "sentral",
+   "regelverk": [
+    "bsl"
+   ],
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "klarert": "ja",
+   "service": "Brann og redning",
+   "id": "k-b-kat",
+   "title": "Anmodning til politiet om katastrofeøvelse",
+   "intervalDays": 730,
+   "freq": "Minst hvert annet år",
+   "ref": "BSL E 4-4 § 7 (4)",
+   "henvisning": "BSL E 4-4 § 7 (4)",
+   "owner": "Flyplassjef"
+  },
+  {
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "source": "sentral",
+   "regelverk": [
+    "bsl"
+   ],
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "klarert": "ja",
+   "service": "Brann og redning",
+   "id": "k-b-utst",
+   "title": "Kontroll av at slokke- og redningsutstyret er synlig, tilgjengelig og merket",
+   "intervalDays": null,
+   "freq": "Settes lokalt",
+   "ref": "BSL E 4-4 § 6 (3)",
+   "henvisning": "BSL E 4-4 § 6 (3)",
+   "owner": "Leder brann og redning"
   }
  ],
  "hazLib": [
@@ -4156,7 +4300,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.A.005",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.A.010",
@@ -4166,7 +4312,9 @@
    "dekning": "Mangler",
    "prioritet": "2",
    "gjelderFra": "2014-03-06",
-   "merknad": "Myndighet per landingsplass"
+   "merknad": "Myndighet per landingsplass",
+   "id": "ADR.OR.A.010",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.A.015",
@@ -4176,7 +4324,9 @@
    "dekning": "Mangler",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.A.015",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.B.005",
@@ -4186,7 +4336,9 @@
    "dekning": "Mangler",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.B.005",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.B.015",
@@ -4196,7 +4348,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.B.015",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.B.025",
@@ -4206,7 +4360,9 @@
    "dekning": "Mangler",
    "prioritet": "1",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.B.025",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.B.030",
@@ -4216,7 +4372,9 @@
    "dekning": "Mangler",
    "prioritet": "2",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.B.030",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.B.035",
@@ -4226,7 +4384,9 @@
    "dekning": "Mangler",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.B.035",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.B.040",
@@ -4236,7 +4396,9 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2014-03-06",
-   "merknad": "v.19 har endringsflyt mot MLFM (BL 3911 B)"
+   "merknad": "v.19 har endringsflyt mot MLFM (BL 3911 B)",
+   "id": "ADR.OR.B.040",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.B.050",
@@ -4246,7 +4408,9 @@
    "dekning": "Mangler",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.B.050",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.B.060",
@@ -4256,7 +4420,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2025-05-24",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.B.060",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.B.065",
@@ -4266,7 +4432,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.B.065",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.B.070",
@@ -4276,7 +4444,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS"
+   "merknad": "Gjelder AMS",
+   "id": "ADR.OR.B.070",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.C.005",
@@ -4286,7 +4456,9 @@
    "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2022-08-01",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.C.005",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.C.015",
@@ -4296,7 +4468,9 @@
    "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2022-03-20",
-   "merknad": "Rolle tilsvarende MLFM"
+   "merknad": "Rolle tilsvarende MLFM",
+   "id": "ADR.OR.C.015",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.C.020",
@@ -4306,7 +4480,9 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
-   "merknad": "Ny tekst fra 27. mars 2028"
+   "merknad": "Ny tekst fra 27. mars 2028",
+   "id": "ADR.OR.C.020",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.C.025",
@@ -4316,7 +4492,9 @@
    "dekning": "Mangler",
    "prioritet": "2",
    "gjelderFra": "2022-03-20",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.C.025",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.C.030",
@@ -4326,7 +4504,9 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2025-05-24",
-   "merknad": "v.19 sender bare til MLFM"
+   "merknad": "v.19 sender bare til MLFM",
+   "id": "ADR.OR.C.030",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.C.040",
@@ -4336,7 +4516,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.C.040",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.C.045",
@@ -4346,7 +4528,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.C.045",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.005",
@@ -4356,7 +4540,9 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
-   "merknad": "Ny tekst fra 27. mars 2028 (2025/21)"
+   "merknad": "Ny tekst fra 27. mars 2028 (2025/21)",
+   "id": "ADR.OR.D.005",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.005(b)(1)",
@@ -4366,7 +4552,9 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.D.005(b)(1)",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.005(b)(2)",
@@ -4376,7 +4564,9 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.D.005(b)(2)",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.005(b)(3)",
@@ -4386,7 +4576,9 @@
    "dekning": "Dekket",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.D.005(b)(3)",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.005(b)(4)",
@@ -4396,7 +4588,9 @@
    "dekning": "Dekket",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.D.005(b)(4)",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.005(b)(5)",
@@ -4406,7 +4600,9 @@
    "dekning": "Dekket",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.D.005(b)(5)",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.005(b)(6)",
@@ -4416,7 +4612,9 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.D.005(b)(6)",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.005(b)(7)",
@@ -4426,7 +4624,9 @@
    "dekning": "Dekket",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.D.005(b)(7)",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.005(b)(8)",
@@ -4436,7 +4636,9 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.D.005(b)(8)",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.005(b)(9)",
@@ -4446,7 +4648,9 @@
    "dekning": "Dekket",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.D.005(b)(9)",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.005(b)(10)",
@@ -4456,7 +4660,9 @@
    "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2028-03-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.D.005(b)(10)",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.005(b)(11)",
@@ -4466,7 +4672,9 @@
    "dekning": "Mangler",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.D.005(b)(11)",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.005A",
@@ -4476,7 +4684,9 @@
    "dekning": "Mangler",
    "prioritet": "1",
    "gjelderFra": "2025-10-16",
-   "merknad": "Viktig for valg av plattform"
+   "merknad": "Viktig for valg av plattform",
+   "id": "ADR.OR.D.005A",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.007",
@@ -4486,7 +4696,9 @@
    "dekning": "Mangler",
    "prioritet": "3",
    "gjelderFra": "2025-10-16",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.D.007",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.010",
@@ -4496,7 +4708,9 @@
    "dekning": "Mangler",
    "prioritet": "2",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.D.010",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.015",
@@ -4506,7 +4720,9 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2014-03-06",
-   "merknad": "Rollene finnes ikke i v.19"
+   "merknad": "Rollene finnes ikke i v.19",
+   "id": "ADR.OR.D.015",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.017",
@@ -4516,7 +4732,9 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2021-01-07",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.D.017",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.020",
@@ -4526,7 +4744,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2028-03-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.D.020",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.025",
@@ -4536,7 +4756,9 @@
    "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2025-05-24",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.D.025",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.027",
@@ -4546,7 +4768,9 @@
    "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2025-05-24",
-   "merknad": "Møteforum finnes"
+   "merknad": "Møteforum finnes",
+   "id": "ADR.OR.D.027",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.030",
@@ -4556,7 +4780,9 @@
    "dekning": "Dekket",
    "prioritet": "1",
    "gjelderFra": "2025-05-24",
-   "merknad": "Anonym rapportør må skjermes bedre"
+   "merknad": "Anonym rapportør må skjermes bedre",
+   "id": "ADR.OR.D.030",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.D.035",
@@ -4566,7 +4792,9 @@
    "dekning": "Mangler",
    "prioritet": "1",
    "gjelderFra": "2021-01-07",
-   "merknad": "Knyttes til personvern"
+   "merknad": "Knyttes til personvern",
+   "id": "ADR.OR.D.035",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.E.005",
@@ -4576,7 +4804,9 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2028-03-27",
-   "merknad": "Ny tekst fra 27. mars 2028"
+   "merknad": "Ny tekst fra 27. mars 2028",
+   "id": "ADR.OR.E.005",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.E.010",
@@ -4586,7 +4816,9 @@
    "dekning": "Dekket",
    "prioritet": "2",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OR.E.010",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.001",
@@ -4596,7 +4828,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.001",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.005",
@@ -4606,7 +4840,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.005",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.010",
@@ -4616,7 +4852,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.010",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.015",
@@ -4626,7 +4864,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.015",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.020",
@@ -4636,7 +4876,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.020",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.025",
@@ -4646,7 +4888,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.025",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.030",
@@ -4656,7 +4900,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.030",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.035",
@@ -4666,7 +4912,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.035",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.040",
@@ -4676,7 +4924,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.040",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.045",
@@ -4686,7 +4936,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2028-03-27",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.045",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.045A",
@@ -4696,7 +4948,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2025-10-16",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.045A",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.050",
@@ -4706,7 +4960,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.050",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.055",
@@ -4716,7 +4972,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2025-05-24",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.055",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.060",
@@ -4726,7 +4984,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.060",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.065",
@@ -4736,7 +4996,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.065",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.075",
@@ -4746,7 +5008,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.075",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.080",
@@ -4756,7 +5020,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.080",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.085",
@@ -4766,7 +5032,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.085",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.090",
@@ -4776,7 +5044,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.090",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.095",
@@ -4786,7 +5056,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.095",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OR.F.100",
@@ -4796,7 +5068,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS-tilbyder"
+   "merknad": "Gjelder AMS-tilbyder",
+   "id": "ADR.OR.F.100",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.A.005",
@@ -4806,7 +5080,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.A.005",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.A.010",
@@ -4816,7 +5092,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-01-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.A.010",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.A.015",
@@ -4826,7 +5104,9 @@
    "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.A.015",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.A.020",
@@ -4836,7 +5116,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-01-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.A.020",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.A.025",
@@ -4846,7 +5128,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-01-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.A.025",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.A.030",
@@ -4856,7 +5140,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-01-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.A.030",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.A.035",
@@ -4866,7 +5152,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-01-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.A.035",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.A.040",
@@ -4876,7 +5164,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-01-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.A.040",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.A.045",
@@ -4886,7 +5176,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-01-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.A.045",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.A.050",
@@ -4896,7 +5188,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-01-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.A.050",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.A.055",
@@ -4906,7 +5200,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-01-27",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.A.055",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.A.057",
@@ -4916,7 +5212,9 @@
    "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2021-01-07",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.A.057",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.A.060",
@@ -4926,7 +5224,9 @@
    "dekning": "Mangler",
    "prioritet": "2",
    "gjelderFra": "2021-08-12",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.A.060",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.A.065",
@@ -4936,7 +5236,9 @@
    "dekning": "Mangler",
    "prioritet": "2",
    "gjelderFra": "2021-08-12",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.A.065",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.A.070",
@@ -4946,7 +5248,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-08-01",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.A.070",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.A.075",
@@ -4956,7 +5260,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-08-01",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.A.075",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.A.080",
@@ -4966,7 +5272,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-08-01",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.A.080",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.A.085",
@@ -4976,7 +5284,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-08-01",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.A.085",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.001",
@@ -4986,7 +5296,9 @@
    "dekning": "Delvis",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.001",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.003",
@@ -4996,7 +5308,9 @@
    "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2021-01-07",
-   "merknad": "Journalen dekker vaktskifte"
+   "merknad": "Journalen dekker vaktskifte",
+   "id": "ADR.OPS.B.003",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.005",
@@ -5006,7 +5320,9 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.005",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.010",
@@ -5016,7 +5332,9 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2021-01-07",
-   "merknad": "v.19 bygger på BR-bestemmelsen"
+   "merknad": "v.19 bygger på BR-bestemmelsen",
+   "id": "ADR.OPS.B.010",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.011",
@@ -5026,7 +5344,9 @@
    "dekning": "Mangler",
    "prioritet": "3",
    "gjelderFra": "2025-05-24",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.011",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.015",
@@ -5036,7 +5356,9 @@
    "dekning": "Dekket",
    "prioritet": "1",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.015",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.016",
@@ -5046,7 +5368,9 @@
    "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2021-01-07",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.016",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.020",
@@ -5056,7 +5380,9 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.020",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.024",
@@ -5066,7 +5392,9 @@
    "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2021-01-07",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.024",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.026",
@@ -5076,7 +5404,9 @@
    "dekning": "Mangler",
    "prioritet": "3",
    "gjelderFra": "2021-01-07",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.026",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.027",
@@ -5086,7 +5416,9 @@
    "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2021-01-07",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.027",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.028",
@@ -5096,7 +5428,9 @@
    "dekning": "Mangler",
    "prioritet": "3",
    "gjelderFra": "2021-01-07",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.028",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.029",
@@ -5106,7 +5440,9 @@
    "dekning": "Mangler",
    "prioritet": "2",
    "gjelderFra": "2021-01-07",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.029",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.030",
@@ -5116,7 +5452,9 @@
    "dekning": "Mangler",
    "prioritet": "2",
    "gjelderFra": "2022-08-01",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.030",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.031",
@@ -5126,7 +5464,9 @@
    "dekning": "Delvis",
    "prioritet": "3",
    "gjelderFra": "2025-05-01",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.031",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.033",
@@ -5136,7 +5476,9 @@
    "dekning": "Mangler",
    "prioritet": "3",
    "gjelderFra": "2028-03-27",
-   "merknad": "Gjelder fra 27. mars 2028"
+   "merknad": "Gjelder fra 27. mars 2028",
+   "id": "ADR.OPS.B.033",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.035",
@@ -5146,7 +5488,9 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2021-08-12",
-   "merknad": "v.19 bygger på plasstjenestebestemmelsen"
+   "merknad": "v.19 bygger på plasstjenestebestemmelsen",
+   "id": "ADR.OPS.B.035",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.036",
@@ -5156,7 +5500,9 @@
    "dekning": "Mangler",
    "prioritet": "3",
    "gjelderFra": "2021-08-12",
-   "merknad": "Bare der det er aktuelt"
+   "merknad": "Bare der det er aktuelt",
+   "id": "ADR.OPS.B.036",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.037",
@@ -5166,7 +5512,9 @@
    "dekning": "Mangler",
    "prioritet": "2",
    "gjelderFra": "2021-08-12",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.037",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.040",
@@ -5176,7 +5524,9 @@
    "dekning": "Delvis",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.040",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.045",
@@ -5186,7 +5536,9 @@
    "dekning": "Mangler",
    "prioritet": "2",
    "gjelderFra": "2022-08-01",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.045",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.050",
@@ -5196,7 +5548,9 @@
    "dekning": "Delvis",
    "prioritet": "3",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.050",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.055",
@@ -5206,7 +5560,9 @@
    "dekning": "Mangler",
    "prioritet": "2",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.055",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.065",
@@ -5216,7 +5572,9 @@
    "dekning": "Dekket",
    "prioritet": "1",
    "gjelderFra": "2014-03-06",
-   "merknad": "v.19 bygger på landingsplassbestemmelsen 5.13"
+   "merknad": "v.19 bygger på landingsplassbestemmelsen 5.13",
+   "id": "ADR.OPS.B.065",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.070",
@@ -5226,7 +5584,9 @@
    "dekning": "Dekket",
    "prioritet": "1",
    "gjelderFra": "2025-05-24",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.070",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.071",
@@ -5236,7 +5596,9 @@
    "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2025-05-24",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.071",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.075",
@@ -5246,7 +5608,9 @@
    "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2014-03-06",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.075",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.080",
@@ -5256,7 +5620,9 @@
    "dekning": "Mangler",
    "prioritet": "3",
    "gjelderFra": "2021-01-07",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.080",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.090",
@@ -5266,7 +5632,9 @@
    "dekning": "Mangler",
    "prioritet": "3",
    "gjelderFra": "2025-05-24",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.B.090",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.095",
@@ -5276,7 +5644,9 @@
    "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2025-05-24",
-   "merknad": "Kartet i v.19 kan brukes"
+   "merknad": "Kartet i v.19 kan brukes",
+   "id": "ADR.OPS.B.095",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.B.100",
@@ -5286,7 +5656,9 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "2025-05-24",
-   "merknad": "Status Stengt finnes"
+   "merknad": "Status Stengt finnes",
+   "id": "ADR.OPS.B.100",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.C.005",
@@ -5296,7 +5668,9 @@
    "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2021-01-07",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.C.005",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.C.007",
@@ -5306,7 +5680,9 @@
    "dekning": "Delvis",
    "prioritet": "3",
    "gjelderFra": "2021-01-07",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.C.007",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.C.010",
@@ -5316,7 +5692,9 @@
    "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2021-01-07",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.C.010",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.C.011",
@@ -5326,7 +5704,9 @@
    "dekning": "Mangler",
    "prioritet": "3",
    "gjelderFra": "2025-05-24",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.C.011",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.C.015",
@@ -5336,7 +5716,9 @@
    "dekning": "Delvis",
    "prioritet": "2",
    "gjelderFra": "2021-01-07",
-   "merknad": ""
+   "merknad": "",
+   "id": "ADR.OPS.C.015",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.D.001",
@@ -5346,7 +5728,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2028-03-27",
-   "merknad": "Gjelder AMS"
+   "merknad": "Gjelder AMS",
+   "id": "ADR.OPS.D.001",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.D.005",
@@ -5356,7 +5740,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS"
+   "merknad": "Gjelder AMS",
+   "id": "ADR.OPS.D.005",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.D.010",
@@ -5366,7 +5752,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS"
+   "merknad": "Gjelder AMS",
+   "id": "ADR.OPS.D.010",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.D.015",
@@ -5376,7 +5764,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS"
+   "merknad": "Gjelder AMS",
+   "id": "ADR.OPS.D.015",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.D.025",
@@ -5386,7 +5776,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS"
+   "merknad": "Gjelder AMS",
+   "id": "ADR.OPS.D.025",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.D.030",
@@ -5396,7 +5788,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS"
+   "merknad": "Gjelder AMS",
+   "id": "ADR.OPS.D.030",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.D.035",
@@ -5406,7 +5800,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS"
+   "merknad": "Gjelder AMS",
+   "id": "ADR.OPS.D.035",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.D.040",
@@ -5416,7 +5812,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS"
+   "merknad": "Gjelder AMS",
+   "id": "ADR.OPS.D.040",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.D.045",
@@ -5426,7 +5824,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS"
+   "merknad": "Gjelder AMS",
+   "id": "ADR.OPS.D.045",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.D.050",
@@ -5436,7 +5836,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS"
+   "merknad": "Gjelder AMS",
+   "id": "ADR.OPS.D.050",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.D.055",
@@ -5446,7 +5848,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS"
+   "merknad": "Gjelder AMS",
+   "id": "ADR.OPS.D.055",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.D.060",
@@ -5456,7 +5860,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2028-03-27",
-   "merknad": "Gjelder AMS"
+   "merknad": "Gjelder AMS",
+   "id": "ADR.OPS.D.060",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.D.065",
@@ -5466,7 +5872,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS"
+   "merknad": "Gjelder AMS",
+   "id": "ADR.OPS.D.065",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.D.070",
@@ -5476,7 +5884,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS"
+   "merknad": "Gjelder AMS",
+   "id": "ADR.OPS.D.070",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.D.075",
@@ -5486,7 +5896,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS"
+   "merknad": "Gjelder AMS",
+   "id": "ADR.OPS.D.075",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.D.080",
@@ -5496,7 +5908,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS"
+   "merknad": "Gjelder AMS",
+   "id": "ADR.OPS.D.080",
+   "regelverk": "easa"
   },
   {
    "punkt": "ADR.OPS.D.085",
@@ -5506,7 +5920,9 @@
    "dekning": "Utenfor portalen",
    "prioritet": "3",
    "gjelderFra": "2022-03-20",
-   "merknad": "Gjelder AMS"
+   "merknad": "Gjelder AMS",
+   "id": "ADR.OPS.D.085",
+   "regelverk": "easa"
   },
   {
    "punkt": "(EU) 376/2014",
@@ -5516,7 +5932,2702 @@
    "dekning": "Delvis",
    "prioritet": "1",
    "gjelderFra": "",
-   "merknad": "Egen forordning, ikke i EAR for flyplasser"
+   "merknad": "Egen forordning, ikke i EAR for flyplasser",
+   "id": "(EU) 376/2014",
+   "regelverk": "easa"
+  }
+ ],
+ "kravregisterMil": [
+  {
+   "id": "mil:c-lbr",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 2, 6.1.2",
+   "tittel": "Leder brann og redning",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:lbr1",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.1.2",
+   "tittel": "Leder brann og redning: Kompetanse til å lede avdelingen effektivt og trygt",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:c-url",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 4.2.1, 6.1.3",
+   "tittel": "Utrykningsleder",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:url1",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.1.3",
+   "tittel": "Utrykningsleder: Godkjent utrykningsleder",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:url2",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.1.3",
+   "tittel": "Utrykningsleder: Minimum tre års erfaring fra fagfeltet",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:url3",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.1.3",
+   "tittel": "Utrykningsleder: Godkjent røykdykker (bør)",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:c-rdl",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 4.2.2, 6.1.4",
+   "tittel": "Røykdykkerleder",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:rdl1",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.1.4",
+   "tittel": "Røykdykkerleder: Godkjent røykdykker",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:rdl2",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.1.4",
+   "tittel": "Røykdykkerleder: Minimum to års erfaring",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:rdl3",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.1.4",
+   "tittel": "Røykdykkerleder: Godkjent utrykningsleder (bør)",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:c-brp",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.1.1, 6.1.5, 6.2–6.3",
+   "tittel": "Beredskapspersonell brann og redning",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "easaRef": "ADR.OPS.B.010(a)(3)–(4); AMC6 ADR.OPS.B.010(a)(2)",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:brp1",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.1.1",
+   "tittel": "Beredskapspersonell brann og redning: Luftforsvarets grunnkurs i brann- og redningstjeneste",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:brp2",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.1.1",
+   "tittel": "Beredskapspersonell brann og redning: Oppdateringskurs i brann- og redningstjeneste",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:brp3",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.1.5",
+   "tittel": "Beredskapspersonell brann og redning: Godkjent brannkonstabel",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:brp4",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.1.5",
+   "tittel": "Beredskapspersonell brann og redning: Godkjent røykdykker",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:brp5",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.1.5",
+   "tittel": "Beredskapspersonell brann og redning: Godkjent kjemikaliedykker",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:brp6",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.1.1",
+   "tittel": "Beredskapspersonell brann og redning: Kurs «Kommunikasjon for ferdsel i manøvreringsområdet» og «Airside safety»",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:brp7",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.2",
+   "tittel": "Beredskapspersonell brann og redning: Bestått årlig fysisk test for røykdykkertjeneste",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:brp8",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.3",
+   "tittel": "Beredskapspersonell brann og redning: Bestått utvidet helseundersøkelse for røykdykkertjeneste",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "ADR.OPS.B.010(a)(4); AMC1 og GM1 ADR.OPS.B.010(a)(4)",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:c-bvf",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.1.5",
+   "tittel": "Brannvognfører",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:bvf1",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.1.5 a",
+   "tittel": "Brannvognfører: Førerkort klasse C",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:bvf2",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.1.5 b",
+   "tittel": "Brannvognfører: Utrykningssertifikat kode 160",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:bvf3",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.1.5 c",
+   "tittel": "Brannvognfører: Operatør brannvogn (grunnkurs militær vognfører og brannvognførerkurs modul 1 og 2)",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-br0",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 5.3.1",
+   "tittel": "Brann og redning: Test og kontroll av utrykningskjøretøy med utstyr (Daglig)",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "ADR.OPS.C.007(a)(1); AMC1 ADR.OPS.C.007(a)(1)",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-br1",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.4.2 a",
+   "tittel": "Brann og redning: Påkledningsdrill (Minst månedlig)",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-br2",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.4.2 a",
+   "tittel": "Brann og redning: Utrykningsøvelse (Minst månedlig)",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-br3",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.4.2 a",
+   "tittel": "Brann og redning: Slukkeøvelse (Minst månedlig)",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "AMC2 ADR.OPS.B.010(d)(a)",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-br4",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.4.2 b",
+   "tittel": "Brann og redning: Kjentmannsrunde indre og ytre perimeter (Minst kvartalsvis)",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-br5",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.4.2 b",
+   "tittel": "Brann og redning: Røykdykkerøvelse (Minst kvartalsvis)",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-br6",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.5.1",
+   "tittel": "Brann og redning: Teoretisk og praktisk gjennomgang av luftfartøytypene (Minst kvartalsvis)",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-br7",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.4.2 c",
+   "tittel": "Brann og redning: Sanitetsøvelse (Minst halvårlig)",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-br8",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.4.2 c",
+   "tittel": "Brann og redning: Flyfartøykjennskap (Minst halvårlig)",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-br9",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.4.2 c",
+   "tittel": "Brann og redning: Brannvognkjennskap (Minst halvårlig)",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-br10",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.4.2 c",
+   "tittel": "Brann og redning: Varmtdykk (Minst halvårlig)",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-br11",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.4.2 d, 3.3",
+   "tittel": "Brann og redning: Øvelse på havariplan (Minst årlig)",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "AMC1 ADR.OPS.B.005(c)(b)",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-br12",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.4.2 d",
+   "tittel": "Brann og redning: Øvelse i akutt forurensning (Minst årlig)",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-br13",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.4.2 d",
+   "tittel": "Brann og redning: Varmtdykk i mørke (Minst årlig)",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-br14",
+   "regelverk": "mil",
+   "punkt": "BR-bestemmelsen 6.4.2, 3.2",
+   "tittel": "Brann og redning: Samvirkeøvelse med lokale nødetater (Minst annethvert år)",
+   "kilde": "BR-bestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "AMC1 ADR.OPS.B.005(c)(a)",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:nr40",
+   "regelverk": "mil",
+   "punkt": "",
+   "tittel": "Kontroller som skjer flere ganger i døgnet, kan dokumenteres i daglig logg eller SAP. Registrer da minst én samlet gjennomføring per døgn her. Øvelser i brann o",
+   "kilde": "BR-bestemmelsen",
+   "modul": "SMS",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:nr41",
+   "regelverk": "mil",
+   "punkt": "",
+   "tittel": "",
+   "kilde": "BR-bestemmelsen",
+   "modul": "SMS",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:c-lps",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 3.1 a, 3.2",
+   "tittel": "Landingsplassjef (LPS)",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:lps1",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 3.2",
+   "tittel": "Landingsplassjef (LPS): Grunnkurs landingsplassdrift",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:lps2",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 3.2 a–g",
+   "tittel": "Landingsplassjef (LPS): Lokal kunnskap (felles tekst LOCAL_KNOW)",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:c-lpos",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 3.1 b, 3.3",
+   "tittel": "Landingsplassoperativ sjef (LPOS)",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:lpos1",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 3.3",
+   "tittel": "Landingsplassoperativ sjef (LPOS): Grunnkurs landingsplassdrift",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:lpos3",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 3.3",
+   "tittel": "Landingsplassoperativ sjef (LPOS): Videregående kurs landingsplassdrift",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:lpos2",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 3.3 a–g",
+   "tittel": "Landingsplassoperativ sjef (LPOS): Lokal kunnskap (felles tekst LOCAL_KNOW)",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:c-sm",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 3.1 c, 3.4",
+   "tittel": "Ansvarlig for styringssystemet (Safety Manager)",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "easaRef": "ADR.OR.D.015(c); AMC1 ADR.OR.D.015(c)",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:sm1",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 3.4",
+   "tittel": "Ansvarlig for styringssystemet (Safety Manager): Grunnkurs landingsplassdrift",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:sm4",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 3.4",
+   "tittel": "Ansvarlig for styringssystemet (Safety Manager): Videregående kurs landingsplassdrift",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:sm3",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 3.4 d–j",
+   "tittel": "Ansvarlig for styringssystemet (Safety Manager): Lokal kunnskap (felles tekst LOCAL_KNOW)",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:sm2",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 3.4 a–c",
+   "tittel": "Ansvarlig for styringssystemet (Safety Manager): Lokal kunnskap: risikostyring, revisjonsledelse og endringsledelse",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:c-el",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 3.1 d, 5.13",
+   "tittel": "Ansvarlig for elektriske systemer",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:el1",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 5.13",
+   "tittel": "Ansvarlig for elektriske systemer: Kvalifisert iht. forskrift om elektrotjeneste (FOR-2004-08-26-1245)",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:c-marsh",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 5.4",
+   "tittel": "Marshaller",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:marsh1",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 5.4",
+   "tittel": "Marshaller: Dokumentert utdanning og kompetanse i marshalling",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:nr58",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 3.4 i",
+   "tittel": "Ledelsens årlige gjennomgang",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Møter",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:LPF",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 3.10",
+   "tittel": "Landingsplassforum",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Møter",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-el1",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 5.13 a",
+   "tittel": "Elektro: Funksjonstest av alle operative lys (Minst 2 ganger per døgn)",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "AMC1 ADR.OPS.C.015(b);(f)(a)",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-el2",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 5.13 b",
+   "tittel": "Elektro: Test av nødstrømsystemer (Minst én gang per uke)",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "ADR.OPS.C.015(a),(f); AMC1 ADR.OPS.C.015(a);(f)",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-el3",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 5.13 c",
+   "tittel": "Elektro: Synlighetstest av belysning: lysintensitet, vinkling og NVG-kompatibilitet (Minst hver tredje måned)",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "AMC1 ADR.OPS.C.015(b);(f)(a),(c)(4)",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:nr74",
+   "regelverk": "mil",
+   "punkt": "",
+   "tittel": "if (nv.length) return `Avviket kan ikke lukkes før alle tiltak er verifisert (LPB 3.9 e). tiltak gjenstår.`;",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "SMS",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:nr79",
+   "regelverk": "mil",
+   "punkt": "",
+   "tittel": "Kompetansekravene legges til med «+ Krav» i listen. Ferdighetssjekk (LPB 3.7) legges inn som krav med gyldighet 12 måneder.",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "SMS",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:nr80",
+   "regelverk": "mil",
+   "punkt": "",
+   "tittel": "/* ---- Roller hører til en standardavdeling og har kompetansekrav. Ferdighetssjekk (LPB 3.7) er tre krav på rollen.",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "SMS",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:AIRSIDE_ROLE",
+   "regelverk": "mil",
+   "punkt": "Landingsplassbestemmelsen 5.4",
+   "tittel": "Ferdsel på flyoperative flater (Airside Safety)",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:nr82",
+   "regelverk": "mil",
+   "punkt": "",
+   "tittel": "const SKILL_REQS = () => SKILL_CATS.map(([c, l]) => ({id:'fsk-' + c, name:'Ferdighetssjekk: ' + l, ref:'Landingsplassbestemmelsen 3.7', source:'sentral', requir",
+   "kilde": "Landingsplassbestemmelsen",
+   "modul": "SMS",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:c-lpt",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 2, 6.2",
+   "tittel": "Leder plasstjeneste",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:lpt1",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 6.2",
+   "tittel": "Leder plasstjeneste: Kompetanse i fagfeltet: vinter- og sommervedlikehold, fugl og vilt, ferdsel og flymottak",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:c-broy",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 4.2, 6.3",
+   "tittel": "Brøyteleder",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "easaRef": "AMC1 ADR.OPS.B.035(a)",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:broy1",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 6.3",
+   "tittel": "Brøyteleder: Godkjent brøyteleder (brøytelederkurs)",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:broy2",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 6.3",
+   "tittel": "Brøyteleder: Minimum tre års erfaring fra fagfeltet",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:c-wild",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 4.8",
+   "tittel": "Wildlife manager",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "easaRef": "ADR.OPS.B.020; AMC1 og GM2 ADR.OPS.B.020",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:c-ppers",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 6.1, 6.4",
+   "tittel": "Personell i plasstjenesten",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "easaRef": "AMC2 ADR.OPS.B.015(a),(d)",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:pp1",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 6.1",
+   "tittel": "Personell i plasstjenesten: Luftforsvarets plasstjenestekurs",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:pp2",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 6.1",
+   "tittel": "Personell i plasstjenesten: Kurs «Kommunikasjon for ferdsel i manøvreringsområdet»",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:pp3",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 6.1",
+   "tittel": "Personell i plasstjenesten: Kurs «Airside safety»",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:pp4",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 6.1",
+   "tittel": "Personell i plasstjenesten: Dokumentert opplæring i lokal ferdsel og kommunikasjon med lufttrafikktjenesten",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:pp5",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 6.4 a",
+   "tittel": "Personell i plasstjenesten: Førerkort for kjøretøyklassene som føres i tjenesten",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:pp6",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 6.4 b",
+   "tittel": "Personell i plasstjenesten: Kompetansebevis for maskinene som føres i tjenesten",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:pp7",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 6.4 c",
+   "tittel": "Personell i plasstjenesten: Dokumentert opplæring på kjøretøy og materiell",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:VKO",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 4.5.3–4.5.4",
+   "tittel": "Vinterkoordinering",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Møter",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:VEV",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 4.5.3, 3.1",
+   "tittel": "Vinterevaluering",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Møter",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-pt1",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 4.4 a",
+   "tittel": "Plasstjeneste: Dagens første bane- og områdeinspeksjon; banerapport til LTT minst 1 time før første flybevegelse (Hver operasjonsdag)",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-pt2",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 4.4 b–c",
+   "tittel": "Plasstjeneste: Inspeksjon av ferdselsområdet og tilstøtende områder (Minst 2 per 12. time ved lufttrafikktjeneste)",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "AMC1 ADR.OPS.B.015(b)",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-pt3",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 4.8",
+   "tittel": "Plasstjeneste: Inspeksjon av ferdselsområdet for fugl og vilt (Minst daglig, og på forespørsel fra LTT)",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "GM4 ADR.OPS.B.020",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-pt4",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 5.3.1",
+   "tittel": "Plasstjeneste: Test og kontroll av plasstjenestekjøretøy og materiell før bruk (Daglig før bruk)",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "AMC1 ADR.OPS.C.007(a)(1)",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:k-pt5",
+   "regelverk": "mil",
+   "punkt": "Plasstjenestebestemmelsen 4.5.4",
+   "tittel": "Plasstjeneste: Gjennomgang og revisjon av brøyteprioriteringslisten (Årlig)",
+   "kilde": "Plasstjenestebestemmelsen",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "easaRef": "AMC2 ADR.OPS.B.035(a)",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:CHANGE_CATS",
+   "regelverk": "mil",
+   "punkt": "AATMP-01 0111",
+   "tittel": "Endringer som krever sikkerhetsanalyse",
+   "kilde": "AATMP-01",
+   "modul": "Endringer",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:PRESETS",
+   "regelverk": "mil",
+   "punkt": "ORM-prosedyren 3.3.2",
+   "tittel": "Fargeplassering av cellene i matrisene",
+   "kilde": "ORM-prosedyren (Prosedyre for risikohåndtering i LF); AATMP-01; ICAO Doc 9859 (offentlig)",
+   "modul": "Risiko",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:LF_AUTHORITY",
+   "regelverk": "mil",
+   "punkt": "ORM-prosedyren 3.3.2",
+   "tittel": "Hvem som aksepterer risiko på hvert nivå, med grad og stilling (Sjef Luftforsvaret, oberst, maj/oblt)",
+   "kilde": "ORM-prosedyren (Prosedyre for risikohåndtering i LF)",
+   "modul": "Risiko",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:ORM_LEVELS",
+   "regelverk": "mil",
+   "punkt": "ORM-prosedyren 2.2",
+   "tittel": "Tre situasjonsavhengige ORM-nivåer",
+   "kilde": "ORM-prosedyren (Prosedyre for risikohåndtering i LF)",
+   "modul": "Risiko",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:changeReport",
+   "regelverk": "mil",
+   "punkt": "BL 3911 B vedlegg B",
+   "tittel": "Endringsmelding til MLFM: felt og oppsett (vedlegg B)",
+   "kilde": "BL 3911 B",
+   "modul": "Rapporter",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:annualReport",
+   "regelverk": "mil",
+   "punkt": "BL 3912 B vedlegg C",
+   "tittel": "Årsrapport til MLFM: overskrifter og oppsett (vedlegg C)",
+   "kilde": "BL 3912 B",
+   "modul": "Rapporter",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  },
+  {
+   "id": "mil:nr142",
+   "regelverk": "mil",
+   "punkt": "(ingen)",
+   "tittel": "Klasser, oppfølging og spørsmål for vurdering av rettferdig kultur",
+   "kilde": "Uklar – kilde ikke oppgitt i koden",
+   "modul": "Saker",
+   "dekning": "Støttet",
+   "easaRef": "",
+   "klarert": "2026-12-10"
+  }
+ ],
+ "kravregisterBsl": [
+  {
+   "id": "bsl:e44-p4-1",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 4 (1)",
+   "tittel": "Flyplassoperatøren skal etablere en brann- og redningstjeneste.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p4-2",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 4 (2)",
+   "tittel": "Utpek leder for brann- og redningstjenesten, underlagt flyplassjefen. På store plasser har lederen daglig tjeneste på plassen.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "BR-bestemmelsen 2, 6.1.2",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p4-3",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 4 (3)",
+   "tittel": "Utrykningsstyrken ledes av en utrykningsleder, med utpekt stedfortreder til enhver tid.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog",
+    "stor"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p5-1",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 5 (1)",
+   "tittel": "Lederen utarbeider og vedlikeholder prosedyrer, dokumentasjon og havariplan, kontrollerer at de følges og øves, og sikrer opplæring og øving.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p5-2",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 5 (2)",
+   "tittel": "Prosedyrene og havariplanen tar hensyn til den menneskelige faktor.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Dokumentasjon",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p6-2",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 6 (2)",
+   "tittel": "Store plasser: brann- og redningstjenesten er bemannet etter § 16.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog",
+    "stor"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p6-3",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 6 (3)",
+   "tittel": "Plasser uten krav om bemanning: slokke- og redningsutstyret står lett synlig og tilgjengelig, og stedet og utstyret er tydelig merket.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p7-1",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 7 (1)",
+   "tittel": "Havariplan som samsvarer med trafikken og koordinerer tiltakene ved en nødsituasjon.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Dokumentasjon",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "ADR.OPS.B.005",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p7-3",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 7 (3)",
+   "tittel": "Havariplanen omfatter alle aktuelle instanser og koordineres med politiets planer.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Dokumentasjon",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p7-4",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 7 (4)",
+   "tittel": "Havariplanen øves minst hvert halvår. Flyplassjefen ber politiet om katastrofeøvelse minst hvert annet år.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "ADR.OPS.B.005",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p8-1",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 8 (1)",
+   "tittel": "Brann- og redningstjenesten er dimensjonert etter trafikken som skal tillates.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Landingsplassregister",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p8-4",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 8 (4)",
+   "tittel": "Store plasser: brann- og redningskategori etter tabell 1 (fly) eller tabell 2 (helikopter), ut fra de største typene som bruker plassen. Ett trinn opp hvis skroget er bredere enn tabellen.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Landingsplassregister",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog",
+    "stor"
+   ],
+   "easaRef": "AMC2 ADR.OPS.B.010(a)(2)",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p8-5",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 8 (5)",
+   "tittel": "Store plasser: kunngjør brann- og redningskategorien i AIP Norge AD 2.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "–",
+   "dekning": "Utenfor portalen",
+   "vilkar": [
+    "tog",
+    "stor"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p9-1",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 9 (1)",
+   "tittel": "Slokke- og redningsutstyr i samsvar med trafikken som tillates.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p10-1",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 10 (1)",
+   "tittel": "Store plasser: primære og sekundære slokkemidler (skum og pulver).",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog",
+    "stor"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p10-2–-3",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 10 (2)–(3)",
+   "tittel": "Mengde slokkemidler og tømmekapasitet etter kunngjort kategori og tabell 4 eller 5.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog",
+    "stor"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p11-1",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 11 (1)",
+   "tittel": "Stor flyplass: innsatstid til første kjøretøy helst høyst 90 sekunder, aldri over 120 sekunder. Øvrige kjøretøy innen 60 sekunder etter at slokkingen startet.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog",
+    "stor",
+    "fly"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p11-2",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 11 (2)",
+   "tittel": "Stor helikopterplass: innsatstid høyst 120 sekunder. Resten av slokkemidlene innen 60 sekunder etter at slokkingen startet.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Kontroller",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog",
+    "stor",
+    "heli"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p16-1",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 16 (1)",
+   "tittel": "Alt personell har opplæring og øving, med regelmessige praktiske øvelser tilpasset luftfartøyene og utstyret.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p16-2",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 16 (2)",
+   "tittel": "Store plasser: utrykningsstyrke når trafikk pågår, som overholder innsatstiden og bemanner kjøretøyene for kategorien.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog",
+    "stor"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p16-3",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 16 (3)",
+   "tittel": "Flyplassoperatøren fastsetter hvor mange som inngår i utrykningsstyrken for hver kategori.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Organisasjon",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog",
+    "stor"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p16-5",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 16 (5)",
+   "tittel": "Minstekrav til fysisk og psykisk helse for personellet.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Organisasjon og kompetanse",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p16-6",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 16 (6)",
+   "tittel": "Plan for oppfølging av personell som har deltatt i brann- og redningsarbeid.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Dokumentasjon",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e44-p17",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-4 § 17",
+   "tittel": "Dispensasjon: Luftfartstilsynet kan dispensere når særlige grunner tilsier det.",
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "modul": "Samsvarsovervåking",
+   "dekning": "Støttet",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "Ordrett tekst fra Lovdata, lastet ned 11.12.2026",
+   "venter": false
+  },
+  {
+   "id": "bsl:e1-1-p3",
+   "regelverk": "bsl",
+   "punkt": "BSL E 1-1 § 3",
+   "tittel": "Konsesjonsplikt",
+   "kilde": "BSL E 1-1 (FOR-2007-01-11-40)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e1-1-p5",
+   "regelverk": "bsl",
+   "punkt": "BSL E 1-1 § 5",
+   "tittel": "Teknisk/operativ godkjenning",
+   "kilde": "BSL E 1-1 (FOR-2007-01-11-40)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e1-1-p14",
+   "regelverk": "bsl",
+   "punkt": "BSL E 1-1 § 14",
+   "tittel": "Søknad om fornyelse av konsesjon",
+   "kilde": "BSL E 1-1 (FOR-2007-01-11-40)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e1-1-p15",
+   "regelverk": "bsl",
+   "punkt": "BSL E 1-1 § 15",
+   "tittel": "Konsesjonens varighet",
+   "kilde": "BSL E 1-1 (FOR-2007-01-11-40)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e1-1-p16",
+   "regelverk": "bsl",
+   "punkt": "BSL E 1-1 § 16",
+   "tittel": "Varslingsplikt",
+   "kilde": "BSL E 1-1 (FOR-2007-01-11-40)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e1-1-p17",
+   "regelverk": "bsl",
+   "punkt": "BSL E 1-1 § 17",
+   "tittel": "Spesielle konsesjonsvilkår",
+   "kilde": "BSL E 1-1 (FOR-2007-01-11-40)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e1-1-p19",
+   "regelverk": "bsl",
+   "punkt": "BSL E 1-1 § 19",
+   "tittel": "Dispensasjon",
+   "kilde": "BSL E 1-1 (FOR-2007-01-11-40)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e1-2-4",
+   "regelverk": "bsl",
+   "punkt": "BSL E 1-2 4",
+   "tittel": "Teknisk/operativ godkjenning",
+   "kilde": "BSL E 1-2 (FOR-2001-10-30-1231)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e1-2-5",
+   "regelverk": "bsl",
+   "punkt": "BSL E 1-2 5",
+   "tittel": "Søknad",
+   "kilde": "BSL E 1-2 (FOR-2001-10-30-1231)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e1-2-6",
+   "regelverk": "bsl",
+   "punkt": "BSL E 1-2 6",
+   "tittel": "Dispensasjon",
+   "kilde": "BSL E 1-2 (FOR-2001-10-30-1231)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-6-p7",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-6 § 7",
+   "tittel": "Landings- og startområde",
+   "kilde": "BSL E 3-6 (FOR-2004-04-16-629)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e36"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-6-p8",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-6 § 8",
+   "tittel": "Sikkerhetsområde",
+   "kilde": "BSL E 3-6 (FOR-2004-04-16-629)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e36"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-6-p10-11",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-6 § 10–11",
+   "tittel": "Inn- og utflygingsflate og sideflater",
+   "kilde": "BSL E 3-6 (FOR-2004-04-16-629)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e36"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-6-p12-13",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-6 § 12–13",
+   "tittel": "Begrensning, fjerning og merking av hinder",
+   "kilde": "BSL E 3-6 (FOR-2004-04-16-629)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e36"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-6-p14-19",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-6 § 14–19",
+   "tittel": "Merking",
+   "kilde": "BSL E 3-6 (FOR-2004-04-16-629)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e36"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-6-p20-23",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-6 § 20–23",
+   "tittel": "Lys",
+   "kilde": "BSL E 3-6 (FOR-2004-04-16-629)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e36"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-6-p24",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-6 § 24",
+   "tittel": "Vindpølse",
+   "kilde": "BSL E 3-6 (FOR-2004-04-16-629)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e36"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-6-p25",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-6 § 25",
+   "tittel": "Inngjerding",
+   "kilde": "BSL E 3-6 (FOR-2004-04-16-629)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e36"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-6-p26-32",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-6 § 26–32",
+   "tittel": "Helikopterplassdata",
+   "kilde": "BSL E 3-6 (FOR-2004-04-16-629)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e36"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-6-p33",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-6 § 33",
+   "tittel": "Dispensasjon",
+   "kilde": "BSL E 3-6 (FOR-2004-04-16-629)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e36"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-6-p34",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-6 § 34",
+   "tittel": "Kompenserende tiltak",
+   "kilde": "BSL E 3-6 (FOR-2004-04-16-629)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e36"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-5-p7-8",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-5 § 7–8",
+   "tittel": "Landings- og startområde, settings- og løfteområde",
+   "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e35"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-5-p9",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-5 § 9",
+   "tittel": "Sikkerhetsområde",
+   "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e35"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-5-p10",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-5 § 10",
+   "tittel": "Hinderfritt stigeområde",
+   "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e35"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-5-p11-15",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-5 § 11–15",
+   "tittel": "Taksebane, lufttaksebane og minsteavstander",
+   "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e35"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-5-p16-29",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-5 § 16–29",
+   "tittel": "Hinderflater",
+   "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e35"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-5-p30-33",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-5 § 30–33",
+   "tittel": "Hinder og merking av hinder",
+   "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e35"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-5-p34-46",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-5 § 34–46",
+   "tittel": "Merking",
+   "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e35"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-5-p47-54",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-5 § 47–54",
+   "tittel": "Lys",
+   "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e35"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-5-p55",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-5 § 55",
+   "tittel": "Vindpølse",
+   "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e35"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-5-p56",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-5 § 56",
+   "tittel": "Inngjerding",
+   "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e35"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-5-p57-65",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-5 § 57–65",
+   "tittel": "Helikopterplassdata",
+   "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e35"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-5-p66",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-5 § 66",
+   "tittel": "Dispensasjon",
+   "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e35"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e3-5-p67",
+   "regelverk": "bsl",
+   "punkt": "BSL E 3-5 § 67",
+   "tittel": "Kompenserende tiltak",
+   "kilde": "BSL E 3-5 (FOR-2005-04-29-418)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "e35"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-1-p3",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-1 § 3",
+   "tittel": "Generelle bestemmelser",
+   "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-1-p4",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-1 § 4",
+   "tittel": "Flyplassjef",
+   "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-1-p5",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-1 § 5",
+   "tittel": "Kvalitetssystem og sikkerhetsstyring",
+   "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-1-p6",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-1 § 6",
+   "tittel": "Regulering av aktiviteten",
+   "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-1-p7",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-1 § 7",
+   "tittel": "Miljøhensyn",
+   "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-1-p8",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-1 § 8",
+   "tittel": "Merking av hinder",
+   "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-1-p9",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-1 § 9",
+   "tittel": "Restriksjonsområder",
+   "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-1-p10",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-1 § 10",
+   "tittel": "Tiltak mot fugler og dyr",
+   "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-1-p11",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-1 § 11",
+   "tittel": "Dispensasjon",
+   "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-1-Vedlegg2",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-1 Vedlegg 2",
+   "tittel": "Flyplasshåndbok",
+   "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-2-p4",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-2 § 4",
+   "tittel": "Organisering",
+   "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-2-p5",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-2 § 5",
+   "tittel": "Lederens ansvar",
+   "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-2-p6",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-2 § 6",
+   "tittel": "Inspeksjoner",
+   "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-2-p7",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-2 § 7",
+   "tittel": "Rapportering",
+   "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-2-p8",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-2 § 8",
+   "tittel": "Vedlikehold av ferdselsområdet",
+   "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-2-p10",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-2 § 10",
+   "tittel": "Sikkerhetsområdene",
+   "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-2-p11",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-2 § 11",
+   "tittel": "Hinderfrihet",
+   "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-2-p13",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-2 § 13",
+   "tittel": "Skilt og merking",
+   "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-2-p14",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-2 § 14",
+   "tittel": "Arbeider på flyplassområdet",
+   "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-2-p15-20",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-2 § 15–20",
+   "tittel": "Merking av ferdselsområdet, stengte og ubrukbare områder",
+   "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-2-p21",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-2 § 21",
+   "tittel": "Dispensasjon",
+   "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-3-p4",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-3 § 4",
+   "tittel": "Oppgaver og organisering",
+   "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog",
+    "lys"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-3-p5",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-3 § 5",
+   "tittel": "Lederens ansvar",
+   "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog",
+    "lys"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-3-p6",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-3 § 6",
+   "tittel": "Inspeksjoner",
+   "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog",
+    "lys"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-3-p7",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-3 § 7",
+   "tittel": "Kontroll og tilsyn",
+   "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog",
+    "lys"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-3-p8",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-3 § 8",
+   "tittel": "Lysanleggenes brukbarhet",
+   "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog",
+    "lys"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-3-p9",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-3 § 9",
+   "tittel": "Rapportering",
+   "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog",
+    "lys"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-3-p10",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-3 § 10",
+   "tittel": "Krav til utstyr",
+   "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog",
+    "lys"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-3-p11",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-3 § 11",
+   "tittel": "System for forebyggende vedlikehold",
+   "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog",
+    "lys"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-3-p12",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-3 § 12",
+   "tittel": "Reservedeler",
+   "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog",
+    "lys"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-3-p13",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-3 § 13",
+   "tittel": "Dokumentasjon",
+   "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog",
+    "lys"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:e4-3-p14",
+   "regelverk": "bsl",
+   "punkt": "BSL E 4-3 § 14",
+   "tittel": "Dispensasjon",
+   "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "tog",
+    "lys"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:a1-9-p4",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-9 § 4",
+   "tittel": "Generelt",
+   "kilde": "BSL A 1-9 (FOR-2003-08-21-1068)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "allmenn"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:a1-9-p5",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-9 § 5",
+   "tittel": "Krav til systemets innhold",
+   "kilde": "BSL A 1-9 (FOR-2003-08-21-1068)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "allmenn"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:a1-9-p6",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-9 § 6",
+   "tittel": "Krav til tjenesteleverandørens organisasjon",
+   "kilde": "BSL A 1-9 (FOR-2003-08-21-1068)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "allmenn"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:a1-9-p7",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-9 § 7",
+   "tittel": "Kompetanse",
+   "kilde": "BSL A 1-9 (FOR-2003-08-21-1068)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "allmenn"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:a1-9-p9",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-9 § 9",
+   "tittel": "Intern rapportering og behandling av uønskede hendelser",
+   "kilde": "BSL A 1-9 (FOR-2003-08-21-1068)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "allmenn"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:a1-9-p10",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-9 § 10",
+   "tittel": "Risikoevaluering og risikoreduksjon",
+   "kilde": "BSL A 1-9 (FOR-2003-08-21-1068)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "allmenn"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:a1-9-p11",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-9 § 11",
+   "tittel": "Kvalitetsrevisjon av sikkerhetsarbeidet",
+   "kilde": "BSL A 1-9 (FOR-2003-08-21-1068)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "allmenn"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:a1-9-p12",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-9 § 12",
+   "tittel": "Overvåking av sikkerheten",
+   "kilde": "BSL A 1-9 (FOR-2003-08-21-1068)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "allmenn"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:a1-9-p13",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-9 § 13",
+   "tittel": "Dokumentasjon",
+   "kilde": "BSL A 1-9 (FOR-2003-08-21-1068)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "allmenn"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:a1-9-p14",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-9 § 14",
+   "tittel": "Erfaringsutveksling",
+   "kilde": "BSL A 1-9 (FOR-2003-08-21-1068)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "allmenn"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:a1-9-p15",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-9 § 15",
+   "tittel": "Forbedring",
+   "kilde": "BSL A 1-9 (FOR-2003-08-21-1068)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "allmenn"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:a1-9-p18",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-9 § 18",
+   "tittel": "Dispensasjon",
+   "kilde": "BSL A 1-9 (FOR-2003-08-21-1068)",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [
+    "allmenn"
+   ],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
+  },
+  {
+   "id": "bsl:a1-3-x",
+   "regelverk": "bsl",
+   "punkt": "BSL A 1-3",
+   "tittel": "Rapportering og varsling av luftfartsulykker og -hendelser, og (EU) 376/2014",
+   "kilde": "BSL A 1-3",
+   "modul": "",
+   "dekning": "Ikke vurdert",
+   "vilkar": [],
+   "easaRef": "",
+   "milRef": "",
+   "kontrollert": "",
+   "venter": true
   }
  ],
  "rollekombinasjoner": [

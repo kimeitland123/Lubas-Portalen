@@ -214,6 +214,30 @@ T::sjekk($wx && $wx->icao === 'ENZZ' && count($wx->metar) === 2 && str_starts_wi
 T::nektet($smA, 'weather', ['aid' => 'lp-b'], 'været for en annen landingsplass gis ikke');
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM ekstern_cache WHERE nokkel='ENZZ'")->fetchColumn() === 2, 'svarene mellomlagres');
 
+echo "== Regelverkssett og nasjonal godkjenning (BSL)\n";
+$st = $adm->kall('start')->airports;
+T::sjekk($st->{'lp-a'}->regelverk === ['mil'] && $st->{'lp-b'}->regelverk === ['easa'] && $st->{'lp-c'}->regelverk === ['mil', 'easa'] && $st->{'lp-c'}->mil === true && $st->{'lp-c'}->easa === true && !isset($st->{'lp-c'}->type), 'regelverk lagres som liste, og mil og easa skrives som før');
+T::nektet($adm, 'airportsPut', ['items' => [$lp('lp-d', 'Delta', ['regelverk' => ['bsl']])]], 'BSL avvises før Master Admin har slått det på', 400);
+T::nektet($adm, 'metaPut', ['items' => [['id' => 'bsl', 'paa' => true]]], 'bryteren kan ikke settes utenom', 400);
+T::nektet($smA, 'bslSet', ['on' => true], 'Safety Manager slår ikke på BSL');
+T::tillatt($adm, 'bslSet', ['on' => true], 'Master Admin slår på BSL');
+T::nektet($adm, 'airportsPut', ['items' => [$lp('lp-x', 'BSL og EASA', ['regelverk' => ['easa', 'bsl']])]], 'BSL og EASA på samme plass avvises', 400);
+T::tillatt($adm, 'airportsPut', ['items' => [$lp('lp-d', 'Delta', ['regelverk' => ['bsl'], 'mil' => false, 'easa' => false, 'plasstype' => 'heli', 'godkjenning' => 'tog', 'ifr' => 'VFR', 'fatoTlof' => 'samlet', 'dVerdi' => 16.7, 'lysanlegg' => true,
+  'flytyper' => [['slag' => 'heli', 'navn' => 'AW169', 'lengde' => 14.65, 'seter' => 10], ['slag' => 'x', 'navn' => '<b>Feil</b>', 'lengde' => 'mye', 'seter' => -3]], 'type' => 'Militær']),
+  $lp('lp-e', 'Echo', ['regelverk' => ['mil', 'bsl'], 'plasstype' => 'fly', 'godkjenning' => 'konsesjon'])]], 'Master Admin oppretter BSL-plass og militær plass med BSL');
+$d = $adm->kall('start')->airports->{'lp-d'};
+T::sjekk($d->regelverk === ['bsl'] && $d->mil === false && $d->easa === false && !isset($d->type), 'BSL-plass lagres uten mil, easa og type, så eldre versjoner ikke viser den som militær');
+T::sjekk(count($d->flytyper) === 2 && $d->flytyper[1]->slag === 'fly' && $d->flytyper[1]->lengde == 0 && $d->flytyper[1]->seter == 0 && $d->flytyper[1]->navn === '<b>Feil</b>' && $d->flytyper[0]->lengde == 14.7 && !isset($d->rffKategori), 'flytypene renses, og kategorien lagres ikke (regnes ut)');
+T::nektet($adm, 'bslSet', ['on' => false], 'BSL kan ikke slås av når en plass har BSL', 400);
+$smD = new Klient('smD'); $smD->loggInn('sm.d@test.no', $ny('sm.d@test.no', 'Dina Delta', 'mgmt', ['lp-d'], ['smgr'])->tempPassword);
+T::tillatt($smD, 'ltAdd', ['x' => ['airportId' => 'lp-d', 'authority' => 'LT', 'reportId' => 'R-1', 'title' => 'Hendelse']], 'Safety Manager på BSL-plass registrerer rapport til Luftfartstilsynet');
+T::nektet($smD, 'modGet', ['mod' => 'sms', 'aid' => 'lp-a'], 'Safety Manager på BSL-plass leser ikke SMS på Alfa');
+echo "== Samsvarsovervåking for alle regelverk\n";
+T::tillatt($smA, 'modPatch', ['mod' => 'samsvar', 'aid' => 'lp-a', 'patch' => $patch(['avvik' => ['t' => 'set', 'v' => [['id' => 'avvik-1', 'reg' => 'mil', 'type' => 'Dispensasjon', 'krav' => ['mil:c-lbr'], 'status' => 'Utkast', 'risk' => 'ORM-1', 'title' => 'Test']]]])], 'Safety Manager på militær plass registrerer avvik fra krav');
+$uA2 = new Klient('uA2'); $uA2->loggInn('bruker2.a@test.no', $ny('bruker2.a@test.no', 'Bent Alfa', 'user', ['lp-a'])->tempPassword);
+T::nektet($uA2, 'modPatch', ['mod' => 'samsvar', 'aid' => 'lp-a', 'patch' => $patch(['vurd' => ['t' => 'set', 'v' => []]])], 'vanlig bruker endrer ikke samsvarsovervåkingen');
+T::nektet($smB, 'modPatch', ['mod' => 'samsvar', 'aid' => 'lp-a', 'patch' => $patch(['vurd' => ['t' => 'set', 'v' => []]])], 'Safety Manager på Bravo endrer ikke samsvar på Alfa');
+
 echo "== Fase 3: egne tabeller og testdata\n";
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM sms_poster WHERE landingsplass_id='lp-a' AND samling='reports'")->fetchColumn() > 0, 'sakene på Alfa har egne rader i sms_poster');
 $fr = (int)$pdo->query("SELECT COUNT(*) FROM sms_poster")->fetchColumn(); $pdo->exec("DELETE FROM sms_poster");

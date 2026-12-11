@@ -21,6 +21,7 @@ php -S 127.0.0.1:8096 -t /tmp/lpp-met >/dev/null 2>&1 & MET=$!
 LPP_EPOST_AV=1 LPP_MET_URL=http://127.0.0.1:8096 LPP_APP_DIR="$R/server/app" php -S 127.0.0.1:$PORT -t "$R/server/public" >/tmp/lpp-php-server.log 2>&1 & SRV=$!
 trap 'kill $SRV $MET 2>/dev/null' EXIT; sleep 1
 echo "== 1 Fletting: PHP mot JavaScript (samme resultat)"; node "$D/fletting.js" "$R" || RC=1
+echo; echo "== 1b Regelverksprofil: samme innhold som 1.2.1 for militær, EASA og begge"; node "$D/profil-fasit.js" || RC=1
 echo; echo "== 2 Tilgang direkte mot PHP-laget"; php "$D/tilgang.php" systemeier@test.no "$PW" || RC=1
 if [ -n "${LPP_NETTLESER:-}" ]; then
   echo; echo "== 3 Nettleser: hele portalen mot serveren"

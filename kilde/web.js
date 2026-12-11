@@ -234,19 +234,74 @@ const Klient = {
     this.ok = true;
   }
 };
-const profileOf = a => {
-  a = a || {}; const t = a.type;
+/* Regelverkssettene en plass kan ha. Plassen lagrer listen i feltet regelverk, og i tillegg mil, easa og type,
+   slik at eldre versjoner leser det samme som før. «Ikke militær» betyr ikke «EASA»: bruk prof.civ for sivil myndighet. */
+const REGS = ['mil', 'easa', 'bsl'];
+const regsOf = a => {
+  a = a || {};
+  if (Array.isArray(a.regelverk)) { const r = REGS.filter(x => a.regelverk.includes(x)); if (r.length) return r; }
+  const t = a.type;
+  if (a.mil === undefined && a.easa === undefined && t === 'Nasjonal') return ['bsl'];
   const mil = a.mil !== undefined ? !!a.mil : t ? t !== 'Sivil' : true, easa = a.easa !== undefined ? !!a.easa : t === 'Sivil' || t === 'Kombinert';
-  return { mil, easa, codeNumber: +a.codeNumber || null, lessComplex: !!a.lessComplex, easaAuto: a.easaAuto !== false };
+  return REGS.filter(x => (x === 'mil' && mil) || (x === 'easa' && easa));
 };
+const profileOf = a => {
+  a = a || {}; const regs = regsOf(a), mil = regs.includes('mil'), easa = regs.includes('easa'), bsl = regs.includes('bsl');
+  return { mil, easa, bsl, civ: easa || bsl, regs, codeNumber: +a.codeNumber || null, lessComplex: !!a.lessComplex, easaAuto: a.easaAuto !== false };
+};
+/* Nasjonal godkjenning (BSL): dimensjonering ut fra flytypene som bruker plassen. Kategorien regnes ut og kan ikke settes for hånd.
+   BSL E 4-4 § 3 og § 8: stor flyplass = fly over 5700 kg eller 10 eller flere passasjerseter. Stor helikopterplass = helikopter med 10 eller flere passasjerseter.
+   Tabell 1 (fly: lengde og maksimal skrogbredde) og tabell 2 (helikopter: lengde inkludert rotorer). */
+const RFF_FLY = [[9, 2], [12, 2], [18, 3], [24, 4], [28, 4], [39, 5], [49, 5], [61, 7], [76, 7], [90, 8]];
+const RFF_HELI = [15, 24, 35];
+const rffKat = t => {
+  const L = +t.lengde || 0, B = +t.skrog || 0;
+  if (t.slag === 'heli') { const i = RFF_HELI.findIndex(m => L < m); return i < 0 ? { kat: null, txt: 'Over H3' } : { kat: i + 1, txt: 'H' + (i + 1) }; }
+  let i = RFF_FLY.findIndex(([m]) => L < m); if (i < 0) return { kat: null, txt: 'Over 10' };
+  if (B > RFF_FLY[i][1]) i += 1; /* § 8 (4) b: bredere skrog gir ett trinn opp */
+  return i >= RFF_FLY.length ? { kat: null, txt: 'Over 10' } : { kat: i + 1, txt: String(i + 1) };
+};
+const bslInfo = a => {
+  a = a || {}; const heli = a.plasstype === 'heli', typer = Array.isArray(a.flytyper) ? a.flytyper : [];
+  const relevante = typer.filter(t => (t.slag === 'heli') === heli);
+  const stor = heli ? relevante.some(t => +t.seter >= 10) : relevante.some(t => +t.masse > 5700 || +t.seter >= 10);
+  const k = relevante.map(rffKat), over = k.some(x => x.kat == null && (+relevante[k.indexOf(x)].lengde > 0));
+  const maks = k.reduce((m, x) => x.kat != null && x.kat > m ? x.kat : m, 0);
+  const kat = over ? (heli ? 'Over H3' : 'Over 10') : maks ? (heli ? 'H' + maks : String(maks)) : '';
+  const tog = a.godkjenning === 'tog';
+  const utforming = !tog ? '' : heli ? (a.ifr === 'IFR' || a.fatoTlof === 'skilt' ? 'e35' : 'e36') : (stor ? 'e32' : 'e33');
+  return { heli, stor, kat, tog, lys: !!a.lysanlegg, allmenn: !!a.allmenn, utforming, antall: relevante.length };
+};
+const UTFORMING = { e36: 'BSL E 3-6 (små helikopterplasser)', e35: 'BSL E 3-5 (store helikopterplasser)', e33: 'BSL E 3-3 (små flyplasser)', e32: 'BSL E 3-2 (store flyplasser)' };
+/* Gjelder et BSL-krav for plassen? Alle vilkårene må være oppfylt. */
+const bslGjelder = (k, a) => { const b = bslInfo(a); return (k.vilkar || []).every(v => v === 'tog' ? b.tog : v === 'stor' ? b.stor : v === 'lys' ? b.lys : v === 'allmenn' ? b.allmenn : v === 'heli' ? b.heli : v === 'fly' ? !b.heli : /^e3\d$/.test(v) ? b.utforming === v : true); };
 const VARIANT = { roles: ['title', 'duties'], checks: ['title', 'freq', 'intervalDays', 'owner', 'service', 'eventDriven'], boards: ['name', 'freq', 'freqMonths', 'mandate', 'chair'], hazLib: ['title', 'controls', 'cause'] };
 const easaDays = (x, prof) => { const e = x.easa || {}; if (e.kodetall && prof.codeNumber && e.kodetall[prof.codeNumber] != null) return e.kodetall[prof.codeNumber]; return e.intervalDays === undefined ? x.intervalDays : e.intervalDays; };
-const forProfile = (rg, prof) => (prof.mil && rg.includes('mil')) || (prof.easa && rg.includes('easa'));
+const forProfile = (rg, prof) => rg.some(r => prof[r] === true && REGS.includes(r));
+/* BSL-varianten (x.bsl). Militær og BSL på samme plass: militært innhold, to henvisninger, strengeste hyppighet. Bare BSL: BSL-varianten. */
+function composeBsl(kind, x, prof, rg) {
+  const y = clone(x), b = y.bsl || {}, milToo = prof.mil && rg.includes('mil');
+  delete y.easa; delete y.bsl; delete y.utdrag; delete y.innhold;
+  if (milToo) {
+    if (b.ref && b.ref !== y.ref) y.ref = `${y.ref} · ${b.ref}`; y.refBsl = b.ref || '';
+    if (kind === 'checks' && b.intervalDays != null && (y.intervalDays == null || b.intervalDays < y.intervalDays)) { y.intervalDays = b.intervalDays; if (b.freq) y.freq = b.freq; }
+    if (kind === 'boards' && b.freqMonths != null && (y.freqMonths == null || b.freqMonths < y.freqMonths)) { y.freqMonths = b.freqMonths; if (b.freq) y.freq = b.freq; }
+    y.regelverk = ['mil', 'bsl'];
+  } else {
+    VARIANT[kind].forEach(f => { if (b[f] !== undefined) y[f] = clone(b[f]); });
+    y.ref = b.ref || y.ref; y.henvisning = b.henvisning || b.ref || y.henvisning; y.kilde = b.kilde || y.kilde; y.regelverk = ['bsl'];
+    if (kind === 'roles') { y.boards = clone(b.boards || []); y.note = b.note || ''; }
+    if (b.venter) y.venter = true;
+  }
+  return y;
+}
 function composeItem(kind, x, prof) {
   const rg = Array.isArray(x.regelverk) && x.regelverk.length ? x.regelverk : ['mil', 'easa'];
   if (!forProfile(rg, prof)) return null;
+  if (prof.bsl && rg.includes('bsl')) return composeTail(kind, composeBsl(kind, x, prof, rg), prof, rg);
   const both = rg.includes('mil') && rg.includes('easa'), y = clone(x), e = y.easa || {};
-  delete y.easa; delete y.utdrag; delete y.innhold;
+  delete y.easa; delete y.bsl; delete y.utdrag; delete y.innhold;
+  if (Array.isArray(y.regelverk) && y.regelverk.includes('bsl')) y.regelverk = y.regelverk.filter(r => r !== 'bsl'); /* plass uten BSL: som før */
   if (both && x.easa && prof.easa && !prof.mil) { /* bare EASA: EASA-varianten */
     VARIANT[kind].forEach(f => { if (e[f] !== undefined) y[f] = clone(e[f]); });
     if (kind === 'checks') y.intervalDays = easaDays(x, prof);
@@ -258,6 +313,9 @@ function composeItem(kind, x, prof) {
   } else if (both && !prof.easa) y.regelverk = ['mil'];
   else if (kind === 'checks' && x.easa && x.easa.kodetall) y.intervalDays = easaDays(x, prof);
   if (!rg.includes('mil')) VARIANT[kind].forEach(f => { if (y[f] === undefined && e[f] !== undefined) y[f] = clone(e[f]); });
+  return composeTail(kind, y, prof, rg);
+}
+function composeTail(kind, y, prof, rg) {
   if (kind === 'roles') {
     y.reqs = (y.reqs || []).filter(q => !Array.isArray(q.regelverk) || forProfile(q.regelverk, prof));
     if (prof.easa && !prof.easaAuto) y.reqs.forEach(q => { if (Array.isArray(q.regelverk) && !q.regelverk.includes('mil')) q.required = false; });
@@ -271,7 +329,7 @@ function composeItem(kind, x, prof) {
 }
 const LISTS = ['roles', 'boards', 'checks', 'hazLib'];
 function airsideFor(prof, base) {
-  const r = { id: 'c-airside', key: 'airside', title: 'Ferdsel på flyoperative flater', ref: prof.mil ? 'Landingsplassbestemmelsen 5.4' : 'ADR.OPS.B.024; ADR.OPS.B.025', auto: 'airside', dept: '', boards: [], duties: ['Ferdes på manøvrerings- og oppstillingsområdet'], source: 'sentral',
+  const r = { id: 'c-airside', key: 'airside', title: 'Ferdsel på flyoperative flater', ref: prof.mil ? 'Landingsplassbestemmelsen 5.4' : prof.easa ? 'ADR.OPS.B.024; ADR.OPS.B.025' : 'Settes lokalt', auto: 'airside', dept: '', boards: [], duties: ['Ferdes på manøvrerings- og oppstillingsområdet'], source: 'sentral',
     note: 'Gis automatisk til alle i avdelinger som Safety Manager har merket «ferdes på flyoperative flater».', reqs: [] };
   const old = (base || []).find(x => x.id === 'c-airside'); if (old) Object.assign(r, clone(old), { auto: 'airside' });
   r.reqs = (r.reqs || []).filter(q => (q.regelverk ? forProfile(q.regelverk, prof) : prof.mil));
@@ -287,9 +345,12 @@ function composeLists(src, prof) {
   out.roles = [...out.roles.filter(r => r.id !== 'c-airside'), airsideFor(prof, src.roles)];
   return out;
 }
+/* BSL-plass: ICAO-matrisen, og ansvarlig leder i stedet for accountable manager. Må kvalitetssikres av systemeier. */
+const BSL_AUTHORITY = { Intolerabel: 'Ansvarlig leder (aktiviteten stanses til risikoen er redusert)', Tolerabel: 'Ansvarlig leder etter råd fra Safety Manager', Akseptabel: 'Leder for avdelingen' };
 function contentFor(a) {
   if (!INNHOLD) return null; const prof = profileOf(a), c = composeLists(INNHOLD, prof);
-  if (!prof.mil) { c.matrix = { scale: 'ICAO', ref: 'ICAO Doc 9859; GM1 ADR.OR.D.005(b)(3)' }; c.authority = clone(EASA_AUTHORITY); }
+  if (!prof.mil && prof.bsl) { c.matrix = { scale: 'ICAO', ref: 'ICAO Doc 9859' }; c.authority = clone(BSL_AUTHORITY); }
+  else if (!prof.mil) { c.matrix = { scale: 'ICAO', ref: 'ICAO Doc 9859; GM1 ADR.OR.D.005(b)(3)' }; c.authority = clone(EASA_AUTHORITY); }
   return c;
 }
 function masterFor(a) {
@@ -317,7 +378,37 @@ SmsHost.mountMaster = function (main) {
    vilkår for rollekombinasjoner og rapporter til Luftfartstilsynet. Grunnlag: ADR.OR.D.005(b)(11) og AMC/GM til den.
    Ledelsen (Safety Manager, accountable manager, compliance monitoring manager, LPS, LPOS) endrer. Andre på landingsplassen leser. */
 const SAM_ST = { '': ['Ikke vurdert', 'muted'], ok: ['Samsvar', 'ok'], delvis: ['Delvis', 'warn'], avvik: ['Avvik', 'bad'], na: ['Ikke relevant', 'muted'] };
-const SAM_TABS = [['krav', 'Kravregister'], ['funn', 'Funn'], ['program', 'Revisjonsprogram'], ['roller', 'Rollekombinasjoner'], ['lt', 'Luftfartstilsynet']];
+const SAM_TABS = [['krav', 'Kravregister'], ['funn', 'Funn'], ['avvik', 'Avvik fra krav'], ['program', 'Revisjonsprogram'], ['roller', 'Rollekombinasjoner'], ['lt', 'Luftfartstilsynet']];
+/* Samsvarsovervåking for alle regelverk plassen har. Hvert regelverk har sitt kravregister. */
+const SAM_REG = {
+  mil: { label: 'Militær', reg: () => (INNHOLD && INNHOLD.kravregisterMil) || [], kilde: 'Klarerte punkter fra Luftforsvarets bestemmelser (klareringslisten). Grunnlag: forskrift om militær luftfartsmyndighets krav til militære landingsplasser.' },
+  easa: { label: 'EASA', reg: () => ((INNHOLD && INNHOLD.kravregister) || []).map(k => k.id ? k : { ...k, id: k.punkt, regelverk: 'easa' }), kilde: 'Kravteksten er hentet fra Easy Access Rules for Aerodromes (mars 2026). Grunnlag: ADR.OR.D.005(b)(11).' },
+  bsl: { label: 'BSL', reg: () => (INNHOLD && INNHOLD.kravregisterBsl) || [], kilde: 'Nasjonale forskrifter (BSL). Punkter uten ordrett kildetekst er merket «Venter på kildetekst».' }
+};
+const samRegs = a => profileOf(a).regs;
+const samKravAlle = a => samRegs(a).flatMap(r => SAM_REG[r].reg().filter(k => r !== 'bsl' || bslGjelder(k, a)));
+/* Hvem funn rapporteres til: accountable manager (EASA), ansvarlig leder (BSL), landingsplassjef (militær). */
+const samLeder = a => { const p = profileOf(a); return p.easa ? 'accountable manager' : p.bsl ? 'ansvarlig leder' : 'landingsplassjef'; };
+/* Avvik fra krav: én felles vei for alle regelverk. Typen og hjemmelen følger regelverket. */
+const AVVIK_TYPER = {
+  mil: [['Dispensasjon', 'Forskrift om militære landingsplasser § 19', 'MLFM, etter søknad. Søknaden skal minst ha en risikovurdering og en vurdering av kompenserende tiltak.'],
+        ['Særbestemmelse', 'Forskrift om militære landingsplasser § 18', 'Drift når militære operasjoner gjør det nødvendig. Krever prosedyre med risikovurdering og tiltak, godkjent av MLFM.']],
+  easa: [['Alternativt samsvarsmiddel (AltMoC)', 'ADR.OR.A.015', 'Luftfartstilsynet, før det tas i bruk.'],
+         ['Likeverdig sikkerhetsnivå (ELOS)', 'ADR.AR.C.020', 'Luftfartstilsynet, som del av sertifiseringsgrunnlaget.'],
+         ['Spesielle vilkår (Special Conditions)', 'ADR.AR.C.025', 'Fastsettes av Luftfartstilsynet.'],
+         ['DAAD', 'Artikkel 7 i (EU) 139/2014', 'Festet til sertifikatet. Vilkårene skal følges opp så lenge DAAD gjelder.'],
+         ['Fly større enn sertifisert utforming', 'ADR.OPS.B.090', 'Luftfartstilsynet.']],
+  bsl: [['Dispensasjon', 'BSL: paragrafen om dispensasjon i forskriften som gjelder', 'Luftfartstilsynet.'],
+        ['Kompenserende tiltak', 'BSL: forskriften som gjelder', 'Fastsettes av Luftfartstilsynet.'],
+        ['Særlige konsesjonsvilkår', 'BSL E 1-1', 'Luftfartstilsynet. Vilkår, ikke avvik, men følges opp likt.']]
+};
+const AVVIK_ST = ['Utkast', 'Sendt til myndigheten', 'Godkjent', 'Avslått', 'Utløpt', 'Trukket', 'Lukket'];
+const avvikTyper = a => samRegs(a).flatMap(r => (AVVIK_TYPER[r] || []).map(([t, h, w]) => ({ reg: r, type: t, hjemmel: h, hvem: w })));
+const avvikUtlopt = x => x.status === 'Godkjent' && x.to && x.to < lppDay();
+/* Krav med godkjent avvik vises som «Avvik godkjent til …». Utløpt avvik vises som mangel. */
+const avvikFor = id => Sam.arr('avvik').filter(x => (x.krav || []).includes(id) && x.status === 'Godkjent');
+const LT_KINDS_BSL = ['Hendelse (BSL A 1-3; (EU) 376/2014)', 'Endring som skal meldes Luftfartstilsynet', 'Svar på tilsyn fra Luftfartstilsynet', 'Annet'];
+const ltKinds = () => profileOf(curAirport()).easa ? LT_KINDS : LT_KINDS_BSL;
 const LT_KINDS = ['Hendelse (ADR.OR.C.030)', 'Endring som krever forhåndsgodkjenning (ADR.OR.B.040)', 'Endring som skal meldes (ADR.OR.B.040(f))', 'Svar på funn fra Luftfartstilsynet (ADR.OR.C.020)', 'Annet'];
 const chipT = (l, t) => `<span class="chip ${t === 'ok' ? 'tone-ok' : t === 'warn' ? 'tone-warn' : t === 'bad' ? 'tone-bad' : ''}">${esc(l)}</span>`;
 const Sam = {
@@ -348,42 +439,47 @@ const Sam = {
 function viewSamsvar() {
   const a = curAirport();
   if (!a) return viewHub();
-  if (!profileOf(a).easa) return `${head('SMS', 'Samsvarsovervåking', 'Samsvarsovervåking gjelder EASA-sertifiserte landingsplasser.')}<section class="card empty"><h3>${esc(a.name)} er ikke merket som EASA-sertifisert</h3></section>`;
   if (Sam.aid !== a.id || (!Sam.data && !Sam.loading && !Sam.err)) Sam.load(a.id);
-  const u = Sam.ui, ed = Sam.canEdit();
-  const tabs = `<div class="seg seg-plain mt-4" role="tablist" aria-label="Samsvarsovervåking">${SAM_TABS.map(([k, l]) => `<button type="button" role="tab" aria-pressed="${u.tab === k}" aria-selected="${u.tab === k}" data-act="samTab" data-v="${k}">${l}</button>`).join('')}</div>`;
-  const top = `${head(`${a.name} · EASA`, 'Samsvarsovervåking', 'Overvåker at landingsplassen følger kravene i forordning (EU) 139/2014 (ADR.OR.D.005(b)(11)). Funn rapporteres til accountable manager.', ed ? '' : '<span class="chip">Lesetilgang</span>')}${tabs}`;
+  const u = Sam.ui, ed = Sam.canEdit(), p = profileOf(a);
+  const vis = SAM_TABS.filter(([k]) => (k !== 'roller' || p.easa) && (k !== 'lt' || p.civ));
+  if (!vis.some(([k]) => k === u.tab)) u.tab = 'krav';
+  const tabs = `<div class="seg seg-plain mt-4" role="tablist" aria-label="Samsvarsovervåking">${vis.map(([k, l]) => `<button type="button" role="tab" aria-pressed="${u.tab === k}" aria-selected="${u.tab === k}" data-act="samTab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  const regTxt = p.regs.map(r => SAM_REG[r].label).join(' og ');
+  const top = `${head(`${a.name} · ${regTxt}`, 'Samsvarsovervåking', `Overvåker at landingsplassen følger kravene i regelverkene den har (${regTxt}). Funn rapporteres til ${samLeder(a)}.`, ed ? '' : '<span class="chip">Lesetilgang</span>')}${tabs}`;
   if (Sam.err) return `${top}<section class="card p-5 mt-4"><p>${esc(Sam.err)}</p></section>`;
   if (!Sam.data) return `${top}<section class="card empty mt-4"><h3>Henter …</h3></section>`;
-  const body = { krav: samKrav, funn: samFunn, program: samProgram, roller: samRoller, lt: samLt }[u.tab] || samKrav;
+  const body = { krav: samKrav, funn: samFunn, avvik: samAvvik, program: samProgram, roller: samRoller, lt: samLt }[u.tab] || samKrav;
   return `${top}<div class="flex flex-col gap-4 mt-4">${body(ed)}</div>`;
 }
 function samKrav(ed) {
-  const u = Sam.ui, V = new Map(Sam.arr('vurd').map(x => [x.id, x])), q = u.q.trim().toLowerCase();
-  const all = (INNHOLD && INNHOLD.kravregister) || [];
-  const cnt = st => all.filter(k => ((V.get(k.punkt) || {}).status || '') === st).length;
-  const rows = all.filter(k => (!u.st || ((V.get(k.punkt) || {}).status || '') === u.st) && (!q || [k.punkt, k.tittel, k.portal, k.modul].join(' ').toLowerCase().includes(q)));
+  const u = Sam.ui, a = curAirport(), V = new Map(Sam.arr('vurd').map(x => [x.id, x])), q = u.q.trim().toLowerCase(), regs = samRegs(a), easaPaa = regs.includes('easa');
+  if (u.reg && !regs.includes(u.reg)) u.reg = '';
+  const all = samKravAlle(a).filter(k => !u.reg || k.regelverk === u.reg);
+  const cnt = st => all.filter(k => ((V.get(k.id) || {}).status || '') === st).length;
+  const rows = all.filter(k => (!u.st || ((V.get(k.id) || {}).status || '') === u.st) && (!q || [k.punkt, k.tittel, k.portal, k.modul, k.kilde].join(' ').toLowerCase().includes(q)));
+  const regBtns = regs.length > 1 ? `<div class="flex flex-wrap gap-2" role="group" aria-label="Regelverk"><button type="button" class="ctog" aria-pressed="${!u.reg}" data-act="samReg" data-v="">Alle</button>${regs.map(r => `<button type="button" class="ctog" aria-pressed="${u.reg === r}" data-act="samReg" data-v="${r}">${esc(SAM_REG[r].label)} <b class="tabnum">${samKravAlle(a).filter(k => k.regelverk === r).length}</b></button>`).join('')}</div>` : '';
+  const avChip = k => { const L = avvikFor(k.id); if (!L.length) return ''; const x = L[0]; return avvikUtlopt(x) ? `<div class="mt-1">${chipT('Avvik utløpt ' + x.to, 'bad')}</div>` : `<div class="mt-1">${chipT('Avvik godkjent' + (x.to ? ' til ' + x.to : ''), 'ok')}</div>`; };
   const sum = `<div class="flex flex-wrap gap-2">${Object.entries(SAM_ST).map(([k, [l, t]]) => `<button type="button" class="ctog" aria-pressed="${u.st === k && u.stOn ? 'true' : 'false'}" data-act="samFilter" data-v="${k}">${esc(l)} <b class="tabnum">${cnt(k)}</b></button>`).join('')}</div>`;
   return `<section class="card p-5 flex flex-col gap-3 min-w-0">
     <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="h-display text-xl">Kravregister (${all.length} punkter)</h2><input class="input !w-auto" style="min-width:260px" placeholder="Søk på punkt eller tekst" data-bind="ui.samq" data-input="samSearch" value="${esc(u.q)}" aria-label="Søk i kravregisteret"></div>
-    ${sum}
-    <p class="text-xs text-muted">«Dekning i portalen» viser hva portalen støtter. Vurderingen gjelder landingsplassen. Kravteksten er hentet fra Easy Access Rules for Aerodromes (mars 2026). Kontroller teksten der før vurderingen brukes.</p>
+    ${regBtns}${sum}
+    <p class="text-xs text-muted">«Dekning i portalen» viser hva portalen støtter. Vurderingen gjelder landingsplassen. ${(u.reg ? [u.reg] : regs).map(r => esc(SAM_REG[r].kilde)).join(' ')} Kontroller teksten i kilden før vurderingen brukes.</p>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Punkt</th><th>Krav</th><th>Dekning i portalen</th><th>Vurdering</th><th>Dokumentasjon og merknad</th></tr></thead><tbody>
-    ${rows.map(k => { const v = V.get(k.punkt) || {}; return `<tr><td class="font-mono text-xs" style="white-space:nowrap">${esc(k.punkt)}</td><td style="min-width:200px">${esc(k.tittel)}${k.gjelderFra ? `<div class="text-xs text-muted">Gjelder fra ${esc(k.gjelderFra)}</div>` : ''}</td>
+    ${rows.map(k => { const v = V.get(k.id) || {}; return `<tr><td class="font-mono text-xs" style="white-space:nowrap">${regs.length > 1 ? `<span class="chip">${esc(SAM_REG[k.regelverk].label)}</span> ` : ''}${esc(k.punkt)}${easaPaa && k.easaRef ? `<div class="text-muted" title="Samme punkt i EASA">EASA: ${esc(k.easaRef)}</div>` : ''}${k.bslRef ? `<div class="text-muted">${esc(k.bslRef)}</div>` : ''}</td><td style="min-width:200px">${esc(k.tittel)}${k.gjelderFra ? `<div class="text-xs text-muted">Gjelder fra ${esc(k.gjelderFra)}</div>` : ''}${k.venter ? `<div class="mt-1">${chipT('Venter på kildetekst', 'warn')}</div>` : ''}${avChip(k)}</td>
       <td class="text-xs" style="min-width:160px">${esc(k.dekning)}${k.modul && k.modul !== '–' ? ` · ${esc(k.modul)}` : ''}</td>
-      <td>${ed ? `<select class="select !w-auto text-sm" data-change="samSt" data-id="${esc(k.punkt)}" aria-label="Vurdering ${esc(k.punkt)}">${Object.entries(SAM_ST).map(([s, [l]]) => `<option value="${s}" ${(v.status || '') === s ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : chipT(...SAM_ST[v.status || ''])}${v.at ? `<div class="text-xs text-muted mt-1">${esc(v.by || '')} ${esc(String(v.at).slice(0, 10))}</div>` : ''}</td>
-      <td style="min-width:220px">${ed ? `<input class="input text-sm" data-change="samNote" data-id="${esc(k.punkt)}" value="${esc(v.note || '')}" placeholder="Hvor det er dokumentert" aria-label="Merknad ${esc(k.punkt)}">` : esc(v.note || '')}</td></tr>`; }).join('') || '<tr><td colspan="5" class="text-muted">Ingen punkter.</td></tr>'}
+      <td>${ed ? `<select class="select !w-auto text-sm" data-change="samSt" data-id="${esc(k.id)}" aria-label="Vurdering ${esc(k.punkt)}">${Object.entries(SAM_ST).map(([s, [l]]) => `<option value="${s}" ${(v.status || '') === s ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : chipT(...SAM_ST[v.status || ''])}${v.at ? `<div class="text-xs text-muted mt-1">${esc(v.by || '')} ${esc(String(v.at).slice(0, 10))}</div>` : ''}</td>
+      <td style="min-width:220px">${ed ? `<input class="input text-sm" data-change="samNote" data-id="${esc(k.id)}" value="${esc(v.note || '')}" placeholder="Hvor det er dokumentert" aria-label="Merknad ${esc(k.punkt)}">` : esc(v.note || '')}</td></tr>`; }).join('') || '<tr><td colspan="5" class="text-muted">Ingen punkter.</td></tr>'}
     </tbody></table></div></section>`;
 }
 const FUNN_ST = ['Åpen', 'Tiltak planlagt', 'Lukket'];
 function samFunn(ed) {
   const u = Sam.ui, f = u.form && u.form.kind === 'funn' ? u.form : null, L = Sam.arr('funn');
   const open = L.filter(x => x.status !== 'Lukket').length, toAm = L.filter(x => !x.amAt && x.status !== 'Lukket').length;
-  const krav = (INNHOLD && INNHOLD.kravregister) || [];
+  const krav = samKravAlle(curAirport()), leder = samLeder(curAirport());
   const form = f ? `<section class="card p-5 flex flex-col gap-3 min-w-0"><h2 class="h-display text-xl">${f.id ? 'Rediger funn' : 'Nytt funn'}</h2>
     <div class="grid gap-3 sm:grid-cols-2">
       <div class="sm:col-span-2"><label class="label" for="sfT">Funn</label><input id="sfT" class="input" data-bind="ui.samf.title" value="${esc(f.title || '')}" maxlength="300"></div>
-      <div><label class="label" for="sfP">Krav</label><select id="sfP" class="select" data-bind="ui.samf.punkt"><option value="">Velg …</option>${krav.map(k => `<option value="${esc(k.punkt)}" ${f.punkt === k.punkt ? 'selected' : ''}>${esc(k.punkt)} ${esc(k.tittel)}</option>`).join('')}</select></div>
+      <div><label class="label" for="sfP">Krav</label><select id="sfP" class="select" data-bind="ui.samf.punkt"><option value="">Velg …</option>${krav.map(k => `<option value="${esc(k.id)}" ${f.punkt === k.id ? 'selected' : ''}>${esc(k.punkt)} ${esc(k.tittel).slice(0, 90)}</option>`).join('')}</select></div>
       <div><label class="label" for="sfK">Type</label><select id="sfK" class="select" data-bind="ui.samf.level">${['Avvik', 'Observasjon'].map(x => `<option ${f.level === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
       <div><label class="label" for="sfS">Status</label><select id="sfS" class="select" data-bind="ui.samf.status">${FUNN_ST.map(x => `<option ${f.status === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
       <div><label class="label" for="sfD">Frist for tiltak</label><input id="sfD" type="date" class="input" data-bind="ui.samf.due" value="${esc(f.due || '')}"></div>
@@ -392,13 +488,56 @@ function samFunn(ed) {
     <div class="flex gap-2"><button class="btn btn-primary" data-act="samFunnSave">Lagre funn</button><button class="btn" data-act="samFormCancel">Avbryt</button></div></section>` : '';
   return `${form}<section class="card p-5 flex flex-col gap-3 min-w-0">
     <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="h-display text-xl">Funn (${open} åpne)</h2>${ed && !f ? '<button class="btn btn-primary" data-act="samFunnNew">Registrer funn</button>' : ''}</div>
-    ${toAm ? `<p class="text-sm" style="color:rgb(var(--warn))">${toAm} åpne funn er ikke rapportert til accountable manager ennå.</p>` : ''}
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Funn</th><th>Krav</th><th>Status</th><th>Frist</th><th>Accountable manager</th><th></th></tr></thead><tbody>
+    ${toAm ? `<p class="text-sm" style="color:rgb(var(--warn))">${toAm} åpne funn er ikke rapportert til ${leder} ennå.</p>` : ''}
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Funn</th><th>Krav</th><th>Status</th><th>Frist</th><th>Rapportert til ${leder}</th><th></th></tr></thead><tbody>
     ${L.map(x => `<tr><td style="min-width:220px"><b>${esc(x.title)}</b> ${chipT(x.level || 'Avvik', x.level === 'Observasjon' ? '' : 'warn')}${x.note ? `<div class="text-xs text-muted">${esc(x.note)}</div>` : ''}<div class="text-xs text-muted">${esc(x.by || '')} ${esc(String(x.at || '').slice(0, 10))}</div></td>
-      <td class="font-mono text-xs">${esc(x.punkt || '')}</td><td>${chipT(x.status, x.status === 'Lukket' ? 'ok' : x.status === 'Åpen' ? 'bad' : 'warn')}</td>
+      <td class="font-mono text-xs">${esc(((krav.find(k => k.id === x.punkt) || {}).punkt) || x.punkt || '')}</td><td>${chipT(x.status, x.status === 'Lukket' ? 'ok' : x.status === 'Åpen' ? 'bad' : 'warn')}</td>
       <td class="font-mono text-xs">${x.due ? `<span ${x.status !== 'Lukket' && x.due < lppDay() ? 'style="color:rgb(var(--bad))"' : ''}>${esc(x.due)}</span>` : '–'}</td>
       <td class="text-sm">${x.amAt ? `Rapportert ${esc(String(x.amAt).slice(0, 10))}` : ed ? `<button class="btn btn-sm" data-act="samFunnAm" data-id="${esc(x.id)}">Marker som rapportert</button>` : 'Ikke rapportert'}</td>
       <td>${ed ? `<button class="btn btn-sm" data-act="samFunnEdit" data-id="${esc(x.id)}">Rediger</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="text-muted">Ingen funn.</td></tr>'}
+    </tbody></table></div></section>`;
+}
+function samAvvik(ed) {
+  const u = Sam.ui, a = curAirport(), f = u.form && u.form.kind === 'avvik' ? u.form : null, L = Sam.arr('avvik'), T = avvikTyper(a), krav = samKravAlle(a), dag = lppDay();
+  const snart = d => { if (!d) return false; const t = new Date(d + 'T00:00:00'); return (t - new Date(dag + 'T00:00:00')) / 864e5 <= 60; };
+  const gjeld = L.filter(x => x.status === 'Godkjent' && !avvikUtlopt(x)), ut = L.filter(avvikUtlopt), varsel = gjeld.filter(x => snart(x.to)), opp = gjeld.filter(x => x.nextCheck && x.nextCheck <= dag);
+  const tx = f ? T.find(t => t.reg + '|' + t.type === f.typeKey) : null;
+  const kravNavn = id => { const k = krav.find(y => y.id === id); return k ? k.punkt : id; };
+  const form = f ? `<section class="card p-5 flex flex-col gap-3 min-w-0"><h2 class="h-display text-xl">${f.id ? 'Rediger avvik fra krav' : 'Registrer avvik fra krav'}</h2>
+    <p class="text-sm">Bruk registeret når et krav ikke kan oppfylles slik det står. Myndigheten bruker ikke LuBaS. Plassen registrerer søknaden og vedtaket selv.</p>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <div class="sm:col-span-2"><label class="label" for="avT">Hva som ikke oppfylles</label><input id="avT" class="input" data-bind="ui.samf.title" value="${esc(f.title || '')}" maxlength="300"></div>
+      <div><label class="label" for="avK">Type</label><select id="avK" class="select" data-bind="ui.samf.typeKey" data-change="samAvvikType">${T.map(t => `<option value="${esc(t.reg + '|' + t.type)}" ${f.typeKey === t.reg + '|' + t.type ? 'selected' : ''}>${esc(SAM_REG[t.reg].label + ': ' + t.type)}</option>`).join('')}</select>${tx ? `<p class="text-xs text-muted mt-1">${esc(tx.hjemmel)}. ${esc(tx.hvem)}</p>` : ''}</div>
+      <div><label class="label" for="avH">Hjemmel</label><input id="avH" class="input" data-bind="ui.samf.hjemmel" value="${esc(f.hjemmel || '')}" maxlength="200"></div>
+      <div><label class="label" for="avE">Plass og element</label><input id="avE" class="input" data-bind="ui.samf.element" value="${esc(f.element || '')}" placeholder="F.eks. rullebane 07/25, FATO, lys" maxlength="200"></div>
+      <div><label class="label" for="avS">Status</label><select id="avS" class="select" data-bind="ui.samf.status">${AVVIK_ST.map(x => `<option ${f.status === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+      <div class="sm:col-span-2"><label class="label" for="avKr">Krav (ett eller flere)</label><select id="avKr" class="select" multiple size="5" data-change="samAvvikKrav">${krav.map(k => `<option value="${esc(k.id)}" ${(f.krav || []).includes(k.id) ? 'selected' : ''}>${esc(SAM_REG[k.regelverk].label)} · ${esc(k.punkt)} ${esc(k.tittel).slice(0, 80)}</option>`).join('')}</select><p class="text-xs text-muted mt-1">Hold Ctrl eller Cmd for å velge flere.</p></div>
+      <div class="sm:col-span-2"><label class="label" for="avB">Beskrivelse og begrunnelse</label><textarea id="avB" class="input" rows="3" data-bind="ui.samf.desc">${esc(f.desc || '')}</textarea></div>
+      <div><label class="label" for="avR">Sikkerhetsvurdering (risikovurdering i SMS)</label><input id="avR" class="input" data-bind="ui.samf.risk" value="${esc(f.risk || '')}" placeholder="Nummer eller tittel på risikovurderingen" maxlength="200"></div>
+      <div><label class="label" for="avC">Kompenserende tiltak</label><input id="avC" class="input" data-bind="ui.samf.tiltak" value="${esc(f.tiltak || '')}" placeholder="Legg tiltakene inn som kontroller eller oppgaver i SMS" maxlength="500"></div>
+      <div><label class="label" for="avV">Myndighetens vedtak: referanse</label><input id="avV" class="input" data-bind="ui.samf.vedtakRef" value="${esc(f.vedtakRef || '')}" maxlength="200"></div>
+      <div><label class="label" for="avVd">Dato for vedtaket</label><input id="avVd" type="date" class="input" data-bind="ui.samf.vedtakDato" value="${esc(f.vedtakDato || '')}"></div>
+      <div class="sm:col-span-2"><label class="label" for="avVk">Vilkår og begrensninger</label><textarea id="avVk" class="input" rows="2" data-bind="ui.samf.vilkar">${esc(f.vilkar || '')}</textarea></div>
+      <div><label class="label" for="avF">Gyldig fra</label><input id="avF" type="date" class="input" data-bind="ui.samf.from" value="${esc(f.from || '')}"></div>
+      <div><label class="label" for="avTo">Gyldig til</label><input id="avTo" type="date" class="input" data-bind="ui.samf.to" value="${esc(f.to || '')}"></div>
+      <div><label class="label" for="avO">Sjekk vilkårene på nytt</label><input id="avO" type="date" class="input" data-bind="ui.samf.nextCheck" value="${esc(f.nextCheck || '')}"></div>
+      <div class="flex flex-col gap-1"><span class="label">Kunngjort</span><label class="check"><input type="checkbox" data-bind="ui.samf.ihandbok" ${f.ihandbok ? 'checked' : ''}><span>Står i flyplasshåndboken</span></label><label class="check"><input type="checkbox" data-bind="ui.samf.iaip" ${f.iaip ? 'checked' : ''}><span>Står i AIP</span></label></div>
+    </div>
+    <div class="flex gap-2"><button class="btn btn-primary" data-act="samAvvikSave">Lagre avviket</button><button class="btn" data-act="samFormCancel">Avbryt</button></div></section>` : '';
+  const st = x => avvikUtlopt(x) ? chipT('Utløpt', 'bad') : chipT(x.status, x.status === 'Godkjent' ? 'ok' : ['Avslått'].includes(x.status) ? 'bad' : ['Lukket', 'Trukket'].includes(x.status) ? '' : 'warn');
+  return `${form}<section class="card p-5 flex flex-col gap-3 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="h-display text-xl">Avvik fra krav (${gjeld.length} gjeldende)</h2>${ed && !f ? '<button class="btn btn-primary" data-act="samAvvikNew">Registrer avvik</button>' : ''}</div>
+    ${ut.length ? `<p class="text-sm" style="color:rgb(var(--bad))">${ut.length} avvik er utløpt. Kravet regnes som ikke oppfylt til et nytt vedtak er registrert.</p>` : ''}
+    ${varsel.length ? `<p class="text-sm" style="color:rgb(var(--warn))">${varsel.length} avvik løper ut innen 60 dager.</p>` : ''}
+    ${opp.length ? `<p class="text-sm" style="color:rgb(var(--warn))">${opp.length} avvik skal ha vilkårene sjekket på nytt.</p>` : ''}
+    <p class="text-xs text-muted">Typene følger regelverkene plassen har. Sikkerhetsvurdering kreves for alle typer.</p>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Avvik</th><th>Type</th><th>Krav</th><th>Vedtak</th><th>Gyldig til</th><th>Status</th><th></th></tr></thead><tbody>
+    ${L.map(x => `<tr><td style="min-width:220px"><b>${esc(x.title)}</b>${x.element ? `<div class="text-xs text-muted">${esc(x.element)}</div>` : ''}${x.vilkar ? `<div class="text-xs">Vilkår: ${esc(x.vilkar)}</div>` : ''}</td>
+      <td class="text-sm">${esc(x.type || '')}<div class="text-xs text-muted">${esc(x.hjemmel || '')}</div></td>
+      <td class="font-mono text-xs">${(x.krav || []).map(k => esc(kravNavn(k))).join('<br>') || '–'}</td>
+      <td class="text-sm">${x.vedtakRef ? esc(x.vedtakRef) + (x.vedtakDato ? `<div class="text-xs text-muted">${esc(x.vedtakDato)}</div>` : '') : '–'}</td>
+      <td class="font-mono text-xs">${esc(x.to || '–')}</td><td>${st(x)}</td>
+      <td>${ed ? `<button class="btn btn-sm" data-act="samAvvikEdit" data-id="${esc(x.id)}">Rediger</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="text-muted">Ingen avvik registrert.</td></tr>'}
     </tbody></table></div></section>`;
 }
 function samProgram(ed) {
@@ -436,7 +575,7 @@ function samLt(ed) {
     <p class="text-sm">Selve rapporten sendes på den måten Luftfartstilsynet krever. Her registreres det som er sendt, så det kan følges opp.</p>
     <div class="grid gap-3 sm:grid-cols-2">
       <div class="sm:col-span-2"><label class="label" for="slT">Tittel</label><input id="slT" class="input" data-bind="ui.samf.title" value="${esc(f.title || '')}" maxlength="300"></div>
-      <div><label class="label" for="slK">Type</label><select id="slK" class="select" data-bind="ui.samf.kind2">${LT_KINDS.map(x => `<option ${f.kind2 === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
+      <div><label class="label" for="slK">Type</label><select id="slK" class="select" data-bind="ui.samf.kind2">${ltKinds().map(x => `<option ${f.kind2 === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
       <div><label class="label" for="slR">Sak i SMS (valgfritt)</label><input id="slR" class="input font-mono" data-bind="ui.samf.reportId" value="${esc(f.reportId || '')}" placeholder="F.eks. SAK-2026-014"></div>
       <div><label class="label" for="slD">Sendt dato</label><input id="slD" type="date" class="input" data-bind="ui.samf.ltDate" value="${esc(f.ltDate || '')}"></div>
       <div><label class="label" for="slF">Svarfrist eller oppfølging</label><input id="slF" type="date" class="input" data-bind="ui.samf.ltDue" value="${esc(f.ltDue || '')}"></div>
@@ -446,7 +585,7 @@ function samLt(ed) {
     <div class="flex gap-2"><button class="btn btn-primary" data-act="samLtSave">Registrer</button><button class="btn" data-act="samFormCancel">Avbryt</button></div></section>` : '';
   return `${form}<section class="card p-5 flex flex-col gap-3 min-w-0">
     <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="h-display text-xl">Rapporter til Luftfartstilsynet</h2>${sm && !f ? '<button class="btn btn-primary" data-act="samLtNew">Registrer rapport</button>' : ''}</div>
-    <p class="text-xs text-muted">Hendelser rapporteres etter ADR.OR.C.030. Endringer som krever forhåndsgodkjenning, skal godkjennes før de gjennomføres (ADR.OR.B.040). Safety Manager registrerer.</p>
+    <p class="text-xs text-muted">${profileOf(curAirport()).easa ? 'Hendelser rapporteres etter ADR.OR.C.030. Endringer som krever forhåndsgodkjenning, skal godkjennes før de gjennomføres (ADR.OR.B.040).' : 'Hendelser rapporteres etter BSL A 1-3 og (EU) 376/2014. Endringer meldes Luftfartstilsynet.'} Safety Manager registrerer.</p>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Rapport</th><th>Sendt</th><th>Referanse</th><th>Frist</th><th>Status</th><th></th></tr></thead><tbody>
     ${L.map(x => `<tr><td style="min-width:220px"><b>${esc(x.title || '')}</b><div class="text-xs text-muted">${esc(x.kind || '')}${x.reportId ? ' · ' + esc(x.reportId) : ''}</div></td><td class="font-mono text-xs">${esc(x.ltDate || String(x.sentAt || '').slice(0, 10))}</td><td class="text-sm">${esc(x.ltRef || '–')}</td>
       <td class="font-mono text-xs">${x.ltDue ? `<span ${x.status !== 'lukket' && x.ltDue < lppDay() ? 'style="color:rgb(var(--bad))"' : ''}>${esc(x.ltDue)}</span>` : '–'}</td>
@@ -462,7 +601,19 @@ Object.assign(Actions, {
   async samFunnSave() { const f = Sam.ui.form; if (!String(f.title || '').trim()) return Toast.warn('Beskriv funnet.'); const L = Sam.arr('funn'), { kind, ...rest } = f;
     if (f.id) { const i = L.findIndex(y => y.id === f.id); if (i >= 0) L[i] = { ...L[i], ...rest, title: f.title.trim() }; } else L.unshift({ ...rest, id: uid('funn'), title: f.title.trim(), ...Sam.stamp() });
     Sam.ui.form = null; await Sam.save('Funnet er lagret.'); },
-  async samFunnAm(el) { const x = Sam.arr('funn').find(y => y.id === el.dataset.id); if (!x) return; x.amAt = lppStamp(); x.amBy = (ME() || {}).name || ''; await Sam.save('Markert som rapportert til accountable manager.'); },
+  async samFunnAm(el) { const x = Sam.arr('funn').find(y => y.id === el.dataset.id); if (!x) return; x.amAt = lppStamp(); x.amBy = (ME() || {}).name || ''; await Sam.save('Markert som rapportert til ' + samLeder(curAirport()) + '.'); },
+  samReg(el) { Sam.ui.reg = el.dataset.v; renderMain(); },
+  samAvvikNew() { const t = avvikTyper(curAirport())[0] || {}; Sam.ui.form = { kind: 'avvik', title: '', typeKey: t.reg + '|' + t.type, hjemmel: t.hjemmel || '', element: '', status: 'Utkast', krav: [], desc: '', risk: '', tiltak: '', vedtakRef: '', vedtakDato: '', vilkar: '', from: '', to: '', nextCheck: '', ihandbok: false, iaip: false }; S.ui.samf = Sam.ui.form; renderMain(); },
+  samAvvikEdit(el) { const x = Sam.arr('avvik').find(y => y.id === el.dataset.id); if (!x) return; Sam.ui.form = { kind: 'avvik', ...clone(x), typeKey: x.reg + '|' + x.type }; S.ui.samf = Sam.ui.form; renderMain(); },
+  async samAvvikSave() { const f = Sam.ui.form;
+    if (!String(f.title || '').trim()) return Toast.warn('Beskriv hva som ikke oppfylles.');
+    if (!(f.krav || []).length) return Toast.warn('Velg minst ett krav.');
+    if (!String(f.risk || '').trim()) return Toast.warn('Før opp sikkerhetsvurderingen. Den kreves for alle typer avvik.');
+    if (f.status === 'Godkjent' && (!String(f.vedtakRef || '').trim() || !f.vedtakDato)) return Toast.warn('Før opp referanse og dato for vedtaket før avviket settes som godkjent.');
+    if (f.from && f.to && f.to < f.from) return Toast.warn('«Gyldig til» er før «Gyldig fra».');
+    const [reg, ...tt] = String(f.typeKey || '').split('|'), L = Sam.arr('avvik'), { kind, typeKey, ...rest } = f, x = { ...rest, reg, type: tt.join('|'), title: f.title.trim() };
+    if (f.id) { const i = L.findIndex(y => y.id === f.id); if (i >= 0) L[i] = { ...L[i], ...x, endret: Sam.stamp() }; } else L.unshift({ ...x, id: uid('avvik'), ...Sam.stamp() });
+    Sam.ui.form = null; await Sam.save('Avviket er lagret.'); },
   samProgNew() { Sam.ui.form = { kind: 'program', area: '', date: '', status: 'Planlagt', who: '', note: '' }; S.ui.samf = Sam.ui.form; renderMain(); },
   samProgEdit(el) { const x = Sam.arr('program').find(y => y.id === el.dataset.id); if (!x) return; Sam.ui.form = { kind: 'program', ...clone(x) }; S.ui.samf = Sam.ui.form; renderMain(); },
   async samProgSave() { const f = Sam.ui.form; if (!String(f.area || '').trim() || !f.date) return Toast.warn('Fyll ut område og dato.'); const L = Sam.arr('program'), { kind, ...rest } = f;
@@ -470,7 +621,7 @@ Object.assign(Actions, {
     Sam.ui.form = null; await Sam.save('Revisjonsprogrammet er lagret.'); },
   async samVilkar(el) { const id = el.dataset.id, inp = document.getElementById('vk-' + id), note = inp ? inp.value.trim() : ''; if (!note) return Toast.warn('Før opp hvor vurderingen er dokumentert.');
     const L = Sam.arr('vilkar'), i = L.findIndex(y => y.id === id), x = { id, ok: true, note, ...Sam.stamp() }; if (i >= 0) L[i] = x; else L.push(x); await Sam.save('Vilkåret er bekreftet.'); },
-  samLtNew() { Sam.ui.form = { kind: 'lt', title: '', kind2: LT_KINDS[0], reportId: '', ltDate: lppDay(), ltDue: '', ltRef: '', note: '' }; S.ui.samf = Sam.ui.form; renderMain(); },
+  samLtNew() { Sam.ui.form = { kind: 'lt', title: '', kind2: ltKinds()[0], reportId: '', ltDate: lppDay(), ltDue: '', ltRef: '', note: '' }; S.ui.samf = Sam.ui.form; renderMain(); },
   async samLtSave() { const f = Sam.ui.form; if (!String(f.title || '').trim()) return Toast.warn('Skriv en tittel.');
     try { await Store.b.ltAdd({ airportId: Sam.aid, authority: 'LT', title: f.title.trim(), kind: f.kind2, reportId: f.reportId.trim(), ltDate: f.ltDate, ltDue: f.ltDue, ltRef: f.ltRef.trim(), note: f.note.trim() }); Sam.ui.form = null; Toast.ok('Rapporten er registrert.'); await Sam.load(Sam.aid, true); }
     catch (e) { Toast.err(dbMsg(e)); } },
@@ -480,13 +631,23 @@ Object.assign(Changes, {
   async samSt(el) { const L = Sam.arr('vurd'), id = el.dataset.id, i = L.findIndex(y => y.id === id), x = { ...(i >= 0 ? L[i] : { id }), status: el.value, ...Sam.stamp() }; if (i >= 0) L[i] = x; else L.push(x); await Sam.save(); },
   async samNote(el) { const L = Sam.arr('vurd'), id = el.dataset.id, i = L.findIndex(y => y.id === id), x = { ...(i >= 0 ? L[i] : { id, status: '' }), note: el.value.trim(), ...Sam.stamp() }; if (i >= 0) L[i] = x; else L.push(x); await Sam.save(); }
 });
+Object.assign(Changes, {
+  samAvvikType(el) { const f = Sam.ui.form; if (!f) return; const t = avvikTyper(curAirport()).find(x => x.reg + '|' + x.type === el.value); f.typeKey = el.value; if (t) f.hjemmel = t.hjemmel; renderMain(); },
+  samAvvikKrav(el) { const f = Sam.ui.form; if (f) f.krav = [...el.selectedOptions].map(o => o.value); }
+});
 Inputs.samSearch = el => { Sam.ui.q = el.value; const pos = el.selectionStart; renderMain(); const t = document.querySelector('[data-input="samSearch"]'); if (t) { t.focus(); t.setSelectionRange(pos, pos); } };
-MODULES.push({ id: 'samsvar', short: 'SMS', name: 'SMS – Samsvarsovervåking', status: 'aktiv', inSms: true, desc: 'Samsvarsovervåking for EASA-sertifiserte landingsplasser.' });
+MODULES.push({ id: 'samsvar', short: 'SMS', name: 'SMS – Samsvarsovervåking', status: 'aktiv', inSms: true, desc: 'Samsvarsovervåking med kravregister for hvert regelverk plassen har, og avvik fra krav.' });
 ROUTES.samsvar = { group: 'client', label: 'SMS – Samsvarsovervåking' };
 MOD_CLS.samsvar = 'm-sms'; ROUTE_MOD.samsvar = 'sms';
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.2.1 (testfase)', date: '11.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.3.0 (testfase)', date: '11.12.2026', items: [
+  'Regelverket på en plass er nå et sett: militær, EASA og nasjonal godkjenning (BSL). Militære og EASA-plasser får nøyaktig samme innhold som før.',
+  'Samsvarsovervåking på alle plasser, med eget kravregister for hvert regelverk. Det militære registeret har de klarerte punktene fra Luftforsvarets bestemmelser.',
+  'Nytt register: Avvik fra krav. Dispensasjon og særbestemmelse (militær), AltMoC, ELOS, spesielle vilkår, DAAD og fly større enn sertifisert utforming (EASA), dispensasjon, kompenserende tiltak og særlige konsesjonsvilkår (BSL).',
+  'Nasjonal godkjenning (BSL), bak en bryter for Master Admin: plasstype, godkjenning, flygeregler, FATO og TLOF, D-verdi, kodetall og kodebokstav, lysanlegg, allmenn bruk og fly- og helikoptertyper. Brann- og redningskategori, størrelse og utformingsforskrift regnes ut.',
+  'BSL-innhold fra BSL E 4-4: leder brann og redning, utrykningsleder, havariplanøvelse hvert halvår og katastrofeøvelse hvert annet år. Flyplassjef og ansvarlig leder på kortet.',
+]}, { v: 'LuBaS 1.2.1 (testfase)', date: '11.12.2026', items: [
   'Sidemenyen i SMS er delt i Daglig og Styring, som menyen inne i SMS.',
 ]}, { v: 'LuBaS 1.2.0 (testfase)', date: '11.12.2026', items: [
   'Oppstartsveiviser for nye landingsplasser: alt starter som «Ikke aktivert», med startdato per punkt, begrunnelse ved bortvalg og påminnelse etter 30 dager.',

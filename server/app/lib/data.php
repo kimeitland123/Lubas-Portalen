@@ -13,10 +13,19 @@ final class Landingsplasser {
     return array_filter($alle, fn($id) => Tilgang::har($u, (string)$id), ARRAY_FILTER_USE_KEY);
   }
   /* Regelverksprofil: «Militær landingsplass», «EASA-sertifisert» eller begge. Minst én. Erstatter feltet type i v.19. */
-  public static function profil($a): array {
+  /* Fra 1.3.0: regelverk er en liste (mil, easa, bsl). mil og easa skrives fortsatt, så eldre versjoner leser det samme.
+     En plass med bare BSL får mil = false og easa = false, og ingen type. Da viser eldre versjoner den uten innhold, aldri som militær. */
+  public const REGELVERK = ['mil', 'easa', 'bsl'];
+  public static function regelverk($a): array {
+    $r = felt($a, 'regelverk');
+    if (is_array($r)) { $r = array_values(array_filter(self::REGELVERK, fn($x) => in_array($x, $r, true))); if ($r) return $r; }
     $mil = (bool)felt($a, 'mil', false); $easa = (bool)felt($a, 'easa', false);
-    if (!$mil && !$easa && property_exists($a, 'type')) { $t = (string)felt($a, 'type', ''); $mil = $t !== 'Sivil'; $easa = $t === 'Sivil' || $t === 'Kombinert'; }
-    return ['mil' => $mil, 'easa' => $easa];
+    if (!$mil && !$easa && property_exists($a, 'type')) { $t = (string)felt($a, 'type', ''); if ($t === 'Nasjonal') return ['bsl']; $mil = $t !== 'Sivil'; $easa = $t === 'Sivil' || $t === 'Kombinert'; }
+    return array_keys(array_filter(['mil' => $mil, 'easa' => $easa]));
+  }
+  public static function profil($a): array {
+    $r = self::regelverk($a);
+    return ['mil' => in_array('mil', $r, true), 'easa' => in_array('easa', $r, true), 'bsl' => in_array('bsl', $r, true)];
   }
   public static function rens($o, ?object $gammel): object {
     if (!er_obj($o)) feil('invalid', 'Ugyldig landingsplass.');
@@ -24,7 +33,11 @@ final class Landingsplasser {
     $navn = trim((string)felt($o, 'name', '')); if ($navn === '' || mb_strlen($navn) > 120) feil('invalid', 'Landingsplassen må ha et navn (høyst 120 tegn).');
     $o->name = $navn; $o->icao = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', (string)felt($o, 'icao', '')), 0, 4));
     $p = self::profil($o); $o->mil = $p['mil']; $o->easa = $p['easa']; unset($o->type);
-    if (!$o->mil && !$o->easa) feil('invalid', 'Kryss av for «Militær landingsplass», «EASA-sertifisert» eller begge.');
+    if (!$p['mil'] && !$p['easa'] && !$p['bsl']) feil('invalid', 'Kryss av for minst ett regelverk.');
+    if ($p['bsl'] && $p['easa']) feil('invalid', 'En plass kan ikke være både EASA-sertifisert og ha nasjonal godkjenning (BSL). BSL E 1-2, E 3-2 og A 1-9 gjelder ikke EASA-sertifiserte plasser.');
+    if ($p['bsl'] && !Sentralt::bslPaa() && !($gammel && self::profil($gammel)['bsl'])) feil('invalid', 'Nasjonal godkjenning (BSL) er ikke slått på. Master Admin slår det på under Sikkerhetskopi og lagring.');
+    $o->regelverk = array_keys(array_filter($p));
+    if ($p['bsl']) self::rensBsl($o); else foreach (self::BSL_FELT as $k) unset($o->$k);
     if ($o->easa) {
       $o->certNo = mb_substr(trim((string)felt($o, 'certNo', '')), 0, 60);
       $k = felt($o, 'codeNumber'); $o->codeNumber = in_array((int)$k, [1, 2, 3, 4], true) ? (int)$k : null;
@@ -36,11 +49,32 @@ final class Landingsplasser {
     }
     return $o;
   }
+  /* Feltene for nasjonal godkjenning. Kategori og størrelse lagres ikke: de regnes ut fra flytypene. */
+  public const BSL_FELT = ['plasstype', 'godkjenning', 'ifr', 'fatoTlof', 'dVerdi', 'kodebokstav', 'lysanlegg', 'allmenn', 'flytyper'];
+  private static function rensBsl(object $o): void {
+    $valg = fn($k, array $lov, string $std) => in_array(felt($o, $k), $lov, true) ? felt($o, $k) : $std;
+    $o->plasstype = $valg('plasstype', ['heli', 'fly'], 'heli');
+    $o->godkjenning = $valg('godkjenning', ['konsesjon', 'tog'], 'konsesjon');
+    $o->ifr = $valg('ifr', ['VFR', 'IFR'], 'VFR');
+    $o->fatoTlof = $valg('fatoTlof', ['samlet', 'skilt'], 'samlet');
+    $d = felt($o, 'dVerdi'); $o->dVerdi = is_numeric($d) && $d > 0 && $d < 200 ? round((float)$d, 1) : null;
+    $o->kodebokstav = $valg('kodebokstav', ['A', 'B', 'C', 'D', 'E', 'F'], '');
+    if ($o->plasstype === 'fly') { $k = felt($o, 'codeNumber'); $o->codeNumber = in_array((int)$k, [1, 2, 3, 4], true) ? (int)$k : null; }
+    $o->lysanlegg = (bool)felt($o, 'lysanlegg', false); $o->allmenn = (bool)felt($o, 'allmenn', false);
+    $typer = felt($o, 'flytyper', []); if (!is_array($typer)) $typer = [];
+    if (count($typer) > 50) feil('invalid', 'Høyst 50 fly- og helikoptertyper.');
+    $tall = fn($t, $k, $max) => is_numeric(felt($t, $k)) && felt($t, $k) >= 0 && felt($t, $k) <= $max ? round((float)felt($t, $k), 1) : 0;
+    $o->flytyper = array_values(array_map(fn($t) => er_obj($t) ? (object)['slag' => felt($t, 'slag') === 'heli' ? 'heli' : 'fly', 'navn' => mb_substr(trim((string)felt($t, 'navn', '')), 0, 60),
+      'lengde' => $tall($t, 'lengde', 120), 'skrog' => $tall($t, 'skrog', 15), 'seter' => (int)$tall($t, 'seter', 1000), 'masse' => (int)$tall($t, 'masse', 700000)] : null, $typer));
+    $o->flytyper = array_values(array_filter($o->flytyper));
+  }
 }
 
 final class Sentralt {
   public static function alle(): array { $out = []; foreach (Db::rader('SELECT id, doc FROM sentralt') as $r) $out[$r['id']] = JD($r['doc']); return $out; }
   public static function hent(string $id) { $r = Db::verdi('SELECT doc FROM sentralt WHERE id=?', [$id]); return $r === null ? null : JD($r); }
+  /* Bryter for nasjonal godkjenning (BSL). Av til Master Admin slår den på. */
+  public static function bslPaa(): bool { $d = self::hent('bsl'); return $d !== null && (bool)felt($d, 'paa', false); }
 }
 
 /* Registrene per landingsplass. Hver modul har sin tabell; data er hele registeret som JSON, med versjonsnummer. */
