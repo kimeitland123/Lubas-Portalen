@@ -29,6 +29,8 @@ jobs:
           sudo systemctl stop mysql || true
           sudo apt-get purge -y 'mysql-server*' 'mysql-client*' mysql-common >/dev/null
           sudo rm -rf /var/lib/mysql /etc/mysql
+          # Microsofts pakkekilde på runneren svarer 403 og stopper apt-get update. Testene trenger den ikke.
+          sudo grep -l 'packages.microsoft.com' /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
           sudo apt-get update -q >/dev/null
           sudo apt-get install -y -q mariadb-server >/dev/null
           sudo systemctl start mariadb
