@@ -381,6 +381,20 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     return { spor: /Farer/.test(sporTxt) && /Verifisering og effekt/.test(sporTxt) && /Krav i samsvarsovervåkingen/.test(sporTxt), sok: sok.length > 0, sokK, tone: st.tone, task: !!task, sak: sak ? sak.status : '', etter: goalTasks().some(t => t.id === 'goal-miss:g1') };
   }) : {};
   ok(p3.spor, 'Sporing per fare: farer, tiltak, verifisering og krav på risikovurderingen');
+  // Barrierer (bow-tie, 1.32.0): plassering og status over tid, uten nye påkrevde felt
+  const btw = sf ? await sf.evaluate(async () => {
+    const k = S.risks[0], h = k.hazards[0];
+    h.controls = [...(h.controls || []), {id:'bt1', text:'Fuglekontroll før landing', owner:'', eff:'Høy', cost:'Lav', status:'Valgt', side:'pre'}, {id:'bt2', text:'Brannberedskap', owner:'', eff:'Middels', cost:'Middels', status:'Implementert', side:'mit'}];
+    await save('test'); showRisk(k.id); await new Promise(r => setTimeout(r, 600));
+    const sel = document.querySelector('[data-cstat="0:bt1"]'); sel.value = 'Implementert'; sel.dispatchEvent(new Event('change')); await new Promise(r => setTimeout(r, 600));
+    const c = S.risks[0].hazards[0].controls.find(x => x.id === 'bt1'), bow = (document.getElementById('bowtie') || {}).textContent || '';
+    const gapsFor = barrierGaps(S.risks[0].hazards[0]); closeModal();
+    UI.riskTab = 'barr'; LPP_go('risiko'); await new Promise(r => setTimeout(r, 500)); const tab = document.getElementById('view').textContent;
+    UI.riskTab = 'srm'; return { hist: (c.hist || []).map(x => x.st), bow: /Forebyggende|Fuglekontroll før landing/.test(bow) && bow.includes('Brannberedskap') && bow.includes('Årsak') && bow.includes('Konsekvens'), gaps: gapsFor, tab: tab.includes('Alle barrierer') && tab.includes('Fuglekontroll før landing'), skjema: typeof ctrlRowHTML === 'function' && ctrlRowHTML({id:'x', text:'', status:'Valgt'}, 0).includes('data-cf="side"') };
+  }) : {};
+  ok(btw.bow && btw.skjema, 'Bow-tie: årsak, forebyggende og begrensende barrierer og konsekvens vises på risikovurderingen');
+  ok(JSON.stringify(btw.hist) === '["Implementert"]' && Array.isArray(btw.gaps) && btw.gaps.length === 0, 'Bow-tie: statusendring lagres med dato, og en fare med virksomme barrierer på begge sider har ingen svakhet ' + JSON.stringify(btw));
+  ok(btw.tab, 'Bow-tie: fanen Barrierer viser alle barrierene');
   ok(p3.sok && p3.sokK, 'Søket finner saker og kravpunkter');
   ok(p3.tone === 'crit' && p3.task && p3.sak === 'Tiltak' && !p3.etter, 'Sikkerhetsmål som ikke nås, gir oppgave og sak (' + p3.tone + ')');
   await sm.evaluate(() => { location.hash = 'samsvar'; }); await sm.waitForTimeout(1500);
