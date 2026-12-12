@@ -16,7 +16,7 @@ return [
   // Adressen portalen ligger under (uten / til slutt). Brukes på informasjonskapselen.
   'base_path' => '/intern',  // testmiljøet ligger på eitlandgruppen.no/intern. lubas. sender videre hit
 
-  // Egen nettside per kunde (1.25.0): kundene står i mappen kunder/ (se kunder/LES-MEG.md). Når det finnes kunder, åpner bare
+  // Egen nettside per kunde (1.26.0): kundene står i mappen kunder/ (se kunder/LES-MEG.md). Når det finnes kunder, åpner bare
   // kundenes adresser og adressene her portalen. Adressene her bruker databasen over (testmiljøet). Alle andre adresser får «Siden finnes ikke».
   'felles_verter' => ['eitlandgruppen.no', 'www.eitlandgruppen.no'],
 

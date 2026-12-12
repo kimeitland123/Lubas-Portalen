@@ -1,5 +1,5 @@
 <?php
-/* 1.25.0: sidene (portal og app) vises bare på adresser som hører til en kunde eller testmiljøet. Sidene har ingen data,
+/* 1.26.0: sidene (portal og app) vises bare på adresser som hører til en kunde eller testmiljøet. Sidene har ingen data,
    men en ukjent adresse skal ikke vise at portalen finnes. Lett kontroll uten databasen. Kalles med programmappen som argument. */
 declare(strict_types=1);
 return static function (string $app): void {

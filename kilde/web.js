@@ -466,6 +466,9 @@ SmsHost.bridge = function (aid, key, extraCtx) {
   const br = bridge0.call(SmsHost, aid, key, extraCtx), ctx0 = br.ctx;
   br.ctx = () => { const c = ctx0(), a = S.data.airports[aid] || {}; return { ...c, profile: profileOf(a), content: contentFor(a), master: masterFor(a), frister: kalFrister(a, aid), krav: samKravAlle(a).map(k => ({ id: k.id, punkt: k.punkt, tittel: k.tittel || '' })) }; };
   br.weather = () => Api.call('weather', { aid });
+  /* 1.25.0: loggen «Til myndigheten». SMS leser hva som er registrert for en sak, og åpner skjemaet med saken fylt inn. */
+  br.authList = () => Store.b.ltList(aid);
+  br.authNew = x => { if (!isSmUser(ME(), aid)) return; Sam.pend = { aid, x: x || {} }; Sam.ui.tab = 'lt'; go('samsvar'); };
   return br;
 };
 const mountMaster0 = SmsHost.mountMaster;
@@ -480,7 +483,7 @@ SmsHost.mountMaster = function (main) {
    vilkår for rollekombinasjoner og rapporter til Luftfartstilsynet. Grunnlag: ADR.OR.D.005(b)(11) og AMC/GM til den.
    Ledelsen (Safety Manager, landingsplassjef, ansvarlig leder og CMM) endrer. Andre på landingsplassen leser. */
 const SAM_ST = { '': ['Ikke vurdert', 'muted'], ok: ['Samsvar', 'ok'], delvis: ['Delvis', 'warn'], avvik: ['Avvik', 'bad'], na: ['Ikke relevant', 'muted'] };
-const SAM_TABS = [['krav', 'Kravregister'], ['funn', 'Funn'], ['avvik', 'Avvik fra krav'], ['program', 'Revisjoner'], ['roller', 'Rollekombinasjoner'], ['lt', 'Luftfartstilsynet']];
+const SAM_TABS = [['krav', 'Kravregister'], ['funn', 'Funn'], ['avvik', 'Avvik fra krav'], ['program', 'Revisjoner'], ['roller', 'Rollekombinasjoner'], ['lt', 'Til myndigheten']];
 /* 1.24.0: én revisjonsmodul. Revisjoner planlegges og gjennomføres under Revisjoner i SMS. Avvik blir saker med årsak, tiltak og verifisering.
    Samsvarsovervåkingen viser revisjonene og funnene derfra, koblet til kravpunktene. Revisjonsprogram og funn som ble ført her før 1.24.0,
    beholdes og vises for seg (ingen data slettes). Et gammelt funn kan gjøres om til sak. */
@@ -539,6 +542,11 @@ const ltFrist = x => { if (!ltHendelse(x.kind || x.kind2) || !x.kjent) return ''
 const ltFristTxt = iso => iso ? iso.slice(0, 10) + ' kl. ' + new Date(iso).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }) : '';
 const ltSent = x => { const f = ltFrist(x); return !!(f && x.ltDate && x.ltDate > f.slice(0, 10)); };
 const ltKinds = () => profileOf(curAirport()).easa ? LT_KINDS : LT_KINDS_BSL;
+/* 1.25.0: én logg for alle myndigheter. MIL = militær luftfartsmyndighet (FOR-2025-11-25-2328 § 16), LT = Luftfartstilsynet. Myndighetene bruker ikke portalen. */
+const MIL_KINDS = ['Varsel om forhold som gir risiko for luftfartøy (forskriften § 16)', 'Endring som påvirker godkjenningsvilkårene (forskriften § 16)', 'Årsrapport (forskriften § 16)', 'Svar på tilsyn fra myndigheten', 'Annet'];
+const AUTH_NAME = { MIL: 'Militær luftfartsmyndighet', LT: 'Luftfartstilsynet' };
+const authFor = a => { const p = profileOf(a); return [...(p.mil ? ['MIL'] : []), ...(p.civ ? ['LT'] : [])]; };
+const authKinds = k => k === 'MIL' ? MIL_KINDS : ltKinds();
 const LT_KINDS = ['Hendelse (ADR.OR.C.030)', 'Endring som krever forhåndsgodkjenning (ADR.OR.B.040)', 'Endring som skal meldes (ADR.OR.B.040(f))', 'Svar på funn fra Luftfartstilsynet (ADR.OR.C.020)', 'Annet'];
 const chipT = (l, t) => `<span class="chip ${t === 'ok' ? 'tone-ok' : t === 'warn' ? 'tone-warn' : t === 'bad' ? 'tone-bad' : ''}">${esc(l)}</span>`;
 const Sam = {
@@ -600,8 +608,9 @@ function viewSamsvar() {
   if (!a) return viewHub();
   if (Sam.aid !== a.id || (!Sam.data && !Sam.loading && !Sam.err)) Sam.load(a.id);
   if (Bevis.aid !== a.id && !Bevis.loading) Bevis.load(a.id);
+  if (Sam.pend && Sam.pend.aid === a.id && Sam.aid === a.id && Sam.data) { const x = Sam.pend.x; Sam.pend = null; Sam.ui.tab = 'lt'; Actions.samLtNew(); Object.assign(Sam.ui.form, { title: x.title || '', reportId: x.reportId || '', kjent: x.kjent || '', kind2: x.hendelse ? (authKinds(Sam.ui.form.auth).find(ltHendelse) || Sam.ui.form.kind2) : Sam.ui.form.kind2 }); }
   const u = Sam.ui, ed = Sam.canEdit(), p = profileOf(a);
-  const vis = SAM_TABS.filter(([k]) => (k !== 'roller' || p.easa || p.mil) && (k !== 'lt' || p.civ));
+  const vis = SAM_TABS.filter(([k]) => k !== 'roller' || p.easa || p.mil);
   if (!vis.some(([k]) => k === u.tab)) u.tab = 'krav';
   const tabs = `<div class="seg seg-plain mt-4" role="tablist" aria-label="Samsvarsovervåking">${vis.map(([k, l]) => `<button type="button" role="tab" aria-pressed="${u.tab === k}" aria-selected="${u.tab === k}" data-act="samTab" data-v="${k}">${l}</button>`).join('')}</div>`;
   const regTxt = p.regs.map(r => SAM_REG[r].label).join(' og ');
@@ -818,26 +827,28 @@ function samRoller(ed) {
 }
 function samLt(ed) {
   const u = Sam.ui, f = u.form && u.form.kind === 'lt' ? u.form : null, L = Sam.lt || [], sm = Sam.isSm() && !S.role.readOnly;
-  const form = f ? `<section class="card p-5 flex flex-col gap-3 min-w-0"><h2 class="h-display text-xl">Registrer rapport til Luftfartstilsynet</h2>
-    <p class="text-sm">Selve rapporten sendes på den måten Luftfartstilsynet krever. Her registreres det som er sendt, så det kan følges opp.</p>
+  const auths = authFor(curAirport());
+  const form = f ? `<section class="card p-5 flex flex-col gap-3 min-w-0"><h2 class="h-display text-xl">Registrer rapport til myndigheten</h2>
+    <p class="text-sm">Selve rapporten sendes på den måten myndigheten krever. Her registreres det som er sendt, så det kan følges opp.</p>
     <div class="grid gap-3 sm:grid-cols-2">
+      ${auths.length > 1 ? `<div class="sm:col-span-2"><label class="label" for="slA">Myndighet</label><select id="slA" class="select" data-change="samLtAuth">${auths.map(k => `<option value="${k}" ${f.auth === k ? 'selected' : ''}>${esc(AUTH_NAME[k])}</option>`).join('')}</select></div>` : ''}
       <div class="sm:col-span-2"><label class="label" for="slT">Tittel</label><input id="slT" class="input" data-bind="ui.samf.title" value="${esc(f.title || '')}" maxlength="300"></div>
-      <div><label class="label" for="slK">Type</label><select id="slK" class="select" data-bind="ui.samf.kind2">${ltKinds().map(x => `<option ${f.kind2 === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
+      <div><label class="label" for="slK">Type</label><select id="slK" class="select" data-bind="ui.samf.kind2">${authKinds(f.auth).map(x => `<option ${f.kind2 === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
       <div><label class="label" for="slR">Sak i SMS (valgfritt)</label><input id="slR" class="input font-mono" data-bind="ui.samf.reportId" value="${esc(f.reportId || '')}" placeholder="F.eks. SAK-2026-014"></div>
-      ${ltHendelse(f.kind2) ? `<div><label class="label" for="slH">Når ble dere kjent med hendelsen?</label><input id="slH" type="datetime-local" class="input" data-bind="ui.samf.kjent" value="${esc(f.kjent || '')}"><p class="text-xs text-muted mt-1">Rapporten skal sendes innen 72 timer${profileOf(curAirport()).easa ? ' (ADR.OR.C.030(d)(1))' : ''}.${f.kjent ? ' Frist: ' + esc(ltFristTxt(ltFrist(f))) + '.' : ''}</p></div>` : ''}
+      ${ltHendelse(f.kind2) ? `<div><label class="label" for="slH">Når ble dere kjent med hendelsen?</label><input id="slH" type="datetime-local" class="input" data-bind="ui.samf.kjent" value="${esc(f.kjent || '')}"><p class="text-xs text-muted mt-1">Rapporten skal sendes innen 72 timer${profileOf(curAirport()).easa ? ' (ADR.OR.C.030(d)(1))' : ' ((EU) 376/2014 artikkel 4)'}.${f.kjent ? ' Frist: ' + esc(ltFristTxt(ltFrist(f))) + '.' : ''}</p></div>` : ''}
       <div><label class="label" for="slC">Kanal</label><select id="slC" class="select" data-bind="ui.samf.kanal">${LT_KANAL.map(x => `<option ${f.kanal === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
       <div><label class="label" for="slD">Sendt dato</label><input id="slD" type="date" class="input" data-bind="ui.samf.ltDate" value="${esc(f.ltDate || '')}"></div>
       <div><label class="label" for="slF">Svarfrist eller oppfølging</label><input id="slF" type="date" class="input" data-bind="ui.samf.ltDue" value="${esc(f.ltDue || '')}"></div>
-      <div><label class="label" for="slL">Referanse hos Luftfartstilsynet</label><input id="slL" class="input" data-bind="ui.samf.ltRef" value="${esc(f.ltRef || '')}"></div>
+      <div><label class="label" for="slL">Referanse hos myndigheten</label><input id="slL" class="input" data-bind="ui.samf.ltRef" value="${esc(f.ltRef || '')}"></div>
       <div><label class="label" for="slQ">Kvittering</label><input id="slQ" class="input" data-bind="ui.samf.kvittering" value="${esc(f.kvittering || '')}" placeholder="F.eks. kvitteringsnummer eller e-post med bekreftelse"></div>
       <div><label class="label" for="slN">Merknad</label><input id="slN" class="input" data-bind="ui.samf.note" value="${esc(f.note || '')}"></div>
     </div>
     <div class="flex gap-2"><button class="btn btn-primary" data-act="samLtSave">Registrer</button><button class="btn" data-act="samFormCancel">Avbryt</button></div></section>` : '';
   return `${form}<section class="card p-5 flex flex-col gap-3 min-w-0">
-    <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="h-display text-xl">Rapporter til Luftfartstilsynet</h2>${sm && !f ? '<button class="btn btn-primary" data-act="samLtNew">Registrer rapport</button>' : ''}</div>
-    <p class="text-xs text-muted">${profileOf(curAirport()).easa ? 'Hendelser rapporteres etter ADR.OR.C.030. Endringer som krever forhåndsgodkjenning, skal godkjennes før de gjennomføres (ADR.OR.B.040).' : 'Hendelser rapporteres etter (EU) 376/2014. Endringer meldes Luftfartstilsynet.'} Safety Manager registrerer.</p>
+    <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="h-display text-xl">Til myndigheten</h2>${sm && !f ? '<button class="btn btn-primary" data-act="samLtNew">Registrer rapport</button>' : ''}</div>
+    <p class="text-xs text-muted">${[auths.includes('MIL') ? 'Militær luftfartsmyndighet: varsel, endringer og årsrapport etter forskriften § 16.' : '', auths.includes('LT') ? (profileOf(curAirport()).easa ? 'Luftfartstilsynet: hendelser etter ADR.OR.C.030. Endringer som krever forhåndsgodkjenning, skal godkjennes før de gjennomføres (ADR.OR.B.040).' : 'Luftfartstilsynet: hendelser etter (EU) 376/2014. Endringer meldes Luftfartstilsynet.') : ''].filter(Boolean).join(' ')} Alt som sendes til myndigheten, registreres her. Safety Manager registrerer.</p>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Rapport</th><th>Sendt</th><th>Referanse og kvittering</th><th>Frist</th><th>Status</th><th></th></tr></thead><tbody>
-    ${L.map(x => `<tr><td style="min-width:220px"><b>${esc(x.title || '')}</b><div class="text-xs text-muted">${esc(x.kind || '')}${x.reportId ? ' · ' + esc(x.reportId) : ''}</div></td><td class="text-xs"><span class="font-mono">${esc(x.ltDate || String(x.sentAt || '').slice(0, 10))}</span>${ltSent(x) ? ` ${chipT('Etter 72 timer', 'bad')}` : ''}<div class="text-muted">${esc([x.kanal, x.sentBy ? 'registrert av ' + x.sentBy : ''].filter(Boolean).join(' · '))}</div></td><td class="text-sm">${esc(x.ltRef || '–')}${x.kvittering ? `<div class="text-xs text-muted">Kvittering: ${esc(x.kvittering)}</div>` : x.status !== 'lukket' && sm ? `<div class="flex gap-1 mt-1"><input id="kv-${esc(x.id)}" class="input" style="max-width:14rem" aria-label="Kvittering for ${esc(x.title || '')}" placeholder="Kvittering"><button class="btn btn-sm" data-act="samLtKv" data-id="${esc(x.id)}">Lagre</button></div>` : ''}</td>
+    ${L.map(x => `<tr><td style="min-width:220px"><b>${esc(x.title || '')}</b><div class="text-xs text-muted">${esc([auths.length > 1 || x.authority === 'MIL' ? AUTH_NAME[x.authority] || '' : '', x.kind || ''].filter(Boolean).join(' · '))}${x.reportId ? ' · ' + esc(x.reportId) : ''}</div></td><td class="text-xs"><span class="font-mono">${esc(x.ltDate || String(x.sentAt || '').slice(0, 10))}</span>${ltSent(x) ? ` ${chipT('Etter 72 timer', 'bad')}` : ''}<div class="text-muted">${esc([x.kanal, x.sentBy ? 'registrert av ' + x.sentBy : ''].filter(Boolean).join(' · '))}</div></td><td class="text-sm">${esc(x.ltRef || '–')}${x.kvittering ? `<div class="text-xs text-muted">Kvittering: ${esc(x.kvittering)}</div>` : x.status !== 'lukket' && sm ? `<div class="flex gap-1 mt-1"><input id="kv-${esc(x.id)}" class="input" style="max-width:14rem" aria-label="Kvittering for ${esc(x.title || '')}" placeholder="Kvittering"><button class="btn btn-sm" data-act="samLtKv" data-id="${esc(x.id)}">Lagre</button></div>` : ''}</td>
       <td class="font-mono text-xs">${ltFrist(x) ? `<div>72 t: ${esc(ltFristTxt(ltFrist(x)))}</div>` : ''}${x.ltDue ? `<span ${x.status !== 'lukket' && x.ltDue < lppDay() ? 'style="color:rgb(var(--bad))"' : ''}>${esc(x.ltDue)}</span>` : '–'}</td>
       <td>${chipT(x.status === 'lukket' ? 'Lukket' : 'Rapportert', x.status === 'lukket' ? 'ok' : 'warn')}</td><td>${sm && x.status !== 'lukket' ? `<button class="btn btn-sm" data-act="samLtClose" data-id="${esc(x.id)}">Lukk</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="text-muted">Ingen rapporter registrert.</td></tr>'}
     </tbody></table></div></section>`;
@@ -909,17 +920,18 @@ Object.assign(Actions, {
     Sam.ui.form = null; await Sam.save('Revisjonsprogrammet er lagret.'); },
   async samVilkar(el) { const id = el.dataset.id, inp = document.getElementById('vk-' + id), note = inp ? inp.value.trim() : ''; if (!note) return Toast.warn('Før opp hvor vurderingen er dokumentert.');
     const L = Sam.arr('vilkar'), i = L.findIndex(y => y.id === id), x = { id, ok: true, note, ...Sam.stamp() }; if (i >= 0) L[i] = x; else L.push(x); await Sam.save('Vilkåret er bekreftet.'); },
-  samLtNew() { Sam.ui.form = { kind: 'lt', title: '', kind2: ltKinds()[0], reportId: '', kjent: '', kanal: LT_KANAL[0], ltDate: lppDay(), ltDue: '', ltRef: '', kvittering: '', note: '' }; S.ui.samf = Sam.ui.form; renderMain(); },
+  samLtNew() { const au = authFor(curAirport())[0] || 'LT'; Sam.ui.form = { kind: 'lt', auth: au, title: '', kind2: authKinds(au)[0], reportId: '', kjent: '', kanal: LT_KANAL[0], ltDate: lppDay(), ltDue: '', ltRef: '', kvittering: '', note: '' }; S.ui.samf = Sam.ui.form; renderMain(); },
   async samLtSave() { const f = Sam.ui.form; if (!String(f.title || '').trim()) return Toast.warn('Skriv en tittel.');
     if (ltHendelse(f.kind2) && !f.kjent) return Toast.warn('Før opp når dere ble kjent med hendelsen. Fristen på 72 timer regnes fra da.');
     if (!f.ltDate) return Toast.warn('Før opp når rapporten ble sendt.');
-    try { await Store.b.ltAdd({ airportId: Sam.aid, authority: 'LT', title: f.title.trim(), kind: f.kind2, reportId: f.reportId.trim(), kjent: ltHendelse(f.kind2) ? f.kjent : '', kanal: f.kanal || '', ltDate: f.ltDate, ltDue: f.ltDue, ltRef: f.ltRef.trim(), kvittering: String(f.kvittering || '').trim(), note: f.note.trim() }); Sam.ui.form = null; Toast.ok('Rapporten er registrert.'); await Sam.load(Sam.aid, true); }
+    try { await Store.b.ltAdd({ airportId: Sam.aid, authority: f.auth || 'LT', title: f.title.trim(), kind: f.kind2, reportId: f.reportId.trim(), kjent: ltHendelse(f.kind2) ? f.kjent : '', kanal: f.kanal || '', ltDate: f.ltDate, ltDue: f.ltDue, ltRef: f.ltRef.trim(), kvittering: String(f.kvittering || '').trim(), note: f.note.trim() }); Sam.ui.form = null; Toast.ok('Rapporten er registrert.'); await Sam.load(Sam.aid, true); }
     catch (e) { Toast.err(dbMsg(e)); } },
   async samLtKv(el) { const inp = document.getElementById('kv-' + el.dataset.id), v = inp ? inp.value.trim() : ''; if (!v) return Toast.warn('Skriv kvitteringen først.');
     try { await Store.b.ltSet(el.dataset.id, { kvittering: v, updatedAt: nowIso() }, { what: 'Kvittering ført', text: v }); await Sam.load(Sam.aid, true); Toast.ok('Kvitteringen er lagret.'); } catch (e) { Toast.err(dbMsg(e)); } },
   async samLtClose(el) { try { await Store.b.ltSet(el.dataset.id, { status: 'lukket', updatedAt: nowIso() }, { what: 'Lukket av landingsplassen' }); await Sam.load(Sam.aid, true); Toast.ok('Rapporten er lukket.'); } catch (e) { Toast.err(dbMsg(e)); } }
 });
 Object.assign(Changes, {
+  samLtAuth(el) { const f = Sam.ui.form; if (!f || !AUTH_NAME[el.value]) return; f.auth = el.value; f.kind2 = authKinds(f.auth)[0]; renderMain(); },
   async samSt(el) { const L = Sam.arr('vurd'), id = el.dataset.id, i = L.findIndex(y => y.id === id), x = { ...(i >= 0 ? L[i] : { id }), status: el.value, ...Sam.stamp() }; if (i >= 0) L[i] = x; else L.push(x); await Sam.save(); },
   async samNote(el) { const L = Sam.arr('vurd'), id = el.dataset.id, i = L.findIndex(y => y.id === id), x = { ...(i >= 0 ? L[i] : { id, status: '' }), note: el.value.trim(), ...Sam.stamp() }; if (i >= 0) L[i] = x; else L.push(x); await Sam.save(); }
 });
@@ -964,11 +976,16 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.25.0 (testfase)', date: '12.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.26.0 (testfase)', date: '12.12.2026', items: [
   'Hver kunde kan få egen adresse, egen database og egne filer. Innlogging hos én kunde gjelder ikke hos en annen.',
   'Ukjente adresser får «Siden finnes ikke».',
   'Administrator er en funksjon som kan gis videre av en administrator, for eksempel til Landingsplassjef. Det er alltid minst én. Master Admin kan alltid hjelpe.',
   'heli.eitlandgruppen.no er fjernet. Heli-utgaven åpnes på /heli/ på kundens adresse.'
+] }, { v: 'LuBaS 1.25.0 (testfase)', date: '12.12.2026', items: [
+  'Nytt første steg «Mottak» i saksgangen. Safety Manager eller stedfortreder setter alvorlighet og avdeling, avgjør rapportplikt og granskning, og kan koble saken til en fare. Så går saken til tiltak.',
+  'Rapportplikt vises i saken med frist. På EASA- og BSL-plass er fristen 72 timer fra dere ble kjent med hendelsen. Knappen «Registrer rapport til myndigheten» åpner loggen med saken fylt inn.',
+  'Én logg «Til myndigheten» under Samsvarsovervåking, for både Luftfartstilsynet og militær luftfartsmyndighet. Militære plasser har typene i forskriften § 16.',
+  'Serveren lar bare Safety Manager eller stedfortreder ta en sak ut av mottaket, og fører hvem som tok imot. Saker fra før 1.25.0 beholder steget sitt.'
 ] }, { v: 'LuBaS 1.24.0 (testfase)', date: '12.12.2026', items: [
   'Kontroller og møter viser om de er krevd av regelverket, anbefalt (AMC) eller veiledning. Det som er krevd av regelverket står først, og velges bare bort med begrunnelse.',
   'Endringer godkjennes av landingsplassjef, flyplassjef eller ansvarlig leder. Saker med høy restrisiko lukkes av den samme. Serveren stopper andre.',

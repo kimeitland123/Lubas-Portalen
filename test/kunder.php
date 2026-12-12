@@ -1,5 +1,5 @@
 <?php
-/* Egen nettside per kunde (1.25.0): innlogging og data følger adressen. Kjøres av test/kunder.sh. */
+/* Egen nettside per kunde (1.26.0): innlogging og data følger adressen. Kjøres av test/kunder.sh. */
 declare(strict_types=1);
 require __DIR__ . '/klient.php';
 [$_, $pwA, $pwB] = $argv;

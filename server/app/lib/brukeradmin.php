@@ -41,7 +41,7 @@ final class Brukeradmin {
     foreach ($plan as $a => $f) {
       $g = array_values($for[$a] ?? []); sort($g); $n = $f; sort($n);
       if ($g !== $n && !$kan($a)) nekt('Bare Master Admin, Safety Manager og administratoren for operatøren kan endre ledelsesrollene på plassen.');
-      /* 1.25.0 (Liam 12.12.2026): Administrator er en funksjon som gis til den som er ansvarlig for systemet, eller flere.
+      /* 1.26.0 (Liam 12.12.2026): Administrator er en funksjon som gis til den som er ansvarlig for systemet, eller flere.
          Master Admin og en administrator på plassen kan gi den videre, for eksempel til Landingsplassjef. */
       if (in_array('opadm', $g, true) !== in_array('opadm', $n, true) && $me['rolle'] !== 'admin' && !in_array('opadm', Roller::paa($me, $a), true)) nekt('Bare Master Admin og en administrator på plassen kan gi eller ta bort funksjonen Administrator.');
       if (array_diff($n, $g)) $ny = true;
@@ -55,7 +55,7 @@ final class Brukeradmin {
     foreach ($plan as $a => $f) Roller::sett($id, $a, $f, $me, $info);
     Roller::rydd($id);
   }
-  /* 1.25.0: plassene der brukeren er den eneste aktive administratoren. Der må det alltid være minst én.
+  /* 1.26.0: plassene der brukeren er den eneste aktive administratoren. Der må det alltid være minst én.
      Bare Master Admin kan ta bort den siste, for eksempel når administratoren har sluttet og ingen annen er utpekt ennå. */
   private static function sisteAdmin(array $t): array {
     $o = [];

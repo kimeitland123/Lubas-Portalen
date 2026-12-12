@@ -1,5 +1,5 @@
 #!/bin/bash
-# Egen nettside og database per kunde (1.25.0): to kunder på samme kode, med hver sin database og datamappe.
+# Egen nettside og database per kunde (1.26.0): to kunder på samme kode, med hver sin database og datamappe.
 # Viser at adressen velger kunden, at ukjente adresser stoppes, at innlogging hos én kunde ikke virker hos en annen,
 # og at kommandolinjen krever --kunde. Kjøres av kjor-tester.sh.
 D="$(cd "$(dirname "$0")" && pwd)"; R="$D/.."; F=0; PORT=8097

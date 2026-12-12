@@ -15,7 +15,7 @@ setlocale(LC_COLLATE, 'nb_NO.UTF-8', 'nb_NO.utf8', 'no_NO.UTF-8', 'C.UTF-8');
 foreach (['kjerne', 'totp', 'innlogging', 'tilgang', 'fletting', 'data', 'sms', 'dokumenter', 'signatur', 'rollekombinasjoner', 'brukeradmin', 'oppstart', 'sikkerhet', 'tjenester', 'api', 'oppsett', 'migrering', 'kundeoppsett'] as $f) require __DIR__ . "/lib/$f.php";
 $cfg = getenv('LPP_CONFIG') ?: __DIR__ . '/config.php';
 if (!is_file($cfg)) { http_response_code(500); exit('Oppsettet mangler: kopier config.example.php til config.php og fyll inn.'); }
-/* 1.25.0: egen database og datamappe per kunde. Kunden velges her, før databasen åpnes (lib/kunder.php). */
+/* 1.26.0: egen database og datamappe per kunde. Kunden velges her, før databasen åpnes (lib/kunder.php). */
 (static function (string $cfg): void {
   $cli = PHP_SAPI === 'cli';
   try {

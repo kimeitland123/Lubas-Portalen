@@ -1,5 +1,5 @@
 <?php
-/* Egen nettside og database per kunde (1.25.0). Alle kunder bruker samme kode, men hver kunde har egen adresse,
+/* Egen nettside og database per kunde (1.26.0). Alle kunder bruker samme kode, men hver kunde har egen adresse,
    egen database og egen datamappe (dokumentfiler, økter, sikkerhetskopier og vedlikeholdsflagg).
 
    Kundene står i mappen kunder/ ved siden av config.php, én fil per kunde: kunder/<kode>.php. Filen gir det som er eget for kunden

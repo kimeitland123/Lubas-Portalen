@@ -10,7 +10,7 @@ python3 "$R/bygg/bygg.py"
 rm -rf "$UT"; mkdir -p "$UT/lpp-app" "$UT/intern"
 cp -r "$R/server/app/lib" "$R/server/app/cli" "$R/server/app/innhold" "$R/server/app/migrasjoner" "$UT/lpp-app/"
 cp "$R/server/app/bootstrap.php" "$R/server/app/vert.php" "$R/server/app/schema.sql" "$R/server/app/utlosere.sql" "$R/server/app/config.example.php" "$R/server/app/portal.html" "$R/server/app/portal.csp" "$R/server/app/klient.json" "$R/server/app/app.html" "$R/server/app/app.csp" "$R/server/app/.htaccess" "$UT/lpp-app/"
-# 1.25.0: mappen kunder/ med veiledning og mal. Kundefilene (<kode>.php) har passord og lages bare på serveren.
+# 1.26.0: mappen kunder/ med veiledning og mal. Kundefilene (<kode>.php) har passord og lages bare på serveren.
 mkdir -p "$UT/lpp-app/kunder"; cp "$R/server/app/kunder/LES-MEG.md" "$R/server/app/kunder/eksempel-kunde.txt" "$UT/lpp-app/kunder/"
 cp "$R/server/public/index.php" "$R/server/public/api.php" "$R/server/public/oppsett.php" "$R/server/public/robots.txt" "$R/server/public/.htaccess" "$UT/intern/"
 cp -r "$R/server/public/app" "$UT/intern/"

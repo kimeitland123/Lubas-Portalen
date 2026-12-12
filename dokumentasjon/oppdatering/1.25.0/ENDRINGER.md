@@ -1,44 +1,32 @@
 # LuBaS 1.25.0: endringer
 
-Egen nettside og database per kunde, fase A (Liam 12.12.2026). Plan: «Plan: Egen nettside og database per kunde».
+Pakke 2 fra gjennomgangen av SMS-programmet (Liam 12.12.2026). Grunnlag: `lubas/vurdering-sms-programmet-1.23.0.md`, punkt B1 og B2.
 
-## Egen adresse, database og datamappe per kunde
+## Mottak og klassifisering (B1)
 
-- Alle kunder bruker samme kode fra én mappe. Hver kunde har en fil i `lpp-app/kunder/<kode>.php` med egen database, egen datamappe og egne adresser. Mal: `kunder/eksempel-kunde.txt`.
-- Kunden velges ut fra adressen før databasen åpnes (`lib/kundeoppsett.php`). Ingen kode kan bytte kunde etterpå.
-- En adresse som ikke hører til en kunde eller testmiljøet (`felles_verter` i config.php), får «Siden finnes ikke». Det gjelder også portalsiden og appen.
-- Portalen stopper hvis to kunder har samme database, samme adresse eller datamapper inni hverandre.
-- Øktene, dokumentfilene, sikkerhetskopiene og vedlikeholdsflagget ligger i kundens egen datamappe. Innlogging hos én kunde gjelder ikke hos en annen.
-- Uten filer i `kunder/` virker portalen som før, med databasen i config.php (testmiljøet på /intern).
+- Nytt første steg **Mottak** i saksgangen: Mottak → Tiltak → Evaluering → Til lukking → Lukket.
+- Safety Manager eller stedfortreder tar imot saken og fyller ut:
+  - alvorlighet (rapportørens vurdering står som forslag og beholdes);
+  - avdeling som får saken til tiltak;
+  - rapportplikt til myndigheten, og når dere ble kjent med forholdet;
+  - granskning ja eller nei (gir «Betydelig sikkerhetsmessig betydning»);
+  - kobling til en fare i risikoregisteret (valgfritt).
+- Saken står i «Venter på deg» hos Safety Manager. Fristen for mottak er 2 dager, og kan endres av Master Admin under Frister.
+- **Rapportplikt** vises øverst i saken. På EASA- og BSL-plass er fristen 72 timer fra dere ble kjent med hendelsen (ADR.OR.C.030, (EU) 376/2014). Forskriften § 16 har ingen fast frist, så på militær plass vises «Fristen settes lokalt».
+- Knappen **Registrer rapport til myndigheten** åpner loggen med saken fylt inn. Når rapporten er registrert, viser saken dato og referanse.
+- **Serveren:** en ny sak starter i «Mottak» når den ikke er meldt av Safety Manager eller stedfortreder. Bare de tar saken ut av mottaket. Serveren fører hvem som tok imot og når, og mottaket kan ikke skrives om etterpå.
+- Forbedringsforslag følger sin egen gang som før.
+- **Ingen data er borte.** Saker fra før 1.25.0 beholder steget de står i.
 
-## Kommandolinjen
+## Én logg «Til myndigheten» (B2)
 
-- Skriptene i `cli/` tar `--kunde=<kode>`. Når det finnes kunder, stopper de uten.
-- `php cli/alle-kunder.php migrer.php` kjører migrasjonene for alle kundene etter tur, hver i sin egen prosess. Feiler én, fortsetter de andre. Det samme virker for `sikkerhetskopi.php`, `installer.php` og `fristvarsel.php`.
-
-## Administrator
-
-- Funksjonen heter nå «Administrator». Den gis til den som er ansvarlig for systemet, eller flere.
-- Master Admin og en administrator på plassen kan gi og ta bort funksjonen, for eksempel til Landingsplassjef.
-- Det må alltid være minst én administrator på plassen. Bare Master Admin kan ta bort den siste, for eksempel når administratoren har sluttet eller er syk.
-- Master Admin kan fortsatt alltid gi nytt passord og nullstille tofaktor. Kunden kan ikke endre Master Admin.
-
-## Adresser
-
-- `heli.eitlandgruppen.no` er fjernet (Liam 12.12.2026). Heli-utgaven av appen åpnes fortsatt på `/heli/` på kundens adresse.
-- `lubas.eitlandgruppen.no` sender fortsatt til testmiljøet.
-
-## Før første kunde legges inn
-
-1. Legg inn `'felles_verter' => ['eitlandgruppen.no', 'www.eitlandgruppen.no'],` i config.php. Ellers stopper testmiljøet når den første kunden er lagt inn.
-2. Lag kundens database i Domeneshops kontrollpanel og legg til adressen (for eksempel `fjellbu.eitlandgruppen.no`) med samme mappe som portalen (`www/intern`). Bruk et nøytralt kortnavn, ikke kundens fulle navn.
-3. Kopier `kunder/eksempel-kunde.txt` til `kunder/<kode>.php` på serveren og fyll inn.
-4. Kjør `php cli/installer.php --kunde=<kode>` og `php cli/opprett-master-admin.php --kunde=<kode> <e-post> "<navn>"`. Uten skall: legg en oppsettnøkkel i kundens fil og bruk `oppsett.php` på kundens adresse.
-5. Logg inn på kundens adresse, opprett landingsplassen og kundens første bruker med funksjonen Administrator.
-
-Fase B (siden «Drift av kunder», kopi og nøkkel per kunde i oversikten) kommer i neste versjon.
+- Fanen **Til myndigheten** under Samsvarsovervåking erstatter fanen «Luftfartstilsynet», og finnes for alle profiler.
+- Plass med både militær profil og EASA velger myndighet i skjemaet.
+- Militær luftfartsmyndighet har typene i forskriften § 16: varsel om forhold som gir risiko for luftfartøy, endring som påvirker godkjenningsvilkårene og årsrapport, i tillegg til svar på tilsyn og annet.
+- Myndighetene bruker fortsatt ikke portalen. Loggen viser bare hva landingsplassen har sendt, med kanal, referanse, kvittering og frist.
+- Eldre saker til MLFM fra før 1.1.2 ligger i databasen og vises fortsatt ikke.
 
 ## Tester
 
-- `test/kunder.sh` (med `test/kunder.php`): to kunder på samme kode. Ukjent adresse, innlogging per kunde, landingsplass synlig bare hos egen kunde, økter i egen mappe, kommandolinjen og stopp ved delt database eller mappe.
-- `test/tilgang.php`: Administrator gis videre, minst én igjen, og Master Admin kan alltid hjelpe.
+- `test/tilgang.php`: ny sak fra bruker starter i mottak; bruker kan ikke ta den ut; Safety Manager kan, og serveren fører navnet; mottaket kan ikke skrives om. Militær plass registrerer til militær luftfartsmyndighet, EASA-plass ikke; ukjent myndighet avvises.
+- `test/nett.js`: mottak i saken, knappen for rapportplikt og registrering i loggen på militær plass.

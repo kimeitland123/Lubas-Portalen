@@ -1,5 +1,5 @@
 <?php
-/* Kjører et skript i cli/ for hver kunde etter tur (1.25.0). Bruk: php cli/alle-kunder.php <skript> [argumenter]
+/* Kjører et skript i cli/ for hver kunde etter tur (1.26.0). Bruk: php cli/alle-kunder.php <skript> [argumenter]
    For eksempel: php cli/alle-kunder.php migrer.php   eller   php cli/alle-kunder.php sikkerhetskopi.php
    Hver kunde kjøres i sin egen PHP-prosess, så ingen database eller mappe kan blandes. Feiler én kunde, fortsetter de andre.
    Til slutt vises resultatet per kunde, og koden er 1 hvis minst én feilet. */

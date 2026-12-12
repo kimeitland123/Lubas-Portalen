@@ -1,4 +1,4 @@
-# Kunder (1.25.0)
+# Kunder (1.26.0)
 
 Hver kunde har én fil her: `<kode>.php`. Koden er kundens korte navn, med små bokstaver, tall og bindestrek (3–40 tegn), for eksempel `fjellbu`.
 Filen inneholder databasepassordet og ligger bare på serveren, aldri i versjonskontroll, e-post eller chat.

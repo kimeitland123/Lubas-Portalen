@@ -6,7 +6,7 @@ require_once __DIR__ . '/../server/app/lib/totp.php';
 
 final class Klient {
   public string $navn; private string $jar; private string $csrf = ''; public ?string $nokkel = null; public string $pw = ''; public string $epost = ''; public ?array $user = null;
-  public ?string $vert = null; /* 1.25.0: adressen (Host) klienten later som den kommer til, for test av egen nettside per kunde. */
+  public ?string $vert = null; /* 1.26.0: adressen (Host) klienten later som den kommer til, for test av egen nettside per kunde. */
   public static array $steg = [];
   public function __construct(string $navn) { $this->navn = $navn; $this->jar = tempnam(sys_get_temp_dir(), 'lppjar'); }
   public static function url(): string { return getenv('LPP_URL') ?: 'http://127.0.0.1:8099'; }

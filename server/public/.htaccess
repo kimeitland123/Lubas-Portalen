@@ -6,7 +6,7 @@ DirectoryIndex index.php
   # Alltid HTTPS
   RewriteCond %{HTTPS} !=on
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
-  # Testmiljøet ligger på eitlandgruppen.no/intern, og lubas. er en snarvei dit. Kundene har egne adresser (kunder/, 1.25.0).
+  # Testmiljøet ligger på eitlandgruppen.no/intern, og lubas. er en snarvei dit. Kundene har egne adresser (kunder/, 1.26.0).
   # heli.eitlandgruppen.no er fjernet (Liam 12.12.2026).
   RewriteCond %{HTTP_HOST} ^lubas\.eitlandgruppen\.no$ [NC]
   RewriteRule ^(.*)$ https://eitlandgruppen.no/intern/$1 [R=302,L]
