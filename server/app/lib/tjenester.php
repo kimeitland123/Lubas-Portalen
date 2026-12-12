@@ -380,21 +380,17 @@ final class Tjenester {
 
   /* ---------- Sikkerhetskopi ---------- */
   public static function kopimappe(): string { $d = Konfig::get('data_dir') . '/sikkerhetskopi'; if (!is_dir($d)) mkdir($d, 0700, true); return $d; }
-  /* Hele databasen unntatt passord og tofaktornøkler, som én JSON-fil. Filene i fillageret kopieres av cron (se cli/sikkerhetskopi.php). */
-  public static function eksport(): array {
-    $t = fn($sql) => Db::rader($sql);
-    return ['format' => 'lpp-web-kopi', 'versjon' => 1, 'laget' => naa(),
-      'merknad' => 'Laget av LuBaS-portalen.',
-      'landingsplasser' => $t('SELECT * FROM landingsplasser'), 'sentralt' => $t('SELECT * FROM sentralt'), 'sms_register' => $t('SELECT * FROM sms_register'), 'sms_plass' => $t('SELECT * FROM sms_plass'), 'sms_poster' => $t('SELECT * FROM sms_poster'),
-      'sms_fortrolig' => $t('SELECT * FROM sms_fortrolig'), 'journal' => $t('SELECT * FROM journal'), 'dokumenter' => $t('SELECT * FROM dokumenter'), 'filer' => $t('SELECT * FROM filer'),
-      'mlfm_saker' => $t('SELECT * FROM mlfm_saker'), 'delte_meldinger' => $t('SELECT * FROM delte_meldinger'), 'tilbakemeldinger' => $t('SELECT * FROM tilbakemeldinger'),
-      'samsvar' => $t('SELECT * FROM samsvar'), 'tilgang' => $t('SELECT * FROM tilgang'),
-      'brukere' => $t('SELECT id, epost, navn, rolle, funcs, full_meny, must_change, disabled, owner, created_at, created_by, last_login FROM brukere')];
-  }
+  /* Hele databasen unntatt passord og tofaktornøkler, som én JSON-fil. Filene i fillageret kopieres av cron (se cli/sikkerhetskopi.php).
+     1.23.0: tabellene skrives rad for rad til filen (Db::tilJsonFil), så kopien lykkes også med mange års data. Formatet er det samme. */
+  const KOPI_TABELLER = ['landingsplasser' => 'SELECT * FROM landingsplasser', 'sentralt' => 'SELECT * FROM sentralt', 'sms_register' => 'SELECT * FROM sms_register',
+    'sms_plass' => 'SELECT * FROM sms_plass', 'sms_poster' => 'SELECT * FROM sms_poster', 'sms_fortrolig' => 'SELECT * FROM sms_fortrolig', 'journal' => 'SELECT * FROM journal',
+    'dokumenter' => 'SELECT * FROM dokumenter', 'filer' => 'SELECT * FROM filer', 'mlfm_saker' => 'SELECT * FROM mlfm_saker', 'delte_meldinger' => 'SELECT * FROM delte_meldinger',
+    'tilbakemeldinger' => 'SELECT * FROM tilbakemeldinger', 'samsvar' => 'SELECT * FROM samsvar', 'tilgang' => 'SELECT * FROM tilgang',
+    'brukere' => 'SELECT id, epost, navn, rolle, funcs, full_meny, must_change, disabled, owner, created_at, created_by, last_login FROM brukere'];
   public static function taKopi(?array $me, string $merke = ''): string {
     $navn = 'LPP-' . (new DateTime('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d-Hi') . ($merke ? '-' . fs_navn($merke) : '') . '.json';
     $sti = self::kopimappe() . '/' . $navn;
-    file_put_contents($sti, J(self::eksport())); chmod($sti, 0600);
+    Db::tilJsonFil($sti, ['format' => 'lpp-web-kopi', 'versjon' => 1, 'laget' => naa(), 'merknad' => 'Laget av LuBaS-portalen.'], self::KOPI_TABELLER);
     Logg::skriv('backup', null, $navn, null, $me);
     return $navn;
   }
@@ -403,7 +399,8 @@ final class Tjenester {
     $dir = self::kopimappe(); $dag = (new DateTime('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d');
     if (glob("$dir/LPP-$dag-*-daglig.json") || glob("$dir/LPP-$dag-*-natt.json")) return;
     $l = @fopen("$dir/.laas", 'c'); if (!$l || !flock($l, LOCK_EX | LOCK_NB)) return;
-    try { if (!glob("$dir/LPP-$dag-*-daglig.json")) self::taKopi(null, 'daglig');
+    try { foreach (glob("$dir/*.tmp") ?: [] as $g) if (filemtime($g) < time() - 86400) @unlink($g); /* rester etter en kopi som ble avbrutt */
+      if (!glob("$dir/LPP-$dag-*-daglig.json")) self::taKopi(null, 'daglig');
       $alle = glob("$dir/LPP-*-daglig.json") ?: []; sort($alle); foreach (array_slice($alle, 0, max(0, count($alle) - 30)) as $g) unlink($g); }
     finally { flock($l, LOCK_UN); fclose($l); }
   }

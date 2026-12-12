@@ -39,9 +39,44 @@ final class Db {
   public static function rader(string $sql, array $p = []): array { return self::q($sql, $p)->fetchAll(); }
   public static function verdi(string $sql, array $p = []) { $r = self::q($sql, $p)->fetchColumn(); return $r === false ? null : $r; }
   /* Kjører $fn i én transaksjon. Feil ruller tilbake. */
+  /* 1.23.0: går gjennom radene én og én uten å holde hele tabellen i minnet (logg og journal vokser i mange år).
+     Ingen andre spørringer på forbindelsen før gjennomgangen er ferdig, så $fn skal bare bruke raden (for eksempel skrive den til fil). */
+  public static function hverRad(string $sql, callable $fn, array $p = []): int {
+    $pdo = self::pdo(); $attr = defined('Pdo\\Mysql::ATTR_USE_BUFFERED_QUERY') ? constant('Pdo\\Mysql::ATTR_USE_BUFFERED_QUERY') : PDO::MYSQL_ATTR_USE_BUFFERED_QUERY;
+    $for = $pdo->getAttribute($attr); $pdo->setAttribute($attr, false); $n = 0;
+    try { $s = $pdo->prepare($sql); $s->execute($p); try { while (($r = $s->fetch()) !== false) { $fn($r); $n++; } } finally { $s->closeCursor(); } }
+    finally { $pdo->setAttribute($attr, $for); }
+    return $n;
+  }
+  /* 1.23.0: skriver en JSON-fil tabell for tabell, én rad per linje, uten å holde databasen i minnet. $hode er feltene først i filen.
+     Med $inni ligger tabellene i et eget objekt med det navnet, ellers ved siden av feltene i $hode. Filen er vanlig JSON og leses som før.
+     Gir antall rader per tabell. Filen skrives først under et midlertidig navn med tilgang bare for eieren, og får navnet $sti først når den er hel.
+     Feiler noe, slettes den midlertidige filen, og en eldre fil med samme navn blir stående. */
+  public static function tilJsonFil(string $sti, array $hode, array $tabeller, ?string $inni = null): array {
+    $fl = JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR;
+    $tmp = $sti . '.' . bin2hex(random_bytes(4)) . '.tmp';
+    $h = @fopen($tmp, 'x'); if (!$h) throw new RuntimeException('Kunne ikke skrive kopien.');
+    chmod($tmp, 0600); $antall = [];
+    $skriv = function (string $t) use ($h): void { if (fwrite($h, $t) !== strlen($t)) throw new RuntimeException('Kunne ikke skrive kopien (er disken full?).'); };
+    try {
+      $start = json_encode((object)$hode, $fl); $skriv(substr($start, 0, -1) . ($hode ? ',' : '') . ($inni !== null ? json_encode($inni, $fl) . ':{' : '') . "\n");
+      $forst = true;
+      foreach ($tabeller as $navn => $sql) {
+        $skriv(($forst ? '' : ",\n") . json_encode((string)$navn, $fl) . ":[\n"); $forst = false; $i = 0;
+        $antall[$navn] = self::hverRad($sql, function (array $r) use ($skriv, $fl, &$i): void { $skriv(($i++ ? ",\n" : '') . json_encode($r, $fl)); });
+        $skriv("\n]");
+      }
+      $skriv(($inni !== null ? "\n}" : '') . "\n}\n");
+      $ok = fclose($h); $h = null;
+      if (!$ok || !rename($tmp, $sti)) throw new RuntimeException('Kunne ikke skrive kopien.');
+    } catch (Throwable $e) { if ($h) fclose($h); @unlink($tmp); throw $e; }
+    return $antall;
+  }
+  /* Teller transaksjonene, så mellomlagring som bare gjelder inne i én transaksjon kan kjenne den igjen (SmsLager). */
+  public static int $txNr = 0;
   public static function tx(callable $fn) {
     $pdo = self::pdo(); if ($pdo->inTransaction()) return $fn();
-    $pdo->beginTransaction();
+    $pdo->beginTransaction(); self::$txNr++;
     try { $r = $fn(); $pdo->commit(); return $r; } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
   }
 }
@@ -76,13 +111,17 @@ final class Logg {
   private static function hashAv(string $forrige, array $r): string { return hash('sha256', $forrige . "\x1f" . implode("\x1f", array_map(fn($x) => (string)$x, array_slice($r, 0, 8)))); }
   /* Går gjennom hele kjeden. Linjer fra før 1.9.0 har ingen hash og hoppes over. */
   public static function sjekkKjede(): array {
-    $forrige = ''; $n = 0; $brudd = null; $start = null;
-    foreach (Db::rader('SELECT nr, at, bruker_id, epost, handling, samling, dok_id, detalj, ip, hash FROM logg WHERE hash IS NOT NULL ORDER BY nr') as $r) {
-      $start ??= $r['at'];
-      $v = self::hashAv($forrige, [$r['at'], $r['bruker_id'], $r['epost'], $r['handling'], $r['samling'], $r['dok_id'], $r['detalj'], $r['ip']]);
-      if (!hash_equals($v, (string)$r['hash'])) { $brudd = ['nr' => (int)$r['nr'], 'at' => $r['at']]; break; }
-      $forrige = (string)$r['hash']; $n++;
-    }
+    $forrige = ''; $n = 0; $brudd = null; $start = null; $fra = 0;
+    /* 1.23.0: 5000 linjer om gangen, så hele loggen aldri ligger i minnet. */
+    do {
+      $rader = Db::rader('SELECT nr, at, bruker_id, epost, handling, samling, dok_id, detalj, ip, hash FROM logg WHERE hash IS NOT NULL AND nr > ? ORDER BY nr LIMIT 5000', [$fra]);
+      foreach ($rader as $r) {
+        $start ??= $r['at']; $fra = (int)$r['nr'];
+        $v = self::hashAv($forrige, [$r['at'], $r['bruker_id'], $r['epost'], $r['handling'], $r['samling'], $r['dok_id'], $r['detalj'], $r['ip']]);
+        if (!hash_equals($v, (string)$r['hash'])) { $brudd = ['nr' => (int)$r['nr'], 'at' => $r['at']]; break 2; }
+        $forrige = (string)$r['hash']; $n++;
+      }
+    } while (count($rader) === 5000);
     return ['ok' => $brudd === null, 'linjer' => $n, 'fra' => $start, 'brudd' => $brudd];
   }
   /* Anker for kopien utenfor webhotellet (1.18.0): siste linje med hash. Sendes på e-post hver natt, så loggen kan kontrolleres mot noe som ikke ligger på webhotellet. */

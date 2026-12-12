@@ -895,7 +895,10 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.22.0 (testfase)', date: '12.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.23.0 (testfase)', date: '12.12.2026', items: [
+  'Raskere lagring i SMS når plassen har mange års data, og mye mindre minnebruk på serveren.',
+  'Sikkerhetskopien og kontrollen av loggen fungerer også når databasen blir stor.'
+] }, { v: 'LuBaS 1.22.0 (testfase)', date: '12.12.2026', items: [
   'Hent personopplysninger: Safety Manager henter alt om én person på egne plasser, for å svare på en forespørsel om innsyn. Master Admin får konto, tilgang og logg.',
   '«Last ned mine data» tar nå med postene på dine plasser der du er nevnt.',
   'Anonymiser: når en person har sluttet og er deaktivert, byttes navn og e-post ut med «Tidligere ansatt». Sakene blir liggende.',

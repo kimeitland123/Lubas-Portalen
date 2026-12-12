@@ -26,7 +26,9 @@ final class Sms {
   /* Det en bruker får se av registeret. Safety Manager får de fortrolige feltene; rapportøren ser sitt eget navn på egne anonyme saker. */
   public static function visning(array $u, string $aid, $reg) {
     if (!er_obj($reg)) return $reg;
-    $v = kopi($reg); $sm = Tilgang::smAt($u, $aid, $reg); $f = self::fortrolig($aid);
+    /* 1.23.0: bare sakene endres her, så bare de kopieres. Innsyn::filtrer bytter ut lister, men endrer ikke postene. */
+    $v = clone $reg; $sm = Tilgang::smAt($u, $aid, $reg); $f = self::fortrolig($aid);
+    foreach ($f ? self::SAKER : [] as $k) if (property_exists($v, $k)) $v->$k = kopi($v->$k);
     foreach ($f ? self::SAKER : [] as $k) {
       if (!is_array(felt($v, $k))) continue;
       foreach ($v->$k as $r) {
@@ -109,7 +111,7 @@ final class Sms {
       }
       $saker = self::sakerIEndring($patch);
       $f = self::fortrolig($aid);
-      $resultat = Fletting::bruk($ny ? new stdClass() : $gammel, $patch);
+      $resultat = Fletting::bruk($ny ? new stdClass() : $gammel, $patch, true);
 
       /* Journalen: innførsler kan ikke endres eller fjernes. */
       $forJ = []; foreach ((array)felt($gammel, 'journal', []) as $j) if (er_obj($j) && is_string(felt($j, 'id'))) $forJ[$j->id] = J($j);

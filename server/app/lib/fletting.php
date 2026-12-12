@@ -51,10 +51,17 @@ final class Fletting {
     return $c;
   }
 
-  /* SmsMerge.apply: legger endringen oppå lagret versjon. Nye poster som har fått samme id som en post en annen nettopp har lagret, får ny id. */
-  public static function bruk($remote, $patch) {
+  /* SmsMerge.apply: legger endringen oppå lagret versjon. Nye poster som har fått samme id som en post en annen nettopp har lagret, får ny id.
+     Med $del (1.23.0) kopieres bare listene endringen gjelder. Resten deles med $remote, som da ikke må brukes til å sammenligne etterpå
+     for andre nøkler enn dem endringen gjelder. Det sparer minne og tid når registeret er stort (mange års data). */
+  public static function bruk($remote, $patch, bool $del = false) {
     self::gyldig($patch);
-    $r = er_obj($remote) ? kopi($remote) : new stdClass();
+    if (!er_obj($remote)) $r = new stdClass();
+    elseif (!$del) $r = kopi($remote);
+    else {
+      $r = clone $remote;
+      foreach (array_merge(array_keys(get_object_vars($patch->keys)), ['seq']) as $k) if (property_exists($r, $k)) $r->$k = kopi($r->$k);
+    }
     $ren = [];
     foreach (get_object_vars($patch->keys) as $k => $op) {
       if ($op->t !== 'arr' || !property_exists($r, $k) || !is_array($r->$k)) continue;
@@ -85,7 +92,7 @@ final class Fletting {
           $map[$n] = ($b !== null && isset($map[$n])) ? self::post($map[$n], $x, $b) : $x;
         }
         $order = []; foreach ((array)felt($op, 'order', []) as $i) { $n = self::nokkel($i); if (isset($map[$n]) && !isset($order[$n])) $order[$n] = true; }
-        $extra = []; foreach ($cur as $x) { $n = self::nokkel(felt($x, $id)); if (isset($map[$n]) && !isset($order[$n]) && !in_array($n, $extra, true)) $extra[] = $n; }
+        $extra = []; $iExtra = []; foreach ($cur as $x) { $n = self::nokkel(felt($x, $id)); if (isset($map[$n]) && !isset($order[$n]) && !isset($iExtra[$n])) { $extra[] = $n; $iExtra[$n] = true; } }
         $forst = $cur ? self::nokkel(felt($cur[0], $id)) : null;
         $seq = ($extra && $cur && $extra[0] === $forst) ? array_merge($extra, array_keys($order)) : array_merge(array_keys($order), $extra);
         $res = []; foreach ($seq as $n) $res[] = $map[$n];
