@@ -8,3 +8,4 @@ server/app/klient.json
 __pycache__/
 server/app/app.html
 server/app/app.csp
+server/app/kunder/*.php

@@ -964,7 +964,12 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.24.0 (testfase)', date: '12.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.25.0 (testfase)', date: '12.12.2026', items: [
+  'Hver kunde kan få egen adresse, egen database og egne filer. Innlogging hos én kunde gjelder ikke hos en annen.',
+  'Ukjente adresser får «Siden finnes ikke».',
+  'Administrator er en funksjon som kan gis videre av en administrator, for eksempel til Landingsplassjef. Det er alltid minst én. Master Admin kan alltid hjelpe.',
+  'heli.eitlandgruppen.no er fjernet. Heli-utgaven åpnes på /heli/ på kundens adresse.'
+] }, { v: 'LuBaS 1.24.0 (testfase)', date: '12.12.2026', items: [
   'Kontroller og møter viser om de er krevd av regelverket, anbefalt (AMC) eller veiledning. Det som er krevd av regelverket står først, og velges bare bort med begrunnelse.',
   'Endringer godkjennes av landingsplassjef, flyplassjef eller ansvarlig leder. Saker med høy restrisiko lukkes av den samme. Serveren stopper andre.',
   'Én revisjonsmodul: revisjoner og funn føres i SMS og vises i samsvarsovervåkingen. Et funn kan kobles til et kravpunkt, og avvik blir en sak med tiltak.',

@@ -6,12 +6,14 @@ require_once __DIR__ . '/../server/app/lib/totp.php';
 
 final class Klient {
   public string $navn; private string $jar; private string $csrf = ''; public ?string $nokkel = null; public string $pw = ''; public string $epost = ''; public ?array $user = null;
+  public ?string $vert = null; /* 1.25.0: adressen (Host) klienten later som den kommer til, for test av egen nettside per kunde. */
   public static array $steg = [];
   public function __construct(string $navn) { $this->navn = $navn; $this->jar = tempnam(sys_get_temp_dir(), 'lppjar'); }
   public static function url(): string { return getenv('LPP_URL') ?: 'http://127.0.0.1:8099'; }
   public function raa(string $f, $a = null, bool $medCsrf = true, ?array $fil = null): array {
     $ch = curl_init(self::url() . '/api.php' . ($fil ? '?f=' . $f : ''));
     $h = $medCsrf ? ['X-LPP-CSRF: ' . $this->csrf] : [];
+    if ($this->vert !== null) $h[] = 'Host: ' . $this->vert;
     if ($fil) { $body = $fil; } else { $h[] = 'Content-Type: application/json'; $body = json_encode(['f' => $f, 'a' => $a ?? new stdClass()], JSON_UNESCAPED_UNICODE); }
     curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_HTTPHEADER => $h, CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEJAR => $this->jar, CURLOPT_COOKIEFILE => $this->jar, CURLOPT_HEADER => false]);
     $svar = (string)curl_exec($ch); $kode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);

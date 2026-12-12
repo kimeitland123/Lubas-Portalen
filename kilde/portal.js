@@ -106,19 +106,20 @@ const AuditLog = {
   list(n) { return Api.call('logList', { limit: n || 100 }); }
 };
 /* Funksjoner (nominerte roller) gis i tillegg til tilgangsrollen. Safety Manager er tilgangsrollen «sm». */
-const FUNC_LABEL = { smgr: 'Safety Manager', lpsjef: 'Landingsplassjef', am: 'Ansvarlig leder (Accountable Manager)', cmm: 'Leder for samsvarsovervåking (Compliance Monitoring Manager)', opadm: 'Administrator for operatøren' };
+const FUNC_LABEL = { smgr: 'Safety Manager', lpsjef: 'Landingsplassjef', am: 'Ansvarlig leder (Accountable Manager)', cmm: 'Leder for samsvarsovervåking (Compliance Monitoring Manager)', opadm: 'Administrator' };
 /* Ansvarlig leder og leder for samsvarsovervåking finnes bare på EASA-sertifiserte landingsplasser. */
 const EASA_FUNCS = ['am', 'cmm'];
 const anyEasa = () => Object.values(S.data.airports || {}).some(a => apProf(a).easa);
 const anyBsl = () => Object.values(S.data.airports || {}).some(a => apProf(a).bsl);
 /* BSL-plass: flyplassjef bruker funksjonen landingsplassjef, og ansvarlig leder bruker samme funksjon som på EASA-plass. */
+/* 1.25.0: Administrator gis av Master Admin eller av en administrator på plassen (Liam 12.12.2026). Serveren kontrollerer det samme. */
 /* Funksjonene på én plass følger plassens profil (punkt 3): militær har landingsplassjef, EASA ansvarlig leder og CMM, BSL flyplassjef og ansvarlig leder.
    Safety Manager finnes overalt. En funksjon personen allerede har, vises alltid, så den kan tas bort. */
 const funcEntriesAt = (sel, aid) => { const a = (S.data.airports || {})[aid]; if (!a) return funcEntries(sel); const p = apProf(a), has = k => (sel || []).includes(k);
-  const ok = { smgr: true, lpsjef: p.mil || p.bsl, am: p.easa || p.bsl, cmm: p.easa, opadm: S.role.canAdmin };
+  const ok = { smgr: true, lpsjef: p.mil || p.bsl, am: p.easa || p.bsl, cmm: p.easa, opadm: S.role.canAdmin || effFuncs(ME(), aid).includes('opadm') };
   return Object.entries(FUNC_LABEL).filter(([k]) => ok[k] || has(k))
     .map(([k, l]) => k === 'lpsjef' && p.bsl ? [k, p.mil ? 'Landingsplassjef / flyplassjef' : 'Flyplassjef'] : k === 'am' && p.bsl && !p.easa ? [k, 'Ansvarlig leder'] : [k, l]); };
-const funcEntries = sel => Object.entries(FUNC_LABEL).filter(([k]) => (k !== 'opadm' || S.role.canAdmin || (sel || []).includes(k))).filter(([k]) => !EASA_FUNCS.includes(k) || anyEasa() || (k === 'am' && anyBsl()) || (sel || []).includes(k))
+const funcEntries = sel => Object.entries(FUNC_LABEL).filter(([k]) => (k !== 'opadm' || S.role.canAdmin || (ME() && (ME().airportIds || []).some(x => effFuncs(ME(), x).includes('opadm'))) || (sel || []).includes(k))).filter(([k]) => !EASA_FUNCS.includes(k) || anyEasa() || (k === 'am' && anyBsl()) || (sel || []).includes(k))
   .map(([k, l]) => anyBsl() && k === 'lpsjef' ? [k, l + ' / flyplassjef'] : anyBsl() && k === 'am' ? [k, anyEasa() ? l : 'Ansvarlig leder'] : [k, l]);
 /* Rollen «sm» heter nå Lokal administrator, og Safety Manager er en funksjon. Brukere fra før endringen (uten fv) som hadde rollen, får funksjonen. */
 /* Rollene gjelder per landingsplass (funcsAt). Uten landingsplass gis alle rollene personen har et sted, til menyer og visning. Serveren sjekker rollen på plassen. */
@@ -905,10 +906,10 @@ function viewSmsSettings() {
 /* ===== Admin: Flyplasser ===== */
 /* Ved ny landingsplass velges bare lokal administrator (blant brukerne, eller en ny bruker). Lokal administrator lager resten av brukerne
    og gir funksjonene Landingsplassjef og Safety Manager under Brukere og organisasjon. */
-const KEY_PEOPLE = [['admin', 'Administrator for operatøren', 'Kundens administrator. Lager brukerne og registrerer rollene, også Safety Manager, med henvisning til dokumentet de er utpekt i. Er ofte også Safety Manager.']];
+const KEY_PEOPLE = [['admin', 'Administrator', 'Kundens administrator. Bygger systemet, lager brukerne og registrerer rollene, også Safety Manager, med henvisning til dokumentet de er utpekt i. Kan gi funksjonen Administrator videre, for eksempel til Landingsplassjef. Det må alltid være minst én.']];
 function keyPeopleForm(d) {
   const list = (S.ui.users.list || []).filter(x => !x.disabled && x.role !== 'admin'), kp = d.keyPeople || {};
-  return `<fieldset><legend class="label">Administrator for operatøren</legend>
+  return `<fieldset><legend class="label">Administrator</legend>
     <p class="text-xs text-muted mb-2">Landingsplassen trenger bare kundens administrator for å komme i gang. Administratoren lager resten av brukerne og registrerer rollene, også Safety Manager, med henvisning til dokumentet de er utpekt i. Velg «+ Ny bruker …» for å opprette brukeren her. Den får et midlertidig passord som vises etter lagring.</p>
     ${!S.ui.users.list ? '<p class="text-sm text-muted">Henter brukere …</p>' : `<div class="grid gap-3 sm:grid-cols-2">${KEY_PEOPLE.map(([k, l, h]) => `<div><label class="label" for="apKey-${k}">${l}</label><select id="apKey-${k}" class="select" data-change="apKey" data-k="${k}"><option value="">Ingen valgt</option><option value="new" ${kp[k] === 'new' ? 'selected' : ''}>Opprett bruker …</option>${list.map(x => `<option value="${esc(x.id)}" ${kp[k] === x.id ? 'selected' : ''}>${esc(x.name || x.username || x.email)}</option>`).join('')}</select>
       ${kp[k] === 'new' ? `<div class="flex flex-col gap-2 mt-2"><input id="apNewU-${k}" class="input font-mono" placeholder="${UNL()}, f.eks. ola.nordmann@eksempel.no" autocomplete="off" autocapitalize="none" spellcheck="false" data-bind="ui.airports.draft.newUsers.${k}.username" value="${esc(((d.newUsers || {})[k] || {}).username || '')}" aria-label="Brukernavn for ny ${l.toLowerCase()}"><input class="input" placeholder="Fullt navn" data-bind="ui.airports.draft.newUsers.${k}.name" value="${esc(((d.newUsers || {})[k] || {}).name || '')}" aria-label="Navn for ny ${l.toLowerCase()}"></div>` : ''}

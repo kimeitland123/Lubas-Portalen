@@ -78,6 +78,16 @@ $y = T::tillatt($opC, 'userCreate', ['b' => ['email' => 'sm.c@test.no', 'name' =
 T::sjekk(isset($y->user) && (array)$y->user->funcsAt->{'lp-c'} === ['smgr'], 'Safety Manager på Charlie er registrert');
 T::nektet($opC, 'userCreate', ['b' => ['email' => 'x.a@test.no', 'name' => 'X', 'role' => 'user', 'airportIds' => ['lp-a']]], 'administratoren lager ikke brukere på andre plasser');
 T::nektet($opC, 'modGet', ['mod' => 'sms', 'aid' => 'lp-a'], 'administratoren leser ikke SMS på andre plasser');
+echo "== Administrator gis videre, og det er alltid minst én (1.25.0)\n";
+$siri = $y->user->id; $opCid = $x->user->id;
+$oppd = fn(array $f) => ['role' => 'mgmt', 'airportIds' => ['lp-c'], 'funcsAt' => ['lp-c' => $f], 'henvisning' => 'Utnevnelse 2026-12'];
+$z = T::tillatt($opC, 'userUpdate', ['id' => $siri, 'b' => $oppd(['smgr', 'opadm'])], 'administratoren gir funksjonen Administrator til en annen');
+T::sjekk(isset($z->user) && in_array('opadm', (array)$z->user->funcsAt->{'lp-c'}, true), 'Siri er administrator på Charlie');
+T::tillatt($opC, 'userUpdate', ['id' => $siri, 'b' => $oppd(['smgr'])], 'administratoren tar funksjonen bort igjen når en annen er igjen');
+T::nektet($opC, 'userUpdate', ['id' => $opCid, 'b' => $oppd([])], 'den siste administratoren kan ikke ta bort sin egen funksjon', 409);
+T::tillatt($adm, 'userUpdate', ['id' => $opCid, 'b' => $oppd([])], 'Master Admin kan ta bort den siste administratoren (sluttet eller syk)');
+T::tillatt($adm, 'userUpdate', ['id' => $opCid, 'b' => $oppd(['opadm'])], 'Master Admin gir funksjonen tilbake');
+T::nektet($opC, 'userUpdate', ['id' => $adm->user['id'] ?? 'x', 'b' => ['role' => 'reader', 'airportIds' => ['lp-c']]], 'administratoren kan ikke endre Master Admin');
 
 echo "== Hver landingsplass ser bare egne data\n";
 $s = $uA->kall('start'); T::sjekk(array_keys((array)$s->airports) === ['lp-a'], 'bruker på Alfa ser bare Alfa i registeret');

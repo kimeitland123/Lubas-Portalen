@@ -1,0 +1,12 @@
+# Kunder (1.25.0)
+
+Hver kunde har én fil her: `<kode>.php`. Koden er kundens korte navn, med små bokstaver, tall og bindestrek (3–40 tegn), for eksempel `fjellbu`.
+Filen inneholder databasepassordet og ligger bare på serveren, aldri i versjonskontroll, e-post eller chat.
+
+Mal: `eksempel-kunde.txt`. Kopier den til `<kode>.php` og fyll inn.
+
+- Hver kunde skal ha sin egen database og sin egen datamappe. Portalen stopper hvis to kunder deler noen av dem.
+- Adressen (for eksempel `fjellbu.eitlandgruppen.no`) legges til i Domeneshops kontrollpanel og peker til samme mappe som portalen.
+- Bruk et nøytralt kortnavn i adressen, ikke kundens fulle navn. Adressene står i offentlige sertifikatlogger.
+- Når filen er på plass: `php cli/installer.php --kunde=<kode>` og `php cli/opprett-master-admin.php --kunde=<kode> <e-post> "<navn>"`.
+- Uten filer her virker portalen som før, med databasen i config.php (testmiljøet).

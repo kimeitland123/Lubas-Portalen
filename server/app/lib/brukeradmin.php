@@ -41,7 +41,9 @@ final class Brukeradmin {
     foreach ($plan as $a => $f) {
       $g = array_values($for[$a] ?? []); sort($g); $n = $f; sort($n);
       if ($g !== $n && !$kan($a)) nekt('Bare Master Admin, Safety Manager og administratoren for operatøren kan endre ledelsesrollene på plassen.');
-      if (in_array('opadm', $g, true) !== in_array('opadm', $n, true) && $me['rolle'] !== 'admin') nekt('Bare Master Admin utpeker administratoren for operatøren.');
+      /* 1.25.0 (Liam 12.12.2026): Administrator er en funksjon som gis til den som er ansvarlig for systemet, eller flere.
+         Master Admin og en administrator på plassen kan gi den videre, for eksempel til Landingsplassjef. */
+      if (in_array('opadm', $g, true) !== in_array('opadm', $n, true) && $me['rolle'] !== 'admin' && !in_array('opadm', Roller::paa($me, $a), true)) nekt('Bare Master Admin og en administrator på plassen kan gi eller ta bort funksjonen Administrator.');
       if (array_diff($n, $g)) $ny = true;
     }
     /* K10: en rolle registreres med henvisning til dokumentet der den er utpekt (manual, utnevnelse eller bestilling). */
@@ -52,6 +54,26 @@ final class Brukeradmin {
     $info = ['henvisning' => (string)felt($b, 'henvisning', '')];
     foreach ($plan as $a => $f) Roller::sett($id, $a, $f, $me, $info);
     Roller::rydd($id);
+  }
+  /* 1.25.0: plassene der brukeren er den eneste aktive administratoren. Der må det alltid være minst én.
+     Bare Master Admin kan ta bort den siste, for eksempel når administratoren har sluttet og ingen annen er utpekt ennå. */
+  private static function sisteAdmin(array $t): array {
+    $o = [];
+    if ($t['disabled'] || $t['rolle'] !== 'mgmt') return $o;
+    $alle = Brukere::alle();
+    foreach ($t['airportIds'] as $a) {
+      if (!in_array('opadm', Roller::paa($t, $a), true)) continue;
+      $andre = 0;
+      foreach ($alle as $u) if ($u['id'] !== $t['id'] && !$u['disabled'] && $u['rolle'] === 'mgmt' && in_array($a, $u['airportIds'], true) && in_array('opadm', Roller::paa($u, $a), true)) $andre++;
+      if ($andre === 0) $o[] = $a;
+    }
+    return $o;
+  }
+  private static function sjekkSisteAdmin(array $me, array $t, ?array $plan, bool $borte): void {
+    if ($me['rolle'] === 'admin') return;
+    foreach (self::sisteAdmin($t) as $a) {
+      if ($borte || $plan === null || !in_array('opadm', $plan[$a] ?? [], true)) feil('last_opadm', 'Det må alltid være minst én administrator på landingsplassen ' . ((string)(felt(Landingsplasser::hent($a), 'name') ?: $a)) . '. Gi funksjonen Administrator til en annen først, eller kontakt Master Admin.', 409);
+    }
   }
   private static function samlet(array $plan): array { $o = []; foreach ($plan as $f) foreach ($f as $x) $o[$x] = true; $o = array_keys($o); sort($o); return $o; }
 
@@ -105,6 +127,7 @@ final class Brukeradmin {
     if ($t['rolle'] === 'admin' && !$t['disabled'] && ($rolle !== 'admin' || $deaktiver) && self::aktiveAdmin() <= 1) feil('last_admin', 'Kan ikke fjerne eller deaktivere den siste Master Admin.', 409);
     if ($deaktiver && $id === $me['id']) feil('self', 'Du kan ikke deaktivere deg selv.', 403);
     $plan = self::rolleplan($me, $rolle, $b, $aids, $t); $funcs = self::samlet($plan);
+    self::sjekkSisteAdmin($me, $t, $rolle === 'mgmt' ? $plan : null, $deaktiver);
     Rollekombinasjoner::sjekkFuncs($me, $t, $plan);
     Db::tx(function () use ($id, $rolle, $funcs, $av, $aids, $plan, $me, $b) {
       Db::q('UPDATE brukere SET rolle=?, funcs=?' . (is_bool($av) ? ', disabled=' . ($av ? 1 : 0) : '') . ' WHERE id=?', [$rolle, J($funcs), $id]);
@@ -134,6 +157,7 @@ final class Brukeradmin {
     $t = self::maal($me, $id);
     if ($id === $me['id']) feil('self', 'Du kan ikke slette deg selv.', 403);
     if ($t['rolle'] === 'admin' && !$t['disabled'] && self::aktiveAdmin() <= 1) feil('last_admin', 'Kan ikke slette den siste Master Admin.', 409);
+    self::sjekkSisteAdmin($me, $t, null, true);
     Db::tx(function () use ($id) { Db::q('DELETE FROM tilgang WHERE bruker_id=?', [$id]); Roller::rydd($id); Db::q('DELETE FROM brukere WHERE id=?', [$id]); });
     Logg::skriv('user.delete', 'users', $id, ['epost' => $t['epost']], $me);
     return ['ok' => true];

@@ -6,11 +6,10 @@ DirectoryIndex index.php
   # Alltid HTTPS
   RewriteCond %{HTTPS} !=on
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
-  # Portalen ligger på eitlandgruppen.no/intern. lubas. og heli. er snarveier dit (begge peker til www/intern).
-  RewriteCond %{HTTP_HOST} ^lubas\. [NC]
+  # Testmiljøet ligger på eitlandgruppen.no/intern, og lubas. er en snarvei dit. Kundene har egne adresser (kunder/, 1.25.0).
+  # heli.eitlandgruppen.no er fjernet (Liam 12.12.2026).
+  RewriteCond %{HTTP_HOST} ^lubas\.eitlandgruppen\.no$ [NC]
   RewriteRule ^(.*)$ https://eitlandgruppen.no/intern/$1 [R=302,L]
-  RewriteCond %{HTTP_HOST} ^heli\. [NC]
-  RewriteRule ^ https://eitlandgruppen.no/intern/heli/ [R=302,L]
   # /intern/heli/ åpner LuBaS APP med Heli-utgaven først
   RewriteCond %{REQUEST_URI} ^(.*/)heli/?$
   RewriteRule ^heli/?$ %1app/?heli=1 [R=302,L]
