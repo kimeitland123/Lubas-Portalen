@@ -71,4 +71,20 @@ På EASA-plasser skal opplæring, kompetanse og kjøretillatelser kunne knyttes 
 
 ## Oppbevaringstid
 
-Forslag til oppbevaringstid ligger til godkjenning hos systemeier. Avsnittet oppdateres når den er avgjort.
+Godkjent av systemeier 12.12.2026, etter ADR.OR.D.035. De samme tidene gjelder for alle plasser.
+
+| Data | Oppbevaringstid |
+|---|---|
+| Saker, tiltak, møter, revisjoner, kontroller, journal og logg | 5 år etter at posten ble laget eller sist endret |
+| Risikovurderinger | Så lenge systemet, prosedyren eller aktiviteten finnes, og minst 5 år |
+| Fareregisteret | Gjeldende versjon alltid. Eldre versjoner 5 år |
+| Opplæring, kompetanse, språkferdighet og kjøretillatelser | 4 år etter at arbeidsforholdet sluttet, eller til området er revidert av myndigheten |
+| Sertifikat, alternative samsvarsmåter og avvik fra krav | Så lenge de gjelder, og minst 5 år |
+| Avtaler med andre organisasjoner | Så lenge avtalen gjelder, og minst 5 år |
+| Dokumentasjon | 5 år etter at versjonen ble erstattet |
+| Deaktivert brukerkonto | Anonymiseres 4 år etter deaktivering, eller før når ingen krav står i veien |
+| Daglige sikkerhetskopier | 30 dager |
+| Andre sikkerhetskopier | 90 dager |
+
+- Portalen sletter ikke selv. Ledelsen får varsel når poster når oppbevaringstiden på fem år.
+- Fra 1.40.0 tar serveren vare på en kompetanseregistrering som endres eller fjernes. Historikken kan ikke endres eller slettes.

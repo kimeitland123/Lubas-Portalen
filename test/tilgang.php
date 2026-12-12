@@ -219,6 +219,16 @@ T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr(array_merge($rv, ['lead' => $uA->user['id'], 'type' => 'Sikkerhetsdirektiv fra myndigheten']), array_merge($rv, ['lead' => $uA->user['id']]))])], 'en revisjon kan ikke gjøres om til sikkerhetsdirektiv for å slippe kravet til uavhengig revisor', 400);
 T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr(['id' => 'REV-SD', 'name' => 'SD-2026-01', 'type' => 'Sikkerhetsdirektiv fra myndigheten', 'date' => '2026-12-12', 'status' => 'Planlagt', 'target' => ['kind' => 'sms', 'id' => ''], 'lead' => $smA->user['id'], 'team' => []])])], 'Safety Manager følger opp et sikkerhetsdirektiv fra myndigheten');
 
+echo "== Kompetansehistorikk (1.40.0)\n";
+$k1 = ['id' => 'u1:kp-drv', 'user' => 'u1', 'req' => 'kp-drv', 'date' => '2026-01-10', 'exp' => '', 'by' => 'Sara', 'at' => '2026-01-10'];
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['comps' => $arr($k1)])], 'kompetanse registreres');
+$r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['comps' => $arr(array_merge($k1, ['date' => '2026-11-01', 'at' => '2026-11-01']), $k1)])], 'kompetanse fornyes');
+$kh = $r->data->compsHist ?? [];
+T::sjekk(count($kh) === 1 && $kh[0]->date === '2026-01-10' && $kh[0]->removed === false && $kh[0]->replacedBy === $smA->user['id'], 'den gamle registreringen er arkivert på serveren');
+$r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['comps' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['u1:kp-drv'], 'nw' => [], 'order' => []]])], 'kompetanse fjernes');
+T::sjekk(count($r->data->compsHist ?? []) === 2 && ($r->data->compsHist[1]->removed ?? false) === true, 'fjernet registrering er arkivert');
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['compsHist' => $set([])])], 'historikken kan ikke slettes, heller ikke av Safety Manager', 409);
+
 echo "== Journal\n";
 $j1 = ['id' => 'j1', 'at' => '2026-12-10T10:00:00Z', 'by' => 'Bjørn Alfa', 'kind' => 'post', 'text' => 'Vaktskifte', 'ref' => ''];
 T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['journal' => ['t' => 'arr', 'id' => 'id', 'up' => [$j1], 'rm' => [], 'nw' => ['j1'], 'order' => ['j1']]])], 'ny post i journalen');

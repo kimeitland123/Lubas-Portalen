@@ -4,6 +4,29 @@
 declare(strict_types=1);
 
 final class Sms {
+  /* Kompetanseregistreringer før og etter lagringen sammenlignes. Det som er endret eller borte, legges i compsHist med tid og hvem som endret. */
+  private static function kompetanseHistorikk($gammel, $resultat, array $u): void {
+    if (!er_obj($resultat)) return;
+    $forH = []; foreach ((array)felt($gammel, 'compsHist', []) as $h) if (er_obj($h) && is_string(felt($h, 'hid'))) $forH[$h->hid] = J($h);
+    $etterH = []; foreach ((array)felt($resultat, 'compsHist', []) as $h) if (er_obj($h) && is_string(felt($h, 'hid'))) $etterH[$h->hid] = $h;
+    foreach ($forH as $hid => $tekst) if (!isset($etterH[$hid]) || J($etterH[$hid]) !== $tekst) feil('kompetanse', 'Tidligere kompetanseregistreringer kan ikke endres eller slettes.', 409);
+    $hist = array_values(array_filter($etterH, fn($h) => isset($forH[$h->hid])));
+    $tid = naa();
+    foreach (['comps', 'compsExt'] as $liste) { /* compsExt: personer uten bruker i portalen */
+      $etterK = []; foreach ((array)felt($resultat, $liste, []) as $c) if (er_obj($c) && is_string(felt($c, 'id'))) $etterK[$c->id] = J($c);
+      $flyttet = []; if ($liste === 'compsExt') foreach ((array)felt($resultat, 'comps', []) as $c) if (er_obj($c)) $flyttet[(string)felt($c, 'req', '') . '|' . (string)felt($c, 'date', '')] = true;
+      foreach ((array)felt($gammel, $liste, []) as $c) {
+        if (!er_obj($c) || !is_string(felt($c, 'id')) || (string)felt($c, 'date', '') === '') continue;
+        if (isset($etterK[$c->id]) && $etterK[$c->id] === J($c)) continue;
+        /* En registrering uten bruker som er flyttet til brukeren (samme krav og dato), er ikke borte. */
+        if (!isset($etterK[$c->id]) && isset($flyttet[(string)felt($c, 'req', '') . '|' . (string)felt($c, 'date', '')])) continue;
+        $h = kopi($c); $h->hid = ny_id('KH'); $h->replacedAt = $tid; $h->replacedBy = (string)$u['id']; $h->removed = !isset($etterK[$c->id]);
+        $hist[] = $h;
+      }
+    }
+    if ($hist || property_exists($resultat, 'compsHist')) $resultat->compsHist = $hist;
+  }
+
   /* Innstillinger for landingsplassen. Endres bare av ledelsen (Safety Manager, landingsplassjef, ansvarlig leder og CMM) og de med Full SMS-meny. */
   const INNSTILLINGER = ['matrix', 'authority', 'atmLocal', 'frist', 'esk', 'indLocal', 'indCustom', 'deputies', 'deputiesP', 'seeAll', 'deptStd', 'map',
     'roles', 'boards', 'hazLib', 'audits', 'auditUse', 'rnames', 'docTypesLocal', 'notifyDrills', 'ind', 'atm', 'site', 'version', 'annual', 'acceptCrit', 'smAccept', 'smHandovers', 'goals', 'suppliers'];
@@ -119,6 +142,9 @@ final class Sms {
       foreach ($forJ as $id => $tekst) if (!isset($etterJ[$id]) || J($etterJ[$id]) !== $tekst) feil('journal', 'Innførsler i journalen kan ikke endres eller slettes i ettertid.', 409);
       foreach ($etterJ as $id => $j) if (!isset($forJ[$id])) Db::q('INSERT IGNORE INTO journal (landingsplass_id, post_id, data, lagret_at, lagret_av) VALUES (?,?,?,?,?)', [$aid, $id, J($j), naa(), $u['id']]);
 
+      /* Kompetansehistorikk (1.40.0, ADR.OR.D.035(d)(5) og (7)): en registrering som endres eller fjernes, arkiveres her på serveren.
+         Historikken kan ikke endres eller slettes, slik at opplæring og kjøretillatelser kan dokumenteres i hele oppbevaringstiden. */
+      self::kompetanseHistorikk($gammel, $resultat, $u);
       /* Rollekombinasjoner (EASA): stoppes før noe lagres. */
       if (!$admin) Rollekombinasjoner::sjekkRegister($u, $aid, $gammel, $resultat);
       /* Aksept, godkjenning og lukking: rollen sjekkes, og navn og tid settes her (K1, K4). */
