@@ -395,6 +395,20 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(btw.bow && btw.skjema, 'Bow-tie: årsak, forebyggende og begrensende barrierer og konsekvens vises på risikovurderingen');
   ok(JSON.stringify(btw.hist) === '["Implementert"]' && Array.isArray(btw.gaps) && btw.gaps.length === 0, 'Bow-tie: statusendring lagres med dato, og en fare med virksomme barrierer på begge sider har ingen svakhet ' + JSON.stringify(btw));
   ok(btw.tab, 'Bow-tie: fanen Barrierer viser alle barrierene');
+  // Måling av sikkerhetskultur (1.33.0): ledelsen starter, alle svarer anonymt fra Min oversikt
+  const kul = sf ? await sf.evaluate(async () => {
+    const vent = ms => new Promise(r => setTimeout(r, ms));
+    LPP_go('bilde'); loadKultur(true); await vent(1200);
+    const start = !!document.querySelector('[data-kultur-ny]'); document.querySelector('[data-kultur-ny]').click(); await vent(300);
+    document.querySelector('#kuNy button.btn-primary').click(); await vent(1500);
+    LPP_go('oversikt'); await vent(500); const knapp = document.querySelector('#view [data-kultur-svar]'); if (!knapp) return { start, knapp: false };
+    knapp.click(); await vent(300);
+    document.querySelector('#kuForm input[name="rap1"][value="4"]').checked = true; document.querySelector('#kuForm input[name="led1"][value="5"]').checked = true;
+    document.querySelector('#kuForm button.btn-primary').click(); await vent(1500); loadKultur(true); await vent(1000);
+    const m = kulturOpen(); LPP_go('bilde'); await vent(400);
+    return { start, knapp: true, svart: !!(m && m.answered), n: m && m.n, panel: /Sikkerhetskultur/.test(document.getElementById('view').textContent), igjen: !!document.querySelector('#view [data-kultur-svar]') };
+  }) : {};
+  ok(kul.start && kul.knapp && kul.svart && kul.n === 1 && kul.panel && !kul.igjen, 'Sikkerhetskultur: ledelsen starter måling, svaret sendes fra Min oversikt og kan ikke sendes to ganger ' + JSON.stringify(kul));
   ok(p3.sok && p3.sokK, 'Søket finner saker og kravpunkter');
   ok(p3.tone === 'crit' && p3.task && p3.sak === 'Tiltak' && !p3.etter, 'Sikkerhetsmål som ikke nås, gir oppgave og sak (' + p3.tone + ')');
   await sm.evaluate(() => { location.hash = 'samsvar'; }); await sm.waitForTimeout(1500);

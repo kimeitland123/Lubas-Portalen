@@ -2097,6 +2097,77 @@ function loadPolicy() {
   if (!BR || !BR.policy || Date.now() - POLICY_AT < 60000) return; POLICY_AT = Date.now();
   BR.policy().then(p => { const J = JSON.stringify; if (J(p) !== J(POLICY)) { POLICY = p; if (S && view === 'oversikt' && $('#modal').hidden) render(); } }).catch(() => {});
 }
+/* ===== Måling av sikkerhetskultur (1.33.0) =====
+   Valgfri. Ledelsen starter en måling med en periode. Alle på landingsplassen svarer anonymt, én gang.
+   Serveren lagrer bare summer per påstand. Resultatet vises når målingen er lukket og minst fem har svart. */
+let KULTUR = null, KULTUR_AT = 0;
+function loadKultur(force) {
+  if (!BR || !BR.kultur || CTX.masterMode || (!force && Date.now() - KULTUR_AT < 60000)) return; KULTUR_AT = Date.now();
+  BR.kultur.list().then(k => { const J = JSON.stringify; if (J(k) !== J(KULTUR)) { KULTUR = k; if (S && ['bilde', 'oversikt'].includes(view) && $('#modal').hidden) render(); } }).catch(() => {});
+}
+const kulturOpen = () => ((KULTUR || {}).items || []).find(m => m.open);
+/* snitt (1–5) for en påstand eller et område. res = {påstand: {verdi: antall}} */
+function kulturSnitt(res, ids) {
+  let sum = 0, n = 0; ids.forEach(q => Object.entries((res || {})[q] || {}).forEach(([v, c]) => { sum += +v * c; n += c; }));
+  return n ? Math.round(sum / n * 10) / 10 : null;
+}
+const kulturQ = area => ((KULTUR || {}).questions || []).filter(q => !area || q.area === area).map(q => q.id);
+const kulturMed = () => ((KULTUR || {}).items || []).filter(m => m.result).slice().sort((x, z) => String(x.from).localeCompare(String(z.from)));
+function kulturNotice() {
+  loadKultur(); const m = kulturOpen(); if (!m || m.answered) return '';
+  return `<div class="notice ok mb-4 flex flex-wrap items-center justify-between gap-2"><span><b>${esc(m.title)}:</b> svar anonymt innen ${fmtD(m.to)}. Det tar et par minutter. Ingen kan se hva du har svart.</span><button type="button" class="btn btn-sm btn-primary" data-kultur-svar="${esc(m.id)}">Svar på målingen</button></div>`;
+}
+function kulturTrend() {
+  const L = kulturMed(), A = (KULTUR || {}).areas || {};
+  if (!L.length) return '';
+  const cell = (v, prev) => v == null ? '—' : `${v.toFixed(1)}${prev != null && v != null ? ` <span class="text-xs" style="color:var(--${v > prev ? 'ok' : v < prev ? 'crit' : 'muted'})">${v > prev ? '▲' : v < prev ? '▼' : '='}</span>` : ''}`;
+  const row = (navn, ids) => `<tr><td>${esc(navn)}</td>${L.map((m, i) => cell(kulturSnitt(m.result, ids), i ? kulturSnitt(L[i - 1].result, ids) : null)).map(c => `<td class="mono">${c}</td>`).join('')}</tr>`;
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Område (1 = helt uenig, 5 = helt enig)</th>${L.map(m => `<th>${esc(String(m.from).slice(0, 4))}<div class="text-xs muted">${m.n} svar</div></th>`).join('')}</tr></thead><tbody>
+    ${Object.entries(A).map(([k, l]) => row(l, kulturQ(k))).join('')}${row('Samlet', kulturQ())}</tbody></table></div>`;
+}
+function kulturPanel() {
+  loadKultur(); const K = KULTUR; if (!K) return '';
+  const L = K.items || [], m = kulturOpen(), led = !!K.canManage && CTX.canEdit, siste = L.find(x => x.closed);
+  if (!L.length && !led) return '';
+  const status = m ? `<p class="text-sm">${esc(m.title)} pågår til ${fmtD(m.to)}.${m.n != null ? ` ${m.n} har svart.` : ''}${m.answered ? ' Du har svart.' : ''} Resultatet vises når målingen er lukket og minst ${K.min} har svart.</p>` : '';
+  const forFa = siste && siste.tooFew ? `<p class="text-sm muted">${esc(siste.title)}: for få svar til å vise resultat (under ${K.min}).</p>` : '';
+  const detalj = (() => { const s = kulturMed().at(-1); if (!s) return ''; return `<details class="text-sm"><summary style="cursor:pointer">Vis påstandene fra ${esc(s.title)}</summary><div class="tbl-wrap mt-2"><table class="tbl"><thead><tr><th>Påstand</th><th>Snitt</th><th>Uenig (1–2)</th><th>Enig (4–5)</th></tr></thead><tbody>${(K.questions || []).map(q => { const r = (s.result || {})[q.id] || {}, n = Object.values(r).reduce((a, b) => a + b, 0), pct = vs => n ? Math.round(vs.reduce((a, v) => a + (r[v] || 0), 0) / n * 100) + ' %' : '—'; return `<tr><td>${esc(q.text)}</td><td class="mono">${kulturSnitt(s.result, [q.id]) ?? '—'}</td><td class="mono">${pct([1, 2])}</td><td class="mono">${pct([4, 5])}</td></tr>`; }).join('')}</tbody></table></div></details>`; })();
+  const knapper = led ? (m ? `<button type="button" class="btn btn-sm" data-kultur-lukk="${esc(m.id)}">Lukk målingen</button>` : '<button type="button" class="btn btn-sm btn-primary" data-kultur-ny="1">Start måling</button>') : '';
+  return `<section class="panel mb-4"><div class="panel-head"><h2>Sikkerhetskultur</h2><span class="flex gap-2">${m && !m.answered ? `<button type="button" class="btn btn-sm" data-kultur-svar="${esc(m.id)}">Svar på målingen</button>` : ''}${knapper}</span></div>
+    <div class="panel-body flex flex-col gap-3">${!L.length ? '<p class="text-sm muted">Mål sikkerhetskulturen anonymt, for eksempel én gang i året. Valgfritt. Alle på landingsplassen svarer på tolv påstander. Ingen kan se hva den enkelte har svart.</p>' : ''}${status}${kulturTrend()}${forFa}${detalj}</div></section>`;
+}
+function kulturPrint() {
+  const L = kulturMed(); if (!L.length) return '';
+  const A = (KULTUR || {}).areas || {};
+  return `<h4>Måling av sikkerhetskultur</h4>${tbl(['Område', ...L.map(m => `${esc(String(m.from).slice(0, 4))} (${m.n} svar)`)], [...Object.entries(A).map(([k, l]) => [esc(l), ...L.map(m => kulturSnitt(m.result, kulturQ(k)) ?? '—')]), ['Samlet', ...L.map(m => kulturSnitt(m.result, kulturQ()) ?? '—')]])}<p style="font-size:9pt">Skala 1 (helt uenig) til 5 (helt enig). Anonyme svar.</p>`;
+}
+function kulturSvarForm(id) {
+  const K = KULTUR || {}, m = (K.items || []).find(x => x.id === id); if (!m) return;
+  const skala = [[1, 'Helt uenig'], [2, 'Uenig'], [3, 'Både og'], [4, 'Enig'], [5, 'Helt enig'], [0, 'Vet ikke']];
+  openModal(m.title, `<form id="kuForm" class="flex flex-col gap-4"><p class="text-sm">Svarene er anonyme. Serveren lagrer bare at du har svart, og summen av alle svar. Resultatet vises først når målingen er lukket og minst ${K.min} har svart.</p>
+    ${(K.questions || []).map((q, i) => `<fieldset class="flex flex-col gap-1"><legend class="text-sm font-semibold">${i + 1}. ${esc(q.text)}</legend><div class="flex flex-wrap gap-3">${skala.map(([v, l]) => `<label class="check text-sm"><input type="radio" name="${esc(q.id)}" value="${v}" ${v === 0 ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset>`).join('')}
+    <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Send svaret</button></div></form>`, {onMount: b => {
+      $('#kuForm', b).addEventListener('submit', async e => { e.preventDefault(); const fd = new FormData(e.target), svar = {};
+        (K.questions || []).forEach(q => { const v = +(fd.get(q.id) || 0); if (v) svar[q.id] = v; });
+        if (!Object.keys(svar).length) return toast('Svar på minst én påstand.');
+        try { await BR.kultur.svar(id, svar); closeModal(); toast('Takk. Svaret er registrert anonymt.'); loadKultur(true); }
+        catch (err) { toast('Svaret ble ikke sendt: ' + (err && err.message || err)); } }); }});
+}
+function kulturNyForm() {
+  openModal('Start måling av sikkerhetskultur', `<form id="kuNy" class="grid gap-3 sm:grid-cols-2">
+    <p class="text-sm sm:col-span-2">Alle med tilgang til landingsplassen får en melding på Min oversikt og svarer anonymt på tolv påstander. Påstandene er de samme hvert år, så trenden kan sammenlignes.</p>
+    ${fld('Navn', inp('kuT', 'Måling av sikkerhetskultur ' + today().slice(0, 4)), '', 'sm:col-span-2')}
+    ${fld('Fra', `<input class="inp" type="date" id="f-kuF" name="kuF" value="${today()}" required>`)}${fld('Til', `<input class="inp" type="date" id="f-kuTil" name="kuTil" value="${addDays(today(), 21)}" required>`)}
+    <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Start måling</button></div></form>`, {onMount: b => {
+      $('#kuNy', b).addEventListener('submit', async e => { e.preventDefault();
+        try { await BR.kultur.ny({title:$('#f-kuT', b).value.trim(), from:$('#f-kuF', b).value, to:$('#f-kuTil', b).value}); closeModal(); toast('Målingen er startet.'); loadKultur(true); }
+        catch (err) { toast('Målingen ble ikke startet: ' + (err && err.message || err)); } }); }});
+}
+document.addEventListener('click', async e => {
+  const sv = e.target.closest('[data-kultur-svar]'); if (sv) return kulturSvarForm(sv.dataset.kulturSvar);
+  if (e.target.closest('[data-kultur-ny]')) return kulturNyForm();
+  const lk = e.target.closest('[data-kultur-lukk]'); if (lk) { if (!arm(lk)) return; try { await BR.kultur.lukk(lk.dataset.kulturLukk); toast('Målingen er lukket.'); loadKultur(true); } catch (err) { toast('Ikke lukket: ' + (err && err.message || err)); } }
+});
 function policyNotice() {
   if (!(P.sm || P.op || P.lps || P.adm)) return ''; loadPolicy(); const p = POLICY; if (p === undefined || p === null) return '';
   if (!p.exists) return '<div class="notice crit mb-4">Det finnes ingen sikkerhetspolicy i dokumentasjonen. Last den opp i dokumentasjonen med typen «Sikkerhetspolicy»; den krever «lest og forstått» for alle.</div>';
@@ -2397,7 +2468,7 @@ function printMR(y) {
     <h3>${lagTopic('b')}</h3>${tbl(['Avdeling', 'Saker i året'], Object.entries(byDept).sort((x, z) => z[1] - x[1]).map(([d, n]) => [esc(d), n]))}${note('b')}
     <h3>${lagTopic('c')}</h3><p>${reps.length} saker i ${y} (${reps.filter(r => ['A', 'B'].includes(r.severity)).length} med alvorlighet A–B), ${cl.length} lukket, median saksbehandlingstid ${median(cl.map(r => Math.max(0, daysBetween(r.date, closedAt(r))))) ?? '—'} dager. Saker per måned siste 12: ${perMonth.join(' · ')}.</p>${indTable()}${tbl(['Topp 5 fagområder', 'Antall'], ((indicators().find(x => x.k === 'atm') || {}).top5 || []).map(([ar, n]) => [esc(AREA(ar)), n]))}${note('c')}
     <h3>${lagTopic('d')}</h3>${goals.length ? tbl(['Mål', 'Ansvarlig', 'Frist', 'Status'], goals.map(g => [esc(g.text), whoText(g.owner), fmtD(g.due), g.done ? 'Nådd' : 'Åpen'])) : '<p>Ingen sikkerhetsmål er registrert i møtene.</p>'}${note('d')}
-    <h3>${lagTopic('e')}</h3><p>${reps.filter(r => r.type === 'Nestenulykke').length} nestenulykker og ${S.reports.filter(r => r.type === 'Forbedringsforslag' && inP(r.date, a, b)).length} forbedringsforslag rapportert, ${reps.filter(r => r.anonymous).length} konfidensielle. ${S.lessons.filter(l => inP(l.date, a, b)).length} sikkerhetsmeldinger sendt.</p>${note('e')}
+    <h3>${lagTopic('e')}</h3><p>${reps.filter(r => r.type === 'Nestenulykke').length} nestenulykker og ${S.reports.filter(r => r.type === 'Forbedringsforslag' && inP(r.date, a, b)).length} forbedringsforslag rapportert, ${reps.filter(r => r.anonymous).length} konfidensielle. ${S.lessons.filter(l => inP(l.date, a, b)).length} sikkerhetsmeldinger sendt.</p>${kulturPrint()}${note('e')}
     <h3>${lagTopic('f')}</h3>${tbl(['Område', 'Status'], [['Kontroller utført i tide', `${ckOk} av ${recs12.length} gjennomføringer`], ['Møter gjennomført', `${mts.length} (${[...new Set(mts.map(m => m.board))].join(', ') || '—'})`], ['Kompetanse', `${roles.filter(r => r[3] === 'Oppfylt').length} av ${roles.length} roller oppfylt`], ['Sikkerhetspolicy', POLICY && POLICY.exists ? `${esc(POLICY.title)}: lest av ${POLICY.read} av ${POLICY.readers}` : 'Ingen sikkerhetspolicy i dokumentasjonen'], ['Risikovurderinger', `${S.risks.filter(k => k.status === 'Akseptert').length} aksepterte, ${S.risks.filter(k => k.status === 'Til akseptanse').length} til akseptanse`]])}${tbl(['Rolle', 'Avdeling', 'Har rollen', 'Status'], roles)}${note('f')}
     <h3>${lagTopic('g')}</h3>${prevLag ? tbl(['Oppdrag fra ' + prevLag.id + ' (' + fmtD(prevLag.date) + ')', 'Ansvarlig', 'Frist', 'Status'], prevTasks.map(x => [esc(x.text), whoText(x.owner), fmtD(x.due), x.done ? 'Utført' : 'Åpen'])) : '<p>Ingen tidligere gjennomgang registrert.</p>'}${note('g')}
     <h3>${lagTopic('h')}</h3>${tbl(['Endringsmelding', 'Hva', 'Dato', 'Status'], (S.changes || []).filter(c => inP(c.date, a, b)).map(c => [`${c.id} ${esc(c.title)}`, esc(CHANGE_KINDS.filter(([k]) => (c.kinds || {})[k]).map(([, l]) => l).join(', ')), fmtD(c.date), esc(c.status)]))}${note('h')}
@@ -2598,7 +2669,7 @@ function viewMine() {
   const W = { vaer: weatherPanel, kalender: startCalPanel, meldinger: () => mineRep, inspeksjon: startInspPanel, ledelse: startLedPanel }, cfg = startCfg();
   const vis = id => cfg.some(x => x.id === id && x.on), widgets = cfg.filter(x => x.on && W[x.id]).map(x => W[x.id]()).join('');
   return pageHead(`${esc(S.site)} · ${fmtD(today())}`, 'Min oversikt', `<button class="btn btn-primary btn-big" data-new="report">${lppIco('report')} Meld fra</button><button class="btn" data-new="proposal">${lppIco('bulb')} Forbedringsforslag</button>${P.lead ? `<button class="btn" data-new="orm">${lppIco('shield')} Ny risikovurdering</button>` : ''}<button class="btn" data-new="work">${lppIco('hard')} Arbeid</button>${CTX.masterMode ? '' : `<button class="btn" data-gomod="adm" title="Dokumentasjon: instrukser, prosedyrer, håndbøker og rapporter">${lppIco('doc')} Dokumentasjon</button>`}`,
-    'Det som venter på deg: saker i ditt steg, oppgaver, varsler, avdelingens kontroller og dokumenter du må lese.') + (onbOn(S) && onbCan() ? onbPanel() : '') + welcomePanel() + searchPanel() + myPanels() + modTasksPanel() + healthLine() + widgets + drillPanel() + (lpsOnly() ? '' : myChecksPanel() + deptCompPanel()) + myCompPanel() + docsPanel() + mgmtLinksPanel() +
+    'Det som venter på deg: saker i ditt steg, oppgaver, varsler, avdelingens kontroller og dokumenter du må lese.') + (onbOn(S) && onbCan() ? onbPanel() : '') + welcomePanel() + kulturNotice() + searchPanel() + myPanels() + modTasksPanel() + healthLine() + widgets + drillPanel() + (lpsOnly() ? '' : myChecksPanel() + deptCompPanel()) + myCompPanel() + docsPanel() + mgmtLinksPanel() +
   (() => { const mr = S.risks.filter(k => U.id && k.createdBy === U.id); return mr.length ? `<section class="panel mb-6"><div class="panel-head"><h2>Mine risikovurderinger</h2></div><div>${mr.map(srmRow).join('')}</div></section>` : ''; })() +
   (vis('meldinger') ? '' : `<p class="text-sm muted mb-4">Mine rapporter er skjult på startsiden. Du finner dem under Saker.</p>`) +
   `<p class="text-sm"><button type="button" class="btn btn-sm btn-ghost" id="startTilpass">Tilpass startsiden</button></p>`;
@@ -2698,7 +2769,7 @@ function viewBilde() {
   const extra = policyNotice() + (noLead.length && (P.adm || P.sm || P.op || P.lps) ? `<div class="notice warn mb-4">Saker i ${noLead.length} fagområde${noLead.length > 1 ? 'r' : ''} går til Safety Manager fordi avdelingen som mottar dem ikke har leder: ${esc(noLead.join(', '))}. Sett leder under Brukere og organisasjon → Avdelinger og roller.</div>` : '') + (ul ? `<div class="notice warn mb-4">${ul} ansvarsfelt er fritekst som ikke er koblet til en bruker eller rolle. Oppgavene havner ikke hos noen før en bruker eller rolle er valgt.</div>` : '') +
     `<section class="panel mb-4"><div class="panel-head"><h2>Åpne saker per steg</h2><span class="text-xs muted">Frister: tiltak ${frister().tiltak} d · evaluering ${frister().eval} d · lukking ${frister().close} d</span></div>
       <div class="panel-body grid gap-3 sm:grid-cols-3">${byStep.map(([s, a, o]) => `<button type="button" class="tile s-${o.length ? 'crit' : a.length ? 'info' : 'ok'}" data-nav="rapporter"><span class="eyebrow">${s}</span><span class="v">${a.length}</span><span class="text-xs muted">${o.length} over frist i steget</span></button>`).join('')}</div></section>`;
-  return i < 0 ? extra + goalPanel() + indPanel() + atmTopPanel(indicators()) + bildeMapPanel() + full : full.slice(0, i) + extra + goalPanel() + indPanel() + atmTopPanel(indicators()) + bildeMapPanel() + full.slice(i);
+  return i < 0 ? extra + goalPanel() + kulturPanel() + indPanel() + atmTopPanel(indicators()) + bildeMapPanel() + full : full.slice(0, i) + extra + goalPanel() + kulturPanel() + indPanel() + atmTopPanel(indicators()) + bildeMapPanel() + full.slice(i);
 }
 function viewDashboardFull() {
   const t = today();

@@ -488,6 +488,8 @@ SmsHost.bridge = function (aid, key, extraCtx) {
     const D = samDeler(), ned = h => String(h).replace(/<(\/?)h2>/g, '<$1h3>');
     return { regelverk: D.regs.map(r => SAM_REG[r].label).join(' og '), sum: ned(D.sum), revFunn: ned(D.revFunn), gamleFunn: Sam.arr('funn').some(x => x.status !== 'Lukket') ? ned(D.gamleFunn) : '', avvik: ned(D.avvik), krav: ned(D.krav) };
   };
+  /* 1.33.0: måling av sikkerhetskultur. Bare på serveren: svarene lagres anonymt som summer, og serveren sjekker tilgangen. */
+  if (SERVER) br.kultur = { list: () => Api.call('kulturList', { aid }), ny: x => Api.call('kulturNew', { aid, x }), lukk: id => Api.call('kulturClose', { id }), svar: (id, svar) => Api.call('kulturAnswer', { id, svar }) };
   br.authNew = x => { if (!isSmUser(ME(), aid)) return; Sam.pend = { aid, x: x || {} }; Sam.ui.tab = 'lt'; go('samsvar'); };
   return br;
 };
@@ -1004,7 +1006,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.32.0 (testfase)', date: '12.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.33.0 (testfase)', date: '12.12.2026', items: [
+  'Måling av sikkerhetskultur (valgfri): ledelsen starter en måling i Sikkerhetsbildet, og alle på landingsplassen svarer anonymt på tolv påstander fra Min oversikt. Resultatet vises per område med trend fra år til år, når målingen er lukket og minst fem har svart. Serveren lagrer bare summer, ikke enkeltsvar.'] },
+{ v: 'LuBaS 1.32.0 (testfase)', date: '12.12.2026', items: [
   'Barrierer (bow-tie): risikovurderingen viser årsak, forebyggende barrierer, faren, begrensende barrierer og konsekvens. Plasser tiltakene under Rediger fare (valgfritt). Statusendringer lagres med dato, og fanen Risiko → Barrierer viser alle barrierene og farer med svake barrierer.'] },
 { v: 'LuBaS 1.31.0 (testfase)', date: '12.12.2026', items: [
   'Tilsynsmappe: ett dokument til tilsyn og revisjon med sikkerhetspolicy, organisasjon og roller, kompetanse, fareregister, sikkerhetsmål, siste ledelsens gjennomgang, åpne funn og avvik, kravregister med bevis og gjeldende dokumenter. Lag den under SMS → Rapporter eller i kravregisteret.'] },
