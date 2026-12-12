@@ -98,8 +98,21 @@ final class Signatur {
       $st = (string)felt($r, 'status', ''); $gst = $g ? (string)felt($g, 'status', '') : '';
       if ($st === 'Lukket' && $gst !== 'Lukket') {
         if (!$ledelse && !$leder && felt($r, 'takenBy') !== $u['id']) nekt('Bare ledelsen, avdelingsleder eller den som har tatt saken, kan lukke den.');
+        /* 1.24.0: høy restrisiko lukkes bare av øverste leder (landingsplassjef, flyplassjef eller ansvarlig leder). */
+        if (self::hoyRest($r, $reg) && !self::toppleder($u, $aid, $reg)) nekt('Saken har høy restrisiko og kan bare lukkes av landingsplassjef, flyplassjef eller ansvarlig leder.');
         $r->closedBy = $navn; $r->closedById = $u['id']; $r->closedAt = $dag;
       } elseif ($g && $st === 'Lukket' && $gst === 'Lukket') { foreach (['closedBy', 'closedById', 'closedAt', 'decision'] as $f) if (property_exists($g, $f)) $r->$f = $g->$f; }
+    }
+
+    /* Endringer: godkjenning (K1, 1.24.0). Bare øverste leder godkjenner. Navn og tid settes her og kan ikke skrives om. */
+    $for = self::etterId(felt($gammel, 'changes', []));
+    foreach ((array)felt($reg, 'changes', []) as $c) {
+      if (!er_obj($c)) continue; $g = $for[(string)felt($c, 'id')] ?? null;
+      $st = (string)felt($c, 'step', 'Registrert'); $gst = $g ? (string)felt($g, 'step', 'Registrert') : '';
+      if ($st === 'Godkjent' && $gst !== 'Godkjent') {
+        if (!self::toppleder($u, $aid, $reg)) nekt('Endringen kan bare godkjennes av landingsplassjef, flyplassjef eller ansvarlig leder.');
+        $c->approvedBy = $navn; $c->approvedById = $u['id']; $c->approvedAt = $na;
+      } elseif ($g) { foreach (['approvedBy', 'approvedById', 'approvedAt'] as $f) { if (property_exists($g, $f)) $c->$f = $g->$f; else unset($c->$f); } }
     }
 
     /* Revisjoner (K3): revisor velges blant brukerne på plassen og har ikke direkte ansvar for det som revideres
@@ -132,6 +145,18 @@ final class Signatur {
         $w->approvedBy = $navn; $w->approvedById = $u['id']; $w->approvedAt = $na;
       } elseif ($g && property_exists($g, 'approvedBy')) { foreach (['approvedBy', 'approvedById', 'approvedAt'] as $f) if (property_exists($g, $f)) $w->$f = $g->$f; }
     }
+  }
+
+  /* Øverste leder: landingsplassjef (også flyplassjef på BSL-plass) eller ansvarlig leder, også som stedfortreder i perioden. */
+  public static function toppleder(array $u, string $aid, $reg): bool {
+    foreach (['lpsjef', 'am'] as $f) if (self::treff($u, $aid, $reg, (object)['t' => 'f', 'id' => $f])) return true;
+    return false;
+  }
+  /* Restrisikoen i saken er høy etter matrisen (Høy eller Intolerabel), som isHigh i SMS-siden. */
+  public static function hoyRest($r, $reg): bool {
+    $res = felt($r, 'res'); if (!er_obj($res)) return false;
+    $k = (string)felt($res, 'p', '') . (string)felt($res, 's', ''); if ($k === '') return false;
+    return in_array((string)felt(felt(felt($reg, 'matrix'), 'cells'), $k, ''), ['H', 'I'], true);
   }
 
   private static function utenSign($k) { if (!er_obj($k)) return null; $c = kopi($k); unset($c->setBy, $c->setAt); return $c; }

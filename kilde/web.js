@@ -364,7 +364,15 @@ const easaGjelder = (k, a) => { const f = EASA_VILKAR[k.punkt]; return !f || f(a
 const UTFORMING = { e36: 'BSL E 3-6 (små helikopterplasser)', e35: 'BSL E 3-5 (store helikopterplasser)', e33: 'BSL E 3-3 (små flyplasser)', e32: 'BSL E 3-2 (store flyplasser)' };
 /* Gjelder et BSL-krav for plassen? Alle vilkårene må være oppfylt. */
 const bslGjelder = (k, a) => { const b = bslInfo(a); return (k.vilkar || []).every(v => v === 'tog' ? b.tog : v === 'stor' ? b.stor : v === 'lys' ? b.lys : v === 'allmenn' ? b.allmenn : v === 'heli' ? b.heli : v === 'fly' ? !b.heli : v === 'ats' ? b.ats : v === 'rute' ? b.rute : v === 'bygning' ? b.bygning : /^e3\d$/.test(v) ? b.utforming === v : true); };
-const VARIANT = { roles: ['title', 'duties'], checks: ['title', 'freq', 'intervalDays', 'owner', 'service', 'eventDriven'], boards: ['name', 'freq', 'freqMonths', 'mandate', 'chair'], hazLib: ['title', 'controls', 'cause'] };
+const VARIANT = { roles: ['title', 'duties'], checks: ['title', 'freq', 'intervalDays', 'owner', 'service', 'eventDriven', 'krav', 'kravRef'], boards: ['name', 'freq', 'freqMonths', 'mandate', 'chair', 'krav', 'kravRef'], hazLib: ['title', 'controls', 'cause'] };
+/* 1.24.0: hvor sterkt regelverket krever punktet (IR, AMC eller GM), fra innholdsfilen (innhold/krav_regelverk.py). Master Admin endrer det ikke.
+   Lister Master Admin har lagret før 1.24.0, mangler feltet. Da hentes det fra innholdsfilen. */
+function medKrav(kind, x) {
+  if (!INNHOLD || !['checks', 'boards'].includes(kind)) return x;
+  const key = kind === 'boards' ? 'code' : 'id', base = (INNHOLD[kind] || []).find(z => z[key] === x[key]); if (!base) return x;
+  let y = x; ['easa', 'bsl'].forEach(r => { const b = base[r] || {}; if (b.krav && !(x[r] && x[r].krav)) { if (y === x) y = clone(x); y[r] = { ...(y[r] || {}), krav: b.krav, kravRef: b.kravRef }; } });
+  return y;
+}
 const easaDays = (x, prof) => { const e = x.easa || {}; if (e.kodetall && prof.codeNumber && e.kodetall[prof.codeNumber] != null) return e.kodetall[prof.codeNumber]; return e.intervalDays === undefined ? x.intervalDays : e.intervalDays; };
 const forProfile = (rg, prof) => rg.some(r => prof[r] === true && REGS.includes(r));
 /* BSL-varianten (x.bsl). Militær og BSL på samme plass: militært innhold, to henvisninger, strengeste hyppighet. Bare BSL: BSL-varianten. */
@@ -385,6 +393,7 @@ function composeBsl(kind, x, prof, rg) {
   return y;
 }
 function composeItem(kind, x, prof) {
+  x = medKrav(kind, x);
   const rg = Array.isArray(x.regelverk) && x.regelverk.length ? x.regelverk : ['mil', 'easa'];
   if (!forProfile(rg, prof)) return null;
   if (prof.bsl && rg.includes('bsl')) return composeTail(kind, composeBsl(kind, x, prof, rg), prof, rg);
@@ -455,7 +464,7 @@ function masterFor(a) {
 const bridge0 = SmsHost.bridge;
 SmsHost.bridge = function (aid, key, extraCtx) {
   const br = bridge0.call(SmsHost, aid, key, extraCtx), ctx0 = br.ctx;
-  br.ctx = () => { const c = ctx0(), a = S.data.airports[aid] || {}; return { ...c, profile: profileOf(a), content: contentFor(a), master: masterFor(a), frister: kalFrister(a, aid) }; };
+  br.ctx = () => { const c = ctx0(), a = S.data.airports[aid] || {}; return { ...c, profile: profileOf(a), content: contentFor(a), master: masterFor(a), frister: kalFrister(a, aid), krav: samKravAlle(a).map(k => ({ id: k.id, punkt: k.punkt, tittel: k.tittel || '' })) }; };
   br.weather = () => Api.call('weather', { aid });
   return br;
 };
@@ -471,7 +480,29 @@ SmsHost.mountMaster = function (main) {
    vilkår for rollekombinasjoner og rapporter til Luftfartstilsynet. Grunnlag: ADR.OR.D.005(b)(11) og AMC/GM til den.
    Ledelsen (Safety Manager, landingsplassjef, ansvarlig leder og CMM) endrer. Andre på landingsplassen leser. */
 const SAM_ST = { '': ['Ikke vurdert', 'muted'], ok: ['Samsvar', 'ok'], delvis: ['Delvis', 'warn'], avvik: ['Avvik', 'bad'], na: ['Ikke relevant', 'muted'] };
-const SAM_TABS = [['krav', 'Kravregister'], ['funn', 'Funn'], ['avvik', 'Avvik fra krav'], ['program', 'Revisjonsprogram'], ['roller', 'Rollekombinasjoner'], ['lt', 'Luftfartstilsynet']];
+const SAM_TABS = [['krav', 'Kravregister'], ['funn', 'Funn'], ['avvik', 'Avvik fra krav'], ['program', 'Revisjoner'], ['roller', 'Rollekombinasjoner'], ['lt', 'Luftfartstilsynet']];
+/* 1.24.0: én revisjonsmodul. Revisjoner planlegges og gjennomføres under Revisjoner i SMS. Avvik blir saker med årsak, tiltak og verifisering.
+   Samsvarsovervåkingen viser revisjonene og funnene derfra, koblet til kravpunktene. Revisjonsprogram og funn som ble ført her før 1.24.0,
+   beholdes og vises for seg (ingen data slettes). Et gammelt funn kan gjøres om til sak. */
+const SamRev = {
+  sms: () => Bevis.sms || {},
+  revs() { const m = this.sms(); return Array.isArray(m.revs) ? m.revs : []; },
+  reports() { const m = this.sms(); return Array.isArray(m.reports) ? m.reports : []; },
+  rep(id) { return this.reports().find(r => r.id === id) || null; },
+  /* Alle funn fra revisjonene i SMS, og saker koblet til et kravpunkt uten revisjon. */
+  funn() {
+    const out = [];
+    this.revs().forEach(v => (v.findings || []).forEach(f => { const r = f.reportId ? this.rep(f.reportId) : null;
+      out.push({ key: 'rf:' + f.id, title: f.text || '', level: f.kind || 'Avvik', krav: f.krav || (r && r.krav) || '', rev: v, sak: r,
+        status: f.kind === 'Avvik' ? (r ? (r.status === 'Lukket' ? 'Lukket' : r.status) : 'Åpen') : (f.owner ? (f.done ? 'Lukket' : 'Oppgave') : 'Registrert'),
+        due: f.kind === 'Avvik' ? ((r && (r.capa || []).map(c => c.due).filter(Boolean).sort().at(-1)) || '') : (f.due || ''), at: v.date || '' }); }));
+    this.reports().filter(r => r.krav && !r.audit).forEach(r => out.push({ key: 'rp:' + r.id, title: r.title || '', level: 'Avvik', krav: r.krav, rev: null, sak: r,
+      status: r.status === 'Lukket' ? 'Lukket' : r.status, due: (r.capa || []).map(c => c.due).filter(Boolean).sort().at(-1) || '', at: r.date || '' }));
+    return out;
+  },
+  /* Rapportert til ansvarlig leder eller landingsplassjef (ADR.OR.D.005(b)(11)). Lagres i samsvar per funn. */
+  am(key) { return Sam.arr('amRap').find(x => x.id === key) || null; }
+};
 /* Samsvarsovervåking for alle regelverk plassen har. Hvert regelverk har sitt kravregister. */
 const SAM_REG = {
   mil: { label: 'Militær', reg: () => (INNHOLD && INNHOLD.kravregisterMil) || [], kilde: 'Forskrift om militær luftfartsmyndighets krav til militære landingsplasser (FOR-2025-11-25-2328), §§ 4–19.' },
@@ -586,6 +617,7 @@ function samKrav(ed) {
   const u = Sam.ui, a = curAirport(), V = new Map(Sam.arr('vurd').map(x => [x.id, x])), q = u.q.trim().toLowerCase(), regs = samRegs(a), easaPaa = regs.includes('easa');
   if (u.reg && !regs.includes(u.reg)) u.reg = '';
   const all = samKravAlle(a).filter(k => !u.reg || k.regelverk === u.reg);
+  const apneFunn = SamRev.funn().filter(x => x.status !== 'Lukket'); /* 1.24.0: åpne funn fra revisjonene per kravpunkt */
   const cnt = st => all.filter(k => ((V.get(k.id) || {}).status || '') === st).length;
   const utenBevis = k => { const v = V.get(k.id) || {}; return v.status === 'ok' && !(Array.isArray(v.bevis) && v.bevis.length); };
   const rows = all.filter(k => (!u.st || ((V.get(k.id) || {}).status || '') === u.st) && (!u.ub || utenBevis(k)) && (!q || [k.punkt, k.tittel, k.portal, k.modul, k.kilde].join(' ').toLowerCase().includes(q)));
@@ -600,7 +632,7 @@ function samKrav(ed) {
     ${rows.map(k => { const v = V.get(k.id) || {}; return `<tr><td class="font-mono text-xs" style="white-space:nowrap">${regs.length > 1 ? `<span class="chip">${esc(SAM_REG[k.regelverk].label)}</span> ` : ''}${esc(k.punkt)}${easaPaa && k.easaRef ? `<div class="text-muted" title="Samme punkt i EASA">EASA: ${esc(k.easaRef)}</div>` : ''}${k.bslRef ? `<div class="text-muted">${esc(k.bslRef)}</div>` : ''}</td><td style="min-width:200px">${esc(k.tittel)}${k.ordrett ? `<details class="text-xs mt-1"><summary class="text-muted" style="cursor:pointer">Ordrett tekst</summary><p class="mt-1" style="white-space:pre-wrap">${esc(k.ordrett)}</p></details>` : ''}${k.gjelderFra ? `<div class="text-xs text-muted">Gjelder fra ${esc(k.gjelderFra)}</div>` : ''}${k.venter ? `<div class="mt-1">${chipT('Venter på kildetekst', 'warn')}</div>` : ''}${avChip(k)}</td>
       <td class="text-xs" style="min-width:160px">${esc(k.dekning)}${k.modul && k.modul !== '–' ? ` · ${esc(k.modul)}` : ''}</td>
       <td>${ed ? `<select class="select !w-auto text-sm" data-change="samSt" data-id="${esc(k.id)}" aria-label="Vurdering ${esc(k.punkt)}">${Object.entries(SAM_ST).map(([s, [l]]) => `<option value="${s}" ${(v.status || '') === s ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : chipT(...SAM_ST[v.status || ''])}${v.at ? `<div class="text-xs text-muted mt-1">${esc(v.by || '')} ${esc(String(v.at).slice(0, 10))}</div>` : ''}</td>
-      <td style="min-width:240px">${bevisChips(k, v, ed)}${ed ? `<input class="input text-sm mt-1" data-change="samNote" data-id="${esc(k.id)}" value="${esc(v.note || '')}" placeholder="Merknad" aria-label="Merknad ${esc(k.punkt)}">` : v.note ? `<div class="text-sm mt-1">${esc(v.note)}</div>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="5" class="text-muted">Ingen punkter.</td></tr>'}
+      <td style="min-width:240px">${(() => { const n = apneFunn.filter(x => x.krav === k.id).length; return n ? `<button class="chip" style="color:rgb(var(--warn))" data-act="samTab" data-v="funn">${n} åpne funn</button> ` : ''; })()}${bevisChips(k, v, ed)}${ed ? `<input class="input text-sm mt-1" data-change="samNote" data-id="${esc(k.id)}" value="${esc(v.note || '')}" placeholder="Merknad" aria-label="Merknad ${esc(k.punkt)}">` : v.note ? `<div class="text-sm mt-1">${esc(v.note)}</div>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="5" class="text-muted">Ingen punkter.</td></tr>'}
     </tbody></table></div></section>${samKravTidligere(a, V, regs)}`;
 }
 /* Vurderinger mot punkter som ikke finnes i dagens register (fra før 1.4.0). De slettes aldri og vises bare til lesing. */
@@ -642,7 +674,8 @@ function samRapportHtml() {
   const sum = regs.map(r => { const L = krav.filter(k => k.regelverk === r); return `<tr><td>${esc(SAM_REG[r].label)}</td><td>${L.length}</td>${Object.keys(SAM_ST).map(s => `<td>${L.filter(k => ((V.get(k.id) || {}).status || '') === s).length}</td>`).join('')}<td>${L.filter(k => { const v = V.get(k.id) || {}; return v.status === 'ok' && !(v.bevis || []).length; }).length}</td></tr>`; }).join('');
   const tab = r => { const L = krav.filter(k => k.regelverk === r); return `<h2>${esc(SAM_REG[r].label)}: kravregister (${L.length} punkter)</h2><p style="font-size:9pt;color:#4F5964">${esc(SAM_REG[r].kilde)}</p><table><tr><th style="width:16%">Punkt</th><th>Krav</th><th style="width:12%">Vurdering</th><th style="width:28%">Bevis og merknad</th></tr>${L.map(k => { const v = V.get(k.id) || {}, B = Array.isArray(v.bevis) ? v.bevis : [], av = avvikFor(k.id);
     return `<tr><td>${esc(k.punkt)}</td><td>${esc(k.tittel)}${av.length ? `<br><i>${av.map(x => avvikUtlopt(x) ? 'Avvik utløpt ' + esc(x.to) : 'Avvik godkjent' + (x.to ? ' til ' + esc(x.to) : '')).join('; ')}</i>` : ''}</td><td>${esc(st(v))}${v.at ? `<br><span style="font-size:8pt;color:#4F5964">${esc(v.by || '')} ${esc(String(v.at).slice(0, 10))}</span>` : ''}</td><td>${B.map(b => esc(Bevis.label(b))).join('<br>')}${v.note ? `${B.length ? '<br>' : ''}<i>${esc(v.note)}</i>` : ''}${!B.length && !v.note ? '–' : ''}</td></tr>`; }).join('')}</table>`; };
-  const funn = Sam.arr('funn').filter(x => x.status !== 'Lukket');
+  const funn = Sam.arr('funn').filter(x => x.status !== 'Lukket' && !SamRev.reports().some(r => r.fraSamsvar === x.id));
+  const revFunn = SamRev.funn().filter(x => x.status !== 'Lukket'); /* 1.24.0: funn fra revisjonene i SMS */
   const avvik = Sam.arr('avvik').filter(x => !['Lukket', 'Trukket', 'Avslått'].includes(x.status));
   const m = Bevis.sms || {}, saker = (Array.isArray(m.reports) ? m.reports : []).filter(r => r.status !== 'Lukket');
   const apneTiltak = r => (r.capa || []).filter(c => !['Fullført', 'Verifisert'].includes(c.status)).length;
@@ -651,7 +684,7 @@ function samRapportHtml() {
   const body = `<div style="display:flex;align-items:center;gap:10pt;border-bottom:2pt solid #0B1626;padding-bottom:8pt;margin-bottom:12pt">${em ? `<img src="${em}" alt="LuBaS" style="height:32pt;width:auto">` : ''}<div><div style="font:600 16pt 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:1.5pt;line-height:1;color:#0B1626">Landingsplass</div><div style="font:500 10pt 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:5pt;line-height:1.2;color:#4F5964">Portalen</div></div></div>
     <h1>Revisjonsrapport: samsvarsovervåking</h1><p>${esc(a.name)}${a.icao ? ' (' + esc(a.icao) + ')' : ''} · ${esc(regs.map(r => SAM_REG[r].label).join(' og '))} · ${esc(dag)} · laget av ${esc(me.name || me.username || '')}</p>
     <h2>Sammendrag</h2><table><tr><th>Regelverk</th><th>Punkter</th>${Object.values(SAM_ST).map(([l]) => `<th>${esc(l)}</th>`).join('')}<th>Samsvar uten bevis</th></tr>${sum}</table>
-    <h2>Åpne funn (${funn.length})</h2>${funn.length ? `<table><tr><th>Funn</th><th>Krav</th><th>Type</th><th>Status</th><th>Frist</th></tr>${funn.map(x => `<tr><td>${esc(x.title || '')}${x.note ? `<br><i>${esc(x.note)}</i>` : ''}</td><td>${esc(kravNavn(x.punkt))}</td><td>${esc(x.level || '')}</td><td>${esc(x.status || '')}</td><td>${esc(x.due || '–')}</td></tr>`).join('')}</table>` : '<p>Ingen.</p>'}
+    <h2>Åpne funn fra revisjonene (${revFunn.length})</h2>${revFunn.length ? `<table><tr><th>Funn</th><th>Krav</th><th>Revisjon og sak</th><th>Status</th><th>Frist</th></tr>${revFunn.map(x => `<tr><td>${esc(x.title)}</td><td>${esc(x.krav ? kravNavn(x.krav) : '–')}</td><td>${esc([x.rev && x.rev.id, x.sak && x.sak.id].filter(Boolean).join(' · '))}</td><td>${esc(x.status)}</td><td>${esc(x.due || '–')}</td></tr>`).join('')}</table>` : '<p>Ingen.</p>'}<h2>Åpne funn ført før 1.24.0 (${funn.length})</h2>${funn.length ? `<table><tr><th>Funn</th><th>Krav</th><th>Type</th><th>Status</th><th>Frist</th></tr>${funn.map(x => `<tr><td>${esc(x.title || '')}${x.note ? `<br><i>${esc(x.note)}</i>` : ''}</td><td>${esc(kravNavn(x.punkt))}</td><td>${esc(x.level || '')}</td><td>${esc(x.status || '')}</td><td>${esc(x.due || '–')}</td></tr>`).join('')}</table>` : '<p>Ingen.</p>'}
     <h2>Avvik fra krav (${avvik.length})</h2>${avvik.length ? `<table><tr><th>Avvik</th><th>Type og hjemmel</th><th>Krav</th><th>Status</th><th>Gyldig til</th></tr>${avvik.map(x => `<tr><td>${esc(x.title || '')}</td><td>${esc([x.type, x.hjemmel].filter(Boolean).join(' · '))}</td><td>${esc((x.krav || []).map(kravNavn).join(', '))}</td><td>${esc(avvikUtlopt(x) ? 'Utløpt' : x.status || '')}</td><td>${esc(x.to || '–')}</td></tr>`).join('')}</table>` : '<p>Ingen.</p>'}
     <h2>Åpne saker i SMS (${saker.length})</h2>${saker.length ? `<table><tr><th>Sak</th><th>Status</th><th>Åpne tiltak</th></tr>${saker.map(r => `<tr><td>${esc(r.id)} ${esc(r.title || '')}</td><td>${esc(r.status || '')}</td><td>${apneTiltak(r)}</td></tr>`).join('')}</table>` : `<p>${Bevis.sms ? 'Ingen.' : 'SMS er ikke tilgjengelig.'}</p>`}
     <h2>Åpne risikovurderinger (${risk.length})</h2>${risk.length ? `<table><tr><th>Risikovurdering</th><th>Status</th></tr>${risk.map(k => `<tr><td>${esc(k.id)} ${esc(k.title || '')}</td><td>${esc(k.status || '')}</td></tr>`).join('')}</table>` : `<p>${Bevis.sms ? 'Ingen.' : 'SMS er ikke tilgjengelig.'}</p>`}
@@ -661,7 +694,23 @@ function samRapportHtml() {
 const FUNN_ST = ['Åpen', 'Tiltak planlagt', 'Lukket'];
 function samFunn(ed) {
   const u = Sam.ui, f = u.form && u.form.kind === 'funn' ? u.form : null, L = Sam.arr('funn');
-  const open = L.filter(x => x.status !== 'Lukket').length, toAm = L.filter(x => !x.amAt && x.status !== 'Lukket').length;
+  const nye = SamRev.funn(), lederN = samLeder(curAirport()), kravN = id => { const k = samKravAlle(curAirport()).find(y => y.id === id) || kravTidligere(id); return k ? k.punkt : id || '–'; };
+  const apneNye = nye.filter(x => x.status !== 'Lukket'), ikkeRap = apneNye.filter(x => !SamRev.am(x.key)).length;
+  const tone = st => st === 'Lukket' ? 'ok' : st === 'Åpen' ? 'bad' : 'warn';
+  const ny = `<section class="card p-5 flex flex-col gap-3 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="h-display text-xl">Funn (${apneNye.length} åpne)</h2>${ed ? '<button class="btn btn-primary" data-act="samRevGo">Registrer funn i en revisjon</button>' : ''}</div>
+    <p class="text-xs text-muted">Funn registreres i en revisjon under Revisjoner. Avvik blir saker med årsak, tiltak og verifisering, og lukkes når saken er lukket. Koble funnet til kravpunktet, så vises det her og på kravet.${Bevis.sms ? '' : ' Henter revisjonene …'}</p>
+    ${ikkeRap ? `<p class="text-sm" style="color:rgb(var(--warn))">${ikkeRap} åpne funn er ikke rapportert til ${lederN} ennå.</p>` : ''}
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Funn</th><th>Krav</th><th>Revisjon og sak</th><th>Status</th><th>Frist</th><th>Rapportert til ${lederN}</th></tr></thead><tbody>
+    ${nye.map(x => { const am = SamRev.am(x.key); return `<tr><td style="min-width:220px"><b>${esc(x.title)}</b> ${chipT(x.level, x.level === 'Observasjon' ? '' : 'warn')}</td>
+      <td class="font-mono text-xs">${esc(x.krav ? kravN(x.krav) : '–')}</td>
+      <td class="text-sm">${x.rev ? `<button class="link" data-act="bevisOpen" data-t="rev" data-id="${esc(x.rev.id)}">${esc(x.rev.id)}</button>` : ''}${x.sak ? ` <button class="link" data-act="samSakOpen" data-id="${esc(x.sak.id)}">${esc(x.sak.id)}</button>` : ''}</td>
+      <td>${chipT(x.status, tone(x.status))}</td><td class="font-mono text-xs">${esc(x.due || '–')}</td>
+      <td class="text-sm">${am ? `Rapportert ${esc(String(am.at || '').slice(0, 10))}` : x.status === 'Lukket' ? '–' : ed ? `<button class="btn btn-sm" data-act="samRevAm" data-id="${esc(x.key)}">Marker som rapportert</button>` : 'Ikke rapportert'}</td></tr>`; }).join('') || '<tr><td colspan="6" class="text-muted">Ingen funn fra revisjonene ennå.</td></tr>'}
+    </tbody></table></div></section>`;
+  if (!L.length) return ny;
+  const linked = x => SamRev.reports().find(r => r.fraSamsvar === x.id) || null;
+  const open = L.filter(x => x.status !== 'Lukket' && !linked(x)).length, toAm = L.filter(x => !x.amAt && x.status !== 'Lukket').length;
   const krav = samKravAlle(curAirport()), leder = samLeder(curAirport());
   const form = f ? `<section class="card p-5 flex flex-col gap-3 min-w-0"><h2 class="h-display text-xl">${f.id ? 'Rediger funn' : 'Nytt funn'}</h2>
     <div class="grid gap-3 sm:grid-cols-2">
@@ -673,15 +722,16 @@ function samFunn(ed) {
       <div class="sm:col-span-2"><label class="label" for="sfA">Tiltak og merknad</label><textarea id="sfA" class="input" rows="3" data-bind="ui.samf.note">${esc(f.note || '')}</textarea></div>
     </div>
     <div class="flex gap-2"><button class="btn btn-primary" data-act="samFunnSave">Lagre funn</button><button class="btn" data-act="samFormCancel">Avbryt</button></div></section>` : '';
-  return `${form}<section class="card p-5 flex flex-col gap-3 min-w-0">
-    <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="h-display text-xl">Funn (${open} åpne)</h2>${ed && !f ? '<button class="btn btn-primary" data-act="samFunnNew">Registrer funn</button>' : ''}</div>
+  return `${ny}${form}<section class="card p-5 flex flex-col gap-3 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="h-display text-xl">Funn ført her før 1.24.0 (${open} åpne uten sak)</h2></div>
+    <p class="text-xs text-muted">Disse funnene har ingen tiltak eller verifisering. Gjør et åpent funn om til sak, så følges det opp i saksflyten. Funnet beholdes.</p>
     ${toAm ? `<p class="text-sm" style="color:rgb(var(--warn))">${toAm} åpne funn er ikke rapportert til ${leder} ennå.</p>` : ''}
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Funn</th><th>Krav</th><th>Status</th><th>Frist</th><th>Rapportert til ${leder}</th><th></th></tr></thead><tbody>
     ${L.map(x => `<tr><td style="min-width:220px"><b>${esc(x.title)}</b> ${chipT(x.level || 'Avvik', x.level === 'Observasjon' ? '' : 'warn')}${x.note ? `<div class="text-xs text-muted">${esc(x.note)}</div>` : ''}<div class="text-xs text-muted">${esc(x.by || '')} ${esc(String(x.at || '').slice(0, 10))}</div></td>
       <td class="font-mono text-xs">${esc(((krav.find(k => k.id === x.punkt) || kravTidligere(x.punkt) || {}).punkt) || x.punkt || '')}</td><td>${chipT(x.status, x.status === 'Lukket' ? 'ok' : x.status === 'Åpen' ? 'bad' : 'warn')}</td>
       <td class="font-mono text-xs">${x.due ? `<span ${x.status !== 'Lukket' && x.due < lppDay() ? 'style="color:rgb(var(--bad))"' : ''}>${esc(x.due)}</span>` : '–'}</td>
       <td class="text-sm">${x.amAt ? `Rapportert ${esc(String(x.amAt).slice(0, 10))}` : ed ? `<button class="btn btn-sm" data-act="samFunnAm" data-id="${esc(x.id)}">Marker som rapportert</button>` : 'Ikke rapportert'}</td>
-      <td>${ed ? `<button class="btn btn-sm" data-act="samFunnEdit" data-id="${esc(x.id)}">Rediger</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="text-muted">Ingen funn.</td></tr>'}
+      <td>${(() => { const r = linked(x); return r ? `<button class="link" data-act="samSakOpen" data-id="${esc(r.id)}">${esc(r.id)} · ${esc(r.status || '')}</button>` : ed ? `${x.status !== 'Lukket' ? `<button class="btn btn-sm btn-primary" data-act="samFunnSak" data-id="${esc(x.id)}">Gjør om til sak</button> ` : ''}<button class="btn btn-sm" data-act="samFunnEdit" data-id="${esc(x.id)}">Rediger</button>` : ''; })()}</td></tr>`).join('') || '<tr><td colspan="6" class="text-muted">Ingen funn.</td></tr>'}
     </tbody></table></div></section>`;
 }
 function samAvvik(ed) {
@@ -738,9 +788,19 @@ function samProgram(ed) {
       <div><label class="label" for="spN">Merknad</label><input id="spN" class="input" data-bind="ui.samf.note" value="${esc(f.note || '')}"></div>
     </div>
     <div class="flex gap-2"><button class="btn btn-primary" data-act="samProgSave">Lagre</button><button class="btn" data-act="samFormCancel">Avbryt</button></div></section>` : '';
-  return `${form}<section class="card p-5 flex flex-col gap-3 min-w-0">
-    <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="h-display text-xl">Revisjonsprogram</h2>${ed && !f ? '<button class="btn btn-primary" data-act="samProgNew">Planlegg revisjon</button>' : ''}</div>
-    <p class="text-xs text-muted">Alle krav skal revideres innenfor syklusen landingsplassen har avtalt med Luftfartstilsynet. Revisor skal være uavhengig av det som revideres.</p>
+  const R = SamRev.revs().slice().sort((p, q) => String(q.date || '').localeCompare(String(p.date || ''))), pers = id => Sam.person(id) || '';
+  const tgt = v => { const t = v.target || {}; return t.kind === 'dept' ? 'Avdeling' : t.kind === 'area' ? 'Fagområde' : 'Hele SMS'; };
+  const fc = v => { const F = v.findings || []; return `${F.filter(x => x.kind === 'Avvik').length} avvik · ${F.filter(x => x.kind !== 'Avvik').length} observasjoner`; };
+  const ny = `<section class="card p-5 flex flex-col gap-3 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="h-display text-xl">Revisjoner (${R.length})</h2>${ed ? '<button class="btn btn-primary" data-act="samRevGo">Planlegg revisjon</button>' : ''}</div>
+    <p class="text-xs text-muted">Revisjonene planlegges og gjennomføres under Revisjoner. ${profileOf(curAirport()).easa ? 'Alle krav skal revideres innenfor syklusen landingsplassen har avtalt med Luftfartstilsynet (AMC1 ADR.OR.D.005(b)(11)). ' : ''}Revisor skal være uavhengig av det som revideres, og serveren sjekker det.${Bevis.sms ? '' : ' Henter revisjonene …'}</p>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dato</th><th>Revisjon</th><th>Hva revideres</th><th>Revisjonsleder</th><th>Funn</th><th>Status</th></tr></thead><tbody>
+    ${R.map(v => `<tr><td class="font-mono text-xs">${esc(v.date ? fmtDate(v.date) : '')}</td><td><button class="link" data-act="bevisOpen" data-t="rev" data-id="${esc(v.id)}">${esc(v.id)}</button> ${esc(v.name || '')}<div class="text-xs text-muted">${esc(v.type || '')}</div></td><td class="text-sm">${esc(tgt(v))}</td><td class="text-sm">${esc(pers(v.lead) || v.leadText || '–')}</td><td class="text-xs">${esc(fc(v))}</td><td>${chipT(v.status || '', v.status === 'Gjennomført' ? 'ok' : v.status === 'Planlagt' && v.date && v.date < lppDay() ? 'bad' : 'warn')}</td></tr>`).join('') || '<tr><td colspan="6" class="text-muted">Ingen revisjoner ennå.</td></tr>'}
+    </tbody></table></div></section>`;
+  if (!L.length) return ny;
+  return `${ny}${form}<section class="card p-5 flex flex-col gap-3 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="h-display text-xl">Revisjonsprogram ført her før 1.24.0</h2></div>
+    <p class="text-xs text-muted">Beholdt slik det var. Nye revisjoner planlegges under Revisjoner.</p>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dato</th><th>Område</th><th>Revisor</th><th>Status</th><th></th></tr></thead><tbody>
     ${L.map(x => `<tr><td class="font-mono text-xs">${esc(x.date || '')}</td><td>${esc(x.area)}${x.note ? `<div class="text-xs text-muted">${esc(x.note)}</div>` : ''}</td><td>${esc(x.who || '')}</td><td>${chipT(x.status, x.status === 'Gjennomført' ? 'ok' : x.status === 'Planlagt' && x.date && x.date < lppDay() ? 'bad' : 'warn')}</td><td>${ed ? `<button class="btn btn-sm" data-act="samProgEdit" data-id="${esc(x.id)}">Rediger</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="text-muted">Ingen revisjoner planlagt.</td></tr>'}
     </tbody></table></div></section>`;
@@ -815,6 +875,15 @@ Object.assign(Actions, {
   samTab(el) { Sam.ui.tab = el.dataset.v; Sam.ui.form = null; renderMain(); },
   samFilter(el) { const v = el.dataset.v; if (Sam.ui.stOn && Sam.ui.st === v) { Sam.ui.stOn = false; Sam.ui.st = ''; } else { Sam.ui.stOn = true; Sam.ui.st = v; } renderMain(); },
   samFormCancel() { Sam.ui.form = null; renderMain(); },
+  /* 1.24.0: én revisjonsmodul (SamRev). */
+  samRevGo() { const w = SmsHost.win(); SmsHost.view = 'revisjoner'; go('sms'); if (w && w.LPP_go && S.view === 'sms') w.LPP_go('revisjoner'); },
+  samSakOpen(el) { SmsHost.pendingOpen = 'report:' + el.dataset.id; go('sms'); },
+  async samRevAm(el) { if (!Sam.canEdit()) return; const L = Sam.arr('amRap'); if (L.some(x => x.id === el.dataset.id)) return; L.push({ id: el.dataset.id, ...Sam.stamp() }); await Sam.save('Markert som rapportert til ' + samLeder(curAirport()) + '.'); },
+  samFunnSak(el) {
+    if (!Sam.canEdit()) return; const x = Sam.arr('funn').find(y => y.id === el.dataset.id); if (!x) return;
+    const k = samKravAlle(curAirport()).find(y => y.id === x.punkt) || kravTidligere(x.punkt);
+    SmsHost.pendingOpen = 'samfunn:' + encodeURIComponent(JSON.stringify({ id: x.id, title: x.title || '', note: x.note || '', krav: k && !kravTidligere(x.punkt) ? x.punkt : '', punkt: k ? k.punkt : '' })); go('sms');
+  },
   samFunnNew() { Sam.ui.form = { kind: 'funn', title: '', punkt: '', level: 'Avvik', status: 'Åpen', due: '', note: '' }; S.ui.samf = Sam.ui.form; renderMain(); },
   samFunnEdit(el) { const x = Sam.arr('funn').find(y => y.id === el.dataset.id); if (!x) return; Sam.ui.form = { kind: 'funn', ...clone(x) }; S.ui.samf = Sam.ui.form; renderMain(); },
   async samFunnSave() { const f = Sam.ui.form; if (!String(f.title || '').trim()) return Toast.warn('Beskriv funnet.'); const L = Sam.arr('funn'), { kind, ...rest } = f;
@@ -895,7 +964,14 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.23.0 (testfase)', date: '12.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.24.0 (testfase)', date: '12.12.2026', items: [
+  'Kontroller og møter viser om de er krevd av regelverket, anbefalt (AMC) eller veiledning. Det som er krevd av regelverket står først, og velges bare bort med begrunnelse.',
+  'Endringer godkjennes av landingsplassjef, flyplassjef eller ansvarlig leder. Saker med høy restrisiko lukkes av den samme. Serveren stopper andre.',
+  'Én revisjonsmodul: revisjoner og funn føres i SMS og vises i samsvarsovervåkingen. Et funn kan kobles til et kravpunkt, og avvik blir en sak med tiltak.',
+  'Funn markeres som rapportert til ansvarlig leder eller landingsplassjef. Kravregisteret viser åpne funn per krav.',
+  'Revisjonstypen «Tilsyn fra myndigheten» gjelder både MLFM og Luftfartstilsynet. Rapporteringsplikten viser henvisningen for regelverket plassen har.',
+  'Rettet: Min oversikt manglet i menyen, forslag gikk ikke til Safety Manager, og lange menynavn ble kuttet.'
+] }, { v: 'LuBaS 1.23.0 (testfase)', date: '12.12.2026', items: [
   'Raskere lagring i SMS når plassen har mange års data, og mye mindre minnebruk på serveren.',
   'Sikkerhetskopien og kontrollen av loggen fungerer også når databasen blir stor.',
   'Den daglige sikkerhetskopien er nå full og kan legges tilbake. Kopier eldre enn 90 dager ryddes bort, men de tre nyeste beholdes.',
@@ -1081,6 +1157,8 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.23.0 (testfase)', date: '12.12.2026', items
 const changelogHtml = () => WEB_CHANGELOG.map(c => `<div><div class="text-sm font-semibold">${esc(c.v)} · ${esc(c.date)}</div><ul class="text-sm mt-1" style="list-style:disc;padding-left:18px">${c.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
 /* ---- Oppstart ---- */
 window.addEventListener('hashchange', () => { if (!WebGate.inside) history.replaceState(null, '', location.pathname); });
+/* 1.24.0: funn og revisjoner føres i SMS. Hent SMS på nytt hver gang samsvarsovervåkingen åpnes, så listene er oppdatert. */
+window.addEventListener('hashchange', () => { if (location.hash === '#samsvar' && Bevis.aid) Bevis.load(Bevis.aid, true); });
 (function webBoot() {
   const h = location.hash.slice(1); if (ROUTES[h]) S.view = h;
   WebGate.start();
