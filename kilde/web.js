@@ -976,7 +976,10 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.26.0 (testfase)', date: '12.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.27.0 (testfase)', date: '12.12.2026', items: [
+  'Ny: «Drift av kunder» for Master Admin i testmiljøet. Viser versjon, siste sikkerhetskopi og feil per kunde, uten kundedata.',
+  '«Oppdater alle kunder» og «Ta kopi av alle kunder» går gjennom kundene etter tur. Feiler én, fortsetter de andre.'
+] }, { v: 'LuBaS 1.26.0 (testfase)', date: '12.12.2026', items: [
   'Hver kunde kan få egen adresse, egen database og egne filer. Innlogging hos én kunde gjelder ikke hos en annen.',
   'Ukjente adresser får «Siden finnes ikke».',
   'Administrator er en funksjon som kan gis videre av en administrator, for eksempel til Landingsplassjef. Det er alltid minst én. Master Admin kan alltid hjelpe.',

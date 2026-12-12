@@ -101,6 +101,10 @@ final class Api {
 
       case 'comboStatus': { $aid = self::s($a, 'aid', 60); Tilgang::krevLese($me, $aid); return ['rules' => Rollekombinasjoner::regler(), 'breaches' => Rollekombinasjoner::brudd($aid, Register::data('sms', $aid))]; }
 
+      /* 1.27.0: drift av kunder, bare for Master Admin i testmiljøet. Bare driftsdata, aldri kundedata. */
+      case 'kundeDrift': return Kundedrift::status($me);
+      case 'kundeDriftOppdater': return Kundedrift::oppdaterAlle($me);
+      case 'kundeDriftKopi': return Kundedrift::kopiAlle($me);
       case 'backupNow': Tilgang::krevAdmin($me); return ['name' => Tjenester::taKopi($me, 'manuell')];
       case 'backupList': return Tjenester::kopier($me);
     }

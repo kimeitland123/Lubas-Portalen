@@ -13,6 +13,10 @@
 declare(strict_types=1);
 
 final class Kundeoppsett {
+  /** Oppsettfilen og felles oppsett for denne kjøringen, til siden «Drift av kunder» (1.27.0). */
+  private static string $cfgFil = ''; private static array $felles = [];
+  public static function cfgFil(): string { return self::$cfgFil; }
+  public static function felles(): array { return self::$felles; }
   public const KODE = '/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/';
   /** Felt som må stå i kundens fil, fordi de skiller kunden fra de andre. */
   private const PAAKREVD = ['db_dsn', 'db_user', 'db_pass', 'data_dir', 'verter'];
@@ -103,6 +107,7 @@ final class Kundeoppsett {
 
   /** Velger oppsettet for denne kjøringen. Gir oppsettet, eller stopper med en melding. */
   public static function velg(array $felles, string $cfgFil, bool $cli, array &$argv): array {
+    self::$cfgFil = $cfgFil; self::$felles = $felles;
     $kode = $cli ? self::fraArgv($argv) : null;
     $alle = self::les(self::mappe($cfgFil), $felles);
     if (!$alle) {
