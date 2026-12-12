@@ -118,6 +118,8 @@ T::sjekk(!str_contains(json_encode($raa, JSON_UNESCAPED_UNICODE), 'Bjørn'), 'na
 $fr = (string)$pdo->query("SELECT rapportor FROM sms_fortrolig WHERE sak_id='RAP-2026-001'")->fetchColumn(); T::sjekk(str_starts_with($fr, 'enc') && !str_contains($fr, 'Bjørn'), 'navnet i den anonyme meldingen er kryptert i databasen');
 T::sjekk($raa->reports[0]->jc->cls === '', 'vanlig bruker kan ikke sette rettferdig kultur');
 T::sjekk($raa->matrix->scale === 'LF', 'vanlig bruker kan ikke endre risikomatrisen (ignorert)');
+T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['suppliers' => ['t' => 'set', 'v' => [['id' => 'LEV-x', 'name' => 'Falsk leverandør']]]])], 'bruker sender endring i leverandørregisteret');
+T::sjekk(!property_exists($smsRaa('lp-a'), 'suppliers'), 'vanlig bruker kan ikke endre leverandørregisteret (ignorert)');
 T::sjekk($r->data->reports[0]->reporter === 'Bjørn Alfa', 'rapportøren ser sitt eget navn på egen anonym sak');
 $v = $rA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data;
 T::sjekk($v->reports[0]->reporter === '' && $v->reports[0]->reporterId === '' && $v->reports[0]->flow[0]->by === 'Konfidensiell rapportør' && $v->log[0]->user === 'Konfidensiell rapportør', 'lesetilgang ser ikke hvem som rapporterte');

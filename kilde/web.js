@@ -599,7 +599,7 @@ const Sam = {
 /* 1.21.0: bevis per krav. Hvert krav kan kobles til dokumenter, kontroller, risikovurderinger, møter og revisjoner.
    Bare type og id lagres i samsvar. Navnet hentes fra det brukeren selv har tilgang til, så samsvarsoversikten aldri viser
    titler fra dokumenter eller saker brukeren ikke kan åpne. Serveren sjekker formatet (Tjenester::sjekkBevis). */
-const BEVIS_T = { doc: 'Dokument', check: 'Kontroll', risk: 'Risikovurdering', meeting: 'Møte', rev: 'Revisjon' };
+const BEVIS_T = { doc: 'Dokument', check: 'Kontroll', risk: 'Risikovurdering', meeting: 'Møte', rev: 'Revisjon', supplier: 'Leverandør' };
 const Bevis = {
   aid: null, docs: null, sms: null, loading: false,
   async load(aid, force) {
@@ -619,6 +619,7 @@ const Bevis = {
     if (t === 'risk') return arr('risks').map(k => ({ id: k.id, title: `${k.id} ${k.title || ''}`.trim(), sub: k.status || '' }));
     if (t === 'meeting') return arr('meetings').map(x => ({ id: x.id, title: `${x.id} · ${x.date || ''}`, sub: x.status || '' }));
     if (t === 'rev') return arr('revs').map(v => ({ id: v.id, title: `${v.id} ${v.name || ''}`.trim(), sub: [v.type, v.status, v.date].filter(Boolean).join(' · ') }));
+    if (t === 'supplier') return arr('suppliers').filter(x => alle || x.active !== false).map(x => ({ id: x.id, title: x.name || x.id, sub: [x.service, x.active === false ? 'avsluttet' : ''].filter(Boolean).join(' · ') })); /* 1.35.0 */
     return [];
   },
   find(b) { return this.list(b.t, true).find(x => x.id === b.id) || null; },
@@ -687,7 +688,7 @@ function bevisChips(k, v, ed) {
 function viewBevisModal(m) {
   const k = samKravAlle(curAirport()).find(x => x.id === m.krav) || { punkt: m.krav, tittel: '' }, har = new Set(Bevis.of(m.krav).map(b => b.t + ':' + b.id)), q = (m.q || '').trim().toLowerCase();
   const L = Bevis.list(m.t).filter(x => !q || (x.title + ' ' + x.sub + ' ' + x.id).toLowerCase().includes(q));
-  const tom = { doc: 'Ingen dokumenter i dokumentasjonen.', check: 'Ingen kontroller i SMS.', risk: 'Ingen risikovurderinger i SMS.', meeting: 'Ingen møter i SMS.', rev: 'Ingen revisjoner i SMS.' };
+  const tom = { doc: 'Ingen dokumenter i dokumentasjonen.', check: 'Ingen kontroller i SMS.', risk: 'Ingen risikovurderinger i SMS.', meeting: 'Ingen møter i SMS.', rev: 'Ingen revisjoner i SMS.', supplier: 'Ingen leverandører i SMS. Registrer dem under Organisasjon og kompetanse → Leverandører.' };
   return `<div class="modal-back" data-act="closeModal" data-self="1"><div class="modal card p-6 flex flex-col gap-3" role="dialog" aria-modal="true" aria-labelledby="bvTitle" style="width:min(760px,100%);max-height:90vh">
     <div class="flex items-start justify-between gap-3"><div><h2 class="h-display text-xl" id="bvTitle">Koble bevis til ${esc(k.punkt)}</h2><p class="text-sm text-muted">${esc(k.tittel || '')}</p></div><button type="button" class="btn btn-sm btn-ghost" data-act="closeModal" aria-label="Lukk">✕</button></div>
     <div class="seg seg-plain" role="tablist" aria-label="Type bevis">${Object.entries(BEVIS_T).map(([t, l]) => `<button type="button" role="tab" aria-pressed="${m.t === t}" aria-selected="${m.t === t}" data-act="bevisT" data-v="${t}">${l}</button>`).join('')}</div>
@@ -1006,7 +1007,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.34.0 (testfase)', date: '12.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.35.0 (testfase)', date: '12.12.2026', items: [
+  'Leverandører: register over tjenester som leveres av andre, med avtale, godkjenning, revisjon før avtalen, ansvarlig og neste evaluering. Mangler vises, og den ansvarlige får oppgave før evalueringen. Leverandøren kan kobles som bevis i kravregisteret.'] },
+{ v: 'LuBaS 1.34.0 (testfase)', date: '12.12.2026', items: [
   'Sammenlign plassene: ledelsen med flere plasser ser samsvar, avvik, åpne funn, svake barrierer, sikkerhetskultur og trend side om side på startsiden. Beste verdi er uthevet. Bare egne plasser, aldri andre kunder.'] },
 { v: 'LuBaS 1.33.0 (testfase)', date: '12.12.2026', items: [
   'Måling av sikkerhetskultur (valgfri): ledelsen starter en måling i Sikkerhetsbildet, og alle på landingsplassen svarer anonymt på tolv påstander fra Min oversikt. Resultatet vises per område med trend fra år til år, når målingen er lukket og minst fem har svart. Serveren lagrer bare summer, ikke enkeltsvar.'] },

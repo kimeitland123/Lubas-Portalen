@@ -395,6 +395,18 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(btw.bow && btw.skjema, 'Bow-tie: årsak, forebyggende og begrensende barrierer og konsekvens vises på risikovurderingen');
   ok(JSON.stringify(btw.hist) === '["Implementert"]' && Array.isArray(btw.gaps) && btw.gaps.length === 0, 'Bow-tie: statusendring lagres med dato, og en fare med virksomme barrierer på begge sider har ingen svakhet ' + JSON.stringify(btw));
   ok(btw.tab, 'Bow-tie: fanen Barrierer viser alle barrierene');
+  // Leverandører (1.35.0, ADR.OR.D.010): register, mangler vises, oppgave når evalueringen nærmer seg, søk
+  const lev = sf ? await sf.evaluate(async () => {
+    const vent = ms => new Promise(r => setTimeout(r, ms));
+    UI.orgTab = 'lev'; LPP_go('organisasjon'); await vent(400);
+    document.querySelector('[data-supnew]').click(); await vent(300);
+    document.getElementById('f-supN').value = 'Lysservice AS'; document.getElementById('f-supS').value = 'Vedlikehold av lysanlegg';
+    document.getElementById('f-supE').value = today(); document.querySelector('#supForm button.btn-primary').click(); await vent(800);
+    const x = supAll().find(y => y.name === 'Lysservice AS'), txt = document.getElementById('view').textContent;
+    const oppg = myTasks().some(t => t.id === 'sup-eval:' + (x && x.id)), sok = searchAll('Lysservice').some(r => r.open === 'supplier:' + (x && x.id));
+    return { lagret: !!x, mangler: /Mangler skriftlig avtale/.test(txt) && /Ingen revisjon før avtalen/.test(txt), oppg, sok };
+  }) : {};
+  ok(lev.lagret && lev.mangler && lev.oppg && lev.sok, 'Leverandører: registrert, mangler vises, oppgave om evaluering og treff i søket ' + JSON.stringify(lev));
   // Måling av sikkerhetskultur (1.33.0): ledelsen starter, alle svarer anonymt fra Min oversikt
   const kul = sf ? await sf.evaluate(async () => {
     const vent = ms => new Promise(r => setTimeout(r, ms));

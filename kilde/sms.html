@@ -1303,6 +1303,7 @@ function LPP_open(ref) {
     if ((S.reports || []).some(r => r.fraSamsvar === f.id)) return toast('Funnet er allerede en sak.');
     return reportForm({__new:true, __keep:true, type:'Farlig forhold/avvik', title:String(f.title || '').slice(0, 140), desc:`Funn fra samsvarsovervåkingen${f.punkt ? ' (' + f.punkt + ')' : ''}: ${f.title || ''}${f.note ? '\n\n' + f.note : ''}`, fraSamsvar:f.id, krav:f.krav || '', area:'other', severity:'D'}); }
   /* 1.31.0: «Lag tilsynsmappe» i samsvarsovervåkingen åpner Rapporter og lager mappen. */
+  if (kind === 'supplier') { const x = supAll().find(y => y.id === id); if (!x) return toast('Leverandøren finnes ikke.'); return supplierForm(x); }
   if (kind === 'mappe') { if (!canMR()) return toast('Tilsynsmappen er for ledelsen.'); if (window.LPP_go) LPP_go('produkter'); return printMappe(); }
   const L = {report:S.reports, risk:S.risks, meeting:S.meetings, rev:S.revs, check:S.checks}[kind], x = (L || []).find(y => y.id === id);
   if (!x) { toast('Posten finnes ikke, eller du har ikke tilgang til den.'); return; }
@@ -1608,9 +1609,73 @@ const depPeriodFields = (key, per) => `<div class="grid gap-2 grid-cols-2">${fld
 const canComp = id => !!CTX.canEdit && (P.adm || P.sm || ledDepts().some(d => inDeptU(d, id)));
 function orgHead(tab, acts = '') {
   UI.orgTab = tab;
-  return pageHead('Organisering', 'Organisasjon og kompetanse', acts, 'Hvem som leder og har rollene (oversikt), og kompetansen mot kravene i rollene. Avdelinger, roller og stedfortredere settes under Brukere og organisasjon.') + tabs('orgTab', [['oversikt', 'Oversikt'], ['kompetanse', 'Kompetanse']]);
+  return pageHead('Organisering', 'Organisasjon og kompetanse', acts, 'Hvem som leder og har rollene (oversikt), og kompetansen mot kravene i rollene. Avdelinger, roller og stedfortredere settes under Brukere og organisasjon.') + tabs('orgTab', [['oversikt', 'Oversikt'], ['kompetanse', 'Kompetanse'], ['lev', 'Leverandører']]);
 }
-function viewOrg() { return UI.orgTab === 'kompetanse' ? viewComp() : viewOrgOverview(); }
+function viewOrg() { return UI.orgTab === 'kompetanse' ? viewComp() : UI.orgTab === 'lev' ? viewSuppliers() : viewOrgOverview(); }
+/* ===== Leverandører og innleide tjenester (1.35.0) =====
+   Tjenester, utstyr og systemer som leveres av andre (EASA: ADR.OR.D.010 med AMC1 og GM1–2; militær: avtaler etter forskriften § 8).
+   Skriftlig avtale, godkjenning hos leverandøren, revisjon før avtalen, ansvarlig i egen organisasjon og neste evaluering.
+   Ledelsen registrerer. Alle på landingsplassen kan lese. */
+const supAll = () => (S && Array.isArray(S.suppliers) ? S.suppliers : []);
+const canSup = () => !!CTX.canEdit && (P.sm || P.lps || P.adm || P.op);
+function supIssues(x) {
+  const t = today(), o = [];
+  if (x.active === false) return o;
+  if (!x.agreementDoc && !(x.agreementRef || '').trim()) o.push(['Mangler skriftlig avtale', 'crit']);
+  if (x.approvalTo && x.approvalTo < t) o.push(['Godkjenningen er utløpt ' + fmtD(x.approvalTo), 'crit']);
+  else if (x.approvalTo && x.approvalTo <= addDays(t, 60)) o.push(['Godkjenningen utløper ' + fmtD(x.approvalTo), 'warn']);
+  if (!x.certified && !x.preAuditRev && !x.preAuditDate) o.push(['Ingen revisjon før avtalen', 'warn']);
+  if (!x.owner) o.push(['Ingen ansvarlig i egen organisasjon', 'warn']);
+  if (x.nextEval && x.nextEval < t) o.push(['Evaluering forfalt ' + fmtD(x.nextEval), 'crit']);
+  else if (!x.nextEval) o.push(['Ingen dato for neste evaluering', 'warn']);
+  return o;
+}
+function supTasks() {
+  if (!(P.sm || P.lps || P.op)) return [];
+  return supAll().filter(x => x.active !== false).flatMap(x => { const t = today(), L = [];
+    if (x.nextEval && x.nextEval <= addDays(t, 30)) L.push({id:'sup-eval:' + x.id, kind:'Evaluer leverandør', owner:x.owner || 'f:smgr', text:`${x.name}: evaluer leveransen og om kravene fortsatt er oppfylt.`, due:x.nextEval, ref:x.name, open:'supplier:' + x.id});
+    if (x.approvalTo && x.approvalTo <= addDays(t, 60)) L.push({id:'sup-appr:' + x.id, kind:'Godkjenning hos leverandør', owner:x.owner || 'f:smgr', text:`${x.name}: godkjenningen ${x.approvalTo < t ? 'er utløpt' : 'utløper'}. Be om ny, eller vurder leveransen.`, due:x.approvalTo, ref:x.name, open:'supplier:' + x.id});
+    return L; });
+}
+function viewSuppliers() {
+  const L = supAll(), docs = DOCLIST || [], docT = id => (docs.find(d => d.id === id) || {}).title || '';
+  loadDocStat();
+  const act = canSup() ? '<button type="button" class="btn btn-primary" data-supnew="1">Registrer leverandør</button>' : '';
+  const ref = (CTX.profile || {}).easa ? 'ADR.OR.D.010 (AMC1 og GM1–2): skriftlig avtale, leveransen med i SMS og samsvarsovervåkingen, revisjon av leverandøren før avtalen, og ansvar i egen organisasjon. ' : '';
+  return orgHead('lev', act) + `<section class="panel"><div class="panel-head"><h2>Leverandører og innleide tjenester</h2><span class="text-xs muted">${L.filter(x => x.active !== false).length} aktive</span></div>
+    <div class="panel-body text-sm muted">${ref}Ansvaret for det som leveres, ligger alltid hos landingsplassen. Koble leverandøren som bevis i kravregisteret.</div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Leverandør</th><th>Leverer</th><th>Avtale</th><th>Godkjenning</th><th>Ansvarlig</th><th>Neste evaluering</th><th>Status</th></tr></thead><tbody>
+    ${L.map(x => { const is = supIssues(x); return `<tr style="cursor:pointer" data-open="supplier:${esc(x.id)}"><td class="font-semibold">${esc(x.name)}${x.active === false ? ' ' + pill('Avsluttet', 'muted', 'nodot') : ''}</td><td class="text-sm">${esc(x.service || '')}</td>
+      <td class="text-sm">${x.agreementDoc ? esc(docT(x.agreementDoc) || 'Dokument') : esc(x.agreementRef || '—')}</td><td class="text-sm">${x.certified ? esc(x.approval || 'Godkjent') + (x.approvalTo ? ' · til ' + fmtD(x.approvalTo) : '') : 'Arbeider under plassens godkjenning'}</td>
+      <td class="text-sm">${whoText(x.owner) || '—'}</td><td class="mono text-xs">${fmtD(x.nextEval) || '—'}</td><td>${x.active === false ? '' : is.length ? is.map(([t, tone]) => pill(t, tone, 'nodot')).join(' ') : pill('I orden', 'ok', 'nodot')}</td></tr>`; }).join('') || `<tr><td colspan="7" class="muted">Ingen leverandører registrert.${canSup() ? ' Registrer for eksempel vedlikehold, brann og redning, opplæring eller oppmåling som leveres av andre.' : ''}</td></tr>`}
+    </tbody></table></div></section>`;
+}
+function supplierForm(x) {
+  const isNew = !x, d = x || {name:'', service:'', certified:false, active:true};
+  const docs = (DOCLIST || []).slice().sort((a, b) => String(a.title).localeCompare(String(b.title), 'nb')), ed = canSup();
+  const dis = ed ? '' : 'disabled';
+  openModal(isNew ? 'Registrer leverandør' : d.name, `<form id="supForm" class="grid gap-3 sm:grid-cols-2">
+    ${fld('Leverandør', inp('supN', d.name, 'text', `required maxlength="160" ${dis}`), '', 'sm:col-span-2')}
+    ${fld('Hva leveres', txt('supS', d.service, 2, `maxlength="500" placeholder="F.eks. vedlikehold av lysanlegg, brann og redning, opplæring" ${dis}`), '', 'sm:col-span-2')}
+    ${fld('Skriftlig avtale i dokumentasjonen', `<select class="inp" id="f-supD" name="supD" ${dis}><option value="">Ingen valgt</option>${docs.map(o => `<option value="${esc(o.id)}" ${o.id === d.agreementDoc ? 'selected' : ''}>${esc(o.title)}${o.type ? ' · ' + esc(o.type) : ''}</option>`).join('')}</select>`, 'Last opp avtalen i dokumentasjonen først')}
+    ${fld('Eller avtalereferanse', inp('supAR', d.agreementRef || '', 'text', `maxlength="200" ${dis}`))}
+    <label class="check sm:col-span-2"><input type="checkbox" id="f-supC" ${d.certified ? 'checked' : ''} ${dis}><span>Leverandøren har selv godkjenning, sertifikat eller erklæring for leveransen</span></label>
+    ${fld('Godkjenning (type og nummer)', inp('supA', d.approval || '', 'text', `maxlength="200" ${dis}`))}${fld('Godkjenningen gjelder til', inp('supAT', d.approvalTo || '', 'date', dis))}
+    ${fld('Revisjon før avtalen', `<select class="inp" id="f-supR" name="supR" ${dis}><option value="">Ingen valgt</option>${(S.revs || []).map(v => `<option value="${esc(v.id)}" ${v.id === d.preAuditRev ? 'selected' : ''}>${esc(v.id)} ${esc(v.name || '')} ${fmtD(v.date)}</option>`).join('')}</select>`, 'Eller før opp datoen')}
+    ${fld('Dato for revisjonen', inp('supRD', d.preAuditDate || '', 'date', dis))}
+    ${fld('Ansvarlig i egen organisasjon', `<select class="inp" id="f-supO" name="supO" ${dis}>${whoOpts(d.owner || '')}</select>`)}${fld('Neste evaluering', inp('supE', d.nextEval || '', 'date', dis))}
+    ${fld('Merknad', txt('supM', d.note || '', 2, `maxlength="1000" ${dis}`), '', 'sm:col-span-2')}
+    ${isNew ? '' : `<label class="check sm:col-span-2"><input type="checkbox" id="f-supX" ${d.active === false ? 'checked' : ''} ${dis}><span>Avtalen er avsluttet</span></label>`}
+    ${(() => { const is = supIssues(d); return !isNew && is.length ? `<div class="sm:col-span-2 flex flex-wrap gap-1">${is.map(([t, tone]) => pill(t, tone, 'nodot')).join('')}</div>` : ''; })()}
+    <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-close>${ed ? 'Avbryt' : 'Lukk'}</button>${ed ? `<button class="btn btn-primary">${isNew ? 'Registrer leverandør' : 'Lagre leverandør'}</button>` : ''}</div></form>`, {onMount: b => {
+      $('#supForm', b).addEventListener('submit', e => { e.preventDefault(); if (!ed) return; const v = id => ($('#f-' + id, b).value || '').trim();
+        const data = {name:v('supN'), service:v('supS'), agreementDoc:v('supD'), agreementRef:v('supAR'), certified:$('#f-supC', b).checked, approval:v('supA'), approvalTo:v('supAT'), preAuditRev:v('supR'), preAuditDate:v('supRD'), owner:v('supO'), nextEval:v('supE'), note:v('supM'), active:isNew ? true : !$('#f-supX', b).checked};
+        if (!data.name) return toast('Skriv navnet på leverandøren.');
+        S.suppliers = supAll();
+        if (isNew) S.suppliers.push({id:'LEV-' + uid().slice(0, 8), createdAt:today(), createdBy:MY_NAME, ...data}); else Object.assign(x, data, {updatedAt:today(), updatedBy:MY_NAME});
+        save(isNew ? `Leverandør registrert: ${data.name}` : `Leverandør lagret: ${data.name}`); closeModal(); render(); }); }});
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-supnew]')) supplierForm(null); });
 document.addEventListener('click', e => { const t = e.target.closest('[data-openusers]'); if (t && BR && BR.openUsers) BR.openUsers(t.dataset.openusers); });
 function viewComp() {
   const dp = UI.kdept || '', dept = deptById(dp), all = CTX.people || [];
@@ -2078,7 +2143,7 @@ function myTasks() {
   if (P.sm) { const f = frister();
     S.reports.forEach(r => { if (r.date >= FB_FRA && !(r.feedback || {}).date && (r.reporter || r.reporterId)) out.push({id:'fb:' + r.id, kind:'Gi tilbakemelding til den som meldte', owner:'f:smgr', text:r.title, due:addDays(r.date, f.feedback), ref:r.id, open:`report:${r.id}`});
       (r.capa || []).forEach(c => { if (c.status === 'Fullført' && c.doneAt && c.doneAt >= FB_FRA) out.push({id:'eff:' + c.id, kind:'Vurder om tiltaket virket', owner:'f:smgr', text:c.action, due:addDays(c.doneAt, f.effect), ref:r.id, open:`report:${r.id}`, set:() => { c.status = 'Verifisert'; c.verifiedBy = MY_NAME || ME(); c.verifiedAt = today(); }}); }); }); }
-  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks());
+  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks(), ...supTasks());
   /* risiko – bekreft ny plassering etter verifiserte tiltak, og revurdering som har forfalt. */
   (S.risks || []).forEach(k => { if (k.temp || ['Avsluttet', 'Avvist'].includes(k.status)) return; const mine = (k.owner && isMineOwner(k.owner)) || (!k.owner && P.sm);
     if (k.movePend && (mine || P.sm)) out.push({id:'rmove:' + k.id, kind:'Risiko: bekreft ny plassering', owner:k.owner || 'f:smgr', text:`Tiltakene i ${k.movePend.from} er verifisert. Vurder om ${k.id} skal flyttes i matrisen.`, due:k.movePend.at, ref:k.id, open:`risk:${k.id}`, set:() => { revise(k, `Ingen endring i plassering etter tiltakene i ${k.movePend.from}`); delete k.movePend; }});
@@ -2257,6 +2322,7 @@ function searchAll(q) {
     (S.risks || []).forEach(k => { if (hit(k.id, k.title, k.operation, whoName(k.owner))) out.push({open:`risk:${k.id}`, code:k.id, title:k.title, sub:`Risikovurdering · ${k.status}`}); });
     (S.meetings || []).forEach(m => { if (hit(m.id, m.board, boardBy(m.board).name, ...(m.decisions || []), ...(m.actions || []).map(a => a.text))) out.push({open:`meeting:${m.id}`, code:m.id, title:boardBy(m.board).name + ' ' + fmtD(m.date), sub:`Møte · ${m.status}`}); });
     (S.revs || []).forEach(v => { if (hit(v.id, v.name, v.summary, ...(v.findings || []).map(f => f.text))) out.push({open:`rev:${v.id}`, code:v.id, title:v.name, sub:`Revisjon · ${v.status}`}); });
+    supAll().forEach(x => { if (hit(x.id, x.name, x.service, x.approval, x.note)) out.push({open:`supplier:${x.id}`, code:x.id, title:x.name, sub:`Leverandør${x.service ? ' · ' + x.service : ''}`}); });
     /* 1.30.0: søket dekker også endringer, arbeid, kontroller, dokumenter og kravpunkter. */
     (S.changes || []).forEach(c => { if (hit(c.id, c.title, c.desc, whoName(c.owner))) out.push({open:`change:${c.id}`, code:c.id, title:c.title || '', sub:`Endring · ${chStText(c.status || c.step || '')}`}); });
     (S.works || []).forEach(w => { if (hit(w.id, w.title, w.desc, w.location)) out.push({open:`work:${w.id}`, code:w.id, title:w.title || '', sub:`Arbeid · ${w.status || ''}`}); });
@@ -2485,6 +2551,7 @@ function mappeOrg() {
   const funcs = ['lpsjef', 'smgr', ...(pr.easa ? ['am', 'cmm'] : [])];
   const fRow = f => { const who = ppl.filter(p => (p.funcs || []).includes(f)).map(p => p.name), dep = (S.deputies || {})[f]; return [esc(lbl[f] || FUNC_NAMES[f] || f), who.length ? esc(who.join(', ')) : '<b>Ingen har funksjonen</b>', dep ? esc(personName(dep)) : '—']; };
   return `<h3>Ledelse</h3>${smPrintLine()}${tbl(['Funksjon', 'Hvem', 'Stedfortreder'], funcs.map(fRow))}
+    <h3>Leverandører og innleide tjenester</h3>${tbl(['Leverandør', 'Leverer', 'Godkjenning', 'Ansvarlig', 'Neste evaluering', 'Merknader'], supAll().filter(x => x.active !== false).map(x => [esc(x.name), esc(x.service || ''), x.certified ? esc(x.approval || 'Godkjent') + (x.approvalTo ? ' til ' + fmtD(x.approvalTo) : '') : 'Under plassens godkjenning', whoText(x.owner) || '—', fmtD(x.nextEval) || '—', supIssues(x).map(([t]) => esc(t)).join('<br>') || 'I orden']))}
     <h3>Avdelinger</h3>${tbl(['Avdeling', 'Leder', 'Stedfortreder', 'Særskilt ansvar', 'Medlemmer'], (S.depts || []).map(d => [esc(d.name), d.leader ? esc(personName(d.leader)) : '<b>Ingen leder</b>', d.deputy ? esc(personName(d.deputy)) : '—', (d.duties || []).filter(u => (u.holders || []).length).map(u => `${esc(u.title)}: ${(u.holders || []).map(personName).filter(Boolean).map(esc).join(', ')}`).join('<br>') || '—', String((d.members || []).length)]))}`;
 }
 function mappeKomp() {
@@ -4732,7 +4799,8 @@ document.addEventListener('click', e => {
   if (ds.open) { const i = ds.open.indexOf(':'), kind = ds.open.slice(0, i), id = ds.open.slice(i + 1);
     return ({report: showReport, risk: showRisk, meeting: showMeeting,
       lesson: x => showMsg(x), inbox: x => showInbox(x), rev: showRev, work: showWork, change: showChange, task: showTask, fullmakt: showFullmakt,
-      check: x => { const c = (S.checks || []).find(y => y.id === x); if (c) checkForm(c); }})[kind]?.(id); }
+      check: x => { const c = (S.checks || []).find(y => y.id === x); if (c) checkForm(c); },
+      supplier: x => { const c = supAll().find(y => y.id === x); if (c) supplierForm(c); }})[kind]?.(id); }
   if (ds.cell !== undefined && !t.closest('#modal')) { UI.riskCell = UI.riskCell === ds.cell ? '' : ds.cell; UI.riskTab = 'fare'; if (view !== 'risiko') location.hash = 'risiko'; else render(); return; }
   if (ds.rstatus !== undefined) { UI.riskStatus = ds.rstatus; return render(); }
   if (ds.board) { UI.board = ds.board; return render(); }
