@@ -1007,7 +1007,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.40.0 (testfase)', date: '12.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.41.0 (testfase)', date: '12.12.2026', items: [
+  'Endringer på EASA-plass: listen over endringer som krever forhåndsgodkjenning vises i skjemaet. Det som berøres i sertifikat og flyplasshåndbok, og hvilke sertifiseringsspesifikasjoner som gjelder, registreres. Søknadsgrunnlaget kan skrives ut.'] },
+{ v: 'LuBaS 1.40.0 (testfase)', date: '12.12.2026', items: [
   'Kompetansehistorikk: når en kompetanse fornyes eller fjernes, tas den gamle registreringen vare på. Den vises under Tidligere registreringer og kan ikke endres eller slettes.'] },
 { v: 'LuBaS 1.39.0 (testfase)', date: '12.12.2026', items: [
   'Avvik fra tilsyn: fristen avtalt med myndigheten, når tiltaksplanen ble sendt og når gjennomføringen ble vist, registreres i saken. Safety Manager får oppgave før fristen, og passert frist vises rødt. På EASA-plasser registreres også når bakkeoperatører ble informert.'] },

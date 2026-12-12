@@ -282,12 +282,25 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(onb.after && /^Starter /.test(onb.after.start), 'Oppstart: fristen regnes fra startdatoen');
   // Endringer og arbeid på EASA-plass (ADR.OR.B.040 og ADR.OPS.B.070)
   const chg = df ? await df.evaluate(() => { const c = {id:'END-T', step:'Risikovurdert', easaCat:'forhand', status:'Utkast'}; const o = {};
-    o.f = chNext(c); c.parties = 'Lufttrafikktjenesten'; c.compliance = 'CS-ADR-DSN vurdert'; o.ok = chNext(c);
+    o.f = chNext(c); c.parties = 'Lufttrafikktjenesten'; c.compliance = 'CS-ADR-DSN vurdert'; o.aff = chNext(c); c.affected = 'Vilkår 3 i sertifikatet'; o.ok = chNext(c);
     c.step = 'Godkjent'; o.pre = chNext(c); c.status = 'Sendt til myndigheten'; o.preSent = chNext(c); c.status = 'Godkjent'; o.preOk = chNext(c);
     c.easaCat = 'melding'; c.status = 'Sendt til myndigheten'; o.mel = chNext(c);
     const w = {id:'ARB-T', title:'Test', status:'Godkjent', impact:'none', movement:true}; S.works = S.works || []; S.works.push(w); const t0 = window.toast; let msg = ''; window.toast = m => { msg = m; }; try { workStep(w, 'Pågår'); } finally { window.toast = t0; } o.work = {st:w.status, msg}; S.works = S.works.filter(x => x.id !== 'ARB-T'); closeModal && closeModal();
     return o; }) : {};
   ok(chg.f && !chg.f.ok && /ADR\.OR\.B\.040 \(f\)/.test(chg.f.text) && chg.ok.ok, 'EASA: berørte parter og samsvar kreves før godkjenning');
+  ok(chg.aff && !chg.aff.ok && /AMC1 ADR\.OR\.B\.040/.test(chg.aff.text), 'EASA (1.41.0): ved forhåndsgodkjenning kreves det som berøres i sertifikat og håndbok');
+  const g1 = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)); const o = {};
+    const c = {id:nextId('END'), title:'Ny lavsiktsprosedyre', desc:'Test', step:'Registrert', status:'Utkast', easaCat:'melding', owner:'', kinds:{}, flow:[], docs:[], workIds:[]}; (S.changes = S.changes || []).push(c);
+    chForm(c); await vent(500); const f = document.getElementById('chEdit'); o.liste = !!f && f.querySelectorAll('[name^="gm1:"]').length === 10; const ow = f.elements.owner; if (ow && !ow.value) ow.value = [...(ow.options || [])].map(x => x.value).find(Boolean) || ''; o.eier = !!(ow && ow.value);
+    const t0 = window.toast; let msg = ''; window.toast = m => { msg = m; };
+    try { f.querySelector('[name="gm1:lvp"]').checked = true; f.querySelector('button.btn-primary').click(); await vent(200); } finally { window.toast = t0; }
+    o.stopp = /forhåndsgodkjenning/.test(msg) && c.easaCat === 'melding';
+    f.querySelector('[name="easaCat"]').value = 'forhand'; f.querySelector('[name="affected"]').value = 'Kapittel 4 i flyplasshåndboken'; f.querySelector('button.btn-primary').click(); await vent(500);
+    o.lagret = c.easaCat === 'forhand' && !!(c.gm1 || {}).lvp && c.affected === 'Kapittel 4 i flyplasshåndboken';
+    o.knapp = !!document.querySelector('#modal [data-chapp]'); if (!o.knapp) { closeModal(); S.changes = S.changes.filter(x => x.id !== c.id); return o; } document.querySelector('#modal [data-chapp]').click(); await vent(300);
+    const p = document.getElementById('lppPrint'); o.utskrift = !!p && /Søknad om forhåndsgodkjenning/.test(p.textContent) && /Lavsiktsprosedyrer/.test(p.textContent) && /\(d\) Sikkerhetsvurdering/.test(p.textContent);
+    closeModal(); S.changes = S.changes.filter(x => x.id !== c.id); await save('test'); return o; }) : {};
+  ok(g1.liste && g1.stopp && g1.lagret && g1.knapp && g1.utskrift, 'EASA (1.41.0): listen i GM1 tvinger forhåndsgodkjenning, og søknadsgrunnlaget skrives ut etter AMC1 ' + JSON.stringify(g1));
   ok(chg.pre && !chg.pre.to && /forhåndsgodkjenning/.test(chg.pre.text) && !chg.preSent.to && chg.preOk.to === 'Innført', 'EASA: endring med forhåndsgodkjenning innføres først etter godkjenning');
   ok(chg.mel && chg.mel.to === 'Innført', 'EASA: endring som bare meldes, kan innføres når den er meldt');
   ok(chg.work && chg.work.st === 'Godkjent' && /ADR\.OPS\.B\.070/.test(chg.work.msg), 'EASA: arbeid på bevegelsesområdet starter ikke uten sikkerhetsvurdering og arbeidstillatelse');
