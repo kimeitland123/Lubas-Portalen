@@ -3982,6 +3982,7 @@ function checkForm(c) {
   openModal(isNew ? 'Ny kontroll eller øvelse' : d.title, `
     <form id="ckForm" class="grid gap-4 sm:grid-cols-2">
       ${lock ? `<div class="notice sm:col-span-2">Kravet er sentralt fastsatt (${esc(d.ref)}). Innhold og frekvens kan bare endres av Master Admin (SMS – innstillinger og data). Ansvarlig og dokumentasjonssted fylles ut lokalt.</div>` : ''}
+      ${d.freq || d.note ? `<div class="text-sm sm:col-span-2">${d.freq ? `<b>Hyppighet:</b> ${esc(d.freq)}. ` : ''}${d.note ? esc(d.note) : ''}</div>` : ''}
       ${fld('Kontroll, test eller øvelse', inp('title', d.title, 'text', `required ${dl}`), '', 'sm:col-span-2')}
       ${fld('Tjeneste', sel('service', SERVICES, d.service, dl))}${fld('Referanse', inp('ref', d.ref, 'text', dl))}
       ${fld('Intervall i dager', inp('intervalDays', d.intervalDays ?? '', 'number', `${lock || CTX.masterMode ? '' : 'required'} min="0.25" step="0.25" ${dl}`), d.intervalDays == null && lock ? (d.eventDriven ? 'Hendelsesstyrt: gjennomføres ved behov' : 'Ikke fastsatt sentralt. Sett hyppigheten lokalt under.') : '0,5 = to ganger per døgn')}${lock && !CTX.masterMode ? fld('Lokal hyppighet i dager', inp('localDays', d.localDays || '', 'number', `min="0.25" step="0.25" ${d.intervalDays != null ? `max="${d.intervalDays}"` : ''} ${CTX.canEdit ? '' : 'disabled'}`), d.intervalDays != null ? 'Kan bare være lik eller strengere enn det sentrale kravet. Tomt = sentralt krav.' : 'Settes av landingsplassen.') : ''}${fld('Frekvens (tekst)', inp('freq', d.freq, 'text', dl))}

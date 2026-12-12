@@ -342,7 +342,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(await sm.evaluate(() => !!document.querySelector('a[href="#samsvar"]')), 'Samsvarsovervåking også på militær plass');
   await sm.evaluate(() => { location.hash = 'samsvar'; }); await sm.waitForTimeout(1500);
   const smT = await sm.textContent('#main');
-  ok(/Kravregister \(24 punkter\)/.test(smT) && smT.includes('Forskriften § 6') && !/BR-bestemmelsen|Landingsplassbestemmelsen|ADR\.OR\.D\.005/.test(smT) && !!(await sm.$('[data-v="roller"][data-act="samTab"]')) && !!(await sm.$('[data-v="lt"][data-act="samTab"]')), 'Militær plass: kravregisteret fra forskriften (24 punkter), rollekombinasjoner, ingen Luftfartstilsynet-fane');
+  ok(/Kravregister \(24 punkter\)/.test(smT) && smT.includes('Forskriften § 6') && !/BR-bestemmelsen|Landingsplassbestemmelsen|ADR\.OR\.D\.005/.test(smT) && !!(await sm.$('[data-v="roller"][data-act="samTab"]')) && !!(await sm.$('[data-v="lt"][data-act="samTab"]')), 'Militær plass: kravregisteret fra forskriften (24 punkter), rollekombinasjoner og Til myndigheten');
   await sm.click('[data-act="samTab"][data-v="avvik"]'); await sm.click('[data-act="samAvvikNew"]'); await sm.waitForTimeout(300);
   const milTyper = await sm.$$eval('#avK option', o => o.map(x => x.textContent));
   ok(milTyper.some(t => /Dispensasjon/.test(t)) && milTyper.some(t => /Særbestemmelse/.test(t)) && !milTyper.some(t => /DAAD/.test(t)), 'Militær plass: dispensasjon og særbestemmelse (forskriften § 18 og § 19)');

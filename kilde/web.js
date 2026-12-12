@@ -613,7 +613,7 @@ function viewSamsvar() {
   if (Bevis.aid !== a.id && !Bevis.loading) Bevis.load(a.id);
   if (Sam.pend && Sam.pend.aid === a.id && Sam.aid === a.id && Sam.data) { const x = Sam.pend.x; Sam.pend = null; Sam.ui.tab = 'lt'; Actions.samLtNew(); Object.assign(Sam.ui.form, { title: x.title || '', reportId: x.reportId || '', kjent: x.kjent || '', kind2: x.hendelse ? (authKinds(Sam.ui.form.auth).find(ltHendelse) || Sam.ui.form.kind2) : Sam.ui.form.kind2 }); }
   const u = Sam.ui, ed = Sam.canEdit(), p = profileOf(a);
-  const vis = SAM_TABS.filter(([k]) => k !== 'roller' || p.easa || p.mil);
+  const vis = SAM_TABS; /* 1.29.0: rollekombinasjoner også for BSL (sikkerhetsstyringsforskriften § 6 (4)). */
   if (!vis.some(([k]) => k === u.tab)) u.tab = 'krav';
   const tabs = `<div class="seg seg-plain mt-4" role="tablist" aria-label="Samsvarsovervåking">${vis.map(([k, l]) => `<button type="button" role="tab" aria-pressed="${u.tab === k}" aria-selected="${u.tab === k}" data-act="samTab" data-v="${k}">${l}</button>`).join('')}</div>`;
   const regTxt = p.regs.map(r => SAM_REG[r].label).join(' og ');
@@ -979,7 +979,13 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.26.0 (testfase)', date: '12.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.29.0 (testfase)', date: '12.12.2026', items: [
+  'Sporing per fare: risikovurderingen viser farene, sakene, tiltakene, verifiseringen, aksepten og kravene i samsvarsovervåkingen på ett sted.',
+  'Søket på Min oversikt er for alle, og finner også endringer, arbeid, kontroller, dokumenter og kravpunkter. Hver bruker ser bare det hen har tilgang til.',
+  'Sikkerhetsmål: ledelsen setter mål og kobler dem til indikatorer. Målverdi og varslingsnivå er grensene på indikatoren. Når et mål ikke nås, kommer det en oppgave, og saken opprettes med ett trykk. Målene står i ledelsens gjennomgang.',
+  'BSL: inspeksjoner etter E 4-2 § 6, praktiske øvelser etter E 4-4 § 16 og forebyggende vedlikehold etter E 4-4 § 9 er nye kontroller. Fanen Rollekombinasjoner vises også for BSL-plasser.',
+  'Militær plass: nye dokumenttyper for avtale med sivil flyplass (forskriften § 8) og prosedyre for særbestemmelse (§ 18).'
+] }, { v: 'LuBaS 1.26.0 (testfase)', date: '12.12.2026', items: [
   'Hver kunde kan få egen adresse, egen database og egne filer. Innlogging hos én kunde gjelder ikke hos en annen.',
   'Ukjente adresser får «Siden finnes ikke».',
   'Administrator er en funksjon som kan gis videre av en administrator, for eksempel til Landingsplassjef. Det er alltid minst én. Master Admin kan alltid hjelpe.',

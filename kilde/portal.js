@@ -456,7 +456,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.25.0 (testfase)';
+const VER = 'LuBaS 1.29.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -677,9 +677,10 @@ const ADS_OWN = { dept: 'Lederen for avdelingen', lpsjef: 'Landingsplassjef', sm
 const adsOwner = o => o === 'opsjef' ? 'smgr' : o;
 /* tekstdokumenter skrevet i portalen er gyldige i N dager (Master Admin → SMS → Dokumentasjon; standard 7). */
 const adsTextDays = () => { const m = S.data.meta.admmaster || {}; const n = parseInt(m.textValidDays, 10); return n > 0 ? n : 7; };
-const adsTypes = () => { const m = S.data.meta.admmaster || S.data.meta.adsmaster, t = m && Array.isArray(m.types) && m.types.length ? m.types : ADS_TYPES; const loc = Ads.sms && Array.isArray(Ads.sms.docTypesLocal) ? Ads.sms.docTypesLocal : []; const all = [...new Set([...t, ...loc])]; const out0 = all.includes('Sikkerhetspolicy') ? all : [...all, 'Sikkerhetspolicy']; const used = new Set(Ads.docs().map(d => d.type).filter(Boolean)); const out = [...out0, ...[...used].filter(t => !out0.includes(t))]; /* typer som dokumenter allerede har, beholdes */ if (apProf(curAirport()).mil) return out; return out.filter(t => !ADS_MIL_TYPES.includes(t) || used.has(t)); };
+const adsTypes = () => { const m = S.data.meta.admmaster || S.data.meta.adsmaster, t = m && Array.isArray(m.types) && m.types.length ? m.types : ADS_TYPES; const loc = Ads.sms && Array.isArray(Ads.sms.docTypesLocal) ? Ads.sms.docTypesLocal : []; const all = [...new Set([...t, ...loc])]; const out0 = all.includes('Sikkerhetspolicy') ? all : [...all, 'Sikkerhetspolicy']; const used = new Set(Ads.docs().map(d => d.type).filter(Boolean)); const out = [...out0, ...[...used].filter(t => !out0.includes(t))]; /* typer som dokumenter allerede har, beholdes */ if (apProf(curAirport()).mil) return [...out.filter(t => t !== 'Annet'), ...ADS_MIL_TYPES.filter(t => !out.includes(t)), ...(out.includes('Annet') ? ['Annet'] : [])]; return out.filter(t => !ADS_MIL_TYPES.includes(t) || used.has(t)); };
 /* dokumenttyper som bare gjelder militær plass. På plass med bare EASA vises de bare hvis et dokument allerede har typen. */
-const ADS_MIL_TYPES = ['Godkjenning (MLFM)'];
+/* 1.29.0: dokumenttyper fra forskriften om militære landingsplasser (FOR-2025-11-25-2328): avtale med sivil flyplass (§ 8) og prosedyre for særbestemmelse (§ 18). */
+const ADS_MIL_TYPES = ['Godkjenning (MLFM)', 'Avtale med sivil flyplass (§ 8)', 'Prosedyre for særbestemmelse (§ 18)'];
 const Ads = {
   aid: null, data: null, sms: null, busy: false, err: '',
   async load(aid, force) {
