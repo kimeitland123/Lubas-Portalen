@@ -96,16 +96,13 @@ final class Signatur {
     foreach ((array)felt($reg, 'reports', []) as $r) {
       if (!er_obj($r)) continue; $g = $for[(string)felt($r, 'id')] ?? null;
       $st = (string)felt($r, 'status', ''); $gst = $g ? (string)felt($g, 'status', '') : '';
-      /* 1.25.0: mottak. En ny sak starter i «Mottak» når den ikke er meldt av Safety Manager eller stedfortreder.
-         Bare de tar saken ut av mottaket. Navn og tid for mottaket settes her. Saker fra før 1.25.0 beholder steget sitt. */
+      /* Mottak (1.30.0, Liam 12.12.2026): klassifiseringen går parallelt med tiltak. Bare Safety Manager eller stedfortreder klassifiserer.
+         Navn og tid settes her, og klassifiseringen kan ikke skrives om etterpå. Saker som står i steget «Mottak» (meldt med 1.25.0–1.29.0),
+         tas bare ut av det av Safety Manager eller stedfortreder. */
       $sm = self::treff($u, $aid, $reg, (object)['t' => 'f', 'id' => 'smgr']);
-      if (!$g && $st !== 'Mottak' && (string)felt($r, 'type', '') !== 'Forbedringsforslag' && !$sm) { $r->status = 'Mottak'; $st = 'Mottak'; }
-      if ($g && $gst === 'Mottak' && $st !== 'Mottak') {
-        if (!$sm) nekt('Bare Safety Manager eller stedfortreder tar imot og klassifiserer saken.');
-        if (er_obj(felt($r, 'mottak'))) { $r->mottak->by = $navn; $r->mottak->byId = $u['id']; $r->mottak->at = $na; }
-      } elseif ($g && er_obj(felt($g, 'mottak'))) { $r->mottak = $g->mottak; }
-      elseif ($g && !er_obj(felt($g, 'mottak'))) unset($r->mottak);
-      elseif (!$g && er_obj(felt($r, 'mottak')) && !$sm) unset($r->mottak);
+      if ($g && $gst === 'Mottak' && $st !== 'Mottak' && !$sm) nekt('Bare Safety Manager eller stedfortreder tar imot og klassifiserer saken.');
+      if ($g && er_obj(felt($g, 'mottak'))) $r->mottak = $g->mottak;
+      elseif (er_obj(felt($r, 'mottak'))) { if ($sm) { $r->mottak->by = $navn; $r->mottak->byId = $u['id']; $r->mottak->at = $na; } else unset($r->mottak); }
       if ($st === 'Lukket' && $gst !== 'Lukket') {
         if (!$ledelse && !$leder && felt($r, 'takenBy') !== $u['id']) nekt('Bare ledelsen, avdelingsleder eller den som har tatt saken, kan lukke den.');
         /* 1.24.0: høy restrisiko lukkes bare av øverste leder (landingsplassjef, flyplassjef eller ansvarlig leder). */

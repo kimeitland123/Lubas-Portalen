@@ -474,6 +474,9 @@ SmsHost.bridge = function (aid, key, extraCtx) {
   br.weather = () => Api.call('weather', { aid });
   /* 1.25.0: loggen «Til myndigheten». SMS leser hva som er registrert for en sak, og åpner skjemaet med saken fylt inn. */
   br.authList = () => Store.b.ltList(aid);
+  /* 1.30.0: kravpunkter der posten er koblet som bevis i samsvarsovervåkingen (for sporing per fare). Bare punkt, status og id. */
+  br.kravFor = async (t, id) => { let d = {}; try { d = (await Store.modGet('samsvar', aid)) || {}; } catch { return []; } const V = Array.isArray(d.vurd) ? d.vurd : [];
+    return V.filter(v => Array.isArray(v.bevis) && v.bevis.some(b => b.t === t && b.id === id)).map(v => ({ id: v.id, status: v.status || '' })); };
   br.authNew = x => { if (!isSmUser(ME(), aid)) return; Sam.pend = { aid, x: x || {} }; Sam.ui.tab = 'lt'; go('samsvar'); };
   return br;
 };
@@ -616,7 +619,7 @@ function viewSamsvar() {
   if (Bevis.aid !== a.id && !Bevis.loading) Bevis.load(a.id);
   if (Sam.pend && Sam.pend.aid === a.id && Sam.aid === a.id && Sam.data) { const x = Sam.pend.x; Sam.pend = null; Sam.ui.tab = 'lt'; Actions.samLtNew(); Object.assign(Sam.ui.form, { title: x.title || '', reportId: x.reportId || '', kjent: x.kjent || '', kind2: x.hendelse ? (authKinds(Sam.ui.form.auth).find(ltHendelse) || Sam.ui.form.kind2) : Sam.ui.form.kind2 }); }
   const u = Sam.ui, ed = Sam.canEdit(), p = profileOf(a);
-  const vis = SAM_TABS.filter(([k]) => k !== 'roller' || p.easa || p.mil);
+  const vis = SAM_TABS; /* 1.30.0: rollekombinasjoner også for BSL (sikkerhetsstyringsforskriften § 6 (4)). */
   if (!vis.some(([k]) => k === u.tab)) u.tab = 'krav';
   const tabs = `<div class="seg seg-plain mt-4" role="tablist" aria-label="Samsvarsovervåking">${vis.map(([k, l]) => `<button type="button" role="tab" aria-pressed="${u.tab === k}" aria-selected="${u.tab === k}" data-act="samTab" data-v="${k}">${l}</button>`).join('')}</div>`;
   const regTxt = p.regs.map(r => SAM_REG[r].label).join(' og ');
@@ -982,7 +985,14 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.29.0 (testfase)', date: '12.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.30.0 (testfase)', date: '12.12.2026', items: [
+  'Mottaket går parallelt med tiltak: en ny sak går rett til avdelingen, og Safety Manager klassifiserer den innen fristen. Saken står i «Venter på deg» til den er klassifisert.',
+  'Sporing per fare: risikovurderingen viser farene, sakene, tiltakene, verifiseringen, aksepten og kravene i samsvarsovervåkingen på ett sted.',
+  'Søket på Min oversikt er for alle, og finner også endringer, arbeid, kontroller, dokumenter og kravpunkter. Hver bruker ser bare det hen har tilgang til.',
+  'Sikkerhetsmål: ledelsen setter mål og kobler dem til indikatorer. Målverdi og varslingsnivå er grensene på indikatoren. Når et mål ikke nås, kommer det en oppgave, og saken opprettes med ett trykk. Målene står i ledelsens gjennomgang.',
+  'BSL: inspeksjoner etter E 4-2 § 6, praktiske øvelser etter E 4-4 § 16 og forebyggende vedlikehold etter E 4-4 § 9 er nye kontroller. Fanen Rollekombinasjoner vises også for BSL-plasser.',
+  'Militær plass: nye dokumenttyper for avtale med sivil flyplass (forskriften § 8) og prosedyre for særbestemmelse (§ 18).'
+] }, { v: 'LuBaS 1.29.0 (testfase)', date: '12.12.2026', items: [
   'Ny: «Drift av kunder» for Master Admin i testmiljøet. Viser versjon, siste sikkerhetskopi og feil per kunde, uten kundedata.',
   '«Oppdater alle kunder» og «Ta kopi av alle kunder» går gjennom kundene etter tur. Feiler én, fortsetter de andre.'
 ] }, { v: 'LuBaS 1.28.0 (testfase)', date: '12.12.2026', items: [

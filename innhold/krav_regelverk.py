@@ -36,7 +36,8 @@ EASA_KONTROLLER = {
 # ADR.OR.D.027(b)(1): «establish, lead and be responsible for the functioning of the local runway safety team and other aerodrome safety committees».
 EASA_MOTER = {'LRST': ('IR', 'ADR.OR.D.027(b)(1)'), 'ASC': ('AMC', 'ADR.OR.D.027(b)(1)'), 'SRB': ('AMC', 'ADR.OR.D.005(b)(1)'), 'VKO': ('AMC', 'ADR.OPS.B.035'), 'SAG': ('GM', 'ADR.OR.D.005(b)(1)')}
 # BSL E 4-4 § 6 (3) og § 7 (4): «skal».
-BSL_KONTROLLER = {'k-br11': ('IR', 'BSL E 4-4 § 7 (4)'), 'k-b-kat': ('IR', 'BSL E 4-4 § 7 (4)'), 'k-b-utst': ('IR', 'BSL E 4-4 § 6 (3)')}
+BSL_KONTROLLER = {'k-br11': ('IR', 'BSL E 4-4 § 7 (4)'), 'k-b-kat': ('IR', 'BSL E 4-4 § 7 (4)'), 'k-b-utst': ('IR', 'BSL E 4-4 § 6 (3)'),
+                  'k-b-ins': ('IR', 'BSL E 4-2 § 6 (1)–(4)'), 'k-b-insv': ('IR', 'BSL E 4-2 § 6 (5)'), 'k-b-ovp': ('IR', 'BSL E 4-4 § 16 (1)'), 'k-b-vedl': ('IR', 'BSL E 4-4 § 9 (5)')}
 
 
 def bruk(innhold):

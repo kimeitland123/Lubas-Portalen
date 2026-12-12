@@ -61,5 +61,20 @@ def bsl_innhold(innhold):
     cbase = {'docWhere': '', 'debrief': False, 'records': [], 'source': 'sentral', 'regelverk': ['bsl'], 'kilde': E44, 'klarert': 'ja', 'service': 'Brann og redning'}
     innhold['checks'].append(dict(cbase, id='k-b-kat', title='Anmodning til politiet om katastrofeøvelse', intervalDays=730, freq='Minst hvert annet år',
         ref='BSL E 4-4 § 7 (4)', henvisning='BSL E 4-4 § 7 (4)', owner='Flyplassjef', debrief=True))
+    # 1.30.0: inspeksjoner etter BSL E 4-2 § 6 og øvelser og vedlikehold etter BSL E 4-4 § 16 (1) og § 9 (5). Ordrett tekst i BSL-kilder/.
+    E42 = 'BSL E 4-2 (FOR-2004-04-27-670)'
+    pbase = dict(cbase, kilde=E42, service='Plasstjeneste', owner='Leder plasstjeneste')
+    innhold['checks'].append(dict(pbase, id='k-b-ins', title='Rutinemessig inspeksjon av ferdselsområdet og tilstøtende områder', intervalDays=1,
+        freq='Når flyplassen er i bruk. Før første flyging der plassen ikke brukes hele døgnet. Minst to ganger i døgnet med lufttrafikktjeneste og luftrutetrafikk',
+        ref='BSL E 4-2 § 6 (1)–(4)', henvisning='BSL E 4-2 § 6 (1)–(4)',
+        note='Resultatet og tiltakene registreres og rapporteres. Registreringene oppbevares i minst to år (§ 5 (2)). Ved inspeksjon av oppstillingsplattformer vurderes særlig leskjermer, forankringsmateriell, bremseklosser, brannslokkingsapparater og løse gjenstander (veiledningen til § 6).'))
+    innhold['checks'].append(dict(pbase, id='k-b-insv', title='Inspeksjon som grunnlag for vedlikehold av ferdselsområdet', intervalDays=None, freq='Settes lokalt',
+        ref='BSL E 4-2 § 6 (5)', henvisning='BSL E 4-2 § 6 (5)', note='Grunnlag for vedlikehold etter §§ 8–13.'))
+    innhold['checks'].append(dict(cbase, id='k-b-ovp', title='Praktisk øvelse for brann- og redningspersonellet', intervalDays=None, freq='Regelmessig (settes lokalt)',
+        ref='BSL E 4-4 § 16 (1)', henvisning='BSL E 4-4 § 16 (1)', owner='Leder brann og redning', debrief=True,
+        note='Øvelsene tilpasses luftfartøyene som bruker plassen og utstyret plassen har, og skal blant annet omfatte brann i drivstoff under trykk.'))
+    innhold['checks'].append(dict(cbase, id='k-b-vedl', title='Forebyggende vedlikehold av utrykningskjøretøy og slokke- og redningsutstyr', intervalDays=None, freq='Settes lokalt',
+        ref='BSL E 4-4 § 9 (5)', henvisning='BSL E 4-4 § 9 (5)', owner='Leder brann og redning',
+        note='Veiledningen: skumbil med pumpesystem og slanger prøvekjøres minst én gang i måneden, og våt eller tørr sugeprøve gjøres minst én gang i kvartalet.'))
     innhold['checks'].append(dict(cbase, id='k-b-utst', title='Kontroll av at slokke- og redningsutstyret er synlig, tilgjengelig og merket', intervalDays=None, freq='Settes lokalt',
         ref='BSL E 4-4 § 6 (3)', henvisning='BSL E 4-4 § 6 (3)', owner='Leder brann og redning'))

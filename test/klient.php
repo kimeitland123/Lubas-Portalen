@@ -23,8 +23,10 @@ final class Klient {
   }
   public function kall(string $f, $a = null) { [$k, $j, $s] = $this->raa($f, $a); if (!$j || empty($j->ok)) throw new RuntimeException("{$this->navn} $f: HTTP $k " . substr($s, 0, 300)); return $j->r; }
   public function status(): void { $this->raa('status', null, false); }
-  /* Neste ubrukte tidssteg, slik at flere innlogginger i samme test ikke gjenbruker en kode. */
-  public static function kode(string $nokkel): string { $nokkel = str_replace(' ', '', $nokkel); $n = max(Totp::steg() - 1, (self::$steg[$nokkel] ?? 0) + 1); if ($n > Totp::steg() + 1) { sleep(31); $n = Totp::steg(); } self::$steg[$nokkel] = $n; return Totp::kode($nokkel, $n); }
+  /* Neste ubrukte tidssteg, slik at flere innlogginger i samme test ikke gjenbruker en kode.
+     Starter på gjeldende steg, ikke forrige: et steg bakover kan bli for gammelt hvis tiden passerer et 30-sekundersskille før serveren sjekker koden. */
+  public static function kode(string $nokkel): string { $nokkel = str_replace(' ', '', $nokkel); $s = Totp::steg(); $n = max($s, (self::$steg[$nokkel] ?? 0) + 1);
+    if ($n > $s + 1) { sleep(31); $s = Totp::steg(); $n = max($s, (self::$steg[$nokkel] ?? 0) + 1); } self::$steg[$nokkel] = $n; return Totp::kode($nokkel, $n); }
   public function loggInn(string $epost, string $pw, ?string $nyttPw = null): void {
     $this->status(); $this->epost = $epost;
     $r = $this->kall('login', ['email' => $epost, 'password' => $pw]);

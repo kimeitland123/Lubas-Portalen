@@ -181,19 +181,31 @@ T::sjekk(!isset($r->data->changes[0]->approvedBy), 'godkjenning kan ikke skrives
 $r = T::tillatt($amB, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-b', 'patch' => $patch(['changes' => $arr(array_merge($en, ['step' => 'Godkjent']), $en)])], 'ansvarlig leder godkjenner endringen');
 T::sjekk(($r->data->changes[0]->approvedBy ?? '') === 'Arne Bravo', 'serveren fører hvem som godkjente endringen');
 
-echo "== Mottak av saker (1.25.0)\n";
+echo "== Mottak parallelt med tiltak (1.30.0)\n";
 $mt = ['id' => 'RAP-2026-095', 'title' => 'Mottakstest', 'status' => 'Tiltak', 'type' => 'Hendelse', 'severity' => 'C', 'createdBy' => $uA->user['id'], 'reporterId' => $uA->user['id']];
 $r = T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr($mt)])], 'bruker melder en sak');
 $m0 = json_decode(json_encode(array_values(array_filter($r->data->reports, fn($x) => $x->id === 'RAP-2026-095'))[0] ?? null), true);
-T::sjekk(($m0['status'] ?? '') === 'Mottak', 'saken fra brukeren starter i mottak, uansett hva som ble sendt');
-T::nektet($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr(array_merge($m0, ['status' => 'Tiltak']), $m0)])], 'bruker kan ikke ta saken ut av mottaket');
-$r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr(array_merge($m0, ['status' => 'Tiltak', 'mottak' => ['by' => 'Falsk', 'sev' => 'B', 'rapportplikt' => 'ja', 'kjent' => '2026-12-12T08:00', 'granskning' => 'ja']]), $m0)])], 'Safety Manager tar imot og klassifiserer saken');
+T::sjekk(($m0['status'] ?? '') === 'Tiltak', 'saken går rett til tiltak');
+$r = T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr(array_merge($m0, ['mottak' => ['sev' => 'E', 'rapportplikt' => 'nei']]), $m0)])], 'bruker sender klassifisering (godtas ikke)');
+$m0b = array_values(array_filter($r->data->reports, fn($x) => $x->id === 'RAP-2026-095'))[0] ?? null;
+T::sjekk($m0b && !isset($m0b->mottak), 'bare Safety Manager eller stedfortreder klassifiserer saken');
+$gm = array_merge($m0, ['id' => 'RAP-2026-096', 'status' => 'Mottak']);
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr($gm)])], 'sak i steget Mottak fra 1.25.0');
+T::nektet($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr(array_merge($gm, ['status' => 'Tiltak']), $gm)])], 'bruker kan ikke ta en sak fra 1.25.0 ut av mottaket');
+$r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr(array_merge($m0, ['mottak' => ['by' => 'Falsk', 'sev' => 'B', 'rapportplikt' => 'ja', 'kjent' => '2026-12-12T08:00', 'granskning' => 'ja']]), $m0)])], 'Safety Manager klassifiserer saken mens den er til tiltak');
 $m1 = array_values(array_filter($r->data->reports, fn($x) => $x->id === 'RAP-2026-095'))[0] ?? null;
-T::sjekk($m1 && $m1->status === 'Tiltak' && $m1->mottak->by === 'Sara Alfa' && $m1->mottak->rapportplikt === 'ja', 'serveren fører hvem som tok imot saken');
+T::sjekk($m1 && $m1->status === 'Tiltak' && $m1->mottak->by === 'Sara Alfa' && $m1->mottak->rapportplikt === 'ja', 'serveren fører hvem som klassifiserte saken');
 $m1a = json_decode(json_encode($m1), true);
 $r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr(array_merge($m1a, ['mottak' => array_merge($m1a['mottak'], ['by' => 'Noen Andre', 'rapportplikt' => 'nei'])]), $m1a)])], 'mottaket forsøkes skrevet om etterpå');
 $m2 = array_values(array_filter($r->data->reports, fn($x) => $x->id === 'RAP-2026-095'))[0] ?? null;
 T::sjekk($m2 && $m2->mottak->by === 'Sara Alfa' && $m2->mottak->rapportplikt === 'ja', 'mottaket kan ikke skrives om etterpå');
+
+echo "== Sikkerhetsmål (1.30.0)\n";
+$mal = ['id' => 'g1', 'text' => 'Ingen rullebaneinntrengninger', 'inds' => ['alv']];
+$r = T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['goals' => $set([$mal])])], 'bruker sender sikkerhetsmål (godtas ikke)');
+T::sjekk(empty($r->data->goals), 'sikkerhetsmål settes bare av ledelsen');
+$r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['goals' => $set([$mal])])], 'Safety Manager setter sikkerhetsmål');
+T::sjekk(($r->data->goals[0]->text ?? '') === 'Ingen rullebaneinntrengninger', 'sikkerhetsmålet er lagret');
 
 echo "== Revisor og rollekombinasjoner (K3)\n";
 $rv = ['id' => 'REV-1', 'name' => 'Intern revisjon', 'date' => '2027-01-10', 'status' => 'Planlagt', 'target' => ['kind' => 'sms', 'id' => ''], 'lead' => $smA->user['id'], 'team' => []];

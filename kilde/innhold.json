@@ -2671,6 +2671,102 @@
    "regelverk": [
     "bsl"
    ],
+   "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
+   "klarert": "ja",
+   "service": "Plasstjeneste",
+   "owner": "Leder plasstjeneste",
+   "id": "k-b-ins",
+   "title": "Rutinemessig inspeksjon av ferdselsområdet og tilstøtende områder",
+   "intervalDays": 1,
+   "freq": "Når flyplassen er i bruk. Før første flyging der plassen ikke brukes hele døgnet. Minst to ganger i døgnet med lufttrafikktjeneste og luftrutetrafikk",
+   "ref": "BSL E 4-2 § 6 (1)–(4)",
+   "henvisning": "BSL E 4-2 § 6 (1)–(4)",
+   "note": "Resultatet og tiltakene registreres og rapporteres. Registreringene oppbevares i minst to år (§ 5 (2)). Ved inspeksjon av oppstillingsplattformer vurderes særlig leskjermer, forankringsmateriell, bremseklosser, brannslokkingsapparater og løse gjenstander (veiledningen til § 6).",
+   "bsl": {
+    "krav": "IR",
+    "kravRef": "BSL E 4-2 § 6 (1)–(4)"
+   }
+  },
+  {
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "source": "sentral",
+   "regelverk": [
+    "bsl"
+   ],
+   "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
+   "klarert": "ja",
+   "service": "Plasstjeneste",
+   "owner": "Leder plasstjeneste",
+   "id": "k-b-insv",
+   "title": "Inspeksjon som grunnlag for vedlikehold av ferdselsområdet",
+   "intervalDays": null,
+   "freq": "Settes lokalt",
+   "ref": "BSL E 4-2 § 6 (5)",
+   "henvisning": "BSL E 4-2 § 6 (5)",
+   "note": "Grunnlag for vedlikehold etter §§ 8–13.",
+   "bsl": {
+    "krav": "IR",
+    "kravRef": "BSL E 4-2 § 6 (5)"
+   }
+  },
+  {
+   "docWhere": "",
+   "debrief": true,
+   "records": [],
+   "source": "sentral",
+   "regelverk": [
+    "bsl"
+   ],
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "klarert": "ja",
+   "service": "Brann og redning",
+   "id": "k-b-ovp",
+   "title": "Praktisk øvelse for brann- og redningspersonellet",
+   "intervalDays": null,
+   "freq": "Regelmessig (settes lokalt)",
+   "ref": "BSL E 4-4 § 16 (1)",
+   "henvisning": "BSL E 4-4 § 16 (1)",
+   "owner": "Leder brann og redning",
+   "note": "Øvelsene tilpasses luftfartøyene som bruker plassen og utstyret plassen har, og skal blant annet omfatte brann i drivstoff under trykk.",
+   "bsl": {
+    "krav": "IR",
+    "kravRef": "BSL E 4-4 § 16 (1)"
+   }
+  },
+  {
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "source": "sentral",
+   "regelverk": [
+    "bsl"
+   ],
+   "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
+   "klarert": "ja",
+   "service": "Brann og redning",
+   "id": "k-b-vedl",
+   "title": "Forebyggende vedlikehold av utrykningskjøretøy og slokke- og redningsutstyr",
+   "intervalDays": null,
+   "freq": "Settes lokalt",
+   "ref": "BSL E 4-4 § 9 (5)",
+   "henvisning": "BSL E 4-4 § 9 (5)",
+   "owner": "Leder brann og redning",
+   "note": "Veiledningen: skumbil med pumpesystem og slanger prøvekjøres minst én gang i måneden, og våt eller tørr sugeprøve gjøres minst én gang i kvartalet.",
+   "bsl": {
+    "krav": "IR",
+    "kravRef": "BSL E 4-4 § 9 (5)"
+   }
+  },
+  {
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "source": "sentral",
+   "regelverk": [
+    "bsl"
+   ],
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "klarert": "ja",
    "service": "Brann og redning",
