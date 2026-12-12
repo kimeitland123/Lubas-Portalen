@@ -181,7 +181,7 @@ function viewDok() {
   const xs = ds.filter(d => !d.archived && cur(d)).sort((a, b) => String(a.title).localeCompare(String(b.title), 'nb'));
   return `<h2>Dokumenter</h2>${xs.length ? xs.map(d => { const v = cur(d); return `<button type="button" class="card" data-doc="${esc(d.id)}"><div class="t"><strong>${esc(d.title)}</strong><span class="chip c-muted">v${esc(v.v)}</span></div><div class="meta">${esc(d.type || '')}${v.file ? ' · trykk for å åpne' : ''}</div></button>`; }).join('') : '<p class="empty">Ingen dokumenter ennå.</p>'}`;
 }
-/* Varsler på e-post (1.26.0), samme typer som Min profil i portalen. */
+/* Varsler på e-post (1.28.0), samme typer som Min profil i portalen. */
 const APP_MAIL_PREFS = [['frist', 'Frister i morgen'], ['forfalt', 'Frister som er passert'], ['kompetanse', 'Kompetanse som utløper'], ['godkjenning', 'Venter på din godkjenning'], ['lese', 'Dokumenter å lese'], ['plass', 'Konsesjon utløper (BSL)', true], ['oppbevaring', 'Oppbevaringstid nås', true]];
 function viewMer() {
   const u = S.user, flere = sites().length > 1;

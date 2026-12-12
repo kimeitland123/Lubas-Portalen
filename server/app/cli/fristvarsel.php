@@ -1,5 +1,5 @@
 <?php
-/* Daglige varsler på e-post (K15, utvidet i 1.26.0). Kjøres av cron én gang om dagen, for eksempel kl. 16:
+/* Daglige varsler på e-post (K15, utvidet i 1.28.0). Kjøres av cron én gang om dagen, for eksempel kl. 16:
    0 16 * * * php /sti/til/lpp-app/cli/fristvarsel.php
    Hver bruker får høyst én e-post: frister i morgen, frister som er passert, kompetanse, godkjenning, dokumenter å lese,
    og for ledelsen konsesjon og oppbevaringstid. E-posten har ikke innhold fra sakene. Brukeren velger typene under Min profil. */

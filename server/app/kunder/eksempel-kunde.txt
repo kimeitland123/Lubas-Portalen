@@ -1,0 +1,23 @@
+<?php
+/* Oppsett for én kunde. Kopier til kunder/<kode>.php og fyll inn. Alt som ikke står her, hentes fra config.php. */
+return [
+  // Adressene til kunden. Bare disse åpner kundens portal.
+  'verter' => ['fjellbu.eitlandgruppen.no'],
+
+  // Kundens egen database (Domeneshop: Webhotell → Databaser). Passordet skrives bare inn her, på serveren.
+  'db_dsn'  => 'mysql:host=DATABASESERVER;dbname=DATABASENAVN;charset=utf8mb4',
+  'db_user' => 'DATABASEBRUKER',
+  'db_pass' => 'DATABASEPASSORD',
+
+  // Kundens egen mappe for dokumentfiler, økter og sikkerhetskopier. Utenfor den offentlige mappen, og ikke inni en annen kundes mappe.
+  'data_dir' => __DIR__ . '/../data-kunder/fjellbu',
+
+  // Navn i autentiseringsappen, slik at brukeren ser hvilken kunde koden gjelder.
+  'totp_issuer' => 'LuBaS Fjellbu',
+
+  // Kundens egen nøkkel for kryptert kopi utenfor webhotellet (valgfritt). Tom: ingen kopi utenfor for denne kunden.
+  'backup_public_key' => '',
+
+  // Engangsnøkkel for gjenopprett.php og nullstill-admin.php for denne kunden. Tom når den ikke brukes.
+  'oppsett_nokkel' => '',
+];

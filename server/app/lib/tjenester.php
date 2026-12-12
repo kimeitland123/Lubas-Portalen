@@ -668,7 +668,7 @@ final class Kalender {
     usort($out, fn($x, $y) => strcmp($x['date'], $y['date']) ?: strcmp($x['site'], $y['site']));
     return array_slice($out, 0, 2000);
   }
-  /* Fristene for én bruker på én plass i perioden. Brukes av Min kalender og av de daglige varslene (1.26.0), som leser hver plass én gang. */
+  /* Fristene for én bruker på én plass i perioden. Brukes av Min kalender og av de daglige varslene (1.28.0), som leser hver plass én gang. */
   public static function plass(array $me, string $aid, string $navn, object $st, string $fra, string $til): array {
     $uid = $me['id']; $out = []; $funcs = Roller::paa($me, $aid);
     $add = function ($dato, string $type, string $tekst, string $apne, string $tone = '') use (&$out, $aid, $navn, $fra, $til) {

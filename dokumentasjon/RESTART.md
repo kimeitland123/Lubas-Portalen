@@ -161,7 +161,7 @@ Krever at webhotellet har skall (Web Standard eller større). Spør Domeneshop h
 | Hver natt, kl. 02:00 | `php ~/lpp-app/cli/sikkerhetskopi.php` | Full kopi av databasen og filene |
 | Hver dag, kl. 16:00 | `php ~/lpp-app/cli/fristvarsel.php` | Daglige varsler på e-post (frister, kompetanse, godkjenning og mer). Krever e-post (del 6) |
 
-Uten cron virker portalen. Den tar en kopi første gang noen logger inn hver dag. Fra 1.26.0 sendes også de daglige varslene første gang noen åpner portalen etter kl. 07, når e-post er satt opp.
+Uten cron virker portalen. Den tar en kopi første gang noen logger inn hver dag. Fra 1.28.0 sendes også de daglige varslene første gang noen åpner portalen etter kl. 07, når e-post er satt opp.
 
 ## Sjekkliste
 

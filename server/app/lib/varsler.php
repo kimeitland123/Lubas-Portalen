@@ -1,5 +1,5 @@
 <?php
-/* Daglige varsler på e-post (1.26.0, Liam 12.12.2026). Bygger videre på fristvarselet (K15) og grunnlaget 6.9.
+/* Daglige varsler på e-post (1.28.0, Liam 12.12.2026). Bygger videre på fristvarselet (K15) og grunnlaget 6.9.
    - E-posten sier bare hvor mange ting som er nye. Den sier aldri hva saken gjelder, og har verken navn eller landingsplass.
    - Hver bruker får høyst én e-post om dagen. Den sendes fra den daglige jobben som før (cli/fristvarsel.php). Ingen ny cron-jobb.
    - Hver ting varsles én gang. Det som er varslet, står i brukere.varsel_logg (nøkkel => dato). Nøkler for ting som ikke venter lenger, fjernes.

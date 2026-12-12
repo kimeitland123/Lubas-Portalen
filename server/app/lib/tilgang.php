@@ -7,7 +7,7 @@ final class Brukere {
   /* Myndighetene bruker ikke portalen. En bruker med en rolle som ikke står her (for eksempel en eldre rolle), får ingen data. */
   const ROLLER = ['admin', 'mgmt', 'user', 'reader'];
   /* Ledelsesfunksjoner. am og cmm er EASA-rollene ansvarlig leder (Accountable Manager) og leder for samsvarsovervåking (Compliance Monitoring Manager). Navnene følger beslutningen 11.12.2026: norsk navn først, EASA-navnet i parentes. */
-  const FUNCS = ['smgr' => 'Safety Manager', 'lpsjef' => 'Landingsplassjef', 'am' => 'Ansvarlig leder (Accountable Manager)', 'cmm' => 'Leder for samsvarsovervåking (Compliance Monitoring Manager)', 'opadm' => 'Administrator for operatøren'];
+  const FUNCS = ['smgr' => 'Safety Manager', 'lpsjef' => 'Landingsplassjef', 'am' => 'Ansvarlig leder (Accountable Manager)', 'cmm' => 'Leder for samsvarsovervåking (Compliance Monitoring Manager)', 'opadm' => 'Administrator'];
   private static array $cache = [];
 
   private static function fyll(?array $r): ?array {

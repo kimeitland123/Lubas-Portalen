@@ -1,48 +1,44 @@
 # LuBaS 1.26.0: endringer
 
-Daglige varsler på e-post (Liam 12.12.2026). Bygger videre på fristvarselet fra 1.10.0 (K15) og regelen i grunnlaget 6.9: e-posten sier bare at noe venter, aldri hva det gjelder.
+Egen nettside og database per kunde, fase A (Liam 12.12.2026). Plan: «Plan: Egen nettside og database per kunde».
 
-## Hva brukerne får
+## Egen adresse, database og datamappe per kunde
 
-Én samlet e-post om dagen, og bare når noe er nytt. Hver ting varsles én gang.
+- Alle kunder bruker samme kode fra én mappe. Hver kunde har en fil i `lpp-app/kunder/<kode>.php` med egen database, egen datamappe og egne adresser. Mal: `kunder/eksempel-kunde.txt`.
+- Kunden velges ut fra adressen før databasen åpnes (`lib/kundeoppsett.php`). Ingen kode kan bytte kunde etterpå.
+- En adresse som ikke hører til en kunde eller testmiljøet (`felles_verter` i config.php), får «Siden finnes ikke». Det gjelder også portalsiden og appen.
+- Portalen stopper hvis to kunder har samme database, samme adresse eller datamapper inni hverandre.
+- Øktene, dokumentfilene, sikkerhetskopiene og vedlikeholdsflagget ligger i kundens egen datamappe. Innlogging hos én kunde gjelder ikke hos en annen.
+- Uten filer i `kunder/` virker portalen som før, med databasen i config.php (testmiljøet på /intern).
 
-| Varsel | Hvem | Regel |
-|---|---|---|
-| Frister i morgen | Den som er ansvarlig | Som før. Samme regler som Min kalender |
-| Frister som er passert | Den som er ansvarlig | Tiltak, oppgaver og kontroller, siste 365 dager. Møter og revisjoner er ikke med |
-| Kompetanse | Personen og avdelingslederen (også stedfortreder i perioden) | Obligatoriske krav som utløper innen 30 dager eller har utløpt. Utløp regnes fra gyldigheten når datoen ikke er satt |
-| Venter på din godkjenning | Den som kan godkjenne | Risiko til aksept (akseptkriteriene), endring (øverste leder), arbeid som er registrert (Safety Manager og landingsplassjef), dokumentversjon (som i dokumentasjonen, med firøyneprinsippet). Lesetilgang får ikke dette |
-| Dokumenter å lese | Leserne av dokumentet | Dokumenter med «lest og forstått» som ikke er bekreftet for gjeldende versjon |
-| Konsesjon eller godkjenning utløper | Landingsplassjef og Safety Manager på BSL-plass | 90 og 30 dager før |
-| Oppbevaringstid | Landingsplassjef, Safety Manager og ansvarlig leder | Poster som når fem år innen 90 dager (ADR.OR.D.035, godkjent 12.12.2026). Én gang i måneden per plass. Ingenting slettes |
+## Kommandolinjen
 
-E-posten har bare tall. Den har ikke navn, landingsplass, saksnummer eller tekst fra sakene.
+- Skriptene i `cli/` tar `--kunde=<kode>`. Når det finnes kunder, stopper de uten.
+- `php cli/alle-kunder.php migrer.php` kjører migrasjonene for alle kundene etter tur, hver i sin egen prosess. Feiler én, fortsetter de andre. Det samme virker for `sikkerhetskopi.php`, `installer.php` og `fristvarsel.php`.
 
-## Valg per bruker
+## Administrator
 
-- **Min profil** i portalen har en ny del, **Varsler på e-post**. Hver type slås av eller på for seg.
-- I appen ligger det samme under **Mer** → **Varsler på e-post**.
-- Lenken «E-post før frist» nederst i menyen heter nå **Varsler på e-post** og åpner Min profil.
-- Alle typer er på fra start. «Frister i morgen» følger den gamle bryteren, så den som har slått den av, får den fortsatt ikke.
-- Konsesjon og oppbevaringstid vises bare for brukere med ledelsestilgang.
+- Funksjonen heter nå «Administrator». Den gis til den som er ansvarlig for systemet, eller flere.
+- Master Admin og en administrator på plassen kan gi og ta bort funksjonen, for eksempel til Landingsplassjef.
+- Det må alltid være minst én administrator på plassen. Bare Master Admin kan ta bort den siste, for eksempel når administratoren har sluttet eller er syk.
+- Master Admin kan fortsatt alltid gi nytt passord og nullstille tofaktor. Kunden kan ikke endre Master Admin.
 
-## Når varslene sendes
+## Adresser
 
-- Med cron: `cli/fristvarsel.php` som før, for eksempel kl. 16. Ingen ny jobb.
-- Uten cron: første gang noen åpner portalen etter kl. 07, når e-post er satt opp i `config.php`. Det skjer etter at svaret er sendt, så ingen venter.
-- Kjører begge, får ingen to e-poster samme dag.
-- Feiler e-posten, prøves det samme igjen neste dag.
-- Hver kjøring står i loggen (`varsel.daglig`) med antall sendt.
+- `heli.eitlandgruppen.no` er fjernet (Liam 12.12.2026). Heli-utgaven av appen åpnes fortsatt på `/heli/` på kundens adresse.
+- `lubas.eitlandgruppen.no` sender fortsatt til testmiljøet.
 
-## Nye brukere
+## Før første kunde legges inn
 
-Ingen endring. Når e-post er satt opp, får nye brukere en engangslenke (48 timer) der de lager eget passord og setter opp tofaktor. Passord sendes aldri på e-post. Se `dokumentasjon/EPOST-OPPSETT.md`.
+1. Legg inn `'felles_verter' => ['eitlandgruppen.no', 'www.eitlandgruppen.no'],` i config.php. Ellers stopper testmiljøet når den første kunden er lagt inn.
+2. Lag kundens database i Domeneshops kontrollpanel og legg til adressen (for eksempel `fjellbu.eitlandgruppen.no`) med samme mappe som portalen (`www/intern`). Bruk et nøytralt kortnavn, ikke kundens fulle navn.
+3. Kopier `kunder/eksempel-kunde.txt` til `kunder/<kode>.php` på serveren og fyll inn.
+4. Kjør `php cli/installer.php --kunde=<kode>` og `php cli/opprett-master-admin.php --kunde=<kode> <e-post> "<navn>"`. Uten skall: legg en oppsettnøkkel i kundens fil og bruk `oppsett.php` på kundens adresse.
+5. Logg inn på kundens adresse, opprett landingsplassen og kundens første bruker med funksjonen Administrator.
 
-## Databasen
-
-Migrasjon 012 legger til to kolonner i `brukere`: `varsel_valg` (valgene) og `varsel_logg` (hva som er varslet, som id-er og datoer). Bare tillegg. Ingen data er borte, og 1.25.0 virker med den nye databasen.
+Fase B (siden «Drift av kunder», kopi og nøkkel per kunde i oversikten) kommer i neste versjon.
 
 ## Tester
 
-- `test/varsler.php` (ny): hvem som får hvilken type, at lesetilgang ikke får godkjenning, at en annen plass ikke blandes inn, at deaktiverte ikke får e-post, at e-posten ikke har innhold eller navn, at hver ting bare varsles én gang, at det som ikke venter lenger tas ut, og at e-post som feiler prøves igjen.
-- `test/tilgang.php`: valgene lagres via API-et, ukjente typer avvises, og Master Admin har ingen valg.
+- `test/kunder.sh` (med `test/kunder.php`): to kunder på samme kode. Ukjent adresse, innlogging per kunde, landingsplass synlig bare hos egen kunde, økter i egen mappe, kommandolinjen og stopp ved delt database eller mappe.
+- `test/tilgang.php`: Administrator gis videre, minst én igjen, og Master Admin kan alltid hjelpe.

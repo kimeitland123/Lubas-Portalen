@@ -1,5 +1,5 @@
 <?php
-/* Daglige varsler på e-post (1.26.0). Lager en plass med data som gir hver type varsel, og sjekker hvem som får hva,
+/* Daglige varsler på e-post (1.28.0). Lager en plass med data som gir hver type varsel, og sjekker hvem som får hva,
    at hver ting bare varsles én gang, at brukeren kan slå av typer, at e-posten ikke har innhold, og at andre plasser ikke blandes inn.
    Bruk: LPP_EPOST_AV=1 php test/varsler.php (kjøres av test/kjor-tester.sh mot testdatabasen). */
 declare(strict_types=1);

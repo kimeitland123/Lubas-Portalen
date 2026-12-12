@@ -52,7 +52,7 @@ final class Dokumenttilgang {
   private static function andreGodkjennere(array &$k, $doc): bool { return (bool)self::innehavere($k, self::godkjennerF($k, $doc), true); }
   public static function godkjent($v): bool { $s = felt($v, 'status'); return er_obj($v) && ($s === null || $s === '' || $s === 'Godkjent'); }
 
-  /** Til de daglige varslene (1.26.0), med samme regler som skjermbildet:
+  /** Til de daglige varslene (1.28.0), med samme regler som skjermbildet:
       - godkjenn: dokumenter der siste versjon venter på brukerens godkjenning. Den som lastet opp versjonen, får ikke varsel når andre kan godkjenne.
       - les: dokumenter med «lest og forstått» der brukeren er blant leserne og ikke har bekreftet gjeldende versjon.
       Gir nøkler på formen dokument:versjon. */
