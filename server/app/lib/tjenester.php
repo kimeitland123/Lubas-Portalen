@@ -56,6 +56,7 @@ final class Tjenester {
     $ut = ['laget' => naa(), 'av' => $me['navn'], 'landingsplass' => $a];
     foreach (['sms', 'adm', 'samsvar'] as $m) $ut[$m] = self::hentModul($me, $m, $aid);
     $ut['luftfartstilsynet'] = array_map(fn($r) => JD($r['data']), Db::rader("SELECT data FROM mlfm_saker WHERE landingsplass_id=? AND myndighet='LT'", [$aid]));
+    $ut['sikkerhetskultur'] = Kultur::eksport($aid); /* 1.33.0: bare summer, ikke hvem som har svart */
     Db::tx(function () use ($aid, $me) {
       $r = Db::rad('SELECT doc FROM landingsplasser WHERE id=? FOR UPDATE', [$aid]); if (!$r) return;
       $d = JD($r['doc']); $d->eksportert = (object)['at' => naa(), 'av' => $me['navn'], 'avId' => $me['id']];
@@ -77,7 +78,7 @@ final class Tjenester {
   /* Testdata fra testfasen (fase 3, Liam 11.12.2026): Master Admin kan slette landingsplassene og alt som er registrert på dem, én gang.
      Brukerne, de sentrale innstillingene, logoen og loggen beholdes. Journalen kan ikke slettes og blir liggende, men vises ikke. Serveren tar sikkerhetskopi først. Filene på disken blir liggende.
      Valget er bare åpent så lenge migrasjon 3 har merket databasen. Velger Master Admin å beholde dataene, fjernes merket. */
-  const TESTDATA_TABELLER = ['sms_register', 'sms_plass', 'sms_fortrolig', 'sms_poster', 'dokumenter', 'filer', 'mlfm_saker', 'delte_meldinger', 'samsvar', 'tilgang', 'roller', 'landingsplasser'];
+  const TESTDATA_TABELLER = ['sms_register', 'sms_plass', 'sms_fortrolig', 'sms_poster', 'dokumenter', 'filer', 'mlfm_saker', 'delte_meldinger', 'samsvar', 'kultur_maaling', 'kultur_svart', 'kultur_sum', 'tilgang', 'roller', 'landingsplasser'];
   public static function testdataStatus(array $me): array {
     Tilgang::krevAdmin($me); $m = Sentralt::hent('testdata');
     return ['open' => is_object($m) && !empty($m->kanSlettes), 'airports' => (int)Db::verdi('SELECT COUNT(*) FROM landingsplasser'), 'sms' => (int)Db::verdi('SELECT COUNT(*) FROM sms_plass')];
@@ -301,9 +302,29 @@ final class Tjenester {
         'indPrev' => count($hist) > 1 ? array_values($hist)[count($hist) - 2] : null,
         'status' => !(er_obj($s) && count(get_object_vars($s)) > 0) ? 'ikke' : (er_obj(felt($s, 'onboard')) && !felt($s->onboard, 'doneAt') ? 'oppsett' : 'i bruk'),
         'risikoHoy' => $g(count(array_filter((array)felt($s, 'risks', []), fn($k) => er_obj($k) && felt($k, 'status') !== 'Akseptert' && in_array(Signatur::restniva($k, $s), ['Høy', 'Intolerabel'], true)))),
-        'venter' => $admin ? null : count(array_filter((array)felt($s, 'risks', []), fn($k) => er_obj($k) && felt($k, 'status') === 'Til akseptanse' && ($n = Signatur::restniva($k, $s)) && Signatur::kanAkseptere($me, (string)$id, $s, $n)))];
+        'venter' => $admin ? null : count(array_filter((array)felt($s, 'risks', []), fn($k) => er_obj($k) && felt($k, 'status') === 'Til akseptanse' && ($n = Signatur::restniva($k, $s)) && Signatur::kanAkseptere($me, (string)$id, $s, $n)))]
+        /* 1.34.0: mer å sammenligne for ledelsen på egne plasser. Master Admin får ikke disse (bare status og antall). */
+        + ($admin ? [] : self::sammenligningMer((string)$id, $s, $hist));
     }
     return $out;
+  }
+  /* Samsvar, åpne avvik fra revisjoner, svake barrierer, sikkerhetskultur og indikatorene de siste tolv månedene. Bare tall. */
+  private static function sammenligningMer(string $aid, $s, array $hist): array {
+    $sam = Register::data('samsvar', $aid); $v = array_filter((array)felt($sam, 'vurd', []), 'er_obj');
+    $st = array_count_values(array_map(fn($x) => (string)felt($x, 'status', ''), $v)); $vurdert = ($st['ok'] ?? 0) + ($st['delvis'] ?? 0) + ($st['avvik'] ?? 0);
+    $reps = []; foreach ((array)felt($s, 'reports', []) as $r) if (er_obj($r)) $reps[(string)felt($r, 'id')] = $r;
+    $funn = 0; foreach ((array)felt($s, 'revs', []) as $rv) foreach ((array)felt($rv, 'findings', []) as $f) {
+      if (!er_obj($f) || (string)felt($f, 'kind', 'Avvik') !== 'Avvik') continue; $r = $reps[(string)felt($f, 'reportId', '')] ?? null;
+      if (!$r || felt($r, 'status') !== 'Lukket') $funn++; }
+    $svake = 0; foreach ((array)felt($s, 'risks', []) as $k) { if (!er_obj($k) || in_array(felt($k, 'status'), ['Avvist', 'Stanset', 'Avsluttet'], true)) continue;
+      foreach ((array)felt($k, 'hazards', []) as $h) { $cs = array_filter((array)felt($h, 'controls', []), 'er_obj'); if (!array_filter($cs, fn($c) => (string)felt($c, 'side', '') !== '')) continue;
+        $ok = fn($sd) => (bool)array_filter($cs, fn($c) => felt($c, 'side') === $sd && in_array(felt($c, 'status'), ['Implementert', 'Verifisert'], true));
+        if (!$ok('pre') || !$ok('mit') || array_filter($cs, fn($c) => felt($c, 'status') === 'Ineffektiv')) $svake++; } }
+    $kultur = null; $km = Db::rad('SELECT id, fra, antall FROM kultur_maaling WHERE landingsplass_id=? AND (lukket_at IS NOT NULL OR til < ?) AND antall >= ? ORDER BY fra DESC LIMIT 1', [$aid, idag(), Kultur::MIN_SVAR]);
+    if ($km) { $sum = 0; $n = 0; foreach (Db::rader('SELECT verdi, antall FROM kultur_sum WHERE maaling_id=?', [$km['id']]) as $r) { $sum += (int)$r['verdi'] * (int)$r['antall']; $n += (int)$r['antall']; }
+      if ($n) $kultur = ['snitt' => round($sum / $n, 1), 'aar' => substr($km['fra'], 0, 4), 'n' => (int)$km['antall']]; }
+    return ['samsvar' => $vurdert ? (int)round(($st['ok'] ?? 0) / $vurdert * 100) : null, 'kravAvvik' => $st['avvik'] ?? 0, 'vurdert' => $vurdert,
+      'funn' => $funn, 'svakeBarrierer' => $svake, 'kultur' => $kultur, 'hist' => array_slice($hist, -12, 12, true)];
   }
   /* ---------- Åpne oppgaver når en bruker deaktiveres (v.15) ----------
      Master Admin får bare antall per type, aldri teksten i sakene. Oppgavene flyttes på serveren. */

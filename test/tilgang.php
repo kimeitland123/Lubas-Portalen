@@ -118,6 +118,8 @@ T::sjekk(!str_contains(json_encode($raa, JSON_UNESCAPED_UNICODE), 'Bjørn'), 'na
 $fr = (string)$pdo->query("SELECT rapportor FROM sms_fortrolig WHERE sak_id='RAP-2026-001'")->fetchColumn(); T::sjekk(str_starts_with($fr, 'enc') && !str_contains($fr, 'Bjørn'), 'navnet i den anonyme meldingen er kryptert i databasen');
 T::sjekk($raa->reports[0]->jc->cls === '', 'vanlig bruker kan ikke sette rettferdig kultur');
 T::sjekk($raa->matrix->scale === 'LF', 'vanlig bruker kan ikke endre risikomatrisen (ignorert)');
+T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['suppliers' => ['t' => 'set', 'v' => [['id' => 'LEV-x', 'name' => 'Falsk leverandør']]]])], 'bruker sender endring i leverandørregisteret');
+T::sjekk(!property_exists($smsRaa('lp-a'), 'suppliers'), 'vanlig bruker kan ikke endre leverandørregisteret (ignorert)');
 T::sjekk($r->data->reports[0]->reporter === 'Bjørn Alfa', 'rapportøren ser sitt eget navn på egen anonym sak');
 $v = $rA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data;
 T::sjekk($v->reports[0]->reporter === '' && $v->reports[0]->reporterId === '' && $v->reports[0]->flow[0]->by === 'Konfidensiell rapportør' && $v->log[0]->user === 'Konfidensiell rapportør', 'lesetilgang ser ikke hvem som rapporterte');
@@ -213,6 +215,9 @@ T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr(array_merge($rv, ['lead' => $smB->user['id']]))])], 'revisor må være bruker på plassen', 400);
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr(array_merge($rv, ['lead' => '']))])], 'revisjon uten revisor (fritekst) avvises', 400);
 T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr(array_merge($rv, ['lead' => $uA->user['id']]))])], 'bruker uten ansvar for området kan være revisor');
+/* 1.36.0: sikkerhetsdirektiv fra myndigheten er ikke en revisjon. Safety Manager kan følge det opp, men en revisjon kan ikke gjøres om til direktiv. */
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr(array_merge($rv, ['lead' => $uA->user['id'], 'type' => 'Sikkerhetsdirektiv fra myndigheten']), array_merge($rv, ['lead' => $uA->user['id']]))])], 'en revisjon kan ikke gjøres om til sikkerhetsdirektiv for å slippe kravet til uavhengig revisor', 400);
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr(['id' => 'REV-SD', 'name' => 'SD-2026-01', 'type' => 'Sikkerhetsdirektiv fra myndigheten', 'date' => '2026-12-12', 'status' => 'Planlagt', 'target' => ['kind' => 'sms', 'id' => ''], 'lead' => $smA->user['id'], 'team' => []])])], 'Safety Manager følger opp et sikkerhetsdirektiv fra myndigheten');
 
 echo "== Journal\n";
 $j1 = ['id' => 'j1', 'at' => '2026-12-10T10:00:00Z', 'by' => 'Bjørn Alfa', 'kind' => 'post', 'text' => 'Vaktskifte', 'ref' => ''];
@@ -285,11 +290,45 @@ T::sjekk(count($la) === 1 && $la[0]->authority === 'MIL' && $la[0]->sentBy === '
 T::sjekk(count($smB->kall('ltList', ['aid' => ''])) === 1, 'Bravo ser ikke rapporten på Alfa');
 T::tillatt($smA, 'ltSet', ['id' => $mil->id, 'patch' => ['ltRef' => 'MLM 26/12'], 'entry' => ['what' => 'Referanse ført']], 'Safety Manager fører referansen');
 T::sjekk($pdo->query("SELECT COUNT(*) FROM mlfm_saker WHERE id='gml-1'")->fetchColumn() == 1, 'eldre sak til MLFM blir liggende i databasen');
+echo "== Måling av sikkerhetskultur (1.33.0)\n";
+$idag = (new DateTime('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d'); $om = (new DateTime('+14 days', new DateTimeZone('Europe/Oslo')))->format('Y-m-d');
+T::nektet($uA, 'kulturNew', ['aid' => 'lp-a', 'x' => ['from' => $idag, 'to' => $om]], 'vanlig bruker starter ikke en måling');
+T::nektet($smB, 'kulturNew', ['aid' => 'lp-a', 'x' => ['from' => $idag, 'to' => $om]], 'ledelsen på Bravo starter ikke måling på Alfa');
+T::nektet($smA, 'kulturNew', ['aid' => 'lp-a', 'x' => ['from' => $om, 'to' => $idag]], 'sluttdato før startdato avvises', 400);
+$ku = T::tillatt($smA, 'kulturNew', ['aid' => 'lp-a', 'x' => ['from' => $idag, 'to' => $om]], 'Safety Manager starter en måling på Alfa');
+T::nektet($smA, 'kulturNew', ['aid' => 'lp-a', 'x' => ['from' => $idag, 'to' => $om]], 'bare én åpen måling om gangen', 400);
+T::nektet($smB, 'kulturList', ['aid' => 'lp-a'], 'Bravo ser ikke målingene på Alfa');
+T::nektet($smB, 'kulturAnswer', ['id' => $ku->id, 'svar' => ['rap1' => 5]], 'Bravo kan ikke svare på målingen på Alfa');
+T::nektet($adm, 'kulturAnswer', ['id' => $ku->id, 'svar' => ['rap1' => 5]], 'Master Admin svarer ikke');
+T::nektet($uA, 'kulturAnswer', ['id' => $ku->id, 'svar' => ['rap1' => 9]], 'svar utenfor skalaen avvises', 400);
+T::nektet($uA, 'kulturAnswer', ['id' => $ku->id, 'svar' => ['ukjent' => 3]], 'ukjent påstand avvises', 400);
+T::tillatt($uA, 'kulturAnswer', ['id' => $ku->id, 'svar' => ['rap1' => 4, 'rk1' => 2, 'led1' => 5]], 'bruker svarer');
+T::tillatt($rA, 'kulturAnswer', ['id' => $ku->id, 'svar' => ['rap1' => 5]], 'lesetilgang svarer');
+T::nektet($uA, 'kulturAnswer', ['id' => $ku->id, 'svar' => ['rap1' => 1]], 'samme bruker kan ikke svare to ganger', 409);
+$sv = $pdo->query("SELECT * FROM kultur_svart WHERE maaling_id=" . $pdo->quote($ku->id))->fetchAll(PDO::FETCH_ASSOC);
+$sm = $pdo->query("SELECT * FROM kultur_sum WHERE maaling_id=" . $pdo->quote($ku->id))->fetchAll(PDO::FETCH_ASSOC);
+T::sjekk(count($sv) === 2 && array_keys($sv[0]) === ['maaling_id', 'bruker_id'], 'hvem som har svart lagres uten svarene');
+T::sjekk(count($sm) === 4 && !array_diff(array_keys($sm[0]), ['maaling_id', 'sporsmal', 'verdi', 'antall']) && (int)$pdo->query("SELECT antall FROM kultur_sum WHERE maaling_id=" . $pdo->quote($ku->id) . " AND sporsmal='rap1' AND verdi=5")->fetchColumn() === 1, 'svarene lagres bare som summer per påstand og verdi');
+$logg = (string)$pdo->query("SELECT GROUP_CONCAT(COALESCE(detalj,'')) FROM logg WHERE handling LIKE 'kultur%'")->fetchColumn();
+T::sjekk(!str_contains($logg, 'rap1') && !str_contains($logg, 'led1'), 'loggen inneholder ikke svarene');
+$lu = $uA->kall('kulturList', ['aid' => 'lp-a']); $ls = $smA->kall('kulturList', ['aid' => 'lp-a']);
+T::sjekk($lu->items[0]->answered === true && !isset($lu->items[0]->n) && $lu->items[0]->result === null && $ls->items[0]->n === 2 && $ls->canManage === true && $lu->canManage === false, 'mens målingen pågår: brukeren ser at hen har svart, bare ledelsen ser antallet, ingen ser resultatet');
+T::nektet($uA, 'kulturClose', ['id' => $ku->id], 'vanlig bruker lukker ikke målingen');
+T::tillatt($smA, 'kulturClose', ['id' => $ku->id], 'Safety Manager lukker målingen');
+$l2 = $uA->kall('kulturList', ['aid' => 'lp-a']);
+T::sjekk($l2->items[0]->closed === true && $l2->items[0]->tooFew === true && $l2->items[0]->result === null, 'under fem svar: resultatet vises ikke');
+T::nektet($rA, 'kulturAnswer', ['id' => $ku->id, 'svar' => ['rap2' => 3]], 'lukket måling tar ikke imot svar', 400);
+$pdo->prepare('INSERT INTO kultur_maaling (id, landingsplass_id, data, fra, til, lukket_at, antall, laget_at) VALUES (?,?,?,?,?,?,?,?)')->execute(['ku-test5', 'lp-a', '{"title":"Måling 2025"}', '2025-03-01', '2025-03-21', null, 5, '2025-03-01T00:00:00.000Z']);
+$pdo->prepare('INSERT INTO kultur_sum (maaling_id, sporsmal, verdi, antall) VALUES (?,?,?,?),(?,?,?,?)')->execute(['ku-test5', 'rap1', 4, 3, 'ku-test5', 'rap1', 2, 2]);
+$l3 = $rA->kall('kulturList', ['aid' => 'lp-a']); $m5 = array_values(array_filter($l3->items, fn($m) => $m->id === 'ku-test5'))[0] ?? null;
+T::sjekk($m5 && $m5->closed && $m5->n === 5 && (array)$m5->result->rap1 == ['4' => 3, '2' => 2], 'lukket måling med fem svar: summene vises for alle på plassen');
 $c = T::tillatt($rA, 'compare', null, 'lesetilgang ser status for egne plasser');
 T::sjekk(array_column(json_decode(json_encode($c), true), 'aid') === ['lp-a'], 'lesetilgang ser bare Alfa, ingen tall fra andre plasser');
 $c = T::tillatt($smA, 'compare', null, 'Safety Manager ser status og tall for egne plasser (D7)');
 T::sjekk(array_column(json_decode(json_encode($c), true), 'aid') === ['lp-a'] && isset($c[0]->status), 'Safety Manager ser bare Alfa, med status');
+T::sjekk(property_exists($c[0], 'samsvar') && $c[0]->funn === 0 && $c[0]->svakeBarrierer === 0 && $c[0]->kultur && $c[0]->kultur->snitt == 3.2 && $c[0]->kultur->aar === '2025' && property_exists($c[0], 'hist'), 'sammenligningen for ledelsen har samsvar, funn, barrierer og sikkerhetskultur (bare egne plasser) ' . json_encode($c[0]));
 $c = T::tillatt($adm, 'compare', null, 'Master Admin ser sammenligningen');
+T::sjekk(!property_exists($c[0], 'samsvar') && !property_exists($c[0], 'kultur') && !property_exists($c[0], 'hist'), 'Master Admin får ikke samsvar, sikkerhetskultur eller indikatortrend i sammenligningen');
 T::sjekk(count($c) === 3 && !preg_match('/Bjørn|Sara|RAP-2026|Test/u', json_encode($c, JSON_UNESCAPED_UNICODE)), 'sammenligningen har bare tall, ingen navn eller saker');
 
 echo "== Logo\n";

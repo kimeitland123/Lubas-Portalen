@@ -127,12 +127,16 @@ final class Signatur {
     $for = self::etterId(felt($gammel, 'revs', []));
     foreach ((array)felt($reg, 'revs', []) as $v) {
       if (!er_obj($v)) continue; $g = $for[(string)felt($v, 'id')] ?? null;
+      $dir = 'Sikkerhetsdirektiv fra myndigheten';
+      if ($g && ((string)felt($g, 'type', '') === $dir) !== ((string)felt($v, 'type', '') === $dir)) feil('invalid', 'En revisjon kan ikke gjøres om til sikkerhetsdirektiv, eller omvendt.');
       $hvem = array_values(array_filter(array_merge([(string)felt($v, 'lead', '')], (array)felt($v, 'team', [])), fn($x) => is_string($x) && $x !== ''));
       $gHvem = $g ? array_values(array_filter(array_merge([(string)felt($g, 'lead', '')], (array)felt($g, 'team', [])), fn($x) => is_string($x) && $x !== '')) : null;
       if ($g && $hvem === $gHvem && J(felt($v, 'target')) === J(felt($g, 'target'))) continue;
       if ((string)felt($v, 'lead', '') === '' && (string)felt($v, 'status', '') === 'Planlagt') feil('invalid', 'Velg revisjonsleder blant brukerne på landingsplassen.');
       foreach ($hvem as $id) { $p = Brukere::hent($id); if (!$p || $p['disabled'] || !Tilgang::har($p, $aid)) feil('invalid', 'Revisor må være en aktiv bruker på landingsplassen.'); }
       $t = felt($v, 'target'); $kind = (string)felt($t, 'kind', 'sms'); $tid = (string)felt($t, 'id', '');
+      /* 1.36.0: et sikkerhetsdirektiv fra myndigheten er ikke en revisjon. Den som følger det opp, kan være Safety Manager. */
+      if ((string)felt($v, 'type', '') === $dir) continue;
       foreach ($hvem as $id) {
         $p = Brukere::hent($id); $navn = $p ? $p['navn'] : 'Revisor';
         if ($kind === 'dept') foreach ((array)felt($reg, 'depts', []) as $d) if (felt($d, 'id') === $tid && (felt($d, 'leader') === $id || felt($d, 'deputy') === $id))
