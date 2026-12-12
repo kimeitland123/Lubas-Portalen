@@ -437,6 +437,17 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     return { ...fun, ut, lagret };
   }) : {};
   ok(spr.op && spr.utv && spr.eks && spr.under && spr.ut === '2032-02-01' && spr.lagret, 'Språkferdighet: utløp etter nivå (4 og 6 år), ekspert uten utløp, under operativt nivå er mangel, og sertifikatet lagres ' + JSON.stringify(spr));
+  // Avvik fra tilsyn (1.39.0, ADR.OR.C.020): frist avtalt med myndigheten gir oppgave og varsel
+  const tf = sf ? await sf.evaluate(async () => {
+    const vent = ms => new Promise(r => setTimeout(r, ms)), id = nextId('RAP');
+    S.reports.push({id, type:'Farlig forhold/avvik', title:'Tilsynsavvik test', desc:'Funn fra tilsyn', area:'other', date:today(), time:'10:00', location:'', immediate:'', severity:'', anonymous:false, significant:false, source:AUTH_SRC, status:'Tiltak', dept:'', reporter:MY_NAME, reporterId:U.id || '', createdBy:U.id || '', jc:{cls:'', note:'', q:{}}, capa:[], riskIds:[], inv:{}, feedback:{}, flow:[{at:lppStamp(), by:ME(), what:'Avvik fra tilsyn'}]}); await save('test');
+    const utenFrist = myTasks().some(t => t.id === 'auth-due:' + id);
+    showReport(id); await vent(400); const f = document.getElementById('mlaForm');
+    f.querySelector('#f-mlaDue').value = addDays(today(), -1); f.querySelector('#f-mlaPlan').value = today(); f.querySelector('button.btn-primary').click(); await vent(600);
+    const r = S.reports.find(x => x.id === id), passert = /Fristen hos myndigheten er passert/.test(document.getElementById('modal').textContent), vis = myTasks().some(t => t.id === 'auth-show:' + id);
+    closeModal(); return { utenFrist, lagret: !!r.mlaDue && r.mlaPlan === today(), passert, vis };
+  }) : {};
+  ok(tf.utenFrist && tf.lagret && tf.passert && tf.vis, 'Avvik fra tilsyn: frist avtalt med myndigheten, tiltaksplan og oppgave før fristen ' + JSON.stringify(tf));
   // Måling av sikkerhetskultur (1.33.0): ledelsen starter, alle svarer anonymt fra Min oversikt
   const kul = sf ? await sf.evaluate(async () => {
     const vent = ms => new Promise(r => setTimeout(r, ms));

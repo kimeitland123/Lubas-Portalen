@@ -1636,6 +1636,20 @@ function supIssues(x) {
   else if (!x.nextEval) o.push(['Ingen dato for neste evaluering', 'warn']);
   return o;
 }
+/* 1.39.0: avvik fra tilsyn (ADR.OR.C.020). Årsak (a) og tiltaksplan (b) føres i saken. Fristen avtalt med myndigheten for å vise gjennomføringen (c) følges opp her. */
+const authOpen = r => isAuthSrc(r.source) && !r.mlaClosed && !isProp(r);
+function authDueChip(r) {
+  if (!r.mlaDue || r.mlaShown) return r.mlaShown ? `<p class="text-sm">${pill('Gjennomføring vist ' + fmtD(r.mlaShown), 'ok')}</p>` : '';
+  const t = today(); return `<p class="text-sm">${r.mlaDue < t ? pill('Fristen hos myndigheten er passert ' + fmtD(r.mlaDue), 'crit') : r.mlaDue <= addDays(t, 30) ? pill('Frist hos myndigheten ' + fmtD(r.mlaDue), 'warn') : pill('Frist hos myndigheten ' + fmtD(r.mlaDue), 'muted')}</p>`;
+}
+function authTasks() {
+  if (!(P.sm || P.lps || P.op)) return [];
+  const t = today();
+  return (S.reports || []).filter(authOpen).flatMap(r => { const L = [];
+    if (!r.mlaDue) L.push({id:'auth-due:' + r.id, kind:'Avvik fra tilsyn', owner:'f:smgr', text:`${r.id}: registrer fristen som er avtalt med myndigheten.`, due:'', ref:r.id, open:'report:' + r.id});
+    else if (!r.mlaShown && r.mlaDue <= addDays(t, 30)) L.push({id:'auth-show:' + r.id, kind:'Avvik fra tilsyn', owner:'f:smgr', text:`${r.id}: vis myndigheten at tiltakene er gjennomført innen fristen.`, due:r.mlaDue, ref:r.id, open:'report:' + r.id});
+    return L; });
+}
 function supTasks() {
   if (!(P.sm || P.lps || P.op)) return [];
   return supAll().filter(x => x.active !== false).flatMap(x => { const t = today(), L = [];
@@ -2159,7 +2173,7 @@ function myTasks() {
   if (P.sm) { const f = frister();
     S.reports.forEach(r => { if (r.date >= FB_FRA && !(r.feedback || {}).date && (r.reporter || r.reporterId)) out.push({id:'fb:' + r.id, kind:'Gi tilbakemelding til den som meldte', owner:'f:smgr', text:r.title, due:addDays(r.date, f.feedback), ref:r.id, open:`report:${r.id}`});
       (r.capa || []).forEach(c => { if (c.status === 'Fullført' && c.doneAt && c.doneAt >= FB_FRA) out.push({id:'eff:' + c.id, kind:'Vurder om tiltaket virket', owner:'f:smgr', text:c.action, due:addDays(c.doneAt, f.effect), ref:r.id, open:`report:${r.id}`, set:() => { c.status = 'Verifisert'; c.verifiedBy = MY_NAME || ME(); c.verifiedAt = today(); }}); }); }); }
-  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks(), ...supTasks());
+  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks(), ...supTasks(), ...authTasks());
   /* risiko – bekreft ny plassering etter verifiserte tiltak, og revurdering som har forfalt. */
   (S.risks || []).forEach(k => { if (k.temp || ['Avsluttet', 'Avvist'].includes(k.status)) return; const mine = (k.owner && isMineOwner(k.owner)) || (!k.owner && P.sm);
     if (k.movePend && (mine || P.sm)) out.push({id:'rmove:' + k.id, kind:'Risiko: bekreft ny plassering', owner:k.owner || 'f:smgr', text:`Tiltakene i ${k.movePend.from} er verifisert. Vurder om ${k.id} skal flyttes i matrisen.`, due:k.movePend.at, ref:k.id, open:`risk:${k.id}`, set:() => { revise(k, `Ingen endring i plassering etter tiltakene i ${k.movePend.from}`); delete k.movePend; }});
@@ -3479,7 +3493,10 @@ function showReport(id) {
     ${`<section class="sec"><h3>${isProposal ? 'Forbedringsforslag' : 'Avviksprosess'}</h3>${reportTrack(r)}
       ${!isProposal && r.capa.length && r.capa.some(c => c.status !== 'Verifisert') ? `<p class="text-sm muted">Avviket kan lukkes når alle tiltak har status Verifisert. ${r.capa.filter(c => c.status === 'Verifisert').length} av ${r.capa.length} er verifisert.</p>` : ''}
       ${isAuthSrc(r.source) ? `<div class="notice">Avviket kommer fra ${r.source === MLFM_SRC ? 'militær luftfartsmyndighet' : 'myndigheten'}. Saken kan ikke lukkes før lukkedato fra myndigheten er registrert.</div>
-        <form id="mlaForm" class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] items-end">${fld('Lukket av myndigheten', inp('mlaClosed', r.mlaClosed || '', 'date'))}${fld('Referanse', inp('mlaRef', r.mlaRef || '', 'text', 'placeholder="Brev eller e-post fra myndigheten"'))}<button class="btn btn-sm">Lagre</button></form>` : ''}</section>`}
+        ${authDueChip(r)}
+        <form id="mlaForm" class="grid gap-3 sm:grid-cols-3 items-end">${fld('Frist avtalt med myndigheten', inp('mlaDue', r.mlaDue || '', 'date'), 'Fristen for å vise at tiltakene er gjennomført')}${fld('Tiltaksplan sendt', inp('mlaPlan', r.mlaPlan || '', 'date'), 'Årsak og tiltaksplan sendt til myndigheten')}${fld('Gjennomføring vist', inp('mlaShown', r.mlaShown || '', 'date'), 'Dokumentasjon av gjennomførte tiltak sendt')}
+          ${(CTX.profile || {}).easa ? fld('Bakkeoperatører informert', inp('mlaGh', r.mlaGh || '', 'date'), 'Når avviket påvirker risikoen eller ansvaret til bakkeoperatører på plassen (ADR.OR.C.020(d), fra 27.03.2028)') : ''}${fld('Lukket av myndigheten', inp('mlaClosed', r.mlaClosed || '', 'date'))}${fld('Referanse', inp('mlaRef', r.mlaRef || '', 'text', 'placeholder="Brev eller e-post fra myndigheten"'))}
+          <div class="sm:col-span-3 flex justify-end"><button class="btn btn-sm btn-primary">Lagre oppfølging mot myndigheten</button></div></form>` : ''}</section>`}
     ${!isProposal && (r.significant || P.sm) ? `<section class="sec" data-perm="handle">
       <h3>Betydelig sikkerhetsmessig betydning</h3>
       ${P.sm ? `<label class="check"><input type="checkbox" id="sigBox" ${r.significant ? 'checked' : ''}><span>Saken har betydelig sikkerhetsmessig betydning <span class="text-xs muted">(${r.sigSet === undefined ? 'satt automatisk ut fra alvorlighet A eller B' : 'satt av Safety Manager'})</span></span></label>` : ''}
@@ -3556,7 +3573,10 @@ function showReport(id) {
     $$('[data-flow]', b).forEach(x => x.addEventListener('click', () => flowAct(r, x.dataset.flow, b)));
     if ($('#resOut', b)) $('#f-resP', b).dispatchEvent(new Event('change', {bubbles:true}));
     $('#f-rStatus', b)?.addEventListener('change', e => { const err = closeBlock(r, e.target.value); if (err) { e.target.value = r.status; toast(err); return; } r.status = e.target.value; save('Status endret til ' + r.status, r.id); showReport(id); render(); });
-    $('#mlaForm', b)?.addEventListener('submit', e => { e.preventDefault(); r.mlaClosed = $('#f-mlaClosed', b).value; r.mlaRef = $('#f-mlaRef', b).value.trim(); save('Lukking fra myndigheten registrert', r.id); showReport(id); render(); });
+    $('#mlaForm', b)?.addEventListener('submit', e => { e.preventDefault(); const v = k => ($('#f-' + k, b) || {}).value || '';
+      if (v('mlaShown') && v('mlaShown') > today()) return toast('Datoen for vist gjennomføring kan ikke være frem i tid.');
+      ['mlaDue', 'mlaPlan', 'mlaShown', 'mlaGh'].forEach(k => { if ($('#f-' + k, b)) r[k] = v(k); });
+      r.mlaClosed = v('mlaClosed'); r.mlaRef = v('mlaRef').trim(); save('Oppfølging mot myndigheten registrert', r.id); showReport(id); render(); });
     $('#invForm', b)?.addEventListener('submit', e => { e.preventDefault();
       r.inv = {...(r.inv || {}), lead:$('#f-invLead', b).value, chainDate:$('#f-invChainDate', b).value, findings:$('#f-invFindings', b).value.trim()};
       save('Granskning lagret', r.id); showReport(id); render(); });

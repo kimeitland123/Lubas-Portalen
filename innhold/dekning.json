@@ -1,5 +1,5 @@
 {
- "merknad": "Status for «dekning i portalen», godkjent av systemeier 11.12.2026 (1.21.0). Nøkkel: regelverk|punkt. 1.35.0: ADR.OR.D.010 Støttet (leverandørregister). 1.36.0: ADR.OR.C.025 Støttet (sikkerhetsdirektiv som revisjonstype). 1.38.0: ADR.OPS.B.029 Delvis (sertifikat med språk, nivå og ny vurdering etter nivå; metode for vurdering (e) og språkopplæring (f) dokumenteres med bevis).",
+ "merknad": "Status for «dekning i portalen», godkjent av systemeier 11.12.2026 (1.21.0). Nøkkel: regelverk|punkt. 1.35.0: ADR.OR.D.010 Støttet (leverandørregister). 1.36.0: ADR.OR.C.025 Støttet (sikkerhetsdirektiv som revisjonstype). 1.38.0: ADR.OPS.B.029 Delvis (sertifikat med språk, nivå og ny vurdering etter nivå; metode for vurdering (e) og språkopplæring (f) dokumenteres med bevis). 1.39.0: ADR.OR.C.020 Støttet (avvik fra tilsyn med frist avtalt med myndigheten, tiltaksplan, vist gjennomføring og informasjon til bakkeoperatører).",
  "dekning": {
   "easa|ADR.OR.A.010": "Støttet",
   "easa|ADR.OR.A.015": "Støttet",
@@ -239,6 +239,7 @@
   "bsl|BSL A 1-3 § 8": "Støttet",
   "easa|ADR.OR.D.010": "Støttet",
   "easa|ADR.OR.C.025": "Støttet",
-  "easa|ADR.OPS.B.029": "Delvis"
+  "easa|ADR.OPS.B.029": "Delvis",
+  "easa|ADR.OR.C.020": "Støttet"
  }
 }

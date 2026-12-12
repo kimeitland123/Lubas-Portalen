@@ -1007,7 +1007,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.38.0 (testfase)', date: '12.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.39.0 (testfase)', date: '12.12.2026', items: [
+  'Avvik fra tilsyn: fristen avtalt med myndigheten, når tiltaksplanen ble sendt og når gjennomføringen ble vist, registreres i saken. Safety Manager får oppgave før fristen, og passert frist vises rødt. På EASA-plasser registreres også når bakkeoperatører ble informert.'] },
+{ v: 'LuBaS 1.38.0 (testfase)', date: '12.12.2026', items: [
   'Språkferdighet: sertifikatet registreres med nivå, språk og hvem som vurderte. Ny vurdering regnes fra nivået: operativt nivå hvert 4. år, utvidet nivå hvert 6. år, ekspertnivå ingen. Under operativt nivå vises som mangel.'] },
 { v: 'LuBaS 1.37.0 (testfase)', date: '12.12.2026', items: [
   'Forenklinger: nye ledelsesmøter har ikke lenger egne mål. Oppgaver og begrunnelser i møtet holder. Mål ført før 1.37.0 vises fortsatt. Sikkerhetsloggen heter nå Endringslogg. Revisjonsrapporten lages fra én knapp med valg for PDF eller fil. Fanen Revisjoner i Samsvar heter Revisjonsprogram. Ingen data er slettet.'] },
