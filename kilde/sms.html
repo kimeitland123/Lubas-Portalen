@@ -1246,7 +1246,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal
 /* ================= Navigasjon ================= */
 const VIEWS = {
   oversikt:['Oversikt','01'], rapporter:['Rapportering','02'], risiko:['Risikostyring','03'], sikring:['Kontroller','04'], revisjoner:['Revisjoner','05'],
-  laering:['Sikkerhetsmeldinger','05'], komiteer:['Møter','06'], arbeid:['Arbeid','04'], journal:['Journal','07'], kalender:['Kalender','02'], endringer:['Endringer','03'], stanag:['Sikkerhetslogg','07'], organisasjon:['Organisasjon og kompetanse','08'], bilde:['Sikkerhetsbilde','09'], produkter:['Rapporter','10']
+  laering:['Sikkerhetsmeldinger','05'], komiteer:['Møter','06'], arbeid:['Arbeid','04'], journal:['Journal','07'], kalender:['Kalender','02'], endringer:['Endringer','03'], stanag:['Endringslogg','07'], organisasjon:['Organisasjon og kompetanse','08'], bilde:['Sikkerhetsbilde','09'], produkter:['Rapporter','10']
 };
 const FULL_VIEWS = {...VIEWS};
 const MENU_ORDER = [['oversikt', 'Min oversikt'], ['kalender', 'Kalender'], ['bilde', 'Sikkerhetsbilde'], ['rapporter', 'Saker'], ['risiko', 'Risiko'], ['endringer', 'Endringer'], ['sikring', 'Kontroller'], ['komiteer', 'Møter'],
@@ -2475,7 +2475,7 @@ function viewProducts() {
   const card = (h, lead, form, btn) => `<section class="panel"><div class="panel-head"><h2>${h}</h2></div><div class="panel-body flex flex-col gap-3"><p class="text-sm muted">${lead}</p>${form}<div>${btn}</div></div></section>`;
   const period = `<div class="grid gap-2 grid-cols-2"><label class="fld"><span class="fld-l">Fra</span><input class="inp" type="date" data-pr="prFrom" value="${esc(UI.prFrom)}"></label><label class="fld"><span class="fld-l">Til</span><input class="inp" type="date" data-pr="prTo" value="${esc(UI.prTo)}"></label></div>`;
   if (!isMil() && (UI.prTab === 'aars' || UI.prTab === 'endring')) UI.prTab = 'rapporter';
-  const tabsHtml = tabs('prTab', [['rapporter', 'Rapporter'], ...(isMil() ? [['aars', 'Årsrapport'], ['endring', 'Endringsrapport til myndigheten']] : []), ['logg', 'Sikkerhetslogg']]);
+  const tabsHtml = tabs('prTab', [['rapporter', 'Rapporter'], ...(isMil() ? [['aars', 'Årsrapport'], ['endring', 'Endringsrapport til myndigheten']] : []), ['logg', 'Endringslogg']]);
   if (UI.prTab === 'aars') return pageHead('Sluttprodukter', 'Rapporter', '', 'Årsrapport til militær luftfartsmyndighet (forskriften § 16). Tallene fylles inn av systemet. Vurderingene skriver dere her, og de lagres per år.') + tabsHtml + viewAnnual();
   if (UI.prTab === 'endring') return pageHead('Sluttprodukter', 'Rapporter', '', 'Endringer ved landingsplassen som påvirker godkjenningsvilkårene, rapporteres til militær luftfartsmyndighet (forskriften § 16). Legg ved risikovurderingen.') + tabsHtml + viewChangeReports();
   if (UI.prTab === 'logg') { const lg = viewStanag(), k = lg.indexOf('<section'); return pageHead('Sluttprodukter', 'Rapporter', '', 'Alle endringer i SMS med tidspunkt og bruker.') + tabsHtml + (k < 0 ? lg : lg.slice(k)); }
@@ -3192,7 +3192,8 @@ function capaMake(r, c, x) {
     const i = {id:uid(), n:c.action, types:r.type && r.type !== 'Forbedringsforslag' ? [r.type] : [], areas:r.area ? [r.area] : [], sev:[], max:Math.max(0, +x.max || 0), y:'', days:365, on:true, srcRefs:[ref]};
     S.indCustom = [...(S.indCustom || []), i];
     const m = (S.meetings || []).filter(z => (z.board === 'LG' || z.board === 'LPF') && z.status === 'Planlagt' && z.date >= today()).sort((a, b) => a.date < b.date ? -1 : 1)[0];
-    if (m) { m.goals = [...(m.goals || []), {id:uid(), text:c.action, owner:c.owner, due:c.due, done:false, src:ref}]; }
+    /* 1.37.0: møtet får en oppgave om å følge opp målet (ikke lenger «mål» i møtet). */
+    if (m) { m.actions = [...(m.actions || []), {id:uid(), text:'Følg opp mål: ' + c.action, owner:c.owner, due:c.due, done:false, src:ref}]; }
     c.made = {kind:'ind', id:i.id, meeting:m ? m.id : ''};
   } else return '';
   c.status = 'Fullført'; c.doneBy = MY_NAME || ME(); c.doneAt = today(); return '';
@@ -4564,8 +4565,9 @@ function regForm(m) {
     ${b.topics.length ? `<div class="form-sub">Faste agendapunkter</div>${b.topics.map(t => fld(esc(t[1]), txt('note:' + t[0], (m.notes || {})[t[0]] || '', 2, 'placeholder="Notat (valgfritt)"'))).join('')}` : ''}
     ${fld('Vedtak', txt('decisions', (m.decisions || []).join('\n'), 3), 'Ett vedtak per linje')}
     <div class="form-sub">Oppgaver</div><div id="mTasks" class="flex flex-col gap-2">${(m.actions || []).map(a => row('task', a)).join('')}</div><div><button type="button" class="btn btn-sm" data-rowadd="task">Legg til oppgave</button></div>
-    <div class="form-sub">Mål</div><div id="mGoals" class="flex flex-col gap-2">${(m.goals || []).map(a => row('goal', a)).join('')}</div><div><button type="button" class="btn btn-sm" data-rowadd="goal">Legg til mål</button></div>
-    ${fld('Ingen oppgaver fra møtet? Begrunn', txt('noTasksWhy', m.noTasksWhy || '', 2, 'placeholder="F.eks. Bare orienteringssaker. Ingen nye tiltak."'), 'Et møte avsluttes med minst én oppgave eller ett mål, eller en begrunnelse.')}
+    ${(m.goals || []).length ? `<div class="form-sub">Mål ført før 1.37.0</div><div id="mGoals" class="flex flex-col gap-2">${m.goals.map(a => row('goal', a)).join('')}</div>` : '<div id="mGoals" hidden></div>'}
+    <p class="text-xs muted">Sikkerhetsmål med indikator settes under Sikkerhetsbildet. Det møtet bestemmer at noen skal gjøre, føres som oppgave.</p>
+    ${fld('Ingen oppgaver fra møtet? Begrunn', txt('noTasksWhy', m.noTasksWhy || '', 2, 'placeholder="F.eks. Bare orienteringssaker. Ingen nye tiltak."'), 'Et møte avsluttes med minst én oppgave, eller en begrunnelse.')}
     <details><summary class="text-sm font-semibold" style="cursor:pointer">Risikovurderinger behandlet</summary><div class="grid sm:grid-cols-2 gap-1 mt-2">${S.risks.map(k => `<label class="check"><input type="checkbox" name="riskIds" value="${k.id}" ${(m.riskIds || []).includes(k.id) ? 'checked' : ''}><span><span class="code">${k.id}</span> ${esc(k.title)}</span></label>`).join('') || '<span class="muted">Ingen.</span>'}</div></details>
     ${b.mr ? `<div class="form-sub">Resultat av ledelsens gjennomgang – beslutningsgrunnlag</div><p class="text-xs muted">Grunnlaget skrives under de faste agendapunktene over. Her: er punktet behandlet, og hva ble besluttet.</p>
       <label class="check"><input type="checkbox" name="mrDone" ${mr.done ? 'checked' : ''}><span>Møtet omfatter ledelsens gjennomgang av SMS.</span></label>
@@ -4774,8 +4776,8 @@ function competenceReqForm(role, q) {
 }
 function viewStanag() {
   const q = UI.logQ.toLowerCase(), rows = S.log.filter(l => !q || [l.msg, l.ref, l.user].join(' ').toLowerCase().includes(q)).slice(0, 400);
-  return pageHead('Sporbarhet', 'Sikkerhetslogg', '', 'Alle endringer i SMS med tidspunkt og bruker.') + `<section class="panel"><div class="panel-head"><h2>Sikkerhetslogg</h2>
-    <input class="inp" id="logQ" type="search" placeholder="Søk i loggen …" value="${esc(UI.logQ)}" style="max-width:280px" aria-label="Søk i sikkerhetsloggen"></div>
+  return pageHead('Sporbarhet', 'Endringslogg', '', 'Alle endringer i SMS med tidspunkt og bruker.') + `<section class="panel"><div class="panel-head"><h2>Endringslogg</h2>
+    <input class="inp" id="logQ" type="search" placeholder="Søk i loggen …" value="${esc(UI.logQ)}" style="max-width:280px" aria-label="Søk i endringsloggen"></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tidspunkt</th><th>Bruker</th><th>Hendelse</th><th>Referanse</th></tr></thead><tbody>
     ${rows.map(l => `<tr><td class="mono text-xs" style="white-space:nowrap">${fmtD(l.ts.slice(0, 10))} ${l.ts.slice(11, 16)}</td><td>${esc(l.user)}</td><td>${esc(l.msg)}</td><td class="mono text-xs">${esc(l.ref)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Ingen loggføringer.</td></tr>'}
     </tbody></table></div></section>`;

@@ -407,6 +407,9 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     return { lagret: !!x, mangler: /Mangler skriftlig avtale/.test(txt) && /Ingen revisjon før avtalen/.test(txt), oppg, sok };
   }) : {};
   ok(lev.lagret && lev.mangler && lev.oppg && lev.sok, 'Leverandører: registrert, mangler vises, oppgave om evaluering og treff i søket ' + JSON.stringify(lev));
+  const fm = sf ? await sf.evaluate(async () => { S.meetings = S.meetings || []; let m = S.meetings.find(x => x.status === 'Planlagt'); if (!m) { m = {id:nextId('MØT'), board:((S.boards || [])[0] || {}).code || 'LG', date:today(), status:'Planlagt', actions:[], goals:[], decisions:[], riskIds:[]}; S.meetings.push(m); }
+    regForm(m); await new Promise(r => setTimeout(r, 400)); const ut = { nyttMal: !!document.querySelector('#modal [data-rowadd="goal"]'), logg: FULL_VIEWS.stanag[0] }; closeModal(); return ut; }) : {};
+  ok(fm.nyttMal === false && fm.logg === 'Endringslogg', 'Forenkling: nye møter får ikke «Legg til mål», og loggen heter Endringslogg ' + JSON.stringify(fm));
   // Sikkerhetsdirektiv fra myndigheten (1.36.0, ADR.OR.C.025): hvert pålagt tiltak blir sak
   const sd = sf ? await sf.evaluate(async () => {
     const vent = ms => new Promise(r => setTimeout(r, ms));
@@ -454,6 +457,9 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await fr2.evaluate(() => { const c = document.querySelector('[data-close]'); c && c.click(); });
   // Tilsynsmappe (1.31.0): ett klikk i samsvarsovervåkingen gir hele mappen fra SMS
   await sm.evaluate(() => { location.hash = 'samsvar'; }); await sm.waitForTimeout(1500);
+  // Forenklinger (1.37.0, godkjent av Liam): én knapp for revisjonsrapporten, fanen heter Revisjonsprogram
+  const forenk = await sm.evaluate(() => ({ rapp: document.querySelectorAll('#main [data-act="samRapport"], #main [data-act="samRapportLast"]').length, knapp: /Lag revisjonsrapport/.test(document.getElementById('main').textContent), fane: /Revisjonsprogram/.test(document.getElementById('main').textContent) }));
+  ok(forenk.knapp && forenk.fane && forenk.rapp === 2, 'Forenkling: revisjonsrapporten har én knapp med to valg, og fanen heter Revisjonsprogram ' + JSON.stringify(forenk));
   await sm.click('[data-act="samMappe"]'); await sm.waitForTimeout(4000);
   const mf3 = await smsFrame(sm);
   const mappe = mf3 ? await mf3.evaluate(async () => { for (let i = 0; i < 40 && !/Kravregister med bevis/.test((document.getElementById('lppPrint') || {}).textContent || ''); i++) await new Promise(r => setTimeout(r, 250)); return { txt: (document.getElementById('lppPrint') || {}).textContent || '', kort: !!document.getElementById('prMappe') }; }) : { txt: '' };
