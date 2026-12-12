@@ -1007,7 +1007,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.35.0 (testfase)', date: '12.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.36.0 (testfase)', date: '12.12.2026', items: [
+  'Sikkerhetsdirektiv fra myndigheten: registreres under Revisjoner som en egen type. Pålagte tiltak blir saker med frist og ansvarlig, resten føres til orientering. Typen kan ikke endres etter lagring.'] },
+{ v: 'LuBaS 1.35.0 (testfase)', date: '12.12.2026', items: [
   'Leverandører: register over tjenester som leveres av andre, med avtale, godkjenning, revisjon før avtalen, ansvarlig og neste evaluering. Mangler vises, og den ansvarlige får oppgave før evalueringen. Leverandøren kan kobles som bevis i kravregisteret.'] },
 { v: 'LuBaS 1.34.0 (testfase)', date: '12.12.2026', items: [
   'Sammenlign plassene: ledelsen med flere plasser ser samsvar, avvik, åpne funn, svake barrierer, sikkerhetskultur og trend side om side på startsiden. Beste verdi er uthevet. Bare egne plasser, aldri andre kunder.'] },

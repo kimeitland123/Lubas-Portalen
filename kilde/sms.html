@@ -2392,7 +2392,7 @@ function revForm(defId, v) {
   const tv = d.target.kind === 'sms' ? 'sms' : d.target.kind + ':' + d.target.id;
   openModal(isNew ? (def ? `Planlegg: ${esc(def.name)}` : 'Planlegg enkeltstående revisjon') : `Endre ${v.id}`, `<form id="rvForm" class="grid gap-4 sm:grid-cols-2">
     ${fld('Navn', inp('name', d.name, 'text', `required ${def ? 'disabled' : ''}`), def ? 'Fast revisjon fra innstillingene' : '', 'sm:col-span-2')}
-    ${fld('Type', sel('type', AUDIT_TYPES, isAuthType(d.type) ? AUTH_TYPE : d.type, def ? 'disabled' : ''), isAuthType(d.type) || !def ? 'Avvik fra tilsyn kan ikke lukkes før lukkedato fra myndigheten er registrert' : '')}
+    ${fld('Type', sel('type', AUDIT_TYPES, isAuthType(d.type) ? AUTH_TYPE : d.type, def ? 'disabled' : ''), isAuthType(d.type) || !def ? 'Tilsyn: avvik kan ikke lukkes før lukkedato fra myndigheten er registrert. Sikkerhetsdirektiv: skriv referansen i navnet, og registrer hvert pålagt tiltak som funn.' : '')}
     ${fld('Dato', inp('date', d.date, 'date', 'required'))}
     ${fld('Hva revideres', sel('target', [['sms', 'Hele SMS'], ...S.depts.filter(x => !x.mgmt).map(x => ['dept:' + x.id, 'Avdeling: ' + x.name]), ...atmAreas().map(a => ['area:' + a[0], 'Fagområde: ' + a[1]])], tv), 'Avvik går til avdelingen som revideres', 'sm:col-span-2')}
     ${fld('Revisjonsleder', whoSel('lead', d.lead ? 'u:' + d.lead : '', 'required', 'u'))}
@@ -2411,7 +2411,7 @@ function showRev(id) {
   const v = S.revs.find(x => x.id === id); if (!v) return closeModal();
   MODAL_CUR = () => showRev(id); andresPost(v);
   MODAL_OK = true;
-  const st = revStatus(v), can = canRevWork(v), def = auditDefs().find(a => a.id === v.def), mlfm = isAuthType(v.type);
+  const st = revStatus(v), can = canRevWork(v), def = auditDefs().find(a => a.id === v.def), mlfm = isAuthType(v.type), dir = v.type === DIR_TYPE;
   const fRow = f => { const r = revFindRep(f);
     return `<div class="flex flex-wrap items-start gap-3" style="border-bottom:1px dashed var(--line);padding-bottom:6px">
       <span class="shrink-0">${pill(f.kind, f.kind === 'Avvik' ? 'crit' : 'info', 'nodot')}</span>
@@ -2424,7 +2424,7 @@ function showRev(id) {
       ${v.summary ? `<p>${esc(v.summary)}</p>` : ''}${v.status === 'Gjennomført' && st[1] === 'warn' ? '<p class="text-xs muted">Revisjonen er gjennomført, men ikke ferdig: funn kan legges til og oppsummeringen endres til alle avvikssakene er lukket i saksflyten.</p>' : ''}</div>
     <section class="sec"><h3>Funn</h3>${(v.findings || []).map(fRow).join('') || '<p class="muted text-sm">Ingen funn registrert.</p>'}
       ${can ? `<form id="rfForm" class="grid gap-2 sm:grid-cols-[auto_minmax(0,2fr)] items-end">
-        ${fld('Type', sel('fKind', [['Avvik', mlfm ? 'Avvik fra myndigheten (blir sak)' : 'Avvik (blir sak)'], ['Observasjon', 'Observasjon']], 'Avvik'))}${fld('Funn', inp('fText', '', 'text', 'required'))}${kravList().length ? `<div class="sm:col-span-2">${fld('Kravpunkt i samsvarsovervåkingen', kravSel('fKrav', ''), 'Funnet vises på kravet under Samsvarsovervåking')}</div>` : ''}
+        ${fld('Type', sel('fKind', [['Avvik', dir ? 'Pålagt tiltak (blir sak)' : mlfm ? 'Avvik fra myndigheten (blir sak)' : 'Avvik (blir sak)'], ['Observasjon', dir ? 'Til orientering' : 'Observasjon']], 'Avvik'))}${fld(dir ? 'Hva myndigheten pålegger' : 'Funn', inp('fText', '', 'text', 'required'))}${kravList().length ? `<div class="sm:col-span-2">${fld('Kravpunkt i samsvarsovervåkingen', kravSel('fKrav', ''), 'Funnet vises på kravet under Samsvarsovervåking')}</div>` : ''}
         <div class="sm:col-span-2 grid gap-2 sm:grid-cols-3 items-end" id="rfAvvik">${fld('Avdeling for saken', sel('fDept', [['', 'Ingen (Safety Manager)'], ...S.depts.filter(x => !x.mgmt).map(x => [x.id, x.name])], revDeptFor(v)))}${fld('Fagområde', sel('fArea', [['', 'Velg …'], ...atmAreas().map(a => [a[0], a[1]])], v.target && v.target.kind === 'area' ? v.target.id : 'other'))}${fld('Alvorlighet', sel('fSev', 'ABCDE'.split('').map(k => [k, `${k} – ${SL(k)}`]), 'C'))}</div>
         <div class="sm:col-span-2 grid gap-2 sm:grid-cols-2 items-end" id="rfObs" hidden>${fld('Oppgave til (valgfritt)', whoSel('fOwner', ''))}${fld('Frist', inp('fDue', addDays(today(), 60), 'date'))}</div>
         <div><button class="btn btn-primary">Legg til funn</button></div></form>` : ''}</section>
@@ -2435,9 +2435,9 @@ function showRev(id) {
       $('#rfForm', el)?.addEventListener('submit', e => { e.preventDefault(); const text = $('#f-fText', el).value.trim(); if (!text) return;
         const f = {id:uid(), kind:kind.value, text}, kv = $('#f-fKrav', el); if (kv && kv.value) f.krav = kv.value;
         if (f.kind === 'Avvik') {
-          const nr = {id:nextId('RAP'), type:'Farlig forhold/avvik', title:text.slice(0, 90), desc:`Funn fra revisjon ${v.id} (${v.name}): ${text}`, area:$('#f-fArea', el).value || 'other', date:today(), time:new Date().toTimeString().slice(0, 5), location:'', immediate:'', severity:$('#f-fSev', el).value, anonymous:false, significant:false,
-            source:mlfm ? AUTH_SRC : 'Intern revisjon eller survey', audit:v.id, ...(f.krav ? {krav:f.krav} : {}), status:'Tiltak', dept:$('#f-fDept', el).value, reporter:MY_NAME, reporterId:U.id || '', createdBy:U.id || '', jc:{cls:'', note:'', q:{}}, capa:[], riskIds:[], inv:{}, feedback:{},
-            flow:[{at:lppStamp(), by:ME(), what:`Revisjonsfunn fra ${v.id}`}]};
+          const nr = {id:nextId('RAP'), type:'Farlig forhold/avvik', title:text.slice(0, 90), desc:dir ? `Pålagt i sikkerhetsdirektiv fra myndigheten ${v.id} (${v.name}): ${text}` : `Funn fra revisjon ${v.id} (${v.name}): ${text}`, area:$('#f-fArea', el).value || 'other', date:today(), time:new Date().toTimeString().slice(0, 5), location:'', immediate:'', severity:$('#f-fSev', el).value, anonymous:false, significant:false,
+            source:mlfm ? AUTH_SRC : dir ? DIR_TYPE : 'Intern revisjon eller survey', audit:v.id, ...(f.krav ? {krav:f.krav} : {}), status:'Tiltak', dept:$('#f-fDept', el).value, reporter:MY_NAME, reporterId:U.id || '', createdBy:U.id || '', jc:{cls:'', note:'', q:{}}, capa:[], riskIds:[], inv:{}, feedback:{},
+            flow:[{at:lppStamp(), by:ME(), what:dir ? `Pålagt tiltak fra sikkerhetsdirektiv ${v.id}` : `Revisjonsfunn fra ${v.id}`}]};
           nr.flow[0].what += '. Sendt til ' + whoHas(nr); S.reports.push(nr); f.reportId = nr.id;
         } else { const o = $('#f-fOwner', el).value; if (o) { f.owner = o; f.due = $('#f-fDue', el).value; f.done = false; } }
         v.findings = [...(v.findings || []), f]; revSync(S); save(f.kind === 'Avvik' ? `Avvik registrert som sak ${f.reportId}` : 'Observasjon registrert', v.id); showRev(v.id); render(); });
@@ -5440,7 +5440,9 @@ function startScreen() {
    De gjelder alle landingsplasser. På hver landingsplass legges de inn som «sentralt fastsatt» og kan ikke endres lokalt;
    lokale felt (ansvarlig, dokumentasjonssted, gjennomføringer, stedfortreder, lokale krav) beholdes. */
 /* Faste revisjoner fastsatt av Master Admin: navn, type, frekvens, hjemmel, påkrevd/valgfri. */
-const AUDIT_TYPES = ['Intern', 'Ekstern', AUTH_TYPE];
+/* 1.36.0: sikkerhetsdirektiv og pålegg fra myndigheten (EASA: ADR.OR.C.025). Hvert pålagt tiltak blir en sak med tiltak, frist og verifisering. */
+const DIR_TYPE = 'Sikkerhetsdirektiv fra myndigheten';
+const AUDIT_TYPES = ['Intern', 'Ekstern', AUTH_TYPE, DIR_TYPE];
 const AUDIT_STD = [{id:'rv-sms', name:'Intern revisjon av SMS', type:'Intern', freqMonths:12, ref:'', required:false}];
 const MASTER_KEYS = [['roles', 'id'], ['boards', 'code'], ['checks', 'id'], ['hazLib', 'id']];
 const LOCAL_FIELDS = {roles:[], checks:['owner', 'docWhere', 'records', 'dept', 'active', 'docRefs', 'localDays', 'onb'], boards:['active', 'docRefs', 'localMonths', 'onb'], hazLib:[]};
@@ -5595,7 +5597,7 @@ function mAuditForm(i) {
   const isNew = i == null, a = isNew ? {id:'rv-' + uid(), name:'', type:'Intern', freqMonths:12, ref:'', required:false} : S.audits[i];
   openModal(isNew ? 'Ny fast revisjon' : a.name, `<form id="mrForm" class="grid gap-4 sm:grid-cols-2">
     ${fld('Navn', inp('name', a.name, 'text', 'required placeholder="F.eks. Intern revisjon av SMS"'), '', 'sm:col-span-2')}
-    ${fld('Type', sel('type', AUDIT_TYPES, a.type))}${fld('Frekvens', sel('freqMonths', [[6, 'Halvårlig'], [12, 'Årlig'], [24, 'Annethvert år'], [36, 'Hvert tredje år']], a.freqMonths))}
+    ${fld('Type', sel('type', AUDIT_TYPES.filter(t => t !== DIR_TYPE), a.type))}${fld('Frekvens', sel('freqMonths', [[6, 'Halvårlig'], [12, 'Årlig'], [24, 'Annethvert år'], [36, 'Hvert tredje år']], a.freqMonths))}
     ${fld('Hjemmel eller referanse', inp('ref', a.ref), '', 'sm:col-span-2')}
     <label class="check sm:col-span-2"><input type="checkbox" name="required" ${a.required ? 'checked' : ''}><span><b>Påkrevd</b>: i bruk på alle landingsplasser automatisk. Uten avkrysning er revisjonen valgfri.</span></label>
     <div class="sm:col-span-2 flex justify-between gap-2 flex-wrap">${isNew ? '<span></span>' : '<button type="button" class="btn btn-danger" id="mrDel">Slett</button>'}<span class="flex gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Lagre</button></span></div></form>`, {onMount: b => {

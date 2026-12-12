@@ -407,6 +407,17 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     return { lagret: !!x, mangler: /Mangler skriftlig avtale/.test(txt) && /Ingen revisjon før avtalen/.test(txt), oppg, sok };
   }) : {};
   ok(lev.lagret && lev.mangler && lev.oppg && lev.sok, 'Leverandører: registrert, mangler vises, oppgave om evaluering og treff i søket ' + JSON.stringify(lev));
+  // Sikkerhetsdirektiv fra myndigheten (1.36.0, ADR.OR.C.025): hvert pålagt tiltak blir sak
+  const sd = sf ? await sf.evaluate(async () => {
+    const vent = ms => new Promise(r => setTimeout(r, ms));
+    const v = {id:nextId('REV'), def:'', name:'SD-2026-01 Fuglerisiko', type:DIR_TYPE, target:{kind:'sms', id:''}, date:today(), lead:U.id, team:[], status:'Planlagt', findings:[], summary:''};
+    S.revs.push(v); await save('test'); showRev(v.id); await vent(400);
+    const lbl = (document.querySelector('#f-fKind option[value="Avvik"]') || {}).textContent || '';
+    document.getElementById('f-fText').value = 'Innfør daglig fugletelling'; document.querySelector('#rfForm button.btn-primary').click(); await vent(800);
+    const f = S.revs.find(x => x.id === v.id).findings[0], r = f && S.reports.find(x => x.id === f.reportId); closeModal();
+    return { lbl, sak: !!r, kilde: r && r.source, desc: r && r.desc, typer: AUDIT_TYPES.includes(DIR_TYPE) };
+  }) : {};
+  ok(sd.typer && /Pålagt tiltak/.test(sd.lbl) && sd.sak && sd.kilde === 'Sikkerhetsdirektiv fra myndigheten' && /sikkerhetsdirektiv/.test(sd.desc || ''), 'Sikkerhetsdirektiv: pålagt tiltak blir sak med kilde og henvisning ' + JSON.stringify(sd));
   // Måling av sikkerhetskultur (1.33.0): ledelsen starter, alle svarer anonymt fra Min oversikt
   const kul = sf ? await sf.evaluate(async () => {
     const vent = ms => new Promise(r => setTimeout(r, ms));

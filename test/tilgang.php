@@ -215,6 +215,9 @@ T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr(array_merge($rv, ['lead' => $smB->user['id']]))])], 'revisor må være bruker på plassen', 400);
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr(array_merge($rv, ['lead' => '']))])], 'revisjon uten revisor (fritekst) avvises', 400);
 T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr(array_merge($rv, ['lead' => $uA->user['id']]))])], 'bruker uten ansvar for området kan være revisor');
+/* 1.36.0: sikkerhetsdirektiv fra myndigheten er ikke en revisjon. Safety Manager kan følge det opp, men en revisjon kan ikke gjøres om til direktiv. */
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr(array_merge($rv, ['lead' => $uA->user['id'], 'type' => 'Sikkerhetsdirektiv fra myndigheten']), array_merge($rv, ['lead' => $uA->user['id']]))])], 'en revisjon kan ikke gjøres om til sikkerhetsdirektiv for å slippe kravet til uavhengig revisor', 400);
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr(['id' => 'REV-SD', 'name' => 'SD-2026-01', 'type' => 'Sikkerhetsdirektiv fra myndigheten', 'date' => '2026-12-12', 'status' => 'Planlagt', 'target' => ['kind' => 'sms', 'id' => ''], 'lead' => $smA->user['id'], 'team' => []])])], 'Safety Manager følger opp et sikkerhetsdirektiv fra myndigheten');
 
 echo "== Journal\n";
 $j1 = ['id' => 'j1', 'at' => '2026-12-10T10:00:00Z', 'by' => 'Bjørn Alfa', 'kind' => 'post', 'text' => 'Vaktskifte', 'ref' => ''];

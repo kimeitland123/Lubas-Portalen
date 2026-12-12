@@ -1,5 +1,5 @@
 {
- "merknad": "Status for «dekning i portalen», godkjent av systemeier 11.12.2026 (1.21.0). Nøkkel: regelverk|punkt. 1.35.0: ADR.OR.D.010 Støttet (leverandørregister).",
+ "merknad": "Status for «dekning i portalen», godkjent av systemeier 11.12.2026 (1.21.0). Nøkkel: regelverk|punkt. 1.35.0: ADR.OR.D.010 Støttet (leverandørregister). 1.36.0: ADR.OR.C.025 Støttet (sikkerhetsdirektiv som revisjonstype).",
  "dekning": {
   "easa|ADR.OR.A.010": "Støttet",
   "easa|ADR.OR.A.015": "Støttet",
@@ -237,6 +237,7 @@
   "bsl|BSL A 1-3 § 6": "Støttet",
   "bsl|BSL A 1-3 § 7": "Støttet",
   "bsl|BSL A 1-3 § 8": "Støttet",
-  "easa|ADR.OR.D.010": "Støttet"
+  "easa|ADR.OR.D.010": "Støttet",
+  "easa|ADR.OR.C.025": "Støttet"
  }
 }
