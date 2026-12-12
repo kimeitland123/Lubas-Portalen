@@ -11,4 +11,4 @@ Mal: `eksempel-kunde.txt`. Kopier den til `<kode>.php` og fyll inn.
 - Når filen er på plass: `php cli/installer.php --kunde=<kode>` og `php cli/opprett-master-admin.php --kunde=<kode> <e-post> "<navn>"`.
 - Uten filer her virker portalen som før, med databasen i config.php (testmiljøet).
 - Når det finnes kunder, må kommandolinjen for testmiljøet ha `LPP_FELLES=1` foran, for eksempel `LPP_FELLES=1 php cli/migrer.php`.
-- Master Admin i testmiljøet ser alle kundene under **Sikkerhetskopi og lagring → Drift av kunder** (1.27.0), uten kundedata.
+- Master Admin i testmiljøet ser alle kundene under **Sikkerhetskopi og lagring → Drift av kunder** (1.29.0), uten kundedata.

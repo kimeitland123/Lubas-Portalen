@@ -13,7 +13,7 @@
 declare(strict_types=1);
 
 final class Kundeoppsett {
-  /** Oppsettfilen og felles oppsett for denne kjøringen, til siden «Drift av kunder» (1.27.0). */
+  /** Oppsettfilen og felles oppsett for denne kjøringen, til siden «Drift av kunder» (1.29.0). */
   private static string $cfgFil = ''; private static array $felles = [];
   public static function cfgFil(): string { return self::$cfgFil; }
   public static function felles(): array { return self::$felles; }

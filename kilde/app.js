@@ -181,13 +181,15 @@ function viewDok() {
   const xs = ds.filter(d => !d.archived && cur(d)).sort((a, b) => String(a.title).localeCompare(String(b.title), 'nb'));
   return `<h2>Dokumenter</h2>${xs.length ? xs.map(d => { const v = cur(d); return `<button type="button" class="card" data-doc="${esc(d.id)}"><div class="t"><strong>${esc(d.title)}</strong><span class="chip c-muted">v${esc(v.v)}</span></div><div class="meta">${esc(d.type || '')}${v.file ? ' · trykk for å åpne' : ''}</div></button>`; }).join('') : '<p class="empty">Ingen dokumenter ennå.</p>'}`;
 }
+/* Varsler på e-post (1.28.0), samme typer som Min profil i portalen. */
+const APP_MAIL_PREFS = [['frist', 'Frister i morgen'], ['forfalt', 'Frister som er passert'], ['kompetanse', 'Kompetanse som utløper'], ['godkjenning', 'Venter på din godkjenning'], ['lese', 'Dokumenter å lese'], ['plass', 'Konsesjon utløper (BSL)', true], ['oppbevaring', 'Oppbevaringstid nås', true]];
 function viewMer() {
   const u = S.user, flere = sites().length > 1;
   return `<div class="row" style="gap:12px;padding:4px 0 6px"><div class="me" style="width:52px;height:52px;margin:0;cursor:default">${esc(initials(u.name || u.email))}</div><div><strong style="font-size:18px">${esc(u.name || u.email)}</strong><div class="meta">${esc(u.email || '')}</div></div></div>
     ${flere ? `<h2 class="gh">Plass</h2><div class="grp"><button type="button" class="ln" data-act="pickSite">Bytt plass<span>${esc(site().name || S.aid)}</span></button></div>` : ''}
     <h2 class="gh">Min profil</h2><div class="grp"><button type="button" class="ln" data-act="profil">Navn og telefon<span>${esc(u.phone || 'Ingen telefon')}</span></button><a class="ln" href="../index.php">Endre e-post<span>I portalen, under Min profil</span></a></div>
     <h2 class="gh">Startsiden</h2><div class="grp"><button type="button" class="ln" data-act="tilpass">Tilpass startsiden<span>${startCfg().filter(x => x.on).length} valgt</span></button></div>
-    <h2 class="gh">Varsler</h2><div class="grp"><button type="button" class="ln" data-act="mailNotify" role="switch" aria-checked="${u.mailNotify !== false}">E-post dagen før en frist<div class="sw ${u.mailNotify === false ? 'off' : ''}"></div></button></div>
+    <h2 class="gh">Varsler på e-post</h2><div class="grp">${u.mailPrefs ? APP_MAIL_PREFS.filter(x => !x[2] || u.role === 'mgmt').map(([k, t]) => `<button type="button" class="ln" data-act="mailPref" data-t="${esc(k)}" role="switch" aria-checked="${u.mailPrefs[k] !== false}">${esc(t)}<div class="sw ${u.mailPrefs[k] === false ? 'off' : ''}"></div></button>`).join('') : `<button type="button" class="ln" data-act="mailNotify" role="switch" aria-checked="${u.mailNotify !== false}">E-post dagen før en frist<div class="sw ${u.mailNotify === false ? 'off' : ''}"></div></button>`}</div><p class="hint">Høyst én e-post om dagen. Den sier ikke hva saken gjelder.</p>
     ${heli() ? `<h2 class="gh">Heli</h2><div class="grp"><button type="button" class="ln" data-act="natt" role="switch" aria-checked="${NATT}">Nattmodus<div class="sw ${NATT ? '' : 'off'}"></div></button><button type="button" class="ln" data-go="dok">Dokumenter</button><button type="button" class="ln" data-go="sektorer">Sektorer</button></div>` : ''}
     <h2 class="gh">Konto</h2><div class="grp"><button type="button" class="ln" data-act="spraak">Språk i «Meld fra»<span>${EN ? 'English' : 'Norsk'}</span></button><a class="ln" href="../index.php">Åpne hele portalen<span>Bytt passord, veiledning</span></a></div>
     <h2 class="gh">Hjelp</h2><div class="grp"><a class="ln" href="../index.php#hjelp">Veiledning</a><button type="button" class="ln red" data-act="logout">Logg ut</button></div>
@@ -593,6 +595,7 @@ document.addEventListener('click', async e => {
   if (act === 'pickSite') return velgPlass();
   if (act === 'profil') return profil();
   if (act === 'tilpass') return tilpass();
+  if (act === 'mailPref') { const t = a.dataset.t, on = (S.user.mailPrefs || {})[t] === false; try { const r = await Api.call('mailPrefsSet', { prefs: { [t]: on } }); S.user.mailPrefs = r.mailPrefs; S.user.mailNotify = r.mailNotify; render(); } catch (er) { toast(errMsg(er)); } return; }
   if (act === 'mailNotify') { const on = S.user.mailNotify === false; try { const r = await Api.call('mailNotifySet', { on }); S.user.mailNotify = r.mailNotify; render(); } catch (er) { toast(errMsg(er)); } return; }
   if (act === 'logout') { try { await Api.call('logout'); } catch { /* ok */ } S.user = null; S.sms = null; return loginSide('ute'); }
   if (act === 'retry') return boot();

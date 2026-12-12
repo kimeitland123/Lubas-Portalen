@@ -263,6 +263,12 @@ Actions.emailConfirm = async () => {
   const m = S.ui.modal; try { const r = await Api.call('emailConfirm', { code: $('#pfCode').value }); AUTHUSER = { ...AUTHUSER, ...r.user, local: true }; delete m.sent; m.err = ''; Toast.ok('E-postadressen er endret. Bruk den neste gang du logger inn.'); renderRail(); renderModal(); }
   catch (e) { m.err = dbMsg(e); renderModal(); }
 };
+/* Varsler på e-post (1.28.0): én type om gangen. */
+Actions.mailPref = async el => {
+  const t = el.dataset.t, p = (AUTHUSER && AUTHUSER.mailPrefs) || {}, on = p[t] === false;
+  try { const r = await Api.call('mailPrefsSet', { prefs: { [t]: on } }); AUTHUSER = { ...AUTHUSER, mailPrefs: r.mailPrefs, mailNotify: r.mailNotify, local: true }; Toast.ok(on ? 'Varselet er slått på.' : 'Varselet er slått av.'); renderModal(); }
+  catch (e) { Toast.err(dbMsg(e)); }
+};
 Actions.identityOpen = el => { S.ui.modal = { kind: 'identity', userId: el.dataset.id }; renderModal(); setTimeout(() => { const i = $('#idName'); i && i.focus(); }, 0); };
 Actions.identitySave = async el => {
   const u = S.ui.users;
@@ -976,9 +982,15 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.27.0 (testfase)', date: '12.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.29.0 (testfase)', date: '12.12.2026', items: [
   'Ny: «Drift av kunder» for Master Admin i testmiljøet. Viser versjon, siste sikkerhetskopi og feil per kunde, uten kundedata.',
   '«Oppdater alle kunder» og «Ta kopi av alle kunder» går gjennom kundene etter tur. Feiler én, fortsetter de andre.'
+] }, { v: 'LuBaS 1.28.0 (testfase)', date: '12.12.2026', items: [
+  'Daglige varsler på e-post: frister i morgen, frister som er passert, kompetanse som utløper, ting som venter på din godkjenning og dokumenter du skal lese.',
+  'Ledelsen får også varsel når konsesjon eller godkjenning for en BSL-plass utløper, og når poster når oppbevaringstiden på fem år.',
+  'Høyst én e-post om dagen, og hver ting varsles bare én gang. E-posten sier ikke hva saken gjelder.',
+  'Hver bruker velger typene under Min profil, og i appen under Mer.',
+  'Uten cron sendes varslene første gang noen åpner portalen etter kl. 07, når e-post er satt opp.'
 ] }, { v: 'LuBaS 1.26.0 (testfase)', date: '12.12.2026', items: [
   'Hver kunde kan få egen adresse, egen database og egne filer. Innlogging hos én kunde gjelder ikke hos en annen.',
   'Ukjente adresser får «Siden finnes ikke».',

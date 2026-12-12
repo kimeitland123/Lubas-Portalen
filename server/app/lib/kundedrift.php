@@ -1,5 +1,5 @@
 <?php
-/* Drift av kunder (1.27.0): Master Admin i testmiljøet ser versjon, kopier og feil for hver kunde, og kan oppdatere og ta kopi av alle.
+/* Drift av kunder (1.29.0): Master Admin i testmiljøet ser versjon, kopier og feil for hver kunde, og kan oppdatere og ta kopi av alle.
    Siden viser bare driftsdata. Ingen saker, dokumenter, brukere eller andre kundedata hentes eller vises (Liam 12.12.2026:
    Master Admin har ikke tilgang til kundens saker).
    Hver kunde behandles for seg: oppsettet byttes til kundens, databasen åpnes på nytt, og alt settes tilbake etterpå, også ved feil.

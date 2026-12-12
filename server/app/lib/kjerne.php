@@ -34,7 +34,7 @@ final class Db {
     }
     return self::$pdo;
   }
-  /** 1.27.0: lukker forbindelsen, slik at neste kall åpner databasen i oppsettet som gjelder da (Kundedrift). */
+  /** 1.29.0: lukker forbindelsen, slik at neste kall åpner databasen i oppsettet som gjelder da (Kundedrift). */
   public static function nullstill(): void { self::$pdo = null; }
   public static function q(string $sql, array $p = []): PDOStatement { $s = self::pdo()->prepare($sql); $s->execute($p); return $s; }
   public static function rad(string $sql, array $p = []): ?array { $r = self::q($sql, $p)->fetch(); return $r === false ? null : $r; }

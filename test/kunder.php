@@ -17,7 +17,7 @@ T::sjekk(!isset($sb->airports->{'lp-alfa'}), 'Bravo ser ikke Alfas landingsplass
 $a->vert = 'bravo.lokal'; [$h] = $a->raa('start');
 T::sjekk($h === 401 || $h === 403, "Alfas økt gir ingen tilgang hos Bravo (HTTP $h)");
 $a->vert = 'alfa.lokal';
-echo "== Drift av kunder (1.27.0)\n";
+echo "== Drift av kunder (1.29.0)\n";
 $r = $a->kall('kundeDrift'); T::sjekk(empty($r->aktiv), 'Master Admin hos Alfa ser ikke drift av kunder');
 T::nektet($a, 'kundeDriftOppdater', null, 'Alfa kan ikke oppdatere andre kunder');
 $t = new Klient('test'); $t->vert = 'test.lokal'; $t->loggInn('drift@test.no', $pwT);

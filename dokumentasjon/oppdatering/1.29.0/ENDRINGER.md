@@ -1,4 +1,4 @@
-# LuBaS 1.27.0: endringer
+# LuBaS 1.29.0: endringer
 
 Egen nettside og database per kunde, fase B: drift av kunder (Liam 12.12.2026). Plan: «Plan: Egen nettside og database per kunde».
 
