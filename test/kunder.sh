@@ -32,7 +32,10 @@ U="http://127.0.0.1:$PORT"
 [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: ukjent.lokal' "$U/")" = 404 ]; ok $? "ukjent adresse får ikke siden"
 [ "$(curl -s -o /dev/null -w "%{http_code}" -H "Host: ukjent.lokal" "$U/app/")" = 404 ]; ok $? "ukjent adresse får ikke appen"
 [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: 127.0.0.1' "$U/oppsett.php")" = 404 ]; ok $? "oppsett.php stoppes også på ukjent adresse"
-LPP_URL=$U php "$D/kunder.php" "$PA" "$PB"; [ $? = 0 ] || F=$((F+1))
+LPP_FELLES=1 php $CLI/installer.php >/dev/null; ok $? "testmiljøet installeres med LPP_FELLES=1"
+PT=$(LPP_FELLES=1 php $CLI/opprett-master-admin.php drift@test.no "Drift Test" | sed -n 's/.*(vises bare nå): //p')
+LPP_URL=$U php "$D/kunder.php" "$PA" "$PB" "$PT"; [ $? = 0 ] || F=$((F+1))
+ls /tmp/lpp-kunder-data/alfa/sikkerhetskopi/ | grep -q -- "-drift.json" && ls /tmp/lpp-kunder-data/bravo/sikkerhetskopi/ | grep -q -- "-drift.json" && ! ls /tmp/lpp-kunder-data/test/sikkerhetskopi/ 2>/dev/null | grep -q -- "-drift.json"; ok $? "«Ta kopi av alle kunder» legger kopien i hver kundes egen mappe"
 ls /tmp/lpp-kunder-data/alfa/okter 2>/dev/null | grep -q . && ls /tmp/lpp-kunder-data/bravo/okter 2>/dev/null | grep -q .; ok $? "øktene ligger i hver kundes egen mappe"
 # To kunder med samme database stoppes, både på nettet og på kommandolinjen.
 sed -i 's/lpp_kunde_b/lpp_kunde_a/' $C/kunder/bravo.php; sleep 3

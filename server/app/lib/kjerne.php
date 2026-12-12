@@ -34,6 +34,8 @@ final class Db {
     }
     return self::$pdo;
   }
+  /** 1.29.0: lukker forbindelsen, slik at neste kall åpner databasen i oppsettet som gjelder da (Kundedrift). */
+  public static function nullstill(): void { self::$pdo = null; }
   public static function q(string $sql, array $p = []): PDOStatement { $s = self::pdo()->prepare($sql); $s->execute($p); return $s; }
   public static function rad(string $sql, array $p = []): ?array { $r = self::q($sql, $p)->fetch(); return $r === false ? null : $r; }
   public static function rader(string $sql, array $p = []): array { return self::q($sql, $p)->fetchAll(); }
@@ -104,6 +106,7 @@ final class Logg {
     } catch (Throwable $e) { error_log('LPP logg: ' . $e->getMessage()); }
   }
   private static ?bool $hash = null;
+  public static function nullstill(): void { self::$hash = null; }
   private static function harHash(): bool {
     if (self::$hash === null) { try { Db::verdi('SELECT hash FROM logg LIMIT 0'); self::$hash = true; } catch (Throwable $e) { self::$hash = false; } }
     return self::$hash;
