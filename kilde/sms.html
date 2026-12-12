@@ -307,9 +307,16 @@ dl.meta dd{font-weight:500;overflow-wrap:anywhere}
 .mini i.on{background:var(--ok);border-color:var(--ok)}
 
 .hz{border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.bt{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:stretch}
+@media (min-width:760px){.bt{grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,1fr)}}
+.bt-side{display:flex;flex-direction:column;gap:6px}
+.bt-end{border:1px solid var(--line);border-radius:4px;padding:8px;font-size:13px;background:var(--surface)}
+.bt-top{border:2px solid var(--accent);border-radius:999px;padding:12px 16px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.bt-bar{border-left:4px solid var(--line);padding:4px 8px;font-size:13px;background:var(--surface);border-radius:0 4px 4px 0}
+.bt-bar.ok{border-left-color:var(--ok)}.bt-bar.accent{border-left-color:var(--accent)}.bt-bar.crit{border-left-color:var(--crit)}.bt-bar.info{border-left-color:var(--info)}
 .hz-code{font-family:var(--f-mono);font-weight:600;font-size:13px;background:var(--fg);color:var(--bg);padding:1px 7px;border-radius:3px}
 .ctrl-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:8px;border:1px dashed var(--line);border-radius:4px}
-@media (min-width:640px){.ctrl-grid{grid-template-columns:minmax(0,2.2fr) minmax(0,1.2fr) repeat(3,minmax(0,1fr)) auto;align-items:center;border:0;padding:0}}
+@media (min-width:640px){.ctrl-grid{grid-template-columns:minmax(0,2.2fr) minmax(0,1.2fr) repeat(4,minmax(0,1fr)) auto;align-items:center;border:0;padding:0}}
 
 
 /* ===== LuBaS-portalen: SMS vises inne i portalen med portalens designprofil (polarnatt, snøhvit, SMS-cyan som modulfarge) ===== */
@@ -860,6 +867,26 @@ const PHASES = ['Hele aktiviteten','På bakken','Taksing','Avgang','Utflyging','
 const EFF = {Høy:3, Middels:2, Lav:1}, COST = {Lav:1, Middels:2, Høy:3};
 const CTRL_STATUS = ['Foreslått','Valgt','Implementert','Verifisert','Ineffektiv'];
 const CS_TONE = {'Foreslått':'muted','Valgt':'info','Implementert':'accent','Verifisert':'ok','Ineffektiv':'crit'};
+/* 1.32.0: barrierer (bow-tie). Et tiltak kan plasseres som forebyggende (før faren inntreffer) eller begrensende (etter).
+   Valgfritt: et tiltak uten plassering virker som før. Statusendringer lagres med dato, så barrieren kan følges over tid. */
+const CTRL_SIDE = [['', 'Ikke plassert'], ['pre', 'Forebygger'], ['mit', 'Begrenser']];
+const SIDE_NAME = {pre:'Forebyggende', mit:'Begrensende'};
+const ctrlOk = c => ['Implementert', 'Verifisert'].includes(c.status);
+/* legger en statusendring til historikken. o er tiltaket før endringen (eller ingenting for nytt tiltak). */
+function ctrlHist(c, o) {
+  const h = Array.isArray(c.hist) ? c.hist.slice() : Array.isArray(o && o.hist) ? o.hist.slice() : [];
+  if (!o || o.status !== c.status) h.push({st:c.status, at:today(), by:MY_NAME});
+  c.hist = h; return c;
+}
+const ctrlSince = c => { const h = (c.hist || []).filter(x => x.st === c.status).at(-1); return h ? h.at : ''; };
+/* svakheter i en fare: en side uten virksom barriere, eller ineffektive barrierer. Gjelder bare når barrierene er plassert. */
+function barrierGaps(h) {
+  const cs = h.controls || [], placed = cs.filter(c => c.side), g = [];
+  if (!placed.length) return g;
+  ['pre', 'mit'].forEach(sd => { if (!cs.some(c => c.side === sd && ctrlOk(c))) g.push(`Ingen virksom ${SIDE_NAME[sd].toLowerCase()} barriere`); });
+  const inef = cs.filter(c => c.status === 'Ineffektiv').length; if (inef) g.push(`${inef} ineffektiv${inef > 1 ? 'e' : ''}`);
+  return g;
+}
 const SRM_STATUS = ['Utkast','Til akseptanse','Akseptert','Avvist','Stanset'];
 const RK_TONE = {'Utkast':'muted','Til akseptanse':'warn','Akseptert':'ok','Avvist':'crit','Stanset':'crit','Avsluttet':'muted'};
 
@@ -990,6 +1017,8 @@ function safeRender() {
   const b = $('#modalBody'); if (b && !$('#remoteNote', b)) b.insertAdjacentHTML('afterbegin', '<div class="notice warn" id="remoteNote" style="margin-bottom:12px">En annen bruker har endret dette mens du skriver. <button type="button" class="btn btn-sm" id="remoteReload">Last på nytt</button></div>');
 }
 document.addEventListener('click', e => { if (e.target.id === 'remoteReload' && MODAL_CUR) { const m = $('#modal'), y = m.scrollTop; MODAL_CUR(); m.scrollTop = y; pendingRemote = null; renderNav(); render(); } });
+/* 1.32.0: farer uten id (laget fra arbeid og endringer før 1.32.0) får id, så de kan redigeres og tiltakene følges. Ingen data endres ellers. */
+function hazIds(st) { (st.risks || []).forEach(k => (k.hazards || []).forEach(h => { if (!h.id) h.id = uid(); })); return st; }
 function remoteUpdate(data) {
   if (data && !Object.keys(data).length && S) { S = null; BASE = null; closeModal(); startScreen(); return; } /* registeret er tømt av Master Admin */
   if (!data || !S) return;
@@ -2396,7 +2425,7 @@ function mappeKomp() {
 }
 function mappeFare() {
   const H = allHaz(activeSRM());
-  const tiltak = h => { const L = (h.controls || []).filter(c => c.status !== 'Foreslått'); return L.length ? L.map(c => `${esc(c.text || c.title || '')}${c.status ? ' (' + esc(c.status) + ')' : ''}`).join('<br>') : '—'; };
+  const tiltak = h => { const L = (h.controls || []).filter(c => c.status !== 'Foreslått'); return L.length ? L.map(c => `${esc(c.text || c.title || '')}${c.status ? ' (' + esc([SIDE_NAME[c.side] ? SIDE_NAME[c.side].toLowerCase() + ' barriere' : '', c.status].filter(Boolean).join(', ')) + ')' : ''}`).join('<br>') : '—'; };
   return `<p>${activeSRM().length} aktive risikovurderinger med ${H.length} farer. Risiko er satt med landingsplassens risikomatrise (${esc((S.matrix || {}).ref || (S.matrix || {}).scale || '')}).</p>
     ${tbl(['Fare', 'Årsak og konsekvens', 'Risiko før tiltak', 'Tiltak', 'Restrisiko', 'Risikovurdering'], H.map(h => [`${esc(h.code)} ${esc(h.hazard || '')}`, `${esc(h.cause || '')}${h.consequence ? ' → ' + esc(h.consequence) : ''}`, h.np && h.ns ? esc(clsName(tol(h.np, h.ns))) : '—', tiltak(h), h.rp && h.rs ? esc(clsName(tol(h.rp, h.rs))) : '—', `${esc(h.k.status || '')}${(h.k.acceptance || {}).by ? '<br>Akseptert av ' + esc(h.k.acceptance.by) : ''}${h.k.reviewDate ? '<br>Gjennomgås ' + fmtD(h.k.reviewDate) : ''}`]))}`;
 }
@@ -3583,8 +3612,8 @@ function viewRisks() {
   return pageHead(isEasa() ? 'Risikovurdering · ADR.OR.D.005' : 'Risikovurdering', 'Risiko',
     `<button class="btn btn-primary" data-new="risk">Lag risikovurdering</button>`,
     (isEasa() ? 'Risikovurdering etter ADR.OR.D.005 (b)(3) og (4): identifiser' : 'Risikovurdering: identifiser') + ' farene, analyser og vurder risikoen, og sett inn risikoreduserende tiltak. Følg med på at tiltakene virker. Restrisikoen aksepteres på riktig nivå før aktiviteten gjennomføres.') +
-    tabs('riskTab', [['srm', 'Risikovurderinger'], ['fare', 'Fareregister'], ['bib', 'Farebibliotek'], ['krit', 'Risikokriterier']]) +
-    (UI.riskTab === 'fare' ? viewHazardLog() : UI.riskTab === 'krit' ? viewCriteria() : UI.riskTab === 'bib' ? viewHazLib() : viewSrmList());
+    tabs('riskTab', [['srm', 'Risikovurderinger'], ['fare', 'Fareregister'], ['barr', 'Barrierer'], ['bib', 'Farebibliotek'], ['krit', 'Risikokriterier']]) +
+    (UI.riskTab === 'fare' ? viewHazardLog() : UI.riskTab === 'barr' ? viewBarriers() : UI.riskTab === 'krit' ? viewCriteria() : UI.riskTab === 'bib' ? viewHazLib() : viewSrmList());
 }
 function viewSrmList() {
   const list = S.risks.filter(r => !UI.riskStatus || r.status === UI.riskStatus).sort((a, b) => b.id.localeCompare(a.id));
@@ -3734,6 +3763,7 @@ function ctrlRowHTML(c, i) {
     <select class="inp" id="c-${i}-eff" data-cf="eff" aria-label="Effekt for tiltak ${i + 1}">${o([['Høy','Effekt høy'],['Middels','Effekt middels'],['Lav','Effekt lav']], c.eff)}</select>
     <select class="inp" id="c-${i}-cost" data-cf="cost" aria-label="Kostnad for tiltak ${i + 1}">${o([['Lav','Kost lav'],['Middels','Kost middels'],['Høy','Kost høy']], c.cost)}</select>
     <select class="inp" id="c-${i}-status" data-cf="status" aria-label="Status for tiltak ${i + 1}">${o(CTRL_STATUS, c.status)}</select>
+    <select class="inp" id="c-${i}-side" data-cf="side" aria-label="Barriere for tiltak ${i + 1}" title="Forebygger: hindrer at faren inntreffer. Begrenser: demper konsekvensen.">${o(CTRL_SIDE, c.side || '')}</select>
     <button type="button" class="btn btn-sm btn-ghost btn-danger" data-cdel="${i}" aria-label="Fjern tiltak ${i + 1}">×</button>
   </div>`;
 }
@@ -3791,7 +3821,7 @@ function hazardForm(k, h, prefill = {}) {
     $('#hForm', b).addEventListener('submit', e => {
       e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
       const data = {main:(fd.main || '').trim(), hazard:fd.hazard.trim(), cause:(fd.cause || '').trim(), consequence:fd.consequence.trim(), affected:fd.affected.trim(), phase:fd.phase, existing:fd.existing.trim(),
-        np:+fd.np, ns:fd.ns, rp:+fd.rp, rs:fd.rs, alarp:fd.alarp.trim(), controls:readCtrls().filter(c => c.text)};
+        np:+fd.np, ns:fd.ns, rp:+fd.rp, rs:fd.rs, alarp:fd.alarp.trim(), controls:readCtrls().filter(c => c.text).map(c => ctrlHist(c, ((h && h.controls) || []).find(x => x.id === c.id)))};
       if (isNew) k.hazards.push({id: uid(), ...data}); else Object.assign(h, data);
       touchSRM(k, isNew ? `Fare H${idx} lagt til` : `Fare H${idx} endret`);
       save(isNew ? `Fare H${idx} lagt til` : `Fare H${idx} lagret`, k.id); showRisk(k.id); render();
@@ -3824,6 +3854,43 @@ function traceKravLoad(t, id) {
   TRACE_KRAV[key] = {at:Date.now(), list:o ? o.list : null}; const cur = MODAL_CUR;
   BR.kravFor(t, id).then(l => { TRACE_KRAV[key] = {at:Date.now(), list:Array.isArray(l) ? l : []}; if (cur && MODAL_CUR === cur) cur(); }).catch(() => { TRACE_KRAV[key] = {at:Date.now(), list:[]}; });
 }
+/* Bow-tie (1.32.0): årsak og forebyggende barrierer til venstre, faren i midten, begrensende barrierer og konsekvens til høyre.
+   Bygges av farene og tiltakene som alt er registrert. Ingen nye felt må fylles ut. */
+function bowtieHtml(k) {
+  if (!k.hazards.length) return '';
+  const bar = c => { const t = CS_TONE[c.status] || 'muted', since = ctrlSince(c), hist = (c.hist || []).map(x => `${x.st} ${fmtD(x.at)}`).join(' → ');
+    return `<div class="bt-bar ${t}"${hist ? ` title="${esc(hist)}"` : ''}><div>${esc(c.text)}</div><div class="text-xs muted">${esc(c.status)}${since ? ' siden ' + fmtD(since) : ''}${c.owner ? ' · ' + esc(whoText(c.owner)) : ''}</div></div>`; };
+  const col = (h, sd) => { const L = (h.controls || []).filter(c => c.side === sd); return L.length ? L.map(bar).join('') : `<div class="text-xs muted">Ingen ${SIDE_NAME[sd].toLowerCase()} barrierer</div>`; };
+  const anyPlaced = k.hazards.some(h => (h.controls || []).some(c => c.side));
+  return `<section class="sec" id="bowtie"><h3>Barrierer (bow-tie)</h3>
+    <p class="text-sm muted">Forebyggende barrierer hindrer at faren inntreffer. Begrensende barrierer demper konsekvensen. Plasser tiltakene under Rediger fare. Hold musen over en barriere for å se historikken.</p>
+    ${anyPlaced ? '' : '<p class="text-sm">Ingen tiltak er plassert som barriere ennå. Visningen er valgfri.</p>'}
+    ${k.hazards.map((h, i) => { const ikke = (h.controls || []).filter(c => !c.side), gaps = barrierGaps(h), tr = tol(h.rp, h.rs);
+      return `<div class="hz"><div class="flex flex-wrap items-center gap-2"><span class="hz-code">H${i + 1}</span>${gaps.map(g => pill(g, 'warn', 'nodot')).join('')}</div>
+      <div class="bt">
+        <div class="bt-side"><div class="bt-end"><span class="eyebrow">Årsak</span><div>${esc(h.cause) || '<span class="muted">Ikke beskrevet</span>'}</div></div>${col(h, 'pre')}</div>
+        <div class="bt-top"><span class="eyebrow">Fare</span><b>${esc(h.hazard)}</b><span class="flex flex-wrap justify-center items-center gap-1 text-xs">${riskCode(h.np, h.ns)} → ${riskCode(h.rp, h.rs)} ${pill(clsName(tr), TOL_TONE[tr])}</span>${h.existing ? `<span class="text-xs muted">Eksisterende tiltak: ${esc(h.existing)}</span>` : ''}</div>
+        <div class="bt-side">${col(h, 'mit')}<div class="bt-end"><span class="eyebrow">Konsekvens</span><div>${esc(h.consequence) || '<span class="muted">Ikke beskrevet</span>'}</div></div></div>
+      </div>
+      ${ikke.length ? `<div class="text-xs muted">Ikke plassert: ${ikke.map(c => esc(c.text)).join(' · ')}</div>` : ''}</div>`; }).join('')}
+  </section>`;
+}
+/* Barrierer på tvers av risikovurderingene: status, hvor lenge, og farer med svakheter. */
+function viewBarriers() {
+  const H = allHaz(activeSRM()), L = H.flatMap(h => (h.controls || []).filter(c => c.status !== 'Foreslått').map(c => ({c, h})));
+  const svake = H.filter(h => barrierGaps(h).length), plassert = L.filter(x => x.c.side).length;
+  const old = x => { const d = ctrlSince(x.c); return x.c.status === 'Implementert' && d && d < addDays(today(), -365); };
+  return `<div class="grid gap-4 lg:grid-cols-3 mb-4">
+    <section class="panel"><div class="panel-head"><h2>Barrierer</h2></div><div class="panel-body text-sm flex flex-col gap-2"><p><b>${L.length}</b> valgte tiltak i aktive risikovurderinger, ${plassert} plassert som barriere.</p><div class="flex flex-wrap gap-2">${CTRL_STATUS.filter(s => s !== 'Foreslått').map(s => pill(`${s}: ${L.filter(x => x.c.status === s).length}`, CS_TONE[s], 'nodot')).join('')}</div></div></section>
+    <section class="panel"><div class="panel-head"><h2>Farer med svake barrierer</h2></div><div class="panel-body text-sm">${svake.length ? svake.map(h => `<div><button type="button" class="underline" data-open-risk="${esc(h.k.id)}">${esc(h.code)}</button> ${esc(h.hazard)}: ${barrierGaps(h).map(esc).join(', ')}</div>`).join('') : '<p class="muted">Ingen.</p>'}</div></section>
+    <section class="panel"><div class="panel-head"><h2>Ikke verifisert på over ett år</h2></div><div class="panel-body text-sm">${L.filter(old).length ? L.filter(old).map(x => `<div>${esc(x.h.code)} ${esc(x.c.text)} · implementert ${fmtD(ctrlSince(x.c))}</div>`).join('') : '<p class="muted">Ingen.</p>'}</div></section>
+  </div>
+  <section class="panel"><div class="panel-head"><h2>Alle barrierer</h2><span class="text-xs muted">${L.length}</span></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Barriere</th><th>Fare</th><th>Type</th><th>Status</th><th>Siden</th><th>Ansvarlig</th></tr></thead><tbody>
+    ${L.map(x => `<tr><td style="min-width:200px">${esc(x.c.text)}</td><td><button type="button" class="underline" data-open-risk="${esc(x.h.k.id)}">${esc(x.h.code)}</button> <span class="text-xs muted">${esc(x.h.hazard)}</span></td><td>${esc(SIDE_NAME[x.c.side] || 'Ikke plassert')}</td><td>${pill(x.c.status, CS_TONE[x.c.status], 'nodot')}</td><td class="mono">${fmtD(ctrlSince(x.c)) || '—'}</td><td>${whoText(x.c.owner) || '—'}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Ingen valgte tiltak ennå.</td></tr>'}
+    </tbody></table></div></section>`;
+}
+document.addEventListener('click', e => { const x = e.target.closest('[data-open-risk]'); if (x && !x.closest('#modal')) showRisk(x.dataset.openRisk); });
 function traceHtml(k) {
   traceKravLoad('risk', k.id);
   const reps = S.reports.filter(r => (r.riskIds || []).includes(k.id) || (k.reportIds || []).includes(r.id)).filter(reportVisible);
@@ -3896,6 +3963,7 @@ function showRisk(id) {
       ${tempNotice(k)}
       ${stepTrack(k)}
     </div>
+    ${bowtieHtml(k)}
     ${traceHtml(k)}
 
     <section class="sec"><h3>Aktivitet ${riskRef()}<button type="button" class="btn btn-sm ml-auto" id="editS1">Rediger</button></h3>
@@ -3928,7 +3996,7 @@ function showRisk(id) {
         <div class="flex flex-wrap items-center gap-2 text-sm"><span class="muted">Risiko</span>${riskCode(h.np, h.ns)}<span class="muted">→ etter tiltak</span>${riskCode(h.rp, h.rs)}${pill(clsName(tr), TOL_TONE[tr])}</div>
         ${h.controls.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tiltak etter kostnadseffektivitet</th><th>Ansvar</th><th>Effekt / kost</th><th>Status</th></tr></thead><tbody>${sortedCtrls(h).map(c => `<tr>
           <td style="min-width:200px">${esc(c.text)}</td><td>${whoText(c.owner) || '<span class="muted">—</span>'}</td><td style="white-space:nowrap">${esc(c.eff)} / ${esc(c.cost)}</td>
-          <td>${sel(`cs-${h.id}-${c.id}`, CTRL_STATUS, c.status, `data-cstat="${h.id}:${c.id}" style="width:auto" aria-label="Status for tiltak"`)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="text-sm muted">Ingen tiltak.</p>'}
+          <td>${sel(`cs-${h.id}-${c.id}`, CTRL_STATUS, c.status, `data-cstat="${i}:${c.id}" style="width:auto" aria-label="Status for tiltak"`)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="text-sm muted">Ingen tiltak.</p>'}
         ${needsAlarp(tr) ? (h.alarp ? `<div class="text-sm"><span class="eyebrow">Begrunnelse</span> ${esc(h.alarp)}</div>` : `<div class="notice warn">${clsName(tr)} restrisiko krever begrunnelse.</div>`) : ''}
         ${tr === 'Intolerabel' ? `<div class="notice crit">Restrisikoen er på høyeste nivå (${clsName('Intolerabel').toLowerCase()}). Legg til flere tiltak, eskaler til øverste nivå, eller stans aktiviteten.</div>` : ''}
       </div>`; }).join('') : '<p class="muted text-sm">Ingen farer registrert. Bruk farebiblioteket.</p>'}
@@ -3968,7 +4036,7 @@ function showRisk(id) {
     $('#editMon', b).addEventListener('click', () => monitorForm(k));
     $$('[data-hzedit]', b).forEach(x => x.addEventListener('click', () => hazardForm(k, k.hazards.find(h => h.id === x.dataset.hzedit))));
     $$('[data-hzdel]', b).forEach(x => x.addEventListener('click', () => { if (!arm(x)) return; k.hazards = k.hazards.filter(h => h.id !== x.dataset.hzdel); touchSRM(k, 'Fare slettet'); save('Fare slettet', k.id); showRisk(id); render(); }));
-    $$('[data-cstat]', b).forEach(s => s.addEventListener('change', () => { const [hid, cid] = s.dataset.cstat.split(':'); k.hazards.find(h => h.id === hid).controls.find(c => c.id === cid).status = s.value; save(`Tiltak satt til ${s.value.toLowerCase()}`, k.id); showRisk(id); render(); }));
+    $$('[data-cstat]', b).forEach(s => s.addEventListener('change', () => { const [hi, cid] = s.dataset.cstat.split(":"), c = ((k.hazards[+hi] || {}).controls || []).find(c => c.id === cid); if (!c) return; const o = {...c}; c.status = s.value; ctrlHist(c, o); save(`Tiltak satt til ${s.value.toLowerCase()}`, k.id); showRisk(id); render(); }));
     $('#opNecForm', b)?.addEventListener('submit', e => { e.preventDefault(); k.opNec = $('#f-opNec', b).checked; k.opNecText = $('#f-opNecText', b).value.trim(); touchSRM(k, 'Eskalering endret'); save('Eskalering lagret', k.id); showRisk(id); render(); });
     $('#qaForm', b)?.addEventListener('submit', e => { e.preventDefault(); k.qa = {by:MY_NAME, date:today()}; k.status = 'Til akseptanse'; k.acceptance = null;
       revise(k, `Kvalitetssikret av ${k.qa.by} og sendt til akseptanse (restrisiko ${clsName(w).toLowerCase()})`); save('Sendt til akseptanse', k.id); showRisk(id); render(); });
@@ -4688,7 +4756,7 @@ function tempRisk(kind, id) {
   const k = {id:nextId('RA'), status:'Utkast', acceptance:null, reportIds:[], opNec:false, opNecText:'', monitoring:{verify:'', effect:'', pia:'', piaDate:'', piaResult:''}, revisions:[], createdBy:U.id || '',
     title:'Midlertidig fare: ' + o.title, operation:(kind === 'work' ? (o.place || o.desc) : (o.location || o.desc)) || o.title, unit:S.site, trigger:kind === 'work' ? 'Endring' : 'Hendelse/rapport', changeCat:'', srmType:'Sikkerhet', discipline:'Operasjoner',
     ormLevel:'1', timeframe:'Tidskritisk', reviewDate:addDays(today(), 30), areas:o.area ? [o.area] : [], owner:'', ownerOk:false, sqep:[], desc:{},
-    hazards:[{phase:'Hele aktiviteten', hazard:o.title, cause:kind === 'work' ? 'Arbeid på landingsplassen' : '', consequence:'', affected:'', existing:'', np:3, ns:'C', controls:[], rp:3, rs:'C', alarp:''}],
+    hazards:[{id:uid(), phase:'Hele aktiviteten', hazard:o.title, cause:kind === 'work' ? 'Arbeid på landingsplassen' : '', consequence:'', affected:'', existing:'', np:3, ns:'C', controls:[], rp:3, rs:'C', alarp:''}],
     temp:{kind, id, at:new Date().toISOString()}};
   S.risks.push(k); revise(k, 'Opprettet som midlertidig fare fra ' + id);
   if (kind === 'report') link(id, k.id); else o.riskId = k.id;
@@ -5465,7 +5533,7 @@ async function boot() {
   try { d = BR ? await BR.load() : null; } catch (e) { $('#view').innerHTML = `<div class="notice crit">SMS kunne ikke hentes: ${esc(e && e.message || e)}</div>`; return; }
   if (d && !Object.keys(d).length) d = null; /* tømt av Master Admin */
   if (!d) { if (!BR) { S = emptyFor(); BASE = JSON.parse(JSON.stringify(S)); renderNav(); render(); } else startScreen(); return; }
-  S = JSON.parse(JSON.stringify(d)); applyMaster(S, CTX.master); ensureDepts(S); BASE = JSON.parse(JSON.stringify(d)); eskSweep();
+  S = JSON.parse(JSON.stringify(d)); applyMaster(S, CTX.master); ensureDepts(S); hazIds(S); BASE = JSON.parse(JSON.stringify(d)); eskSweep();
   renderNav(); render();
   { const po = BR && BR.takeOpen ? BR.takeOpen() : null; if (po) LPP_open(po); }
   if (JSON.stringify(S) !== JSON.stringify(d) && CTX.canEdit) save(); /* lagre endringer fra master-innstillingene */

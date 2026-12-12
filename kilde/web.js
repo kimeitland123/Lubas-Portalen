@@ -1004,7 +1004,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.31.0 (testfase)', date: '12.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.32.0 (testfase)', date: '12.12.2026', items: [
+  'Barrierer (bow-tie): risikovurderingen viser årsak, forebyggende barrierer, faren, begrensende barrierer og konsekvens. Plasser tiltakene under Rediger fare (valgfritt). Statusendringer lagres med dato, og fanen Risiko → Barrierer viser alle barrierene og farer med svake barrierer.'] },
+{ v: 'LuBaS 1.31.0 (testfase)', date: '12.12.2026', items: [
   'Tilsynsmappe: ett dokument til tilsyn og revisjon med sikkerhetspolicy, organisasjon og roller, kompetanse, fareregister, sikkerhetsmål, siste ledelsens gjennomgang, åpne funn og avvik, kravregister med bevis og gjeldende dokumenter. Lag den under SMS → Rapporter eller i kravregisteret.'] },
 { v: 'LuBaS 1.30.0 (testfase)', date: '12.12.2026', items: [
   'Mottaket går parallelt med tiltak: en ny sak går rett til avdelingen, og Safety Manager klassifiserer den innen fristen. Saken står i «Venter på deg» til den er klassifisert.',
