@@ -1105,10 +1105,16 @@ const deptRolesOf = id => (S.depts || []).filter(d => (d.reqs || []).length && i
 const userRoles = id => (S.roles || []).filter(r => holdersOf(r.id).includes(id)).concat(deptRolesOf(id));
 const reqById = qid => [...(S.roles || []).flatMap(r => r.reqs || []), ...(S.depts || []).flatMap(d => d.reqs || [])].find(q => q.id === qid);
 const compOf = (uid, qid) => (S.comps || []).find(x => x.id === uid + ':' + qid);
-const compExp = (q, c) => c ? (c.exp || (q && q.validMonths && c.date ? addMonths(c.date, q.validMonths) : '')) : '';
+/* 1.38.0: språkferdighet (ADR.OPS.B.029). Nivået styrer ny vurdering etter (d): operativt nivå hvert 4. år, utvidet nivå hvert 6. år, ekspertnivå ingen.
+   Under operativt nivå oppfyller ikke kravet (a). Sertifikatet viser språk, nivå, dato og hvem som vurderte (c). */
+const LANG_LVL = {3:['Under operativt nivå (1–3)', 0], 4:['Operativt nivå (4)', 48], 5:['Utvidet nivå (5)', 72], 6:['Ekspertnivå (6)', 0]};
+const isLang = q => !!q && (q.lang === true || q.id === 'kp-lang');
+const langExp = (date, lvl) => date && (+lvl === 4 || +lvl === 5) ? addMonths(date, LANG_LVL[+lvl][1]) : '';
+const compExp = (q, c) => !c ? '' : c.exp ? c.exp : isLang(q) && c.level ? langExp(c.date, c.level) : (q && q.validMonths && c.date ? addMonths(c.date, q.validMonths) : '');
 function compStatus(c, q = {}) {
   if (c && !c.date && c.due) return c.due < today() ? ['Oppfølging forfalt ' + fmtD(c.due), 'crit'] : ['Oppfølging innen ' + fmtD(c.due), 'warn'];
   if (!c || !c.date) return q.required === false ? ['Anbefalt, ikke registrert', 'muted'] : ['Mangler', 'crit'];
+  if (isLang(q) && +c.level === 3) return ['Under operativt nivå', 'crit'];
   const v = compExp(q, c);
   if (v && v < today()) return ['Utløpt', 'crit'];
   if (v && v <= addDays(today(), 30)) return ['Utløper snart', 'warn'];
@@ -1811,6 +1817,10 @@ function compForm(id) {
       <div class="text-sm min-w-0"><div>${esc(q.name)}${q.required === false ? ' <span class="text-xs muted">(anbefalt)</span>' : ''}</div><div class="text-xs muted">${esc(q.ref || '')}${q.validMonths ? ` · gyldig ${q.validMonths} mnd` : ''}${c && c.via ? ` · overført fra ${esc(c.via)} ${fmtD(c.at)}` : c && c.by ? ` · registrert av ${esc(c.by)} ${fmtD(c.at)}` : ''}</div><div class="mt-1">${pill(st[0], st[1])}</div></div>
       <label class="fld"><span class="fld-l">Dato tatt</span><input class="inp" type="date" name="d:${esc(q.id)}" value="${esc(c ? c.date : '')}" data-vm="${q.validMonths || ''}" ${dis} aria-label="Dato tatt: ${esc(q.name)}"></label>
       ${q.validMonths ? `<label class="fld"><span class="fld-l">Utløper</span><input class="inp" type="date" name="e:${esc(q.id)}" value="${esc(c ? compExp(q, c) : '')}" ${dis} aria-label="Utløper: ${esc(q.name)}"></label>` : '<div class="fld"><span class="fld-l">Utløper</span><span class="text-sm muted" style="padding-top:6px">Engangsregistrering – ingen utløp</span></div>'}
+      ${isLang(q) ? `<div class="grid gap-2 sm:grid-cols-3 sm:col-span-3"><label class="fld"><span class="fld-l">Nivå på sertifikatet</span><select class="inp" name="l:${esc(q.id)}" ${dis} aria-label="Nivå: ${esc(q.name)}"><option value="">Velg nivå</option>${Object.entries(LANG_LVL).map(([k, [t]]) => `<option value="${k}" ${c && +c.level === +k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+        <label class="fld"><span class="fld-l">Språk</span><input class="inp" name="s:${esc(q.id)}" value="${esc(c && c.lang ? c.lang : 'Engelsk')}" maxlength="120" ${dis} aria-label="Språk: ${esc(q.name)}"></label>
+        <label class="fld"><span class="fld-l">Vurdert av</span><input class="inp" name="i:${esc(q.id)}" value="${esc(c && c.issuer ? c.issuer : '')}" maxlength="160" placeholder="Organisasjonen som utstedte sertifikatet" ${dis} aria-label="Vurdert av: ${esc(q.name)}"></label>
+        <span class="fld-h sm:col-span-3">Dato tatt er datoen for vurderingen. Utløpet regnes fra nivået: operativt hvert 4. år, utvidet hvert 6. år, ekspert uten ny vurdering (ADR.OPS.B.029(d)). Står flere språk på sertifikatet, skriv alle og velg det laveste nivået.</span></div>` : ''}
       ${!(c && c.date) ? `<label class="fld sm:col-span-3"><span class="fld-l">Ikke tatt ennå: oppfølging innen</span><input class="inp" type="date" name="f:${esc(q.id)}" value="${esc(c && c.due ? c.due : '')}" ${dis} style="max-width:200px" aria-label="Oppfølging innen: ${esc(q.name)}"><span class="fld-h">Settes når kravet ikke er oppfylt. Vises som «Oppfølging innen» til kurset er registrert; etter datoen blir det rødt.</span></label>` : ''}</div>`; };
   openModal(`Kompetanse · ${esc(p.name)}`, `<form id="kForm" class="flex flex-col gap-3">
     ${ed ? '' : '<div class="notice">Kompetansen registreres av lederen for avdelingen eller Safety Manager (eller stedfortrederne deres).</div>'}
@@ -1819,17 +1829,23 @@ function compForm(id) {
     <p class="text-xs muted">Krav med gyldighet får utløpsdato fra dato tatt. Krav uten gyldighet er engangsregistreringer. Tøm dato tatt for å fjerne en registrering.</p>
     <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>${ed ? 'Avbryt' : 'Lukk'}</button>${ed && rs.length ? '<button class="btn btn-primary">Lagre</button>' : ''}</div></form>`, {onMount: b => {
       const f = $('#kForm', b);
-      f.addEventListener('change', e => { const t = e.target; if (!t.name || !t.name.startsWith('d:') || !t.dataset.vm || !t.value) return; const ex = f.elements['e:' + t.name.slice(2)]; if (ex && !ex.value) ex.value = addMonths(t.value, +t.dataset.vm); });
+      f.addEventListener('change', e => { const t = e.target; if (!t.name) return;
+        const q = t.name.slice(2), lv = f.elements['l:' + q], ex = f.elements['e:' + q];
+        if (lv && (t.name.startsWith('d:') || t.name.startsWith('l:'))) { const d = f.elements['d:' + q].value; if (ex && d && lv.value) ex.value = langExp(d, lv.value); return; }
+        if (!t.name.startsWith('d:') || !t.dataset.vm || !t.value) return; if (ex && !ex.value) ex.value = addMonths(t.value, +t.dataset.vm); });
       f.addEventListener('submit', e => { e.preventDefault(); if (!ed) return;
         const fd = new FormData(f), qids = [...new Set([...fd.keys()].filter(k => k.startsWith('d:')).map(k => k.slice(2)))];
         const bad = qids.find(q => fd.get('d:' + q) && fd.get('e:' + q) && fd.get('e:' + q) < fd.get('d:' + q)); if (bad) return toast('Utløpsdatoen kan ikke være før datoen kurset eller kravet ble tatt.');
         const fut = qids.find(q => fd.get('d:' + q) > today()); if (fut) return toast('Dato tatt kan ikke være frem i tid.');
+        const utenNiva = qids.find(q => fd.has('l:' + q) && fd.get('d:' + q) && !fd.get('l:' + q)); if (utenNiva) return toast('Velg nivået på sertifikatet for språkferdighet.');
         let n = 0;
         qids.forEach(q => { const k = id + ':' + q, date = String(fd.get('d:' + q) || ''), exp = String(fd.get('e:' + q) || ''), due = String(fd.get('f:' + q) || ''), c = S.comps.find(x => x.id === k);
           if (!date && due) { const rec = {id:k, user:id, req:q, date:'', exp:'', due, by:MY_NAME, at:today()}; if (c) Object.assign(c, rec); else S.comps.push(rec); n++; logEntry(`Oppfølging av kompetansekrav satt: ${p.name}, ${(reqById(q) || {}).name || q}, innen ${fmtD(due)}`, p.name); return; }
           if (!date) { if (c) { S.comps = S.comps.filter(x => x !== c); n++; } return; }
-          if (c && c.date === date && (c.exp || '') === exp) return;
-          const rec = {id:k, user:id, req:q, date, exp, by:CTX.user.name || CTX.user.username || '', via:'', at:today()};
+          const ln = fd.has('l:' + q) ? {level:+fd.get('l:' + q), lang:String(fd.get('s:' + q) || '').trim().slice(0, 120), issuer:String(fd.get('i:' + q) || '').trim().slice(0, 160)} : null;
+          const xp = ln && (ln.level === 6 || ln.level === 3) ? '' : exp;
+          if (c && c.date === date && (c.exp || '') === xp && (!ln || (+c.level === ln.level && (c.lang || '') === ln.lang && (c.issuer || '') === ln.issuer))) return;
+          const rec = {id:k, user:id, req:q, date, exp:xp, by:CTX.user.name || CTX.user.username || '', via:'', at:today(), ...(ln || {})};
           if (c) Object.assign(c, rec); else S.comps.push(rec); n++; });
         closeModal(); if (n) { save(`Kompetanse registrert for ${p.name} (${n} ${n === 1 ? 'endring' : 'endringer'})`, 'Organisasjon'); } render(); });
     }});

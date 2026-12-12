@@ -421,6 +421,22 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     return { lbl, sak: !!r, kilde: r && r.source, desc: r && r.desc, typer: AUDIT_TYPES.includes(DIR_TYPE) };
   }) : {};
   ok(sd.typer && /Pålagt tiltak/.test(sd.lbl) && sd.sak && sd.kilde === 'Sikkerhetsdirektiv fra myndigheten' && /sikkerhetsdirektiv/.test(sd.desc || ''), 'Sikkerhetsdirektiv: pålagt tiltak blir sak med kilde og henvisning ' + JSON.stringify(sd));
+  // Språkferdighet (1.38.0, ADR.OPS.B.029): nivået styrer ny vurdering, ekspertnivå uten utløp, under operativt nivå oppfyller ikke
+  const spr = sf ? await sf.evaluate(async () => {
+    const vent = ms => new Promise(r => setTimeout(r, ms)), q = {lang:true, required:true, validMonths:48};
+    const fun = { op: compExp(q, {date:'2026-01-10', level:4}) === '2030-01-10', utv: compExp(q, {date:'2026-01-10', level:5}) === '2032-01-10',
+      eks: compExp(q, {date:'2026-01-10', level:6}) === '' && compStatus({date:'2026-01-10', level:6}, q)[1] === 'ok', under: compStatus({date:'2026-01-10', level:3}, q)[0] === 'Under operativt nivå' };
+    const pid = ((CTX.people || []).find(p => canComp(p.id)) || {}).id; if (!pid) return { ...fun, form: 'ingen person' };
+    const t = {id:'kp-lang-test', name:'Språkferdighet (test)', ref:'ADR.OPS.B.029', lang:true, required:true, validMonths:48, source:'lokal'};
+    S.depts = [...(S.depts || []), {id:'tmp-lang-d', name:'Testavdeling', members:[pid], duties:[], reqs:[t]}];
+    compForm(pid); await vent(300); const f = document.getElementById('kForm');
+    f.elements['d:kp-lang-test'].value = '2026-02-01'; f.elements['l:kp-lang-test'].value = '5'; f.elements['l:kp-lang-test'].dispatchEvent(new Event('change', {bubbles:true}));
+    const ut = f.elements['e:kp-lang-test'].value; f.elements['i:kp-lang-test'].value = 'Språksenteret'; f.querySelector('button.btn-primary').click(); await vent(800);
+    const c = compOf(pid, 'kp-lang-test'), lagret = !!c && c.level === 5 && c.exp === '2032-02-01' && c.lang === 'Engelsk' && c.issuer === 'Språksenteret';
+    S.depts = S.depts.filter(x => x.id !== 'tmp-lang-d'); S.comps = S.comps.filter(x => x !== c); await save('test');
+    return { ...fun, ut, lagret };
+  }) : {};
+  ok(spr.op && spr.utv && spr.eks && spr.under && spr.ut === '2032-02-01' && spr.lagret, 'Språkferdighet: utløp etter nivå (4 og 6 år), ekspert uten utløp, under operativt nivå er mangel, og sertifikatet lagres ' + JSON.stringify(spr));
   // Måling av sikkerhetskultur (1.33.0): ledelsen starter, alle svarer anonymt fra Min oversikt
   const kul = sf ? await sf.evaluate(async () => {
     const vent = ms => new Promise(r => setTimeout(r, ms));

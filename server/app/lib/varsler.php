@@ -112,6 +112,8 @@ final class Varslinger {
       if (felt($q, 'required') === false) continue;
       $c = $comps[$uid . ':' . $qid] ?? null; if (!$c || self::dato(felt($c, 'date')) === '') continue;
       $exp = self::dato(felt($c, 'exp'));
+      /* Språkferdighet (1.38.0): ekspertnivå har ingen ny vurdering, og under operativt nivå er kravet ikke oppfylt (vises i SMS). */
+      if ($exp === '' && in_array((int)felt($c, 'level', 0), [3, 6], true)) continue;
       $mnd = felt($q, 'validMonths');
       if ($exp === '' && is_numeric($mnd) && (int)$mnd > 0) $exp = self::dagPlus(self::dato(felt($c, 'date')), '+' . (int)$mnd . ' months');
       if ($exp === '' || $exp > $grense) continue;
