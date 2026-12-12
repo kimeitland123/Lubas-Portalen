@@ -3,6 +3,7 @@
    Siden inneholder ingen data. Data hentes fra api.php etter innlogging med passord og tofaktor. */
 declare(strict_types=1);
 $app = getenv('LPP_APP_DIR') ?: __DIR__ . '/../../lpp-app';
+if (is_file($app . '/vert.php')) (require $app . '/vert.php')($app); /* 1.26.0: bare kjente adresser */
 $html = @file_get_contents($app . '/portal.html');
 $csp = trim((string)@file_get_contents($app . '/portal.csp'));
 header('X-Robots-Tag: noindex, nofollow');

@@ -12,7 +12,21 @@ mb_internal_encoding('UTF-8');
   if ($b > 0 && $b < 268435456) @ini_set('memory_limit', '256M');
 })();
 setlocale(LC_COLLATE, 'nb_NO.UTF-8', 'nb_NO.utf8', 'no_NO.UTF-8', 'C.UTF-8');
-foreach (['kjerne', 'totp', 'innlogging', 'tilgang', 'fletting', 'data', 'sms', 'dokumenter', 'signatur', 'rollekombinasjoner', 'brukeradmin', 'oppstart', 'sikkerhet', 'tjenester', 'api', 'oppsett', 'migrering'] as $f) require __DIR__ . "/lib/$f.php";
+foreach (['kjerne', 'totp', 'innlogging', 'tilgang', 'fletting', 'data', 'sms', 'dokumenter', 'signatur', 'rollekombinasjoner', 'brukeradmin', 'oppstart', 'sikkerhet', 'tjenester', 'api', 'oppsett', 'migrering', 'kundeoppsett'] as $f) require __DIR__ . "/lib/$f.php";
 $cfg = getenv('LPP_CONFIG') ?: __DIR__ . '/config.php';
 if (!is_file($cfg)) { http_response_code(500); exit('Oppsettet mangler: kopier config.example.php til config.php og fyll inn.'); }
-Konfig::sett(require $cfg);
+/* 1.26.0: egen database og datamappe per kunde. Kunden velges her, før databasen åpnes (lib/kunder.php). */
+(static function (string $cfg): void {
+  $cli = PHP_SAPI === 'cli';
+  try {
+    if ($cli) { global $argv; $a = is_array($argv ?? null) ? $argv : []; $c = Kundeoppsett::velg(require $cfg, $cfg, true, $a); $argv = $a; $_SERVER['argv'] = $a; $GLOBALS['argc'] = count($a); }
+    else { $ingen = []; $c = Kundeoppsett::velg(require $cfg, $cfg, false, $ingen); }
+    Konfig::sett($c);
+  } catch (Feil $e) {
+    http_response_code($e->http); header('Content-Type: text/plain; charset=utf-8'); header('X-Robots-Tag: noindex, nofollow'); exit($e->getMessage());
+  } catch (RuntimeException $e) {
+    if ($cli) { fwrite(STDERR, $e->getMessage() . "\n"); exit(1); }
+    error_log('LuBaS kunder: ' . $e->getMessage());
+    http_response_code(500); header('Content-Type: text/plain; charset=utf-8'); exit('Oppsettet for kunder har en feil. Se loggen på serveren.');
+  }
+})($cfg);
