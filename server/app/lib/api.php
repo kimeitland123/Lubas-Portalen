@@ -21,6 +21,7 @@ final class Api {
       case 'inviteAccept': return Invitasjon::godta(self::s($a, 'token', 80), self::s($a, 'pw1', 300), self::s($a, 'pw2', 300));
       case 'mailTest': return Epost::test($me);
       case 'mailNotifySet': return Fristvarsel::sett($me, (bool)felt($a, 'on', true));
+      case 'mailPrefsSet': return Varslinger::sett($me, felt($a, 'prefs'));
       case 'profileSet': return Profil::lagre($me, $a);
       case 'emailStart': return Profil::epostStart($me, self::s($a, 'password', 300), self::s($a, 'email', 200));
       case 'emailConfirm': return Profil::epostBekreft($me, self::s($a, 'code', 20));
@@ -49,7 +50,9 @@ final class Api {
       case 'klient': { $j = @file_get_contents(LPP_APP . '/klient.json'); if ($j === false) feil('unavailable', 'Portalen er ikke ferdig installert. Filen klient.json mangler i lpp-app.', 503); return json_decode($j); }
       case 'start': try { Tjenester::dagligKopi(); } catch (Throwable $e) { error_log('LPP daglig kopi: ' . $e->getMessage()); }
         /* 1.18.0: kopien utenfor webhotellet lages etter at svaret er sendt, så ingen venter på den. Ingen cron trengs. */
-        register_shutdown_function(static function () { if (function_exists('fastcgi_finish_request')) fastcgi_finish_request(); ignore_user_abort(true); @set_time_limit(600); try { Nattkopi::hvisTid(); } catch (Throwable $e) { error_log('LPP kopi utenfor: ' . $e->getMessage()); } });
+        register_shutdown_function(static function () { if (function_exists('fastcgi_finish_request')) fastcgi_finish_request(); ignore_user_abort(true); @set_time_limit(600); try { Nattkopi::hvisTid(); } catch (Throwable $e) { error_log('LPP kopi utenfor: ' . $e->getMessage()); }
+          /* 1.28.0: de daglige varslene, når cron ikke er satt opp. */
+          try { Varslinger::hvisTid(); } catch (Throwable $e) { error_log('LPP varsler: ' . $e->getMessage()); } });
         return ['user' => Brukere::pub($me), 'airports' => (object)Landingsplasser::synlige($me), 'meta' => (object)array_diff_key(Sentralt::alle(), ['logo' => 1])] + Brukeradmin::stab($me);
       case 'kunder': return Kunder::liste($me);
       case 'kundePut': return Kunder::lagre($me, felt($a, 'k'));
