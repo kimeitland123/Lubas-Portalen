@@ -12,7 +12,7 @@ mb_internal_encoding('UTF-8');
   if ($b > 0 && $b < 268435456) @ini_set('memory_limit', '256M');
 })();
 setlocale(LC_COLLATE, 'nb_NO.UTF-8', 'nb_NO.utf8', 'no_NO.UTF-8', 'C.UTF-8');
-foreach (['kjerne', 'totp', 'innlogging', 'tilgang', 'fletting', 'data', 'sms', 'dokumenter', 'signatur', 'rollekombinasjoner', 'brukeradmin', 'oppstart', 'sikkerhet', 'tjenester', 'varsler', 'api', 'oppsett', 'migrering', 'kundeoppsett'] as $f) require __DIR__ . "/lib/$f.php";
+foreach (['kjerne', 'totp', 'innlogging', 'tilgang', 'fletting', 'data', 'sms', 'dokumenter', 'signatur', 'rollekombinasjoner', 'brukeradmin', 'oppstart', 'sikkerhet', 'tjenester', 'varsler', 'api', 'oppsett', 'migrering', 'kundeoppsett', 'kundedrift'] as $f) require __DIR__ . "/lib/$f.php";
 $cfg = getenv('LPP_CONFIG') ?: __DIR__ . '/config.php';
 if (!is_file($cfg)) { http_response_code(500); exit('Oppsettet mangler: kopier config.example.php til config.php og fyll inn.'); }
 /* 1.26.0: egen database og datamappe per kunde. Kunden velges her, før databasen åpnes (lib/kunder.php). */

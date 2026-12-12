@@ -992,6 +992,9 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.30.0 (testfase)', date: '12.12.2026', items
   'Sikkerhetsmål: ledelsen setter mål og kobler dem til indikatorer. Målverdi og varslingsnivå er grensene på indikatoren. Når et mål ikke nås, kommer det en oppgave, og saken opprettes med ett trykk. Målene står i ledelsens gjennomgang.',
   'BSL: inspeksjoner etter E 4-2 § 6, praktiske øvelser etter E 4-4 § 16 og forebyggende vedlikehold etter E 4-4 § 9 er nye kontroller. Fanen Rollekombinasjoner vises også for BSL-plasser.',
   'Militær plass: nye dokumenttyper for avtale med sivil flyplass (forskriften § 8) og prosedyre for særbestemmelse (§ 18).'
+] }, { v: 'LuBaS 1.29.0 (testfase)', date: '12.12.2026', items: [
+  'Ny: «Drift av kunder» for Master Admin i testmiljøet. Viser versjon, siste sikkerhetskopi og feil per kunde, uten kundedata.',
+  '«Oppdater alle kunder» og «Ta kopi av alle kunder» går gjennom kundene etter tur. Feiler én, fortsetter de andre.'
 ] }, { v: 'LuBaS 1.28.0 (testfase)', date: '12.12.2026', items: [
   'Daglige varsler på e-post: frister i morgen, frister som er passert, kompetanse som utløper, ting som venter på din godkjenning og dokumenter du skal lese.',
   'Ledelsen får også varsel når konsesjon eller godkjenning for en BSL-plass utløper, og når poster når oppbevaringstiden på fem år.',

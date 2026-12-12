@@ -1305,6 +1305,28 @@ function viewCompare() {
 }
 
 /* ===== Admin: Innstillinger ===== */
+async function kundeDriftKjor(f, tekst) {
+  const u = S.ui.settings; u.driftBusy = tekst; u.driftRes = null; renderMain();
+  try { const r = await Api.call(f); u.drift = r; u.driftRes = r.resultat || []; } catch (e) { Toast.err(dbMsg(e)); } finally { u.driftBusy = null; renderMain(); }
+}
+/* 1.29.0: Drift av kunder. Vises bare for Master Admin i testmiljøet når det finnes kunder med egen database.
+   Bare driftsdata: versjon, siste kopi og feil. Ingen kundedata. */
+function kundeDriftKort(u) {
+  if (u.drift == null && !u.driftLoading) { u.driftLoading = true; Api.call('kundeDrift').then(r => { u.drift = r; }).catch(() => { u.drift = { aktiv: false }; }).finally(() => { u.driftLoading = false; if (S.view === 'innstillinger') renderMain(); }); }
+  const d = u.drift || {}; if (!d.aktiv) return '';
+  const tid = t => t ? new Date(t).toLocaleString('nb-NO', { timeZone: 'Europe/Oslo', dateStyle: 'short', timeStyle: 'short' }) : '–';
+  const status = k => k.feil ? `<span class="chip tone-bad">${esc(k.feil)}</span>` : k.vedlikehold ? '<span class="chip tone-warn">Oppdateres</span>' : k.versjon < k.nyeste ? `<span class="chip tone-warn">Mangler ${k.nyeste - k.versjon} oppdateringer</span>` : '<span class="chip tone-ok">Oppdatert</span>';
+  const kunder = d.kunder || [];
+  return `<section class="card p-5 mb-4 flex flex-col gap-3 min-w-0" id="kundeDriftCard"><h2 class="h-display text-xl">Drift av kunder</h2>
+    <p class="text-sm leading-relaxed">Hver kunde har egen database og egne filer. Her ser du versjon, siste sikkerhetskopi og feil per kunde. Kundenes saker og dokumenter vises ikke.</p>
+    ${kunder.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Kunde</th><th>Adresse</th><th>Databaseversjon</th><th>Siste kopi</th><th>Status</th></tr></thead><tbody>
+      ${kunder.map(k => `<tr><td class="font-mono">${esc(k.kode)}</td><td class="font-mono text-xs">${(k.verter || []).map(esc).join('<br>')}</td><td class="tabnum">${k.versjon == null ? '–' : `${k.versjon} av ${k.nyeste}`}</td><td class="text-xs">${k.kopi ? esc(tid(k.kopi.tid)) : 'Ingen'}</td><td>${status(k)}</td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="text-sm text-muted">Ingen kunder i mappen kunder/.</p>'}
+    <div class="flex flex-wrap gap-2"><button class="btn btn-primary" data-act="kundeDriftOppdater" ${u.driftBusy ? 'disabled' : ''}>Oppdater alle kunder</button><button class="btn" data-act="kundeDriftKopi" ${u.driftBusy ? 'disabled' : ''}>Ta kopi av alle kunder</button><button class="btn" data-act="kundeDriftLes" ${u.driftBusy ? 'disabled' : ''}>Les status på nytt</button></div>
+    ${u.driftBusy ? `<p class="text-sm text-muted">${esc(u.driftBusy)}</p>` : ''}
+    ${u.driftRes ? `<ul class="text-sm flex flex-col gap-1">${u.driftRes.map(r => `<li style="color:rgb(var(--${r.ok ? 'ok' : 'bad'}))"><b class="font-mono">${esc(r.kode)}</b>: ${(r.linjer || []).map(esc).join(' ')}</li>`).join('')}</ul>` : ''}
+  </section>`;
+}
 function viewSettings() {
   const u = S.ui.settings;
   if (u.backups == null && !u.backupsLoading) { u.backupsLoading = true; Store.backupList().then(l => { u.backups = l; }).catch(() => { u.backups = []; }).finally(() => { u.backupsLoading = false; if (S.view === 'innstillinger') renderMain(); }); }
@@ -1318,6 +1340,7 @@ function viewSettings() {
       <div class="flex flex-wrap gap-2"><button class="btn btn-danger-solid" data-act="testdataGo">Slett testdataene nå</button><button class="btn" data-act="testdataCancel">Avbryt</button></div>`
       : `<div class="flex flex-wrap gap-2"><button class="btn btn-danger" data-act="testdataAsk">Slett testdataene …</button><button class="btn" data-act="testdataKeep">Behold dataene</button></div>`}
   </section>` : ''}${u.tdDone ? `<div class="card p-4 mb-4 text-sm" style="color:rgb(var(--ok))">${esc(u.tdDone)}</div>` : ''}
+  ${kundeDriftKort(u)}
   ${head('Master Admin', 'Sikkerhetskopi og lagring', 'Portalen lagrer alt i databasen på serveren. Opplastede filer ligger i en egen mappe utenfor den offentlige delen av nettstedet.', `<span class="chip-plain">${esc(VER)}</span>`)}
   <section class="card p-5 mb-4 flex flex-col gap-2 min-w-0" id="bslCard"><h2 class="h-display text-xl">Nasjonal godkjenning (BSL)</h2>
     <p class="text-sm leading-relaxed">${bslOn() ? 'Slått på. Landingsplasser kan registreres med «Nasjonal godkjenning (BSL)» i landingsplassregisteret.' : 'Slått av. Slå på for å registrere plasser med nasjonal godkjenning.'} Kravregisteret for BSL er kontrollert mot ordrett tekst og godkjent av systemeier 11.12.2026.</p>
@@ -2028,6 +2051,9 @@ const Actions = {
   async logAnchor() { const u = S.ui.settings; try { const r = await Api.call('logAnchor', { nr: Number(u.ankNr || 0), hash: String(u.ankHash || '').trim() });
     u.ankRes = !r.funnet ? { ok: false, txt: 'Linjen finnes ikke i loggen lenger. Loggen kan være endret. Ta kontakt med systemeier.' } : !r.lik ? { ok: false, txt: 'Kontrollsummen stemmer ikke. Sjekk at du skrev den riktig. Stemmer den med e-posten, kan loggen være endret. Ta kontakt med systemeier.' } : r.kjede && r.kjede.ok ? { ok: true, txt: 'Kontrollsummen stemmer, og loggen er hel.' } : { ok: false, txt: 'Kontrollsummen stemmer, men loggen er brutt senere. Ta kontakt med systemeier.' }; }
     catch (e) { u.ankRes = { ok: false, txt: dbMsg(e) }; } renderMain(); },
+  async kundeDriftOppdater() { await kundeDriftKjor('kundeDriftOppdater', 'Oppdaterer kundene etter tur. Det kan ta noen minutter.'); },
+  async kundeDriftKopi() { await kundeDriftKjor('kundeDriftKopi', 'Tar kopi av kundene etter tur.'); },
+  kundeDriftLes() { const u = S.ui.settings; u.drift = null; u.driftRes = null; renderMain(); },
   async backupNow() { const u = S.ui.settings; try { const n = (await Api.call('backupNow')).name; u.backups = null; u.backupDone = `Kopien ${n} er lagret.`; renderMain(); } catch (e) { Toast.err(dbMsg(e)); } },
   railToggle(el) { const R = S.ui.rail, g = el.dataset.g; R[g] = el.getAttribute('aria-expanded') !== 'true'; renderRail(); },
   smsGo(el) { const w = SmsHost.win(); if (w && w.LPP_go) w.LPP_go(el.dataset.v); },
