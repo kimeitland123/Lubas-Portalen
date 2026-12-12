@@ -36,7 +36,8 @@ if [ -n "${LPP_NETTLESER:-}" ]; then
 fi
 echo; echo "== 4 Første oppsett i nettleseren"; bash "$D/oppsett.sh" || RC=1
 echo; echo "== 5 Oppdatering uten tap av data (migrasjoner)"; bash "$D/migrasjoner.sh" || RC=1
-# Varsler fra PHP (for eksempel funksjoner som tas bort i neste PHP-versjon) skal ikke forekomme.
-if grep -E "PHP (Deprecated|Warning|Notice)" /tmp/lpp-php-server.log >/tmp/lpp-php-varsler.log 2>/dev/null; then echo "  FEIL PHP ga varsler:"; sort /tmp/lpp-php-varsler.log | uniq -c | head -5; RC=1; else echo "  OK  ingen varsler fra PHP på serveren"; fi
+# Varsler fra PHP i portalens kode (for eksempel funksjoner som tas bort i neste PHP-versjon) skal ikke forekomme.
+# Varsler fra oppstarten av PHP selv («in Unknown on line 0», som JIT på testmaskinen i GitHub) gjelder ikke koden.
+if grep -E "PHP (Deprecated|Warning|Notice)" /tmp/lpp-php-server.log 2>/dev/null | grep -v "in Unknown on line 0" >/tmp/lpp-php-varsler.log; then echo "  FEIL PHP ga varsler:"; sort /tmp/lpp-php-varsler.log | uniq -c | head -5; RC=1; else echo "  OK  ingen varsler fra PHP på serveren"; fi
 ls /tmp/lpp-data/sikkerhetskopi/ 2>/dev/null | grep -q daglig && echo "  OK  daglig kopi tatt ved første innlogging" || { echo "  FEIL daglig kopi mangler"; RC=1; }
 exit $RC
