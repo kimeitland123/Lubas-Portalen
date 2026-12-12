@@ -171,6 +171,20 @@ T::sjekk(!isset($r->data->changes[0]->approvedBy), 'godkjenning kan ikke skrives
 $r = T::tillatt($amB, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-b', 'patch' => $patch(['changes' => $arr(array_merge($en, ['step' => 'Godkjent']), $en)])], 'ansvarlig leder godkjenner endringen');
 T::sjekk(($r->data->changes[0]->approvedBy ?? '') === 'Arne Bravo', 'serveren fører hvem som godkjente endringen');
 
+echo "== Mottak av saker (1.25.0)\n";
+$mt = ['id' => 'RAP-2026-095', 'title' => 'Mottakstest', 'status' => 'Tiltak', 'type' => 'Hendelse', 'severity' => 'C', 'createdBy' => $uA->user['id'], 'reporterId' => $uA->user['id']];
+$r = T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr($mt)])], 'bruker melder en sak');
+$m0 = json_decode(json_encode(array_values(array_filter($r->data->reports, fn($x) => $x->id === 'RAP-2026-095'))[0] ?? null), true);
+T::sjekk(($m0['status'] ?? '') === 'Mottak', 'saken fra brukeren starter i mottak, uansett hva som ble sendt');
+T::nektet($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr(array_merge($m0, ['status' => 'Tiltak']), $m0)])], 'bruker kan ikke ta saken ut av mottaket');
+$r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr(array_merge($m0, ['status' => 'Tiltak', 'mottak' => ['by' => 'Falsk', 'sev' => 'B', 'rapportplikt' => 'ja', 'kjent' => '2026-12-12T08:00', 'granskning' => 'ja']]), $m0)])], 'Safety Manager tar imot og klassifiserer saken');
+$m1 = array_values(array_filter($r->data->reports, fn($x) => $x->id === 'RAP-2026-095'))[0] ?? null;
+T::sjekk($m1 && $m1->status === 'Tiltak' && $m1->mottak->by === 'Sara Alfa' && $m1->mottak->rapportplikt === 'ja', 'serveren fører hvem som tok imot saken');
+$m1a = json_decode(json_encode($m1), true);
+$r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr(array_merge($m1a, ['mottak' => array_merge($m1a['mottak'], ['by' => 'Noen Andre', 'rapportplikt' => 'nei'])]), $m1a)])], 'mottaket forsøkes skrevet om etterpå');
+$m2 = array_values(array_filter($r->data->reports, fn($x) => $x->id === 'RAP-2026-095'))[0] ?? null;
+T::sjekk($m2 && $m2->mottak->by === 'Sara Alfa' && $m2->mottak->rapportplikt === 'ja', 'mottaket kan ikke skrives om etterpå');
+
 echo "== Revisor og rollekombinasjoner (K3)\n";
 $rv = ['id' => 'REV-1', 'name' => 'Intern revisjon', 'date' => '2027-01-10', 'status' => 'Planlagt', 'target' => ['kind' => 'sms', 'id' => ''], 'lead' => $smA->user['id'], 'team' => []];
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr($rv)])], 'Safety Manager kan ikke revidere hele SMS-et', 409);
@@ -240,6 +254,14 @@ T::sjekk(count($adm->kall('ltList', ['aid' => ''])) === 0, 'Master Admin ser ikk
 T::tillatt($smB, 'ltSet', ['id' => $lt->id, 'patch' => ['status' => 'lukket'], 'entry' => ['what' => 'Lukket']], 'Safety Manager lukker saken');
 T::nektet($smA, 'ltSet', ['id' => $lt->id, 'patch' => ['status' => 'lukket']], 'Alfa endrer ikke saken på Bravo');
 T::nektet($smA, 'ltSet', ['id' => 'gml-1', 'patch' => ['status' => 'lukket']], 'eldre sak til MLFM kan ikke endres', 404);
+/* 1.25.0: én logg «Til myndigheten». Militær plass registrerer til militær luftfartsmyndighet. Eldre saker til MLFM vises fortsatt ikke. */
+T::nektet($smB, 'ltAdd', ['x' => ['airportId' => 'lp-b', 'authority' => 'MIL', 'title' => 'Test']], 'EASA-plass uten militær profil registrerer ikke til militær luftfartsmyndighet', 400);
+T::nektet($smA, 'ltAdd', ['x' => ['airportId' => 'lp-a', 'authority' => 'XYZ', 'title' => 'Test']], 'ukjent myndighet avvises', 400);
+$mil = T::tillatt($smA, 'ltAdd', ['x' => ['airportId' => 'lp-a', 'authority' => 'MIL', 'reportId' => 'RAP-2026-001', 'title' => 'Varsel om fugl', 'kind' => 'Varsel om forhold som gir risiko for luftfartøy (forskriften § 16)']], 'Safety Manager på militær plass registrerer rapport til militær luftfartsmyndighet');
+$la = $smA->kall('ltList', ['aid' => 'lp-a']);
+T::sjekk(count($la) === 1 && $la[0]->authority === 'MIL' && $la[0]->sentBy === 'Sara Alfa', 'Alfa ser bare sin egen rapport, med myndighet og hvem som registrerte');
+T::sjekk(count($smB->kall('ltList', ['aid' => ''])) === 1, 'Bravo ser ikke rapporten på Alfa');
+T::tillatt($smA, 'ltSet', ['id' => $mil->id, 'patch' => ['ltRef' => 'MLM 26/12'], 'entry' => ['what' => 'Referanse ført']], 'Safety Manager fører referansen');
 T::sjekk($pdo->query("SELECT COUNT(*) FROM mlfm_saker WHERE id='gml-1'")->fetchColumn() == 1, 'eldre sak til MLFM blir liggende i databasen');
 $c = T::tillatt($rA, 'compare', null, 'lesetilgang ser status for egne plasser');
 T::sjekk(array_column(json_decode(json_encode($c), true), 'aid') === ['lp-a'], 'lesetilgang ser bare Alfa, ingen tall fra andre plasser');

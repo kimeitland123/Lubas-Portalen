@@ -234,13 +234,14 @@ final class Tjenester {
     return ['sti' => $sti, 'navn' => $r['navn'], 'type' => $r['type']];
   }
 
-  /* ---------- Rapporter registrert som sendt til Luftfartstilsynet (landingsplassens eget register) ----------
+  /* ---------- Til myndigheten: rapporter registrert som sendt (landingsplassens eget register) ----------
+     1.25.0: én logg for begge myndigheter. LT = Luftfartstilsynet (EASA og BSL), MIL = militær luftfartsmyndighet (militær plass).
      Myndighetene bruker ikke portalen. Meldinger og rapporter lastes ned og sendes utenfor portalen; her registrerer
      Safety Manager hva som er sendt, med referanse. Tabellen mlfm_saker har historisk navn. Eldre rader for MLFM blir liggende, men vises ikke. */
   private static function sak(array $r): array { $d = (array)JD($r['data']); $d['html'] = $r['html'] ? true : false; return $d; }
   public static function ltListe(array $me, ?string $aid): array {
     $out = [];
-    foreach (Db::rader("SELECT * FROM mlfm_saker WHERE myndighet='LT' ORDER BY sendt_at DESC") as $r) {
+    foreach (Db::rader("SELECT * FROM mlfm_saker WHERE myndighet IN ('LT','MIL') ORDER BY sendt_at DESC") as $r) {
       $lp = $r['landingsplass_id'];
       if ($aid && $lp !== $aid) continue;
       if (Tilgang::kanLese($me, $lp)) $out[] = self::sak($r);
@@ -249,24 +250,27 @@ final class Tjenester {
   }
   public static function ltRegistrer(array $me, $x): array {
     $aid = (string)felt($x, 'airportId', '');
-    if (!Tilgang::smAt($me, $aid)) nekt('Bare Safety Manager registrerer rapporter til Luftfartstilsynet.');
+    if (!Tilgang::smAt($me, $aid)) nekt('Bare Safety Manager registrerer rapporter til myndigheten.');
     $a = Landingsplasser::hent($aid); $p = Landingsplasser::profil($a);
-    if (!$p['easa'] && !$p['bsl']) feil('invalid', 'Landingsplassen har ikke Luftfartstilsynet som myndighet.');
+    $myn = (string)felt($x, 'authority', 'LT'); if (!in_array($myn, ['LT', 'MIL'], true)) feil('invalid', 'Ukjent myndighet.');
+    if ($myn === 'LT' && !$p['easa'] && !$p['bsl']) feil('invalid', 'Landingsplassen har ikke Luftfartstilsynet som myndighet.');
+    if ($myn === 'MIL' && !$p['mil']) feil('invalid', 'Landingsplassen har ikke militær luftfartsmyndighet som myndighet.');
+    $mynNavn = $myn === 'MIL' ? 'militær luftfartsmyndighet' : 'Luftfartstilsynet';
     $html = (string)felt($x, 'html', ''); if (strlen($html) > 5000000) feil('invalid', 'Rapporten er for stor.');
     $d = kopi($x); unset($d->html);
-    $d->id = ny_id('lt'); $d->authority = 'LT'; $d->airport = (string)felt($a, 'name', $aid); $d->icao = (string)felt($a, 'icao', '');
+    $d->id = ny_id('lt'); $d->authority = $myn; $d->airport = (string)felt($a, 'name', $aid); $d->icao = (string)felt($a, 'icao', '');
     $d->sentAt = naa(); $d->sentBy = $me['navn']; $d->sentById = $me['id']; $d->status = 'rapportert';
-    $d->log = [(object)['at' => naa(), 'by' => $me['navn'], 'what' => 'Registrert som rapportert til Luftfartstilsynet', 'text' => (string)felt($x, 'note', '')]];
-    Db::q('INSERT INTO mlfm_saker (id, landingsplass_id, myndighet, data, html, sendt_at) VALUES (?,?,?,?,?,?)', [$d->id, $aid, 'LT', J($d), $html ?: null, naa()]);
+    $d->log = [(object)['at' => naa(), 'by' => $me['navn'], 'what' => 'Registrert som rapportert til ' . $mynNavn, 'text' => (string)felt($x, 'note', '')]];
+    Db::q('INSERT INTO mlfm_saker (id, landingsplass_id, myndighet, data, html, sendt_at) VALUES (?,?,?,?,?,?)', [$d->id, $aid, $myn, J($d), $html ?: null, naa()]);
     Logg::skriv('lt.send', 'lt', $d->id, ['reportId' => felt($d, 'reportId'), 'airport' => $aid], $me);
     return (array)$d + ['html' => $html !== ''];
   }
   public static function ltSett(array $me, string $id, $patch, $entry): void {
     Db::tx(function () use ($me, $id, $patch, $entry) {
-      $r = Db::rad("SELECT * FROM mlfm_saker WHERE id=? AND myndighet='LT' FOR UPDATE", [$id]); if (!$r) feil('not_found', 'Rapporten finnes ikke.', 404);
+      $r = Db::rad("SELECT * FROM mlfm_saker WHERE id=? AND myndighet IN ('LT','MIL') FOR UPDATE", [$id]); if (!$r) feil('not_found', 'Rapporten finnes ikke.', 404);
       $d = JD($r['data']);
       if (!Tilgang::kanSkrive($me, $r['landingsplass_id'])) nekt('Rapporten gjelder ikke din landingsplass.');
-      if (!Tilgang::smAt($me, $r['landingsplass_id'])) nekt('Bare Safety Manager oppdaterer rapporter til Luftfartstilsynet.');
+      if (!Tilgang::smAt($me, $r['landingsplass_id'])) nekt('Bare Safety Manager oppdaterer rapporter til myndigheten.');
       foreach (['status', 'updatedAt', 'ltRef', 'ltDate', 'ltDue', 'note', 'kvittering'] as $k) if (er_obj($patch) && property_exists($patch, $k)) $d->$k = is_scalar($patch->$k) ? (string)$patch->$k : null;
       if (er_obj($entry)) { $e = (object)['at' => naa(), 'by' => $me['navn'], 'what' => mb_substr((string)felt($entry, 'what', ''), 0, 200), 'text' => mb_substr((string)felt($entry, 'text', ''), 0, 5000)]; $d->log = array_merge((array)felt($d, 'log', []), [$e]); }
       Db::q('UPDATE mlfm_saker SET data=? WHERE id=?', [J($d), $id]);
