@@ -155,6 +155,22 @@ $r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $
 $l = array_values(array_filter($r->data->reports, fn($x) => $x->id === 'RAP-2026-090'))[0] ?? null;
 T::sjekk($l && $l->closedBy === 'Sara Alfa' && $l->closedAt === (new DateTime('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d'), 'serveren setter hvem som lukket og når');
 
+/* 1.24.0: høy restrisiko lukkes og endringer godkjennes bare av øverste leder (her ansvarlig leder på EASA-plassen). */
+T::tillatt($smB, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-b', 'patch' => $patch(['matrix' => $set(['scale' => 'LF', 'cells' => ['1A' => 'A', '3C' => 'H', '5E' => 'I']])])], 'Safety Manager på Bravo setter matrisen');
+$hs = ['id' => 'RAP-2026-091', 'title' => 'Høy rest', 'status' => 'Tiltak', 'type' => 'Hendelse', 'res' => ['p' => 3, 's' => 'C']];
+T::tillatt($smB, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-b', 'patch' => $patch(['reports' => $arr($hs)])], 'Safety Manager melder en sak med høy restrisiko');
+T::nektet($smB, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-b', 'patch' => $patch(['reports' => $arr(array_merge($hs, ['status' => 'Lukket']), $hs)])], 'Safety Manager kan ikke lukke en sak med høy restrisiko');
+$r = T::tillatt($amB, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-b', 'patch' => $patch(['reports' => $arr(array_merge($hs, ['status' => 'Lukket']), $hs)])], 'ansvarlig leder lukker saken med høy restrisiko');
+$l = array_values(array_filter($r->data->reports, fn($x) => $x->id === 'RAP-2026-091'))[0] ?? null;
+T::sjekk($l && $l->closedBy === 'Arne Bravo', 'serveren fører ansvarlig leder som den som lukket');
+$en = ['id' => 'END-1', 'title' => 'Ny taksebane', 'step' => 'Til godkjenning'];
+T::tillatt($smB, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-b', 'patch' => $patch(['changes' => $arr($en)])], 'Safety Manager legger fram en endring');
+T::nektet($smB, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-b', 'patch' => $patch(['changes' => $arr(array_merge($en, ['step' => 'Godkjent']), $en)])], 'Safety Manager kan ikke godkjenne endringen');
+$r = T::tillatt($smB, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-b', 'patch' => $patch(['changes' => $arr(array_merge($en, ['approvedBy' => 'Falsk']), $en)])], 'Safety Manager forsøker å skrive inn godkjenning');
+T::sjekk(!isset($r->data->changes[0]->approvedBy), 'godkjenning kan ikke skrives inn uten at øverste leder godkjenner');
+$r = T::tillatt($amB, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-b', 'patch' => $patch(['changes' => $arr(array_merge($en, ['step' => 'Godkjent']), $en)])], 'ansvarlig leder godkjenner endringen');
+T::sjekk(($r->data->changes[0]->approvedBy ?? '') === 'Arne Bravo', 'serveren fører hvem som godkjente endringen');
+
 echo "== Revisor og rollekombinasjoner (K3)\n";
 $rv = ['id' => 'REV-1', 'name' => 'Intern revisjon', 'date' => '2027-01-10', 'status' => 'Planlagt', 'target' => ['kind' => 'sms', 'id' => ''], 'lead' => $smA->user['id'], 'team' => []];
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr($rv)])], 'Safety Manager kan ikke revidere hele SMS-et', 409);

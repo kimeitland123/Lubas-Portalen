@@ -308,8 +308,16 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await ds.selectOption('select[data-change="samSt"][data-id="ADR.OR.D.005"]', 'delvis'); await ds.waitForTimeout(1200);
   const v = await ds.evaluate(async aid => (await Store.modGet('samsvar', aid)).vurd, delta.id);
   ok(Array.isArray(v) && v.some(x => x.id === 'ADR.OR.D.005' && x.status === 'delvis'), 'Vurdering av kravpunkt lagres på serveren');
-  await ds.click('[data-act="samTab"][data-v="funn"]'); await ds.click('[data-act="samFunnNew"]'); await ds.fill('#sfT', 'Mangler revisjonsplan'); await ds.click('[data-act="samFunnSave"]'); await ds.waitForTimeout(1200);
-  ok((await ds.textContent('#main')).includes('ikke rapportert til ansvarlig leder'), 'Funn registreres og varsler om rapport til ansvarlig leder');
+  // 1.24.0: funn føres i revisjonene i SMS. En sak koblet til et kravpunkt vises som funn i samsvarsovervåkingen.
+  await ds.evaluate(() => { location.hash = 'sms'; }); await ds.waitForTimeout(1500);
+  const dfR = await smsFrame(ds);
+  ok(!!dfR && await dfR.evaluate(async () => { S.reports.push({ id: 'RAP-2026-077', title: 'Mangler revisjonsplan', status: 'Tiltak', type: 'Farlig forhold/avvik', krav: 'ADR.OR.D.005', fraSamsvar: true, date: '2026-12-10' }); await save('test'); return true; }), 'Sak koblet til kravpunkt lagres i SMS');
+  await ds.evaluate(() => { location.hash = 'samsvar'; }); await ds.waitForTimeout(2000);
+  await ds.click('[data-act="samTab"][data-v="funn"]'); await ds.waitForTimeout(500);
+  const fTxt = await ds.textContent('#main');
+  ok(fTxt.includes('Mangler revisjonsplan') && fTxt.includes('ikke rapportert til ansvarlig leder') && !!(await ds.$('[data-act="samRevGo"]')) && !(await ds.$('[data-act="samFunnNew"]')), 'Funn fra SMS vises med kravpunkt og varsler om rapport til ansvarlig leder');
+  await ds.click('[data-act="samRevAm"]'); await ds.waitForTimeout(1200);
+  ok(!(await ds.textContent('#main')).includes('ikke rapportert til ansvarlig leder'), 'Funnet markeres som rapportert til ansvarlig leder');
   await ds.click('[data-act="samTab"][data-v="lt"]'); await ds.click('[data-act="samLtNew"]'); await ds.fill('#slT', 'Fugletreff'); await ds.fill('#slH', '2026-12-10T08:00'); await ds.fill('#slL', 'LT-2026-1'); await ds.click('[data-act="samLtSave"]'); await ds.waitForTimeout(1500);
   ok((await ds.textContent('#main')).includes('LT-2026-1'), 'Rapport til Luftfartstilsynet registreres');
   await ds.screenshot({ path: OUT + 'n-samsvar.png', fullPage: false });

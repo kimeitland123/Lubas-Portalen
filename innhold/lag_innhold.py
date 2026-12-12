@@ -10,6 +10,7 @@ import csv, json, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bsl_krav import bsl_innhold
 from mil_forskrift import bruk as bruk_forskriften
+from krav_regelverk import bruk as bruk_krav
 
 ROT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV = sys.argv[1] if len(sys.argv) > 1 else '/mnt/project-files'
@@ -135,6 +136,9 @@ for b in innhold['boards']:
     if b.get('code') == 'VKO':
         b['invitees'] = ['Leder plasstjeneste', 'Safety Manager', 'Lufttrafikktjenesten og flynavigasjonstjenesten', 'Flyoperatører og andre brukere av landingsplassen',
                          'Vedlikehold av kjøretøy og bakkeutstyr', 'Eier av bygg og anlegg', 'Andre med påvirkning på lufttrafikken']
+
+# 2d 1.24.0: hvor sterkt regelverket krever kontrollene og møteforumene. Se innhold/krav_regelverk.py.
+bruk_krav(innhold)
 
 # 3 Kravregisteret (samsvarsovervåking)
 krav = [{'punkt': r['Punkt'], 'tittel': r['Tittel'], 'portal': r['Hva portalen må støtte'], 'modul': r['Modul i portalen'], 'dekning': r['Dekning i LuBaS'], 'prioritet': r['Prioritet'],

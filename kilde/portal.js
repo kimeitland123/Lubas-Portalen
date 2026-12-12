@@ -455,7 +455,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.23.0 (testfase)';
+const VER = 'LuBaS 1.24.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -561,8 +561,8 @@ function renderRail() {
       ${S.view === 'hub' || !isAdminRoute ? `<div class="nav-sub">${airportList().map(a => `<button type="button" class="nav-item nav-ap" data-act="hubOpen" data-id="${esc(a.id)}"><span class="truncate">${esc(a.name)}</span></button>`).join('') || '<div class="nav-empty">Ingen landingsplasser</div>'}</div>` : ''}`;
   const body = ap && curMod ? moduleMenu() : topMenu();
   /* «Min oversikt» øverst på alle nivåer for alle med en landingsplass: SMS-oversikten med oppgaver fra alle modulene. Tallet er uleste varsler. */
-  const mineAp = ap || (me && !me.role === 'admin' && airportList().length === 1 ? airportList()[0] : null);
-  const mine = mineAp && modAvail('sms') && me && !me.role === 'admin' ? `<button type="button" class="nav-item nav-mine ${S.view === 'sms' && SmsHost.view === 'oversikt' ? 'is-active' : ''}" data-act="mineOpen" data-id="${esc(mineAp.id)}">${lppIco('home', 'nav-ico')}<span class="flex-1">Min oversikt</span>${SmsHost.badge > 0 ? `<span class="nav-badge" aria-label="${SmsHost.badge} uleste varsler">${SmsHost.badge}</span>` : ''}</button>` : '';
+  const mineAp = ap || (me && me.role !== 'admin' && airportList().length === 1 ? airportList()[0] : null);
+  const mine = mineAp && modAvail('sms') && me && me.role !== 'admin' ? `<button type="button" class="nav-item nav-mine ${S.view === 'sms' && SmsHost.view === 'oversikt' ? 'is-active' : ''}" data-act="mineOpen" data-id="${esc(mineAp.id)}">${lppIco('home', 'nav-ico')}<span class="flex-1">Min oversikt</span>${SmsHost.badge > 0 ? `<span class="nav-badge" aria-label="${SmsHost.badge} uleste varsler">${SmsHost.badge}</span>` : ''}</button>` : '';
   const mobAp = ap ? curAirport() : null;
   $('#rail').innerHTML = `<div class="rail-inner${S.ui.mobMenu ? ' mob-open' : ''}">
     ${BRAND(false)}
@@ -1208,7 +1208,7 @@ function pageLabel() {
   return label;
 }
 /* Feil går til Master Admin. Forslag går til lokal administrator på landingsplassen – unntatt når avsenderen selv er lokal administrator eller Master Admin, eller ingen landingsplass er valgt. */
-function fbTarget(kind) { const me = ME() || {}, a = curAirport(); return kind === 'forslag' && a && !me.role === 'admin' && !isSmUser(me) ? 'sm' : 'master'; }
+function fbTarget(kind) { const me = ME() || {}, a = curAirport(); return kind === 'forslag' && a && me.role !== 'admin' && !isSmUser(me) ? 'sm' : 'master'; }
 function viewFeedbackHandleModal(m) {
   const f = (S.feedback || []).find(x => x.id === m.id) || {};
   return `<div class="modal-back" data-act="closeModal" data-self="1"><div class="modal card p-6 flex flex-col gap-4" role="dialog" aria-modal="true" aria-labelledby="fbhTitle" style="width:min(600px,100%)">
