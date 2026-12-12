@@ -347,26 +347,26 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   const milTyper = await sm.$$eval('#avK option', o => o.map(x => x.textContent));
   ok(milTyper.some(t => /Dispensasjon/.test(t)) && milTyper.some(t => /Særbestemmelse/.test(t)) && !milTyper.some(t => /DAAD/.test(t)), 'Militær plass: dispensasjon og særbestemmelse (forskriften § 18 og § 19)');
   await sm.click('[data-act="samFormCancel"]');
-  // Mottak (1.25.0): Safety Manager klassifiserer saken, og rapportplikten fører til loggen «Til myndigheten».
+  // Mottak parallelt med tiltak (1.30.0): Safety Manager klassifiserer saken, og rapportplikten fører til loggen «Til myndigheten».
   await sm.evaluate(() => { location.hash = 'sms'; }); await sm.waitForTimeout(1500);
   const mf = await smsFrame(sm);
   const mt = mf ? await mf.evaluate(async () => {
-    const r = {id:nextId('RAP'), date:today(), time:'08:00', title:'Fugl på rullebanen', type:'Hendelse', area:'', location:'', desc:'Test', severity:'C', status:'Mottak', dept:'', reporter:'Test', reporterId:'', createdBy:U.id, jc:{cls:'', note:'', q:{}}, capa:[], riskIds:[], inv:{}, feedback:{}, flow:[{at:lppStamp(), by:ME(), what:'Meldt'}]};
+    const r = {id:nextId('RAP'), date:today(), time:'08:00', title:'Fugl på rullebanen', type:'Hendelse', area:'', location:'', desc:'Test', severity:'C', status:'Tiltak', dept:'', reporter:'Test', reporterId:'', createdBy:U.id, jc:{cls:'', note:'', q:{}}, capa:[], riskIds:[], inv:{}, feedback:{}, flow:[{at:lppStamp(), by:ME(), what:'Meldt'}]};
     S.reports.push(r); await save('test'); showReport(r.id);
     const b = document.getElementById('modalBody'), wait = waitingForMe().some(x => x.id === r.id);
     b.querySelector('#f-mtSev').value = 'B'; b.querySelector('#f-mtRep').value = 'ja'; b.querySelector('#f-mtInv').value = 'ja';
     b.querySelector('[data-flow="mottak"]').click(); await new Promise(res => setTimeout(res, 1500));
     const x = S.reports.find(y => y.id === r.id);
-    return { id: r.id, wait, st: x.status, sev: x.severity, rep: (x.mottak || {}).rapportplikt, sig: x.significant, btn: !!document.querySelector('[data-authnew]') };
+    return { id: r.id, wait, ferdig: !waitingForMe().some(y => y.id === r.id && !canTiltak(y)), st: x.status, sev: x.severity, rep: (x.mottak || {}).rapportplikt, sig: x.significant, btn: !!document.querySelector('[data-authnew]') };
   }) : {};
-  ok(mt.wait && mt.st === 'Tiltak' && mt.sev === 'B' && mt.rep === 'ja' && mt.sig, 'Mottak: saken venter på Safety Manager, klassifiseres og går til tiltak');
+  ok(mt.wait && mt.st === 'Tiltak' && mt.sev === 'B' && mt.rep === 'ja' && mt.sig && mt.ferdig, 'Mottak: saken er til tiltak, Safety Manager får den i «Venter på deg» og klassifiserer den');
   ok(mt.btn, 'Mottak: rapportplikt gir knappen «Registrer rapport til myndigheten»');
   if (mt.btn) { await mf.evaluate(() => document.querySelector('[data-authnew]').click()); await sm.waitForTimeout(2500); }
   const ltF = await sm.evaluate(() => ({ h: location.hash, rid: (document.getElementById('slR') || {}).value, k: [...document.querySelectorAll('#slK option')].map(o => o.textContent) }));
   ok(ltF.h === '#samsvar' && ltF.rid === mt.id && ltF.k.some(t => /forskriften § 16/.test(t)), 'Til myndigheten: skjemaet åpnes med saken og typene for militær luftfartsmyndighet');
   if (ltF.rid) { await sm.fill('#slD', '2026-12-12'); await sm.click('[data-act="samLtSave"]'); await sm.waitForTimeout(1500); }
   ok((await sm.textContent('#main')).includes('Fugl på rullebanen'), 'Til myndigheten: rapporten står i loggen');
-  // Sporing, søk og sikkerhetsmål (1.26.0)
+  // Sporing, søk og sikkerhetsmål (1.30.0)
   await sm.evaluate(() => { location.hash = 'sms'; }); await sm.waitForTimeout(1500);
   const sf = await smsFrame(sm);
   const p3 = sf ? await sf.evaluate(async () => {
@@ -382,7 +382,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   }) : {};
   ok(p3.spor, 'Sporing per fare: farer, tiltak, verifisering og krav på risikovurderingen');
   ok(p3.sok && p3.sokK, 'Søket finner saker og kravpunkter');
-  ok(p3.tone === 'crit' && p3.task && p3.sak === 'Mottak' && !p3.etter, 'Sikkerhetsmål som ikke nås, gir oppgave og sak i mottak (' + p3.tone + ')');
+  ok(p3.tone === 'crit' && p3.task && p3.sak === 'Tiltak' && !p3.etter, 'Sikkerhetsmål som ikke nås, gir oppgave og sak (' + p3.tone + ')');
   await sm.evaluate(() => { location.hash = 'samsvar'; }); await sm.waitForTimeout(1500);
   // Sporbarhet (1.21.0): bevis per krav, åpne beviset, revisjonsrapport
   await sm.click('[data-act="samTab"][data-v="krav"]'); await sm.waitForTimeout(800);

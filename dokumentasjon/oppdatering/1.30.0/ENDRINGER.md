@@ -1,6 +1,18 @@
-# LuBaS 1.29.0: endringer
+# LuBaS 1.30.0: endringer
 
 Pakke 3 fra gjennomgangen av SMS-programmet (Liam 12.12.2026). Grunnlag: `lubas/vurdering-sms-programmet-1.23.0.md`, punkt B3, B4, C1 og C2.
+
+## Mottak parallelt med tiltak (Liam 12.12.2026)
+
+Liam valgte at mottaket skal gå parallelt med tiltak, ikke før.
+
+- En ny sak går rett til avdelingen for tiltak, slik som før 1.25.0.
+- Samtidig står saken i «Venter på deg» hos Safety Manager eller stedfortreder, med frist for klassifisering (2 dager, kan endres under Frister).
+- Klassifiseringen er den samme som før: alvorlighet, avdeling, rapportplikt, granskning og kobling til fare. Knappen heter **Lagre klassifisering**. Saken blir der den er.
+- Gjelder saker meldt fra 12.12.2026. Eldre saker får ingen oppgave.
+- Saker som står i steget «Mottak» (meldt mens 1.25.0–1.29.0 var i bruk), behandles som før: **Fullfør mottak og send til tiltak**.
+- **Serveren:** bare Safety Manager eller stedfortreder kan klassifisere. Navn og tid settes av serveren, og klassifiseringen kan ikke skrives om etterpå. Serveren setter ikke lenger nye saker i «Mottak».
+- Rapportplikten, fristen på 72 timer og knappen til loggen «Til myndigheten» virker som før.
 
 ## Sporing per fare (B4)
 
@@ -19,7 +31,7 @@ Pakke 3 fra gjennomgangen av SMS-programmet (Liam 12.12.2026). Grunnlag: `lubas/
 - Ny del **Sikkerhetsmål** i Sikkerhetsbilde. Safety Manager, landingsplassjef og ansvarlig leder setter mål, med år, ansvarlig og henvisning.
 - Hvert mål kobles til én eller flere indikatorer. Målverdien er den grønne grensen på indikatoren, og varslingsnivået er den gule.
 - Status: Nås, Varsel, Nås ikke eller Ikke målt.
-- Når et mål ikke nås, får den ansvarlige en oppgave. **Opprett sak** lager en sak i mottak med verdiene som grunnlag.
+- Når et mål ikke nås, får den ansvarlige en oppgave. **Opprett sak** lager en sak med verdiene som grunnlag.
 - Ledelsens gjennomgang viser sikkerhetsmålene med indikator, verdi og status (ADR.OR.D.005(b)(5), BSL E 4-1 § 5, FOR-2025-11-25-2328 § 6).
 - Serveren lar bare ledelsen endre sikkerhetsmålene.
 
@@ -50,9 +62,8 @@ Fra ordrett tekst. Fast hyppighet bare der forskriften har den.
 ## Rettet
 
 - Ansvarlig for tiltak i risikovurderingen viste en intern kode. Nå vises navnet.
-- «Åpne saker per steg» i Sikkerhetsbilde viser også Mottak.
 
 ## Tester
 
-- `test/tilgang.php`: sikkerhetsmål settes bare av ledelsen.
-- `test/nett.js`: sporing på risikovurderingen, søk etter saker og kravpunkter, og sikkerhetsmål som ikke nås, med oppgave og sak i mottak.
+- `test/tilgang.php`: sikkerhetsmål settes bare av ledelsen. Ny sak går til tiltak; bare Safety Manager klassifiserer; klassifiseringen låses; en sak i steget «Mottak» tas bare ut av Safety Manager.
+- `test/nett.js`: sporing på risikovurderingen, søk etter saker og kravpunkter, sikkerhetsmål som ikke nås, med oppgave og sak, og klassifisering av en sak som er til tiltak.

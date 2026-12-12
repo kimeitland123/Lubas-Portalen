@@ -874,6 +874,11 @@ const invOk = r => !!(r.inv && r.inv.lead && r.inv.findings && r.inv.chainDate);
 /* Saksgangen: identifisering → klassifisering → tiltak → evaluering → lukking (bare når tiltakene er verifisert) */
 /* 1.25.0: «Mottak» er første steg. Safety Manager eller stedfortreder klassifiserer saken før den går til tiltak. Saker fra før 1.25.0 beholder sitt steg. */
 const REPORT_STATUS = ['Mottak','Tiltak','Evaluering','Til lukking','Lukket'];
+/* 1.30.0 (Liam 12.12.2026): mottaket går parallelt med tiltak. Saken går rett til avdelingen; Safety Manager eller stedfortreder klassifiserer den
+   innen fristen for mottak. Steget «Mottak» brukes bare av saker som ble meldt mens 1.25.0–1.29.0 var i bruk. */
+const MOTTAK_FRA = '2026-12-12';
+const needsMottak = r => !r.mottak && !isProp(r) && r.status !== 'Lukket' && String(r.date || '') >= MOTTAK_FRA;
+const mottakDue = r => addDays(String(r.date || today()).slice(0, 10), frister().mottak);
 const RS_TONE = {'Mottak':'info','Tiltak':'accent','Evaluering':'warn','Til lukking':'high','Lukket':'ok'};
 const CAPA_STATUS = ['Åpen','Pågår','Fullført','Verifisert'];
 const CAPA_DONE = s => s === 'Fullført' || s === 'Verifisert';
@@ -1963,7 +1968,7 @@ function atmTopPanel(xs) {
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Fagområde</th><th>12 mnd</th>${ms.map(m => `<th class="text-xs">${m.slice(5)}.${m.slice(2, 4)}</th>`).join('')}</tr></thead><tbody>${x.top5.map(row).join('')}
     <tr><td class="muted">Alle fagområder</td><td class="tabnum">${reps.length}</td>${ms.map(m => `<td class="tabnum">${reps.filter(r => String(r.date).slice(0, 7) === m).length}</td>`).join('')}</tr></tbody></table></div></section>`;
 }
-/* 1.26.0: sikkerhetsmål → indikator → målverdi og varslingsnivå → sak når målet ikke nås (ADR.OR.D.005(b)(5), BSL E 4-1 § 5, FOR-2025-11-25-2328 § 6).
+/* 1.30.0: sikkerhetsmål → indikator → målverdi og varslingsnivå → sak når målet ikke nås (ADR.OR.D.005(b)(5), BSL E 4-1 § 5, FOR-2025-11-25-2328 § 6).
    Målverdien er grønn grense på indikatoren, varslingsnivået er gul grense. Ledelsen setter målene. */
 const goalsAll = () => (S && Array.isArray(S.goals) ? S.goals : []);
 const canGoals = () => !!(CTX.canEdit && (P.sm || P.lps || P.am));
@@ -2008,7 +2013,7 @@ function goalSakNew(g) {
   const st = goalStatus(g, indicators()), brudd = st.L.filter(x => x.tone === 'crit');
   const r = {id:nextId('RAP'), date:today(), time:new Date().toTimeString().slice(0, 5), title:('Sikkerhetsmål nås ikke: ' + g.text).slice(0, 140), type:'Farlig forhold/avvik', area:'', location:'', immediate:'',
     desc:`Sikkerhetsmålet «${g.text}» nås ikke.\n${brudd.map(x => `${x.n}: ${x.v} (målverdi ${x.dir === 'hi' ? 'minst' : 'høyst'} ${x.g}, varslingsnivå ${x.y})`).join('\n')}`, source:'Sikkerhetsmål', goalId:g.id, severity:'',
-    status:'Mottak', dept:'', reporter:MY_NAME, reporterId:U.id || '', createdBy:U.id || '', jc:{cls:'', note:'', q:{}}, capa:[], riskIds:[], inv:{}, feedback:{}, flow:[{at:lppStamp(), by:ME(), what:'Opprettet fra sikkerhetsmål som ikke nås'}]};
+    status:'Tiltak', dept:'', reporter:MY_NAME, reporterId:U.id || '', createdBy:U.id || '', jc:{cls:'', note:'', q:{}}, capa:[], riskIds:[], inv:{}, feedback:{}, flow:[{at:lppStamp(), by:ME(), what:'Opprettet fra sikkerhetsmål som ikke nås'}]};
   S.reports.push(r); save('Sak opprettet fra sikkerhetsmål', r.id); showReport(r.id); render();
 }
 document.addEventListener('click', e => { if (!e.target.closest) return;
@@ -2051,7 +2056,7 @@ function myTasks() {
 }
 /* Saker som venter på mitt steg i rapportflyten. */
 function waitingForMe() {
-  return S.reports.filter(r => (r.status === 'Mottak' && P.sm) || (r.status === 'Tiltak' && canTiltak(r)) || (r.status === 'Evaluering' && P.sm) || (r.status === 'Til lukking' && canCloseR(r)))
+  return S.reports.filter(r => ((r.status === 'Mottak' || needsMottak(r)) && P.sm) || (r.status === 'Tiltak' && canTiltak(r)) || (r.status === 'Evaluering' && P.sm) || (r.status === 'Til lukking' && canCloseR(r)))
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 }
 /* Dokumenter fra dokumentasjonen: «lest og forstått» og revisjonsfrist for den innloggede (hentes fra portalen). */
@@ -2150,7 +2155,7 @@ function searchAll(q) {
     (S.risks || []).forEach(k => { if (hit(k.id, k.title, k.operation, whoName(k.owner))) out.push({open:`risk:${k.id}`, code:k.id, title:k.title, sub:`Risikovurdering · ${k.status}`}); });
     (S.meetings || []).forEach(m => { if (hit(m.id, m.board, boardBy(m.board).name, ...(m.decisions || []), ...(m.actions || []).map(a => a.text))) out.push({open:`meeting:${m.id}`, code:m.id, title:boardBy(m.board).name + ' ' + fmtD(m.date), sub:`Møte · ${m.status}`}); });
     (S.revs || []).forEach(v => { if (hit(v.id, v.name, v.summary, ...(v.findings || []).map(f => f.text))) out.push({open:`rev:${v.id}`, code:v.id, title:v.name, sub:`Revisjon · ${v.status}`}); });
-    /* 1.26.0: søket dekker også endringer, arbeid, kontroller, dokumenter og kravpunkter. */
+    /* 1.30.0: søket dekker også endringer, arbeid, kontroller, dokumenter og kravpunkter. */
     (S.changes || []).forEach(c => { if (hit(c.id, c.title, c.desc, whoName(c.owner))) out.push({open:`change:${c.id}`, code:c.id, title:c.title || '', sub:`Endring · ${chStText(c.status || c.step || '')}`}); });
     (S.works || []).forEach(w => { if (hit(w.id, w.title, w.desc, w.location)) out.push({open:`work:${w.id}`, code:w.id, title:w.title || '', sub:`Arbeid · ${w.status || ''}`}); });
   }
@@ -2163,7 +2168,7 @@ function searchAll(q) {
 }
 const myDeptsOf = id => (S.depts || []).filter(d => inDeptU(d, id));
 function searchPanel() {
-  /* 1.26.0: søket er for alle. Hver bruker får bare treff i det hen har tilgang til. */
+  /* 1.30.0: søket er for alle. Hver bruker får bare treff i det hen har tilgang til. */
   loadDocStat();
   return `<div class="panel mb-6"><div class="panel-body flex items-center gap-3"><input class="inp" id="gSearch" type="search" placeholder="Søk i saker, risikovurderinger, endringer, kontroller, dokumenter, krav og personer …" aria-label="Søk i SMS" value="${esc(UI.gq || '')}"></div><div id="gSearchOut">${searchResults()}</div></div>`;
 }
@@ -2263,7 +2268,7 @@ function showRev(id) {
         const f = {id:uid(), kind:kind.value, text}, kv = $('#f-fKrav', el); if (kv && kv.value) f.krav = kv.value;
         if (f.kind === 'Avvik') {
           const nr = {id:nextId('RAP'), type:'Farlig forhold/avvik', title:text.slice(0, 90), desc:`Funn fra revisjon ${v.id} (${v.name}): ${text}`, area:$('#f-fArea', el).value || 'other', date:today(), time:new Date().toTimeString().slice(0, 5), location:'', immediate:'', severity:$('#f-fSev', el).value, anonymous:false, significant:false,
-            source:mlfm ? AUTH_SRC : 'Intern revisjon eller survey', audit:v.id, ...(f.krav ? {krav:f.krav} : {}), status:'Mottak', dept:$('#f-fDept', el).value, reporter:MY_NAME, reporterId:U.id || '', createdBy:U.id || '', jc:{cls:'', note:'', q:{}}, capa:[], riskIds:[], inv:{}, feedback:{},
+            source:mlfm ? AUTH_SRC : 'Intern revisjon eller survey', audit:v.id, ...(f.krav ? {krav:f.krav} : {}), status:'Tiltak', dept:$('#f-fDept', el).value, reporter:MY_NAME, reporterId:U.id || '', createdBy:U.id || '', jc:{cls:'', note:'', q:{}}, capa:[], riskIds:[], inv:{}, feedback:{},
             flow:[{at:lppStamp(), by:ME(), what:`Revisjonsfunn fra ${v.id}`}]};
           nr.flow[0].what += '. Sendt til ' + whoHas(nr); S.reports.push(nr); f.reportId = nr.id;
         } else { const o = $('#f-fOwner', el).value; if (o) { f.owner = o; f.due = $('#f-fDue', el).value; f.done = false; } }
@@ -2391,7 +2396,7 @@ function annualAuto(k, y) {
   if (k === 'topp') { const cv = customValues(); return (cv.length ? tbl(['Topphendelse (egen indikator)', 'Antall', 'Grense'], cv.map(x => [esc(x.n), x.v ?? '—', x.g != null ? `maks ${x.g}` : '—'])) : '<p>Ingen egne indikatorer er definert.</p>') + tbl(['Topp 5 fagområder', 'Antall'], ((indicators().find(x => x.k === 'atm') || {}).top5 || []).map(([ar, n]) => [esc(AREA(ar)), n])); }
   if (k === 'kat') return tbl(['Type', 'A', 'B', 'C', 'D', 'E', 'I alt'], REPORT_TYPES.filter(t => t !== 'Forbedringsforslag').map(t => { const xs = reps.filter(r => r.type === t); return [esc(t), ...['A', 'B', 'C', 'D', 'E'].map(sv => xs.filter(r => r.severity === sv).length), xs.length]; }));
   if (k === 'maal') { const goals = S.meetings.flatMap(m => (m.goals || []).map(g => ({...g, m}))), inds = indicators(), G = goalsAll();
-    /* 1.26.0: sikkerhetsmålene med indikator, verdi og status står først. */
+    /* 1.30.0: sikkerhetsmålene med indikator, verdi og status står først. */
     const sm = G.length ? tbl(['Sikkerhetsmål', 'Indikator og verdi', 'Status', 'Ansvarlig'], G.map(g => { const st = goalStatus(g, inds); return [esc(g.text), st.L.map(x => `${esc(x.n)}: ${x.v ?? '—'} (mål ${x.dir === 'hi' ? 'minst' : 'høyst'} ${esc(x.g)})`).join('<br>') || '—', st.label + (goalSak(g) ? ' · sak ' + esc(goalSak(g).id) : ''), whoText(g.owner) || '—']; })) : '<p>Ingen sikkerhetsmål er satt.</p>';
     return sm + (goals.length ? tbl(['Mål fra møtene', 'Ansvarlig', 'Frist', 'Status'], goals.map(g => [esc(g.text), whoText(g.owner), fmtD(g.due), g.done ? 'Nådd' : 'Åpen'])) : '<p>Ingen mål registrert i møtene.</p>'); }
   if (k === 'risiko') return tbl(['Risikovurdering', 'Tittel', 'Status', 'Verste restrisiko', 'Akseptert av'], S.risks.filter(x => inP(x.created || x.reviewDate || a, a, b) || x.status !== 'Akseptert').map(x => [x.id, esc(x.title), esc(x.status), esc(clsName(worst(x) || '') || '—'), esc((x.acceptance || {}).by || '')]));
@@ -2596,7 +2601,7 @@ function bildeMapPanel() {
 document.addEventListener('click', e => { const t = e.target.closest('[data-bm]'); if (!t) return; const [k, v] = t.dataset.bm.split(':'); UI.bm[k] = v; render(); });
 document.addEventListener('change', e => { if (e.target.id === 'bmType') { UI.bm.type = e.target.value; render(); } if (e.target.id === 'bmHeat') { UI.bm.heat = e.target.checked; render(); } });
 function viewBilde() {
-  const ul = unlinked().length, open = S.reports.filter(r => r.status !== 'Lukket'), byStep = ['Mottak', 'Tiltak', 'Evaluering', 'Til lukking'].map(s => [s, open.filter(r => r.status === s), open.filter(r => r.status === s && (stepInfo(r) || {}).over)]);
+  const ul = unlinked().length, open = S.reports.filter(r => r.status !== 'Lukket'), byStep = ['Tiltak', 'Evaluering', 'Til lukking'].map(s => [s, open.filter(r => r.status === s), open.filter(r => r.status === s && (stepInfo(r) || {}).over)]);
   const full = viewDashboardFull(), i = full.indexOf('<div class="grid grid-cols-2 md:grid-cols-4');
   const noLead = atmAreas().filter(a => { const d = deptForArea(a[0]); return !d || !d.leader; }).map(a => a[1]);
   const extra = policyNotice() + (noLead.length && (P.adm || P.sm || P.op || P.lps) ? `<div class="notice warn mb-4">Saker i ${noLead.length} fagområde${noLead.length > 1 ? 'r' : ''} går til Safety Manager fordi avdelingen som mottar dem ikke har leder: ${esc(noLead.join(', '))}. Sett leder under Brukere og organisasjon → Avdelinger og roller.</div>` : '') + (ul ? `<div class="notice warn mb-4">${ul} ansvarsfelt er fritekst som ikke er koblet til en bruker eller rolle. Oppgavene havner ikke hos noen før en bruker eller rolle er valgt.</div>` : '') +
@@ -2751,7 +2756,7 @@ function viewReports() {
       <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,2fr)_1fr_1fr] gap-2 w-full">
         <input class="inp" id="rf-q" type="search" placeholder="Søk i tittel, sted, ID …" value="${esc(f.q)}" aria-label="Søk i rapporter">
         ${sel('rf-type', [['', 'Alle typer'], ...REPORT_TYPES], f.type, 'aria-label="Filtrer på type"')}
-        ${UI.sakTab === 'arkiv' ? '<span class="text-sm muted" style="align-self:center">Lukkede saker · grunnlag for statistikk og rapporter</span>' : sel('rf-status', [['', 'Alle statuser'], ...REPORT_STATUS.filter(x => x !== 'Lukket')], f.status, 'aria-label="Filtrer på status"')}
+        ${UI.sakTab === 'arkiv' ? '<span class="text-sm muted" style="align-self:center">Lukkede saker · grunnlag for statistikk og rapporter</span>' : sel('rf-status', [['', 'Alle statuser'], ...REPORT_STATUS.filter(x => x !== 'Lukket' && (x !== 'Mottak' || S.reports.some(r => r.status === 'Mottak')))], f.status, 'aria-label="Filtrer på status"')}
       </div>
     </div>
     <div id="reportList"></div>
@@ -2879,7 +2884,7 @@ function reportForm(r) {
           : {title:fd.title.trim(), type:fd.type, area:fd.area, date:fd.date, time:fd.time, location:fd.location.trim(), desc, immediate:fd.immediate.trim(), severity:fd.severity, anonymous:!!fd.anonymous, pos: pos || null};
         if (isNew) {
           const d = prop ? null : deptForArea(data.area);
-          const nr = {id:nextId('RAP'), date:today(), time:new Date().toTimeString().slice(0, 5), location:'', immediate:'', source:'Operativt personell', ...data, status:prop ? 'Evaluering' : 'Mottak', dept:d ? d.id : '',
+          const nr = {id:nextId('RAP'), date:today(), time:new Date().toTimeString().slice(0, 5), location:'', immediate:'', source:'Operativt personell', ...data, status:prop ? 'Evaluering' : 'Tiltak', dept:d ? d.id : '',
             reporter:MY_NAME, reporterId:U.id || '', createdBy:U.id || '', jc:{cls:'', note:'', q:{}}, capa:[], riskIds:[], inv:{}, feedback:{}, flow:[{at:lppStamp(), by:ME(), what:prop ? 'Forbedringsforslag sendt til Safety Manager' : 'Rapportert'}]};
           const man = manualGet(b, 'r'); if (man) { Object.assign(nr, {reporter:man.name, reporterId:'', source:'E-post (manuell registrering)', manual:man}); nr.flow[0].what = `Mottatt på e-post fra ${man.name} ${fmtD(man.received)}, registrert av ${man.by}. ` + nr.flow[0].what; }
           nr.flow[0].what += prop ? '' : '. Sendt til ' + whoHas(nr);
@@ -3214,7 +3219,7 @@ function showReport(id) {
         ${isProp(r) ? '' : r.mottak && r.mottak.sevFra !== undefined && r.mottak.sevFra !== r.severity ? `<div><dt>Rapportørens alvorlighet</dt><dd>${r.mottak.sevFra ? `${r.mottak.sevFra} – ${SL(r.mottak.sevFra)}` : '—'}</dd></div><div><dt>Alvorlighet etter mottak</dt><dd>${r.severity ? `${r.severity} – ${SL(r.severity)}` : '—'}</dd></div>` : `<div><dt>${r.mottak ? 'Alvorlighet' : 'Rapportørens alvorlighet'}</dt><dd>${r.severity ? `${r.severity} – ${SL(r.severity)}` : '—'}</dd></div>`}
         ${isProp(r) ? '' : `<div><dt>Safety Managers restrisiko</dt><dd>${resLevel(r) ? `${pill(clsName(resLevel(r)), TOL_TONE[resLevel(r)])} <span class="text-xs muted">${RES_LVL(resLevel(r))} (${r.res.p}${r.res.s})</span>` : '<span class="muted">Ikke vurdert ennå</span>'}</dd></div>`}
         ${r.dept || !isProp(r) ? `<div><dt>Avdeling</dt><dd>${esc(deptName(r.dept)) || 'Ingen (Safety Manager)'}</dd></div>` : ''}
-        <div><dt>Status</dt><dd>${P.sm ? sel('rStatus', REPORT_STATUS, r.status, 'aria-label="Status"') : pill(r.status, RS_TONE[r.status])}</dd></div>
+        <div><dt>Status</dt><dd>${P.sm ? sel('rStatus', REPORT_STATUS.filter(x => x !== 'Mottak' || r.status === 'Mottak'), r.status, 'aria-label="Status"') : pill(r.status, RS_TONE[r.status])}</dd></div>
       </dl>
       ${opReportBtns(r)}
       ${rapportpliktHtml(r)}
@@ -3361,13 +3366,13 @@ function rapportpliktHtml(r) {
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-authnew]'); if (!b) return; const r = S.reports.find(x => x.id === b.dataset.authnew); if (!r || !BR || !BR.authNew) return;
   AUTH_LOG_AT = 0; closeModal(); BR.authNew({reportId:r.id, title:r.title || '', kjent:(r.mottak || {}).kjent || '', hendelse:r.type !== 'Forbedringsforslag'}); });
 function reportTrack(r) {
-  const prop = isProp(r), order = prop ? ['Evaluering', 'Til lukking', 'Lukket'] : REPORT_STATUS, i = order.indexOf(r.status);
+  const legacy = r.status === 'Mottak', prop = isProp(r), order = prop ? ['Evaluering', 'Til lukking', 'Lukket'] : legacy ? REPORT_STATUS : REPORT_STATUS.filter(x => x !== 'Mottak'), i = order.indexOf(r.status);
   const names = prop ? [['Foreslått', 'Rapportør'], ['Vurdert', 'Safety Manager'], ['Lukket', cap1(hasFunc('lpsjef') || hasFunc('am') ? topLeadTxt() : 'Safety Manager')]]
-    : [['Rapportert', 'Rapportør'], ['Mottatt', 'Safety Manager'], ['Tiltak', deptName(r.dept) ? 'Leder ' + deptName(r.dept) : 'Safety Manager'], ['Evaluert', 'Safety Manager'], ['Lukket', cap1(isHigh(r) || hasFunc('lpsjef') || hasFunc('am') ? topLeadTxt() : 'Safety Manager')]];
+    : [['Rapportert', 'Rapportør'], ...(legacy ? [['Mottatt', 'Safety Manager']] : []), ['Tiltak', deptName(r.dept) ? 'Leder ' + deptName(r.dept) : 'Safety Manager'], ['Evaluert', 'Safety Manager'], ['Lukket', cap1(isHigh(r) || hasFunc('lpsjef') || hasFunc('am') ? topLeadTxt() : 'Safety Manager')]];
   return `<div class="steps">${names.map((n, j) => { const done = j <= i; return `<div class="step ${done ? 'done' : 'todo'}" style="${done ? '' : 'border-top-color:var(--line)'}"><b>${j + 1} ${done ? '✓' : '·'}</b><span>${n[0]}</span><span class="text-xs muted">${esc(n[1])}</span></div>`; }).join('')}</div>`;
 }
 const FLOW_WHO = {
-  'Mottak': 'Safety Manager eller stedfortreder tar imot saken: alvorlighet, avdeling, rapportplikt til myndigheten, granskning og kobling til fare. Så går saken til tiltak.',
+  'Mottak': 'Safety Manager eller stedfortreder klassifiserer saken: alvorlighet, avdeling, rapportplikt til myndigheten, granskning og kobling til fare. Så går saken til tiltak.',
   'Tiltak': 'Lederen finner årsaken og legger inn tiltak med ansvarlig og frist (eller begrunner at det ikke trengs). Når tiltakene er utført, sendes saken til Safety Manager.',
   'Evaluering': 'Safety Manager verifiserer tiltakene, vurderer effekten og setter restrisikoen.',
   'Til lukking': 'Saken lukkes. Høy restrisiko kan bare lukkes av øverste leder: landingsplassjef, flyplassjef eller ansvarlig leder etter regelverket. Safety Manager anbefaler.',
@@ -3386,9 +3391,9 @@ const CAPA_DONE2 = st => st === 'Fullført' || st === 'Verifisert';
 const backDeptFields = () => `<details class="fld"><summary class="text-sm" style="cursor:pointer">Nytt tiltak til avdelingen (hvis saken sendes tilbake til avdelingsleder)</summary><div class="grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] items-end mt-2">${fld('Tiltak', inp('bdAction', '', 'text', 'placeholder="Hva skal gjøres?"'))}${fld('Ansvarlig', whoSel('bdOwner', ''))}${fld('Frist', inp('bdDue', addDays(today(), 14), 'date'))}</div></details>`;
 function flowPanel(r) {
   const btns = [], fields = [], prop = isProp(r), J = (x, y) => btns.push(x), RS = r.res || {};
-  if (r.status === 'Mottak' && P.sm && CTX.canEdit) {
+  if ((r.status === 'Mottak' || needsMottak(r)) && P.sm && CTX.canEdit) {
     const m = r.mottak || {};
-    fields.push(`<div class="grid gap-3 sm:grid-cols-2">
+    fields.push(`<div class="eyebrow">Klassifisering (Safety Manager) · frist ${fmtD(mottakDue(r))}</div><div class="grid gap-3 sm:grid-cols-2">
       ${fld('Alvorlighet', sel('mtSev', [['', 'Velg …'], ...'ABCDE'.split('').map(k => [k, `${k} – ${SL(k)}`])], m.sev || r.severity || ''), r.severity ? `Rapportøren satte ${r.severity}.` : 'Rapportøren satte ingen alvorlighet.')}
       ${fld('Avdeling', sel('mtDept', [['', 'Ingen (Safety Manager)'], ...S.depts.map(d => [d.id, d.name + (d.leader ? ' – ' + personName(d.leader) : ' – ingen leder')])], r.dept || ''), 'Avdelingen som får saken til tiltak')}
       ${fld('Rapportplikt til myndigheten', sel('mtRep', [['', 'Velg …'], ['ja', 'Ja, saken skal rapporteres'], ['nei', 'Nei']], m.rapportplikt || ''), 'Etter ' + reportRef())}
@@ -3396,7 +3401,7 @@ function flowPanel(r) {
       ${fld('Granskning', sel('mtInv', [['', 'Velg …'], ['ja', 'Ja, saken granskes'], ['nei', 'Nei']], m.granskning || (r.significant ? 'ja' : '')), 'Foreslått ja ved alvorlighet A eller B')}
       ${fld('Fare i risikoregisteret', sel('mtRisk', [['', 'Ingen kobling nå'], ...S.risks.map(k => [k.id, `${k.id} ${k.title || ''}`.trim()])], (r.riskIds || [])[0] || ''), 'Kan også kobles senere')}
     </div>`);
-    btns.push(['mottak', 'Fullfør mottak og send til tiltak', 'btn-primary']);
+    btns.push(['mottak', r.status === 'Mottak' ? 'Fullfør mottak og send til tiltak' : 'Lagre klassifisering', 'btn-primary']);
   }
   if (r.status === 'Tiltak' && canTiltak(r)) {
     fields.push(fld('Årsak', txt('cause', r.cause || '', 2, 'placeholder="Hvorfor skjedde det? Hva i systemet bidro?"'), 'Påkrevd før saken sendes til evaluering'));
@@ -3448,7 +3453,7 @@ function flowAct(r, a, b) {
   const step = (status, what) => { r.status = status; r.esk = 0; (r.flow = r.flow || []).push({at: lppStamp(), by: ME(), what, status}); };
   if (a === 'mottak') {
     if (!P.sm) return toast('Bare Safety Manager eller stedfortreder tar imot saken.');
-    const sev = note('mtSev'), rep = note('mtRep'), inv = note('mtInv'), kj = note('mtKjent'), risk = note('mtRisk'), dept = note('mtDept'), fra = r.severity || '';
+    const sev = note('mtSev'), rep = note('mtRep'), inv = note('mtInv'), kj = note('mtKjent'), risk = note('mtRisk'), dept = note('mtDept'), fra = r.severity || '', dept0 = r.dept || '';
     if (!sev) return toast('Sett alvorlighet.');
     if (!rep) return toast('Velg om saken skal rapporteres til myndigheten.');
     if (rep === 'ja' && !kj) return toast('Før opp når dere ble kjent med forholdet.');
@@ -3456,7 +3461,9 @@ function flowAct(r, a, b) {
     r.severity = sev; r.sigSet = inv === 'ja'; sigApply(r); r.dept = dept;
     if (risk && !(r.riskIds || []).includes(risk)) link(r.id, risk);
     r.mottak = {by:ME(), at:lppStamp(), sev, sevFra:fra, rapportplikt:rep, kjent:rep === 'ja' ? kj : '', frist:rep === 'ja' ? mottakFrist(kj) : '', granskning:inv};
-    step('Tiltak', `Mottatt: alvorlighet ${sev}${fra && fra !== sev ? ` (rapportøren satte ${fra})` : ''}, rapportplikt ${rep}, granskning ${inv}. Sendt til ${deptName(dept) || 'Safety Manager'}`);
+    const what = `Klassifisert: alvorlighet ${sev}${fra && fra !== sev ? ` (rapportøren satte ${fra})` : ''}, rapportplikt ${rep}, granskning ${inv}`;
+    if (r.status === 'Mottak') step('Tiltak', `${what}. Sendt til ${deptName(dept) || 'Safety Manager'}`);
+    else (r.flow = r.flow || []).push({at:lppStamp(), by:ME(), what:what + (dept !== dept0 ? `. Flyttet til ${deptName(dept) || 'Safety Manager'}` : '')});
   }
   else if (a === 'move') { const id = note('moveDept'); r.dept = id; step('Tiltak', 'Flyttet til ' + (deptName(id) || 'Safety Manager')); }
   else if (a === 'toEval') {
@@ -3746,7 +3753,7 @@ function monitorForm(k) {
       save('Overvåkingsplan lagret', k.id); showRisk(k.id); render();
     })});
 }
-/* 1.26.0: sporing per fare. Risikovurderingen samler farene, hendelsene, tiltakene, verifiseringen og kravene i samsvarsovervåkingen på ett sted
+/* 1.30.0: sporing per fare. Risikovurderingen samler farene, hendelsene, tiltakene, verifiseringen og kravene i samsvarsovervåkingen på ett sted
    (ADR.OR.D.005(b)(3)–(5), BSL E 4-1 § 5, FOR-2025-11-25-2328 § 6). Kravene hentes fra samsvarsovervåkingen i portalen. */
 let TRACE_KRAV = {};
 function traceKravLoad(t, id) {
@@ -4030,7 +4037,7 @@ function recordForm(c) {
         if (fd.result !== 'Utført') {
           const dep = (S.depts || []).find(d => d.id === c.dept) || null, area = dep && (dep.areas || [])[0] || 'other';
           const nr = {id:nextId('RAP'), type:'Farlig forhold/avvik', title:`Avvik ved ${c.title.toLowerCase()}`.slice(0, 90), desc:fd.note.trim() || `Avvik funnet ved ${c.title} ${fmtD(fd.date)}.`, area, date:fd.date, time:new Date().toTimeString().slice(0, 5), location:'', immediate:'', severity:'C', anonymous:false, significant:false,
-            source:'Kontroll', check:c.id, status:'Mottak', dept:dep ? dep.id : (deptForArea(area) || {}).id || '', reporter:MY_NAME, reporterId:U.id || '', createdBy:U.id || '', jc:{cls:'', note:'', q:{}}, capa:[], riskIds:[], inv:{}, feedback:{},
+            source:'Kontroll', check:c.id, status:'Tiltak', dept:dep ? dep.id : (deptForArea(area) || {}).id || '', reporter:MY_NAME, reporterId:U.id || '', createdBy:U.id || '', jc:{cls:'', note:'', q:{}}, capa:[], riskIds:[], inv:{}, feedback:{},
             flow:[{at:lppStamp(), by:ME(), what:`Avvik ved kontrollen ${c.title}`}]};
           nr.flow[0].what += '. Sendt til ' + whoHas(nr); S.reports.push(nr); save(`Avvik ved kontroll registrert som sak ${nr.id}`, nr.id); toast(`Avviket er registrert som sak ${nr.id} og sendt til ${whoHas(nr)}.`); showReport(nr.id); render();
         } else closeModal(); });
