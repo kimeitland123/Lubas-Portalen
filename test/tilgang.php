@@ -321,7 +321,9 @@ $c = T::tillatt($rA, 'compare', null, 'lesetilgang ser status for egne plasser')
 T::sjekk(array_column(json_decode(json_encode($c), true), 'aid') === ['lp-a'], 'lesetilgang ser bare Alfa, ingen tall fra andre plasser');
 $c = T::tillatt($smA, 'compare', null, 'Safety Manager ser status og tall for egne plasser (D7)');
 T::sjekk(array_column(json_decode(json_encode($c), true), 'aid') === ['lp-a'] && isset($c[0]->status), 'Safety Manager ser bare Alfa, med status');
+T::sjekk(property_exists($c[0], 'samsvar') && $c[0]->funn === 0 && $c[0]->svakeBarrierer === 0 && $c[0]->kultur && $c[0]->kultur->snitt == 3.2 && $c[0]->kultur->aar === '2025' && property_exists($c[0], 'hist'), 'sammenligningen for ledelsen har samsvar, funn, barrierer og sikkerhetskultur (bare egne plasser) ' . json_encode($c[0]));
 $c = T::tillatt($adm, 'compare', null, 'Master Admin ser sammenligningen');
+T::sjekk(!property_exists($c[0], 'samsvar') && !property_exists($c[0], 'kultur') && !property_exists($c[0], 'hist'), 'Master Admin får ikke samsvar, sikkerhetskultur eller indikatortrend i sammenligningen');
 T::sjekk(count($c) === 3 && !preg_match('/Bjørn|Sara|RAP-2026|Test/u', json_encode($c, JSON_UNESCAPED_UNICODE)), 'sammenligningen har bare tall, ingen navn eller saker');
 
 echo "== Logo\n";

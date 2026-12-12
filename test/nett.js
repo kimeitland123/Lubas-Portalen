@@ -436,6 +436,12 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   const mappe = mf3 ? await mf3.evaluate(async () => { for (let i = 0; i < 40 && !/Kravregister med bevis/.test((document.getElementById('lppPrint') || {}).textContent || ''); i++) await new Promise(r => setTimeout(r, 250)); return { txt: (document.getElementById('lppPrint') || {}).textContent || '', kort: !!document.getElementById('prMappe') }; }) : { txt: '' };
   ok(['1. Sikkerhetspolicy', '2. Organisasjon og roller', '3. Kompetanse', '4. Fareregister', '5. Sikkerhetsmål', '6. Siste ledelsens gjennomgang', '7. Åpne funn og avvik fra krav', '8. Kravregister med bevis', '9. Gjeldende dokumenter'].every(x => mappe.txt.includes(x)) && mappe.txt.includes('Risikovurdering: ' + kj.k) && mappe.txt.includes(kj.k + '/H1') && mappe.kort, 'Tilsynsmappe: alle delene, kravregisteret med bevis og fareregisteret ' + JSON.stringify(mappe.txt.slice(0, 160)));
   ok(!/\bKI\b|kunstig intelligens|gradert/i.test(mappe.txt), 'Tilsynsmappe: ingen KI-merking eller graderingspåminnelser');
+  // Sammenligning mellom egne plasser (1.34.0): vises bare med to eller flere plasser, beste verdi uthevet
+  const cmp = await sm.evaluate(() => { const r1 = { samsvar: 90, vurdert: 20, kravAvvik: 1, funn: 0, svakeBarrierer: 2, kultur: { snitt: 3.8, aar: '2026', n: 9 }, hist: { '2026-10': { tid: 20 }, '2026-11': { tid: 30 }, '2026-12': { tid: 25 } } };
+    const r2 = { samsvar: 70, vurdert: 18, kravAvvik: 3, funn: 2, svakeBarrierer: 0, kultur: null, hist: {} };
+    const en = compareOwn([{ a: { id: 'x1', name: 'Plass En' }, r: r1 }]), to = compareOwn([{ a: { id: 'x1', name: 'Plass En' }, r: r1 }, { a: { id: 'x2', name: 'Plass To' }, r: r2 }]);
+    return { en, to }; });
+  ok(cmp.en === '' && cmp.to.includes('Sammenlign plassene') && cmp.to.includes('<span class="font-semibold text-ok">90 %</span>') && cmp.to.includes('3.8') && /[▁▂▃▄▅▆▇█]{3}/.test(cmp.to), 'Sammenligning: bare med flere plasser, beste verdi uthevet og trend');
 
   // 6c Nasjonal godkjenning (BSL), bak bryteren til Master Admin
   await a.evaluate(() => { location.hash = 'flyplasser'; }); await a.waitForTimeout(500); await a.click('[data-act="apNew"]'); await a.waitForTimeout(300);

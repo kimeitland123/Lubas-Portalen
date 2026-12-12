@@ -1006,7 +1006,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.33.0 (testfase)', date: '12.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.34.0 (testfase)', date: '12.12.2026', items: [
+  'Sammenlign plassene: ledelsen med flere plasser ser samsvar, avvik, åpne funn, svake barrierer, sikkerhetskultur og trend side om side på startsiden. Beste verdi er uthevet. Bare egne plasser, aldri andre kunder.'] },
+{ v: 'LuBaS 1.33.0 (testfase)', date: '12.12.2026', items: [
   'Måling av sikkerhetskultur (valgfri): ledelsen starter en måling i Sikkerhetsbildet, og alle på landingsplassen svarer anonymt på tolv påstander fra Min oversikt. Resultatet vises per område med trend fra år til år, når målingen er lukket og minst fem har svart. Serveren lagrer bare summer, ikke enkeltsvar.'] },
 { v: 'LuBaS 1.32.0 (testfase)', date: '12.12.2026', items: [
   'Barrierer (bow-tie): risikovurderingen viser årsak, forebyggende barrierer, faren, begrensende barrierer og konsekvens. Plasser tiltakene under Rediger fare (valgfritt). Statusendringer lagres med dato, og fanen Risiko → Barrierer viser alle barrierene og farer med svake barrierer.'] },
