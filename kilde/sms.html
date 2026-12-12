@@ -1273,6 +1273,8 @@ function LPP_open(ref) {
   if (kind === 'samfunn') { let f = null; try { f = JSON.parse(decodeURIComponent(id)); } catch { f = null; } if (!f || !f.id) return;
     if ((S.reports || []).some(r => r.fraSamsvar === f.id)) return toast('Funnet er allerede en sak.');
     return reportForm({__new:true, __keep:true, type:'Farlig forhold/avvik', title:String(f.title || '').slice(0, 140), desc:`Funn fra samsvarsovervåkingen${f.punkt ? ' (' + f.punkt + ')' : ''}: ${f.title || ''}${f.note ? '\n\n' + f.note : ''}`, fraSamsvar:f.id, krav:f.krav || '', area:'other', severity:'D'}); }
+  /* 1.31.0: «Lag tilsynsmappe» i samsvarsovervåkingen åpner Rapporter og lager mappen. */
+  if (kind === 'mappe') { if (!canMR()) return toast('Tilsynsmappen er for ledelsen.'); if (window.LPP_go) LPP_go('produkter'); return printMappe(); }
   const L = {report:S.reports, risk:S.risks, meeting:S.meetings, rev:S.revs, check:S.checks}[kind], x = (L || []).find(y => y.id === id);
   if (!x) { toast('Posten finnes ikke, eller du har ikke tilgang til den.'); return; }
   if (kind === 'check') return checkForm(x);
@@ -2315,6 +2317,7 @@ function viewProducts() {
   `<div class="grid gap-4 lg:grid-cols-3">
     ${card(esc(rptName('safety')), 'Grunnlag for landingsplassmøtet og ledelsens gjennomgang: saker, risiko, kontroller, møter, revisjoner og indikatorer med trend. Perioden starter som standard ved forrige slike møte.', period, '<span class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary" id="prSafety">Skriv ut sikkerhetsrapport</button><button type="button" class="btn" id="prSafetyAdm">Lagre i dokumentasjonen</button></span>')}
     ${canMR() ? card(esc(rptName('mr')), 'Om styringssystemet virker: indikatorer, saker, revisjoner, møter, mål, kompetanse og dokumenter for året, og vurderingene fra ledelsens gjennomgang.', `<label class="fld"><span class="fld-l">År</span><select class="inp" data-pr="prYear">${[...new Set([today().slice(0, 4), ...S.reports.map(r => String(r.date).slice(0, 4))])].sort().reverse().map(y => `<option ${y === UI.prYear ? 'selected' : ''}>${y}</option>`).join('')}</select></label>`, '<span class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary" id="prMR">Skriv ut ledelsens gjennomgang</button><button type="button" class="btn" id="prMRAdm">Lagre i dokumentasjonen</button></span>') : ''}
+    ${canMR() ? card('Tilsynsmappe', 'Alt myndigheten ber om ved tilsyn og revisjon, samlet i ett dokument: sikkerhetspolicy, organisasjon og roller, kompetanse, fareregister, sikkerhetsmål, siste ledelsens gjennomgang, åpne funn og avvik, kravregister med bevis og gjeldende dokumenter.', '', '<span class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary" id="prMappe">Lag tilsynsmappe</button><button type="button" class="btn" id="prMappeAdm">Lagre i dokumentasjonen</button></span>') : ''}
     ${isMil() ? card(esc(rptName('mlfm')), 'Årsrapport til myndigheten: saksbehandling, aksepterte risikovurderinger, kontroller, møter, revisjoner, kompetanse og gjeldende dokumenter for perioden. Kan skrives ut.', period, '<span class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary" id="prTilsyn">Skriv ut årsrapporten</button><button type="button" class="btn" id="prTilsynAdm">Lagre i dokumentasjonen</button></span>') : ''}
   </div>`;
 }
@@ -2326,6 +2329,8 @@ document.addEventListener('click', e => {
   if (e.target.closest('#prSafety')) return printSafety(UI.prFrom, UI.prTo);
   if (e.target.closest('#prMR')) return printMR(UI.prYear);
   if (e.target.closest('#prTilsyn')) return printTilsyn(UI.prFrom, UI.prTo);
+  if (e.target.closest('#prMappeAdm')) { PRINT_TARGET = 'adm'; return printMappe(); }
+  if (e.target.closest('#prMappe')) return printMappe();
 });
 const inP = (d, a, b) => !!d && String(d).slice(0, 10) >= a && String(d).slice(0, 10) <= b;
 const tbl = (head, rows) => rows.length ? `<table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>` : '<p>Ingen.</p>';
@@ -2370,6 +2375,63 @@ function printMR(y) {
     <h3>${lagTopic('i')}</h3>${note('i') || '<p><i>Ikke skrevet i referatet.</i></p>'}
     <h2>Resultat – beslutningsgrunnlag for ledelsen</h2>${tbl(['Punkt', 'Behandlet', 'Beslutning / merknad'], MR_ITEMS.map(([k, l]) => [l, mrv(k), mrn(k)]))}
     ${srb ? `<h3>Oppdrag gitt i ${srb.id}</h3>${tbl(['Oppdrag', 'Ansvarlig', 'Frist', 'Status'], (srb.actions || []).map(x => [esc(x.text), whoText(x.owner), fmtD(x.due), x.done ? 'Utført' : 'Åpen']))}` : ''}`);
+}
+/* ===== Tilsynsmappe (1.31.0) =====
+   Ett dokument til tilsyn og revisjon fra myndigheten. Alt hentes fra dataene på landingsplassen. Kravregisteret, funnene og avvikene
+   kommer fra samsvarsovervåkingen i portalen for samme landingsplass. Anonyme rapportører vises aldri med navn. */
+const MAPPE_DELER = [['policy', 'Sikkerhetspolicy'], ['org', 'Organisasjon og roller'], ['komp', 'Kompetanse'], ['fare', 'Fareregister'], ['maal', 'Sikkerhetsmål'], ['mr', 'Siste ledelsens gjennomgang'], ['funn', 'Åpne funn og avvik fra krav'], ['krav', 'Kravregister med bevis'], ['dok', 'Gjeldende dokumenter']];
+function mappeOrg() {
+  const pr = CTX.profile || {}, ppl = CTX.people || [], lbl = CTX.funcLabels || FUNC_NAMES;
+  const funcs = ['lpsjef', 'smgr', ...(pr.easa ? ['am', 'cmm'] : [])];
+  const fRow = f => { const who = ppl.filter(p => (p.funcs || []).includes(f)).map(p => p.name), dep = (S.deputies || {})[f]; return [esc(lbl[f] || FUNC_NAMES[f] || f), who.length ? esc(who.join(', ')) : '<b>Ingen har funksjonen</b>', dep ? esc(personName(dep)) : '—']; };
+  return `<h3>Ledelse</h3>${smPrintLine()}${tbl(['Funksjon', 'Hvem', 'Stedfortreder'], funcs.map(fRow))}
+    <h3>Avdelinger</h3>${tbl(['Avdeling', 'Leder', 'Stedfortreder', 'Særskilt ansvar', 'Medlemmer'], (S.depts || []).map(d => [esc(d.name), d.leader ? esc(personName(d.leader)) : '<b>Ingen leder</b>', d.deputy ? esc(personName(d.deputy)) : '—', (d.duties || []).filter(u => (u.holders || []).length).map(u => `${esc(u.title)}: ${(u.holders || []).map(personName).filter(Boolean).map(esc).join(', ')}`).join('<br>') || '—', String((d.members || []).length)]))}`;
+}
+function mappeKomp() {
+  const roles = rolesInUse(), mangler = [];
+  roles.forEach(r => peopleIn(r).forEach(p => (r.reqs || []).filter(q => q.required !== false).forEach(q => { const c = compOf(p.id, q.id), st = compStatus(c, q); if (st[1] !== 'ok') mangler.push([esc(p.name), esc(r.title), esc(q.name || q.id), esc(st[0]), fmtD(compExp(q, c)) || '—']); })));
+  const ok = roles.filter(r => roleStatus(r).tone === 'ok').length;
+  return `<p>${ok} av ${roles.length} roller i bruk har kompetansen i orden.</p>${tbl(['Rolle', 'Avdeling', 'Har rollen', 'Status'], roles.map(r => { const st = roleStatus(r); return [esc(r.title), esc(deptName(r.dept)) || '—', st.h.map(p => esc(p.name)).join(', ') || '—', esc(st.label)]; }))}
+    <h3>Kompetanse som mangler, er utløpt eller utløper innen 30 dager (${mangler.length})</h3>${tbl(['Person', 'Rolle', 'Krav', 'Status', 'Gyldig til'], mangler)}`;
+}
+function mappeFare() {
+  const H = allHaz(activeSRM());
+  const tiltak = h => { const L = (h.controls || []).filter(c => c.status !== 'Foreslått'); return L.length ? L.map(c => `${esc(c.text || c.title || '')}${c.status ? ' (' + esc(c.status) + ')' : ''}`).join('<br>') : '—'; };
+  return `<p>${activeSRM().length} aktive risikovurderinger med ${H.length} farer. Risiko er satt med landingsplassens risikomatrise (${esc((S.matrix || {}).ref || (S.matrix || {}).scale || '')}).</p>
+    ${tbl(['Fare', 'Årsak og konsekvens', 'Risiko før tiltak', 'Tiltak', 'Restrisiko', 'Risikovurdering'], H.map(h => [`${esc(h.code)} ${esc(h.hazard || '')}`, `${esc(h.cause || '')}${h.consequence ? ' → ' + esc(h.consequence) : ''}`, h.np && h.ns ? esc(clsName(tol(h.np, h.ns))) : '—', tiltak(h), h.rp && h.rs ? esc(clsName(tol(h.rp, h.rs))) : '—', `${esc(h.k.status || '')}${(h.k.acceptance || {}).by ? '<br>Akseptert av ' + esc(h.k.acceptance.by) : ''}${h.k.reviewDate ? '<br>Gjennomgås ' + fmtD(h.k.reviewDate) : ''}`]))}`;
+}
+function mappeMR() {
+  const koder = new Set([...(S.boards || []).filter(b => b.mr).map(b => b.code), 'LG', 'LÅG']);
+  const lag = S.meetings.filter(m => koder.has(m.board) && m.status === 'Gjennomført').sort((x, z) => String(z.date).localeCompare(String(x.date))), m = lag[0];
+  if (!m) return '<p>Ingen ledelsens gjennomgang er gjennomført ennå.</p>';
+  const b = boardBy(m.board), st = boardStatus(b), it = k => (m.mr && m.mr.items && m.mr.items[k]) || {};
+  return `<p>${esc(b.name)} · referat ${esc(m.id)} · ${fmtD(m.date)}${st.due ? ' · neste innen ' + fmtD(st.due) : ''}</p>
+    ${tbl(['Punkt', 'Behandlet', 'Beslutning / merknad'], MR_ITEMS.map(([k, l]) => [esc(l), esc(it(k).v || '—'), esc(it(k).n || '')]))}
+    <h3>Oppdrag gitt i ${esc(m.id)}</h3>${tbl(['Oppdrag', 'Ansvarlig', 'Frist', 'Status'], (m.actions || []).map(x => [esc(x.text), whoText(x.owner), fmtD(x.due), x.done ? 'Utført' : 'Åpen']))}`;
+}
+async function printMappe() {
+  if (!canMR()) return toast('Tilsynsmappen er for ledelsen.');
+  const target = PRINT_TARGET; PRINT_TARGET = '';
+  toast('Lager tilsynsmappen …');
+  let sam = null, pol = null, docs = [];
+  try { sam = BR && BR.tilsyn ? await BR.tilsyn() : null; } catch (e) { sam = null; }
+  try { pol = BR && BR.policy ? await BR.policy() : null; } catch (e) { pol = null; }
+  try { docs = BR && BR.docList ? (await BR.docList()) || [] : []; } catch (e) { docs = []; }
+  const pr = CTX.profile || {}, prof = [pr.mil ? 'Militær landingsplass' : '', pr.easa ? 'EASA-sertifisert' : '', pr.bsl ? 'Nasjonal godkjenning (BSL)' : ''].filter(Boolean).join(' og ');
+  const myn = [pr.mil ? 'Militær luftfartsmyndighet' : '', pr.easa || pr.bsl ? 'Luftfartstilsynet' : ''].filter(Boolean).join(' og ');
+  const ikke = '<p>Samsvarsovervåkingen er ikke tilgjengelig for deg her.</p>';
+  const pd = pol && pol.exists ? docs.find(d => d.id === pol.id) : null;
+  const policy = pol && pol.exists ? tbl(['Dokument', 'Gjeldende versjon', 'Neste revisjon', 'Lest og forstått'], [[esc(pol.title), pd && pd.v ? esc(pd.v) : 'Ingen godkjent versjon', pol.review ? fmtD(pol.review) : '—', pol.readReq ? `${pol.read} av ${pol.readers}` : 'Ikke krevd']]) + '<p>Policyen ligger i dokumentasjonen og legges ved som eget dokument.</p>' : '<p><b>Ingen sikkerhetspolicy i dokumentasjonen.</b> Legg den inn med dokumenttypen «Sikkerhetspolicy».</p>';
+  const del = {
+    policy, org: mappeOrg(), komp: mappeKomp(), fare: mappeFare(), maal: annualAuto('maal', today().slice(0, 4)), mr: mappeMR(),
+    funn: sam ? sam.revFunn + sam.gamleFunn + sam.avvik : ikke,
+    krav: sam ? `<p>${esc(sam.regelverk)}</p>${sam.sum}${sam.krav}` : ikke,
+    dok: tbl(['Dokument', 'Type', 'Versjon', 'Neste revisjon'], docs.slice().sort((x, z) => String(x.type).localeCompare(String(z.type)) || String(x.title).localeCompare(String(z.title))).map(d => [esc(d.title), esc(d.type || ''), d.v ? esc(d.v) : 'Ingen godkjent versjon', d.review ? fmtD(d.review) : '—']))
+  };
+  PRINT_TARGET = target;
+  printHtml('Tilsynsmappe', `<h1>Tilsynsmappe</h1><p>${esc(S.site)}${CTX.icao ? ' (' + esc(CTX.icao) + ')' : ''} · ${esc(prof)} · myndighet: ${esc(myn)} · laget ${fmtD(today())} av ${esc(MY_NAME || ME())}</p>
+    <h2>Innhold</h2><ol>${MAPPE_DELER.map(([, t]) => `<li>${esc(t)}</li>`).join('')}</ol>
+    ${MAPPE_DELER.map(([k, t], i) => `<h2>${i + 1}. ${esc(t)}</h2>${del[k]}`).join('')}`);
 }
 /* ===== Årsrapport (forskriften § 16). Auto-deler fra systemet, fritekst per år i S.annual[år]. Nøklene er de samme som før 1.4.0. ===== */
 const ANNUAL_SECTIONS = [
@@ -4358,7 +4420,7 @@ function saveToAdm(title, html) {
   const doc = docShell(title, html);
   /* egen dokumenttype per rapport (Sikkerhetsrapport, Ledelsens gjennomgang, Årsrapport til MLFM). */
   const kind = Object.keys(RNAME_STD).find(k => title.startsWith(rptName(k))) || 'safety';
-  return BR.saveDoc({ title: `${title} ${fmtD(today())}`, html: doc, type: RNAME_STD[kind] }).then(r => { toast(r && r.updated ? `${title} er oppdatert i dokumentasjonen.` : `${title} er lagret i dokumentasjonen.`); }).catch(e => toast('Ikke lagret i dokumentasjonen: ' + (e && e.message || e)));
+  return BR.saveDoc({ title: `${title} ${fmtD(today())}`, html: doc, type: title.startsWith('Tilsynsmappe') ? 'SMS-rapport' : RNAME_STD[kind] }).then(r => { toast(r && r.updated ? `${title} er oppdatert i dokumentasjonen.` : `${title} er lagret i dokumentasjonen.`); }).catch(e => toast('Ikke lagret i dokumentasjonen: ' + (e && e.message || e)));
 }
 function meetingPrint(m) {
   const b = boardBy(m.board), names = ids => (ids || []).map(personName).filter(Boolean).map(esc).join(', ') || '—';

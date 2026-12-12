@@ -401,6 +401,13 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   const apnet = fr2 ? await fr2.evaluate(() => (document.querySelector('#modal:not([hidden]) #modalPanel') || {}).textContent || '') : '';
   ok(await sm.evaluate(() => S.view === 'sms') && apnet.includes(kj.k), 'Bevis: lenken åpner risikovurderingen i SMS ' + JSON.stringify([await sm.evaluate(() => S.view), !!fr2, apnet.slice(0, 80)]));
   await fr2.evaluate(() => { const c = document.querySelector('[data-close]'); c && c.click(); });
+  // Tilsynsmappe (1.31.0): ett klikk i samsvarsovervåkingen gir hele mappen fra SMS
+  await sm.evaluate(() => { location.hash = 'samsvar'; }); await sm.waitForTimeout(1500);
+  await sm.click('[data-act="samMappe"]'); await sm.waitForTimeout(4000);
+  const mf3 = await smsFrame(sm);
+  const mappe = mf3 ? await mf3.evaluate(async () => { for (let i = 0; i < 40 && !/Kravregister med bevis/.test((document.getElementById('lppPrint') || {}).textContent || ''); i++) await new Promise(r => setTimeout(r, 250)); return { txt: (document.getElementById('lppPrint') || {}).textContent || '', kort: !!document.getElementById('prMappe') }; }) : { txt: '' };
+  ok(['1. Sikkerhetspolicy', '2. Organisasjon og roller', '3. Kompetanse', '4. Fareregister', '5. Sikkerhetsmål', '6. Siste ledelsens gjennomgang', '7. Åpne funn og avvik fra krav', '8. Kravregister med bevis', '9. Gjeldende dokumenter'].every(x => mappe.txt.includes(x)) && mappe.txt.includes('Risikovurdering: ' + kj.k) && mappe.txt.includes(kj.k + '/H1') && mappe.kort, 'Tilsynsmappe: alle delene, kravregisteret med bevis og fareregisteret ' + JSON.stringify(mappe.txt.slice(0, 160)));
+  ok(!/\bKI\b|kunstig intelligens|gradert/i.test(mappe.txt), 'Tilsynsmappe: ingen KI-merking eller graderingspåminnelser');
 
   // 6c Nasjonal godkjenning (BSL), bak bryteren til Master Admin
   await a.evaluate(() => { location.hash = 'flyplasser'; }); await a.waitForTimeout(500); await a.click('[data-act="apNew"]'); await a.waitForTimeout(300);
