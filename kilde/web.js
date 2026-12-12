@@ -488,6 +488,8 @@ SmsHost.bridge = function (aid, key, extraCtx) {
     const D = samDeler(), ned = h => String(h).replace(/<(\/?)h2>/g, '<$1h3>');
     return { regelverk: D.regs.map(r => SAM_REG[r].label).join(' og '), sum: ned(D.sum), revFunn: ned(D.revFunn), gamleFunn: Sam.arr('funn').some(x => x.status !== 'Lukket') ? ned(D.gamleFunn) : '', avvik: ned(D.avvik), krav: ned(D.krav) };
   };
+  /* 1.33.0: måling av sikkerhetskultur. Bare på serveren: svarene lagres anonymt som summer, og serveren sjekker tilgangen. */
+  if (SERVER) br.kultur = { list: () => Api.call('kulturList', { aid }), ny: x => Api.call('kulturNew', { aid, x }), lukk: id => Api.call('kulturClose', { id }), svar: (id, svar) => Api.call('kulturAnswer', { id, svar }) };
   br.authNew = x => { if (!isSmUser(ME(), aid)) return; Sam.pend = { aid, x: x || {} }; Sam.ui.tab = 'lt'; go('samsvar'); };
   return br;
 };
@@ -503,7 +505,7 @@ SmsHost.mountMaster = function (main) {
    vilkår for rollekombinasjoner og rapporter til Luftfartstilsynet. Grunnlag: ADR.OR.D.005(b)(11) og AMC/GM til den.
    Ledelsen (Safety Manager, landingsplassjef, ansvarlig leder og CMM) endrer. Andre på landingsplassen leser. */
 const SAM_ST = { '': ['Ikke vurdert', 'muted'], ok: ['Samsvar', 'ok'], delvis: ['Delvis', 'warn'], avvik: ['Avvik', 'bad'], na: ['Ikke relevant', 'muted'] };
-const SAM_TABS = [['krav', 'Kravregister'], ['funn', 'Funn'], ['avvik', 'Avvik fra krav'], ['program', 'Revisjoner'], ['roller', 'Rollekombinasjoner'], ['lt', 'Til myndigheten']];
+const SAM_TABS = [['krav', 'Kravregister'], ['funn', 'Funn'], ['avvik', 'Avvik fra krav'], ['program', 'Revisjonsprogram'], ['roller', 'Rollekombinasjoner'], ['lt', 'Til myndigheten']];
 /* 1.24.0: én revisjonsmodul. Revisjoner planlegges og gjennomføres under Revisjoner i SMS. Avvik blir saker med årsak, tiltak og verifisering.
    Samsvarsovervåkingen viser revisjonene og funnene derfra, koblet til kravpunktene. Revisjonsprogram og funn som ble ført her før 1.24.0,
    beholdes og vises for seg (ingen data slettes). Et gammelt funn kan gjøres om til sak. */
@@ -597,7 +599,7 @@ const Sam = {
 /* 1.21.0: bevis per krav. Hvert krav kan kobles til dokumenter, kontroller, risikovurderinger, møter og revisjoner.
    Bare type og id lagres i samsvar. Navnet hentes fra det brukeren selv har tilgang til, så samsvarsoversikten aldri viser
    titler fra dokumenter eller saker brukeren ikke kan åpne. Serveren sjekker formatet (Tjenester::sjekkBevis). */
-const BEVIS_T = { doc: 'Dokument', check: 'Kontroll', risk: 'Risikovurdering', meeting: 'Møte', rev: 'Revisjon' };
+const BEVIS_T = { doc: 'Dokument', check: 'Kontroll', risk: 'Risikovurdering', meeting: 'Møte', rev: 'Revisjon', supplier: 'Leverandør' };
 const Bevis = {
   aid: null, docs: null, sms: null, loading: false,
   async load(aid, force) {
@@ -617,6 +619,7 @@ const Bevis = {
     if (t === 'risk') return arr('risks').map(k => ({ id: k.id, title: `${k.id} ${k.title || ''}`.trim(), sub: k.status || '' }));
     if (t === 'meeting') return arr('meetings').map(x => ({ id: x.id, title: `${x.id} · ${x.date || ''}`, sub: x.status || '' }));
     if (t === 'rev') return arr('revs').map(v => ({ id: v.id, title: `${v.id} ${v.name || ''}`.trim(), sub: [v.type, v.status, v.date].filter(Boolean).join(' · ') }));
+    if (t === 'supplier') return arr('suppliers').filter(x => alle || x.active !== false).map(x => ({ id: x.id, title: x.name || x.id, sub: [x.service, x.active === false ? 'avsluttet' : ''].filter(Boolean).join(' · ') })); /* 1.35.0 */
     return [];
   },
   find(b) { return this.list(b.t, true).find(x => x.id === b.id) || null; },
@@ -654,7 +657,7 @@ function samKrav(ed) {
   const avChip = k => { const L = avvikFor(k.id); if (!L.length) return ''; const x = L[0]; return avvikUtlopt(x) ? `<div class="mt-1">${chipT('Avvik utløpt ' + x.to, 'bad')}</div>` : `<div class="mt-1">${chipT('Avvik godkjent' + (x.to ? ' til ' + x.to : ''), 'ok')}</div>`; };
   const sum = `<div class="flex flex-wrap gap-2">${Object.entries(SAM_ST).map(([k, [l, t]]) => `<button type="button" class="ctog" aria-pressed="${u.st === k && u.stOn ? 'true' : 'false'}" data-act="samFilter" data-v="${k}">${esc(l)} <b class="tabnum">${cnt(k)}</b></button>`).join('')}<button type="button" class="ctog" aria-pressed="${u.ub ? 'true' : 'false'}" data-act="samUtenBevis" title="Krav vurdert som samsvar, men uten koblet bevis">Samsvar uten bevis <b class="tabnum">${all.filter(utenBevis).length}</b></button></div>`;
   return `<section class="card p-5 flex flex-col gap-3 min-w-0">
-    <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="h-display text-xl">Kravregister (${all.length} punkter)</h2><div class="flex flex-wrap gap-2"><button type="button" class="btn btn-sm" data-act="samRapport">Skriv ut revisjonsrapport</button><button type="button" class="btn btn-sm" data-act="samRapportLast">Last ned revisjonsrapport</button>${modOn('sms') ? '<button type="button" class="btn btn-sm btn-primary" data-act="samMappe" title="Samlet dokumentasjon til tilsyn og revisjon fra myndigheten">Lag tilsynsmappe</button>' : ''}</div><input class="input !w-auto" style="min-width:260px" placeholder="Søk på punkt eller tekst" data-bind="ui.samq" data-input="samSearch" value="${esc(u.q)}" aria-label="Søk i kravregisteret"></div>
+    <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="h-display text-xl">Kravregister (${all.length} punkter)</h2><div class="flex flex-wrap gap-2 items-start"><details class="relative"><summary class="btn btn-sm" style="list-style:none;cursor:pointer">Lag revisjonsrapport</summary><div class="card p-2 flex flex-col gap-1" style="position:absolute;z-index:20;min-width:200px;margin-top:4px"><button type="button" class="btn btn-sm" data-act="samRapport">Skriv ut eller lagre som PDF</button><button type="button" class="btn btn-sm" data-act="samRapportLast">Last ned som fil</button></div></details>${modOn('sms') ? '<button type="button" class="btn btn-sm btn-primary" data-act="samMappe" title="Samlet dokumentasjon til tilsyn og revisjon fra myndigheten">Lag tilsynsmappe</button>' : ''}</div><input class="input !w-auto" style="min-width:260px" placeholder="Søk på punkt eller tekst" data-bind="ui.samq" data-input="samSearch" value="${esc(u.q)}" aria-label="Søk i kravregisteret"></div>
     ${regBtns}${sum}
     <p class="text-xs text-muted">«Dekning i portalen» viser hva portalen støtter. Vurderingen gjelder landingsplassen. ${(u.reg ? [u.reg] : regs).map(r => esc(SAM_REG[r].kilde)).join(' ')} Kontroller teksten i kilden før vurderingen brukes.</p>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Punkt</th><th>Krav</th><th>Dekning i portalen</th><th>Vurdering</th><th>Bevis og merknad</th></tr></thead><tbody>
@@ -685,7 +688,7 @@ function bevisChips(k, v, ed) {
 function viewBevisModal(m) {
   const k = samKravAlle(curAirport()).find(x => x.id === m.krav) || { punkt: m.krav, tittel: '' }, har = new Set(Bevis.of(m.krav).map(b => b.t + ':' + b.id)), q = (m.q || '').trim().toLowerCase();
   const L = Bevis.list(m.t).filter(x => !q || (x.title + ' ' + x.sub + ' ' + x.id).toLowerCase().includes(q));
-  const tom = { doc: 'Ingen dokumenter i dokumentasjonen.', check: 'Ingen kontroller i SMS.', risk: 'Ingen risikovurderinger i SMS.', meeting: 'Ingen møter i SMS.', rev: 'Ingen revisjoner i SMS.' };
+  const tom = { doc: 'Ingen dokumenter i dokumentasjonen.', check: 'Ingen kontroller i SMS.', risk: 'Ingen risikovurderinger i SMS.', meeting: 'Ingen møter i SMS.', rev: 'Ingen revisjoner i SMS.', supplier: 'Ingen leverandører i SMS. Registrer dem under Organisasjon og kompetanse → Leverandører.' };
   return `<div class="modal-back" data-act="closeModal" data-self="1"><div class="modal card p-6 flex flex-col gap-3" role="dialog" aria-modal="true" aria-labelledby="bvTitle" style="width:min(760px,100%);max-height:90vh">
     <div class="flex items-start justify-between gap-3"><div><h2 class="h-display text-xl" id="bvTitle">Koble bevis til ${esc(k.punkt)}</h2><p class="text-sm text-muted">${esc(k.tittel || '')}</p></div><button type="button" class="btn btn-sm btn-ghost" data-act="closeModal" aria-label="Lukk">✕</button></div>
     <div class="seg seg-plain" role="tablist" aria-label="Type bevis">${Object.entries(BEVIS_T).map(([t, l]) => `<button type="button" role="tab" aria-pressed="${m.t === t}" aria-selected="${m.t === t}" data-act="bevisT" data-v="${t}">${l}</button>`).join('')}</div>
@@ -827,7 +830,7 @@ function samProgram(ed) {
   const tgt = v => { const t = v.target || {}; return t.kind === 'dept' ? 'Avdeling' : t.kind === 'area' ? 'Fagområde' : 'Hele SMS'; };
   const fc = v => { const F = v.findings || []; return `${F.filter(x => x.kind === 'Avvik').length} avvik · ${F.filter(x => x.kind !== 'Avvik').length} observasjoner`; };
   const ny = `<section class="card p-5 flex flex-col gap-3 min-w-0">
-    <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="h-display text-xl">Revisjoner (${R.length})</h2>${ed ? '<button class="btn btn-primary" data-act="samRevGo">Planlegg revisjon</button>' : ''}</div>
+    <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="h-display text-xl">Revisjonsprogram (${R.length})</h2>${ed ? '<button class="btn btn-primary" data-act="samRevGo">Planlegg revisjon</button>' : ''}</div>
     <p class="text-xs text-muted">Revisjonene planlegges og gjennomføres under Revisjoner. ${profileOf(curAirport()).easa ? 'Alle krav skal revideres innenfor syklusen landingsplassen har avtalt med Luftfartstilsynet (AMC1 ADR.OR.D.005(b)(11)). ' : ''}Revisor skal være uavhengig av det som revideres, og serveren sjekker det.${Bevis.sms ? '' : ' Henter revisjonene …'}</p>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dato</th><th>Revisjon</th><th>Hva revideres</th><th>Revisjonsleder</th><th>Funn</th><th>Status</th></tr></thead><tbody>
     ${R.map(v => `<tr><td class="font-mono text-xs">${esc(v.date ? fmtDate(v.date) : '')}</td><td><button class="link" data-act="bevisOpen" data-t="rev" data-id="${esc(v.id)}">${esc(v.id)}</button> ${esc(v.name || '')}<div class="text-xs text-muted">${esc(v.type || '')}</div></td><td class="text-sm">${esc(tgt(v))}</td><td class="text-sm">${esc(pers(v.lead) || v.leadText || '–')}</td><td class="text-xs">${esc(fc(v))}</td><td>${chipT(v.status || '', v.status === 'Gjennomført' ? 'ok' : v.status === 'Planlagt' && v.date && v.date < lppDay() ? 'bad' : 'warn')}</td></tr>`).join('') || '<tr><td colspan="6" class="text-muted">Ingen revisjoner ennå.</td></tr>'}
@@ -1004,7 +1007,21 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.32.0 (testfase)', date: '12.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.39.0 (testfase)', date: '12.12.2026', items: [
+  'Avvik fra tilsyn: fristen avtalt med myndigheten, når tiltaksplanen ble sendt og når gjennomføringen ble vist, registreres i saken. Safety Manager får oppgave før fristen, og passert frist vises rødt. På EASA-plasser registreres også når bakkeoperatører ble informert.'] },
+{ v: 'LuBaS 1.38.0 (testfase)', date: '12.12.2026', items: [
+  'Språkferdighet: sertifikatet registreres med nivå, språk og hvem som vurderte. Ny vurdering regnes fra nivået: operativt nivå hvert 4. år, utvidet nivå hvert 6. år, ekspertnivå ingen. Under operativt nivå vises som mangel.'] },
+{ v: 'LuBaS 1.37.0 (testfase)', date: '12.12.2026', items: [
+  'Forenklinger: nye ledelsesmøter har ikke lenger egne mål. Oppgaver og begrunnelser i møtet holder. Mål ført før 1.37.0 vises fortsatt. Sikkerhetsloggen heter nå Endringslogg. Revisjonsrapporten lages fra én knapp med valg for PDF eller fil. Fanen Revisjoner i Samsvar heter Revisjonsprogram. Ingen data er slettet.'] },
+{ v: 'LuBaS 1.36.0 (testfase)', date: '12.12.2026', items: [
+  'Sikkerhetsdirektiv fra myndigheten: registreres under Revisjoner som en egen type. Pålagte tiltak blir saker med frist og ansvarlig, resten føres til orientering. Typen kan ikke endres etter lagring.'] },
+{ v: 'LuBaS 1.35.0 (testfase)', date: '12.12.2026', items: [
+  'Leverandører: register over tjenester som leveres av andre, med avtale, godkjenning, revisjon før avtalen, ansvarlig og neste evaluering. Mangler vises, og den ansvarlige får oppgave før evalueringen. Leverandøren kan kobles som bevis i kravregisteret.'] },
+{ v: 'LuBaS 1.34.0 (testfase)', date: '12.12.2026', items: [
+  'Sammenlign plassene: ledelsen med flere plasser ser samsvar, avvik, åpne funn, svake barrierer, sikkerhetskultur og trend side om side på startsiden. Beste verdi er uthevet. Bare egne plasser, aldri andre kunder.'] },
+{ v: 'LuBaS 1.33.0 (testfase)', date: '12.12.2026', items: [
+  'Måling av sikkerhetskultur (valgfri): ledelsen starter en måling i Sikkerhetsbildet, og alle på landingsplassen svarer anonymt på tolv påstander fra Min oversikt. Resultatet vises per område med trend fra år til år, når målingen er lukket og minst fem har svart. Serveren lagrer bare summer, ikke enkeltsvar.'] },
+{ v: 'LuBaS 1.32.0 (testfase)', date: '12.12.2026', items: [
   'Barrierer (bow-tie): risikovurderingen viser årsak, forebyggende barrierer, faren, begrensende barrierer og konsekvens. Plasser tiltakene under Rediger fare (valgfritt). Statusendringer lagres med dato, og fanen Risiko → Barrierer viser alle barrierene og farer med svake barrierer.'] },
 { v: 'LuBaS 1.31.0 (testfase)', date: '12.12.2026', items: [
   'Tilsynsmappe: ett dokument til tilsyn og revisjon med sikkerhetspolicy, organisasjon og roller, kompetanse, fareregister, sikkerhetsmål, siste ledelsens gjennomgang, åpne funn og avvik, kravregister med bevis og gjeldende dokumenter. Lag den under SMS → Rapporter eller i kravregisteret.'] },

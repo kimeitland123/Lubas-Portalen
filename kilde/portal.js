@@ -456,7 +456,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.32.0 (testfase)';
+const VER = 'LuBaS 1.39.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -617,7 +617,33 @@ function leaderStart(as, rad) {
     <div class="tbl-wrap divider"><table class="tbl"><thead><tr><th>Landingsplass</th><th>Status</th><th>Venter på deg</th><th>Risiko over akseptnivå</th><th>Tiltak over frist</th>${IND.map(d => `<th>${esc(d.n)}</th>`).join('')}</tr></thead><tbody>
     ${rows.map(({ a, r }) => `<tr><td class="font-semibold"><button type="button" class="link" data-act="hubOpen" data-id="${esc(a.id)}">${esc(a.name)}</button></td><td>${statusChip(r)}</td><td class="tabnum">${r.venter || 0}</td><td class="tabnum ${r.risikoHoy > 0 ? 'text-bad' : ''}">${r.risikoHoy ?? '—'}</td><td class="tabnum ${r.overdue > 0 ? 'text-bad' : ''}">${r.overdue ?? '—'}</td>
       ${IND.map(d => { const v = r.ind ? r.ind[d.k] : null, p = r.indPrev ? r.indPrev[d.k] : null; return `<td>${v == null ? '<span class="text-muted">—</span>' : `<span class="chip tone-${indTone(d, v)}">${v}</span>${pil(d, v, p)}`}</td>`; }).join('')}</tr>`).join('')}
-    </tbody></table></div><p class="p-3 text-xs text-muted">Indikatorene er fra siste månedlige øyeblikksbilde. Pilen viser endring fra måneden før.</p></section>`;
+    </tbody></table></div><p class="p-3 text-xs text-muted">Indikatorene er fra siste månedlige øyeblikksbilde. Pilen viser endring fra måneden før.</p></section>${compareOwn(rows)}`;
+}
+/* 1.34.0: sammenligning mellom egne plasser (to eller flere). Serveren gir bare plasser brukeren har tilgang til, og hver kunde har egen database,
+   så tall fra andre kunder kan aldri komme med. Bare tall, ingen innhold. */
+const SPARK = '▁▂▃▄▅▆▇█';
+function spark(vals) {
+  const v = vals.filter(x => x != null); if (v.length < 2) return '<span class="text-muted">—</span>';
+  const lo = Math.min(...v), hi = Math.max(...v);
+  return `<span class="font-mono" aria-hidden="true">${vals.map(x => x == null ? ' ' : SPARK[hi === lo ? 3 : Math.round((x - lo) / (hi - lo) * 7)]).join('')}</span>`;
+}
+function compareOwn(rows) {
+  if (rows.length < 2) return '';
+  const u = S.ui.compare, IND = indDefs(), d = IND.find(x => x.k === u.ind) || IND[0];
+  const best = (key, hi) => { const v = rows.map(x => x.r[key]).filter(x => typeof x === 'number'); return v.length > 1 ? (hi ? Math.max(...v) : Math.min(...v)) : null; };
+  const B = { samsvar: best('samsvar', true), kravAvvik: best('kravAvvik'), funn: best('funn'), svakeBarrierer: best('svakeBarrierer') };
+  const kb = rows.map(x => x.r.kultur && x.r.kultur.snitt).filter(x => typeof x === 'number'), kBest = kb.length > 1 ? Math.max(...kb) : null;
+  const c = (v, b, fmt) => v == null ? '<span class="text-muted">—</span>' : `<span class="${b != null && v === b ? 'font-semibold text-ok' : ''}">${fmt ? fmt(v) : v}</span>`;
+  const trend = r => { const h = r.hist || {}, ms = Object.keys(h).sort(); if (!d) return '—'; const vals = ms.map(m => (h[m] || {})[d.k] ?? null); const last = vals.filter(x => x != null).at(-1);
+    return `${spark(vals)} <span class="sr-only">${esc(d.n)}: ${vals.filter(x => x != null).join(', ')}</span>${last != null ? ` <span class="chip tone-${indTone(d, last)}">${last}</span>` : ''}`; };
+  return `<section class="card min-w-0 mb-4"><div class="p-4 flex flex-wrap items-center justify-between gap-3"><div><h2 class="h-display text-xl">Sammenlign plassene</h2>
+    <p class="text-sm text-muted">Bare plassene du har tilgang til. Beste verdi er uthevet. Bruk den til å lære av hverandre.</p></div>
+    ${d ? `<label class="text-sm flex items-center gap-2">Trend siste 12 måneder <select class="select !w-auto text-sm" data-change="compareInd" aria-label="Indikator for trenden">${IND.map(x => `<option value="${esc(x.k)}" ${x.k === d.k ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label>` : ''}</div>
+    <div class="tbl-wrap divider"><table class="tbl"><thead><tr><th>Landingsplass</th><th title="Andel av vurderte krav med samsvar">Samsvar</th><th>Krav med avvik</th><th>Åpne avvik fra revisjoner</th><th>Farer med svake barrierer</th><th>Sikkerhetskultur (1–5)</th><th>${d ? esc(d.n) : 'Trend'}</th></tr></thead><tbody>
+    ${rows.map(({ a, r }) => `<tr><td class="font-semibold"><button type="button" class="link" data-act="hubOpen" data-id="${esc(a.id)}">${esc(a.name)}</button></td>
+      <td class="tabnum">${c(r.samsvar, B.samsvar, v => v + ' %')}${r.vurdert ? `<div class="text-xs text-muted">${r.vurdert} vurdert</div>` : ''}</td><td class="tabnum">${c(r.kravAvvik, B.kravAvvik)}</td><td class="tabnum">${c(r.funn, B.funn)}</td><td class="tabnum">${c(r.svakeBarrierer, B.svakeBarrierer)}</td>
+      <td class="tabnum">${r.kultur ? `${c(r.kultur.snitt, kBest, v => v.toFixed(1))} <span class="text-xs text-muted">${esc(r.kultur.aar)}</span>` : '<span class="text-muted">—</span>'}</td><td style="white-space:nowrap">${trend(r)}</td></tr>`).join('')}
+    </tbody></table></div></section>`;
 }
 /* Master Admin: status og anonymiserte tall per landingsplass, uten navn og uten å åpne SMS (UI-punkt 1). Tallene kommer fra sammenligningen på serveren. */
 function viewHubAdmin(as, fbCard) {
@@ -2167,7 +2193,8 @@ const Changes = {
   userRowsChk() { userRowsRefresh(); },
   orgAid(el) { S.ui.users.orgAid = el.value; renderAll(); },
   apKey(el) { const d = S.ui.airports.draft, k = el.dataset.k; (d.keyPeople = d.keyPeople || {})[k] = el.value; if (el.value === 'new') { d.newUsers = d.newUsers || {}; d.newUsers[k] = d.newUsers[k] || { username: '', name: '' }; } renderMain(); const i = $('#apNewU-' + k); i && i.focus(); },
-  selectAirport(el) { selectAirport(el.value); renderAll(); }
+  selectAirport(el) { selectAirport(el.value); renderAll(); },
+  compareInd(el) { S.ui.compare.ind = el.value; renderMain(); }
 };
 const Inputs = {
   adsFilter() { renderMain(); },

@@ -1105,10 +1105,16 @@ const deptRolesOf = id => (S.depts || []).filter(d => (d.reqs || []).length && i
 const userRoles = id => (S.roles || []).filter(r => holdersOf(r.id).includes(id)).concat(deptRolesOf(id));
 const reqById = qid => [...(S.roles || []).flatMap(r => r.reqs || []), ...(S.depts || []).flatMap(d => d.reqs || [])].find(q => q.id === qid);
 const compOf = (uid, qid) => (S.comps || []).find(x => x.id === uid + ':' + qid);
-const compExp = (q, c) => c ? (c.exp || (q && q.validMonths && c.date ? addMonths(c.date, q.validMonths) : '')) : '';
+/* 1.38.0: språkferdighet (ADR.OPS.B.029). Nivået styrer ny vurdering etter (d): operativt nivå hvert 4. år, utvidet nivå hvert 6. år, ekspertnivå ingen.
+   Under operativt nivå oppfyller ikke kravet (a). Sertifikatet viser språk, nivå, dato og hvem som vurderte (c). */
+const LANG_LVL = {3:['Under operativt nivå (1–3)', 0], 4:['Operativt nivå (4)', 48], 5:['Utvidet nivå (5)', 72], 6:['Ekspertnivå (6)', 0]};
+const isLang = q => !!q && (q.lang === true || q.id === 'kp-lang');
+const langExp = (date, lvl) => date && (+lvl === 4 || +lvl === 5) ? addMonths(date, LANG_LVL[+lvl][1]) : '';
+const compExp = (q, c) => !c ? '' : c.exp ? c.exp : isLang(q) && c.level ? langExp(c.date, c.level) : (q && q.validMonths && c.date ? addMonths(c.date, q.validMonths) : '');
 function compStatus(c, q = {}) {
   if (c && !c.date && c.due) return c.due < today() ? ['Oppfølging forfalt ' + fmtD(c.due), 'crit'] : ['Oppfølging innen ' + fmtD(c.due), 'warn'];
   if (!c || !c.date) return q.required === false ? ['Anbefalt, ikke registrert', 'muted'] : ['Mangler', 'crit'];
+  if (isLang(q) && +c.level === 3) return ['Under operativt nivå', 'crit'];
   const v = compExp(q, c);
   if (v && v < today()) return ['Utløpt', 'crit'];
   if (v && v <= addDays(today(), 30)) return ['Utløper snart', 'warn'];
@@ -1246,7 +1252,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal
 /* ================= Navigasjon ================= */
 const VIEWS = {
   oversikt:['Oversikt','01'], rapporter:['Rapportering','02'], risiko:['Risikostyring','03'], sikring:['Kontroller','04'], revisjoner:['Revisjoner','05'],
-  laering:['Sikkerhetsmeldinger','05'], komiteer:['Møter','06'], arbeid:['Arbeid','04'], journal:['Journal','07'], kalender:['Kalender','02'], endringer:['Endringer','03'], stanag:['Sikkerhetslogg','07'], organisasjon:['Organisasjon og kompetanse','08'], bilde:['Sikkerhetsbilde','09'], produkter:['Rapporter','10']
+  laering:['Sikkerhetsmeldinger','05'], komiteer:['Møter','06'], arbeid:['Arbeid','04'], journal:['Journal','07'], kalender:['Kalender','02'], endringer:['Endringer','03'], stanag:['Endringslogg','07'], organisasjon:['Organisasjon og kompetanse','08'], bilde:['Sikkerhetsbilde','09'], produkter:['Rapporter','10']
 };
 const FULL_VIEWS = {...VIEWS};
 const MENU_ORDER = [['oversikt', 'Min oversikt'], ['kalender', 'Kalender'], ['bilde', 'Sikkerhetsbilde'], ['rapporter', 'Saker'], ['risiko', 'Risiko'], ['endringer', 'Endringer'], ['sikring', 'Kontroller'], ['komiteer', 'Møter'],
@@ -1303,6 +1309,7 @@ function LPP_open(ref) {
     if ((S.reports || []).some(r => r.fraSamsvar === f.id)) return toast('Funnet er allerede en sak.');
     return reportForm({__new:true, __keep:true, type:'Farlig forhold/avvik', title:String(f.title || '').slice(0, 140), desc:`Funn fra samsvarsovervåkingen${f.punkt ? ' (' + f.punkt + ')' : ''}: ${f.title || ''}${f.note ? '\n\n' + f.note : ''}`, fraSamsvar:f.id, krav:f.krav || '', area:'other', severity:'D'}); }
   /* 1.31.0: «Lag tilsynsmappe» i samsvarsovervåkingen åpner Rapporter og lager mappen. */
+  if (kind === 'supplier') { const x = supAll().find(y => y.id === id); if (!x) return toast('Leverandøren finnes ikke.'); return supplierForm(x); }
   if (kind === 'mappe') { if (!canMR()) return toast('Tilsynsmappen er for ledelsen.'); if (window.LPP_go) LPP_go('produkter'); return printMappe(); }
   const L = {report:S.reports, risk:S.risks, meeting:S.meetings, rev:S.revs, check:S.checks}[kind], x = (L || []).find(y => y.id === id);
   if (!x) { toast('Posten finnes ikke, eller du har ikke tilgang til den.'); return; }
@@ -1608,9 +1615,87 @@ const depPeriodFields = (key, per) => `<div class="grid gap-2 grid-cols-2">${fld
 const canComp = id => !!CTX.canEdit && (P.adm || P.sm || ledDepts().some(d => inDeptU(d, id)));
 function orgHead(tab, acts = '') {
   UI.orgTab = tab;
-  return pageHead('Organisering', 'Organisasjon og kompetanse', acts, 'Hvem som leder og har rollene (oversikt), og kompetansen mot kravene i rollene. Avdelinger, roller og stedfortredere settes under Brukere og organisasjon.') + tabs('orgTab', [['oversikt', 'Oversikt'], ['kompetanse', 'Kompetanse']]);
+  return pageHead('Organisering', 'Organisasjon og kompetanse', acts, 'Hvem som leder og har rollene (oversikt), og kompetansen mot kravene i rollene. Avdelinger, roller og stedfortredere settes under Brukere og organisasjon.') + tabs('orgTab', [['oversikt', 'Oversikt'], ['kompetanse', 'Kompetanse'], ['lev', 'Leverandører']]);
 }
-function viewOrg() { return UI.orgTab === 'kompetanse' ? viewComp() : viewOrgOverview(); }
+function viewOrg() { return UI.orgTab === 'kompetanse' ? viewComp() : UI.orgTab === 'lev' ? viewSuppliers() : viewOrgOverview(); }
+/* ===== Leverandører og innleide tjenester (1.35.0) =====
+   Tjenester, utstyr og systemer som leveres av andre (EASA: ADR.OR.D.010 med AMC1 og GM1–2; militær: avtaler etter forskriften § 8).
+   Skriftlig avtale, godkjenning hos leverandøren, revisjon før avtalen, ansvarlig i egen organisasjon og neste evaluering.
+   Ledelsen registrerer. Alle på landingsplassen kan lese. */
+const supAll = () => (S && Array.isArray(S.suppliers) ? S.suppliers : []);
+const canSup = () => !!CTX.canEdit && (P.sm || P.lps || P.adm || P.op);
+function supIssues(x) {
+  const t = today(), o = [];
+  if (x.active === false) return o;
+  if (!x.agreementDoc && !(x.agreementRef || '').trim()) o.push(['Mangler skriftlig avtale', 'crit']);
+  if (x.approvalTo && x.approvalTo < t) o.push(['Godkjenningen er utløpt ' + fmtD(x.approvalTo), 'crit']);
+  else if (x.approvalTo && x.approvalTo <= addDays(t, 60)) o.push(['Godkjenningen utløper ' + fmtD(x.approvalTo), 'warn']);
+  if (!x.certified && !x.preAuditRev && !x.preAuditDate) o.push(['Ingen revisjon før avtalen', 'warn']);
+  if (!x.owner) o.push(['Ingen ansvarlig i egen organisasjon', 'warn']);
+  if (x.nextEval && x.nextEval < t) o.push(['Evaluering forfalt ' + fmtD(x.nextEval), 'crit']);
+  else if (!x.nextEval) o.push(['Ingen dato for neste evaluering', 'warn']);
+  return o;
+}
+/* 1.39.0: avvik fra tilsyn (ADR.OR.C.020). Årsak (a) og tiltaksplan (b) føres i saken. Fristen avtalt med myndigheten for å vise gjennomføringen (c) følges opp her. */
+const authOpen = r => isAuthSrc(r.source) && !r.mlaClosed && !isProp(r);
+function authDueChip(r) {
+  if (!r.mlaDue || r.mlaShown) return r.mlaShown ? `<p class="text-sm">${pill('Gjennomføring vist ' + fmtD(r.mlaShown), 'ok')}</p>` : '';
+  const t = today(); return `<p class="text-sm">${r.mlaDue < t ? pill('Fristen hos myndigheten er passert ' + fmtD(r.mlaDue), 'crit') : r.mlaDue <= addDays(t, 30) ? pill('Frist hos myndigheten ' + fmtD(r.mlaDue), 'warn') : pill('Frist hos myndigheten ' + fmtD(r.mlaDue), 'muted')}</p>`;
+}
+function authTasks() {
+  if (!(P.sm || P.lps || P.op)) return [];
+  const t = today();
+  return (S.reports || []).filter(authOpen).flatMap(r => { const L = [];
+    if (!r.mlaDue) L.push({id:'auth-due:' + r.id, kind:'Avvik fra tilsyn', owner:'f:smgr', text:`${r.id}: registrer fristen som er avtalt med myndigheten.`, due:'', ref:r.id, open:'report:' + r.id});
+    else if (!r.mlaShown && r.mlaDue <= addDays(t, 30)) L.push({id:'auth-show:' + r.id, kind:'Avvik fra tilsyn', owner:'f:smgr', text:`${r.id}: vis myndigheten at tiltakene er gjennomført innen fristen.`, due:r.mlaDue, ref:r.id, open:'report:' + r.id});
+    return L; });
+}
+function supTasks() {
+  if (!(P.sm || P.lps || P.op)) return [];
+  return supAll().filter(x => x.active !== false).flatMap(x => { const t = today(), L = [];
+    if (x.nextEval && x.nextEval <= addDays(t, 30)) L.push({id:'sup-eval:' + x.id, kind:'Evaluer leverandør', owner:x.owner || 'f:smgr', text:`${x.name}: evaluer leveransen og om kravene fortsatt er oppfylt.`, due:x.nextEval, ref:x.name, open:'supplier:' + x.id});
+    if (x.approvalTo && x.approvalTo <= addDays(t, 60)) L.push({id:'sup-appr:' + x.id, kind:'Godkjenning hos leverandør', owner:x.owner || 'f:smgr', text:`${x.name}: godkjenningen ${x.approvalTo < t ? 'er utløpt' : 'utløper'}. Be om ny, eller vurder leveransen.`, due:x.approvalTo, ref:x.name, open:'supplier:' + x.id});
+    return L; });
+}
+function viewSuppliers() {
+  const L = supAll(), docs = DOCLIST || [], docT = id => (docs.find(d => d.id === id) || {}).title || '';
+  loadDocStat();
+  const act = canSup() ? '<button type="button" class="btn btn-primary" data-supnew="1">Registrer leverandør</button>' : '';
+  const ref = (CTX.profile || {}).easa ? 'ADR.OR.D.010 (AMC1 og GM1–2): skriftlig avtale, leveransen med i SMS og samsvarsovervåkingen, revisjon av leverandøren før avtalen, og ansvar i egen organisasjon. ' : '';
+  return orgHead('lev', act) + `<section class="panel"><div class="panel-head"><h2>Leverandører og innleide tjenester</h2><span class="text-xs muted">${L.filter(x => x.active !== false).length} aktive</span></div>
+    <div class="panel-body text-sm muted">${ref}Ansvaret for det som leveres, ligger alltid hos landingsplassen. Koble leverandøren som bevis i kravregisteret.</div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Leverandør</th><th>Leverer</th><th>Avtale</th><th>Godkjenning</th><th>Ansvarlig</th><th>Neste evaluering</th><th>Status</th></tr></thead><tbody>
+    ${L.map(x => { const is = supIssues(x); return `<tr style="cursor:pointer" data-open="supplier:${esc(x.id)}"><td class="font-semibold">${esc(x.name)}${x.active === false ? ' ' + pill('Avsluttet', 'muted', 'nodot') : ''}</td><td class="text-sm">${esc(x.service || '')}</td>
+      <td class="text-sm">${x.agreementDoc ? esc(docT(x.agreementDoc) || 'Dokument') : esc(x.agreementRef || '—')}</td><td class="text-sm">${x.certified ? esc(x.approval || 'Godkjent') + (x.approvalTo ? ' · til ' + fmtD(x.approvalTo) : '') : 'Arbeider under plassens godkjenning'}</td>
+      <td class="text-sm">${whoText(x.owner) || '—'}</td><td class="mono text-xs">${fmtD(x.nextEval) || '—'}</td><td>${x.active === false ? '' : is.length ? is.map(([t, tone]) => pill(t, tone, 'nodot')).join(' ') : pill('I orden', 'ok', 'nodot')}</td></tr>`; }).join('') || `<tr><td colspan="7" class="muted">Ingen leverandører registrert.${canSup() ? ' Registrer for eksempel vedlikehold, brann og redning, opplæring eller oppmåling som leveres av andre.' : ''}</td></tr>`}
+    </tbody></table></div></section>`;
+}
+function supplierForm(x) {
+  const isNew = !x, d = x || {name:'', service:'', certified:false, active:true};
+  const docs = (DOCLIST || []).slice().sort((a, b) => String(a.title).localeCompare(String(b.title), 'nb')), ed = canSup();
+  const dis = ed ? '' : 'disabled';
+  openModal(isNew ? 'Registrer leverandør' : d.name, `<form id="supForm" class="grid gap-3 sm:grid-cols-2">
+    ${fld('Leverandør', inp('supN', d.name, 'text', `required maxlength="160" ${dis}`), '', 'sm:col-span-2')}
+    ${fld('Hva leveres', txt('supS', d.service, 2, `maxlength="500" placeholder="F.eks. vedlikehold av lysanlegg, brann og redning, opplæring" ${dis}`), '', 'sm:col-span-2')}
+    ${fld('Skriftlig avtale i dokumentasjonen', `<select class="inp" id="f-supD" name="supD" ${dis}><option value="">Ingen valgt</option>${docs.map(o => `<option value="${esc(o.id)}" ${o.id === d.agreementDoc ? 'selected' : ''}>${esc(o.title)}${o.type ? ' · ' + esc(o.type) : ''}</option>`).join('')}</select>`, 'Last opp avtalen i dokumentasjonen først')}
+    ${fld('Eller avtalereferanse', inp('supAR', d.agreementRef || '', 'text', `maxlength="200" ${dis}`))}
+    <label class="check sm:col-span-2"><input type="checkbox" id="f-supC" ${d.certified ? 'checked' : ''} ${dis}><span>Leverandøren har selv godkjenning, sertifikat eller erklæring for leveransen</span></label>
+    ${fld('Godkjenning (type og nummer)', inp('supA', d.approval || '', 'text', `maxlength="200" ${dis}`))}${fld('Godkjenningen gjelder til', inp('supAT', d.approvalTo || '', 'date', dis))}
+    ${fld('Revisjon før avtalen', `<select class="inp" id="f-supR" name="supR" ${dis}><option value="">Ingen valgt</option>${(S.revs || []).map(v => `<option value="${esc(v.id)}" ${v.id === d.preAuditRev ? 'selected' : ''}>${esc(v.id)} ${esc(v.name || '')} ${fmtD(v.date)}</option>`).join('')}</select>`, 'Eller før opp datoen')}
+    ${fld('Dato for revisjonen', inp('supRD', d.preAuditDate || '', 'date', dis))}
+    ${fld('Ansvarlig i egen organisasjon', `<select class="inp" id="f-supO" name="supO" ${dis}>${whoOpts(d.owner || '')}</select>`)}${fld('Neste evaluering', inp('supE', d.nextEval || '', 'date', dis))}
+    ${fld('Merknad', txt('supM', d.note || '', 2, `maxlength="1000" ${dis}`), '', 'sm:col-span-2')}
+    ${isNew ? '' : `<label class="check sm:col-span-2"><input type="checkbox" id="f-supX" ${d.active === false ? 'checked' : ''} ${dis}><span>Avtalen er avsluttet</span></label>`}
+    ${(() => { const is = supIssues(d); return !isNew && is.length ? `<div class="sm:col-span-2 flex flex-wrap gap-1">${is.map(([t, tone]) => pill(t, tone, 'nodot')).join('')}</div>` : ''; })()}
+    <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-close>${ed ? 'Avbryt' : 'Lukk'}</button>${ed ? `<button class="btn btn-primary">${isNew ? 'Registrer leverandør' : 'Lagre leverandør'}</button>` : ''}</div></form>`, {onMount: b => {
+      $('#supForm', b).addEventListener('submit', e => { e.preventDefault(); if (!ed) return; const v = id => ($('#f-' + id, b).value || '').trim();
+        const data = {name:v('supN'), service:v('supS'), agreementDoc:v('supD'), agreementRef:v('supAR'), certified:$('#f-supC', b).checked, approval:v('supA'), approvalTo:v('supAT'), preAuditRev:v('supR'), preAuditDate:v('supRD'), owner:v('supO'), nextEval:v('supE'), note:v('supM'), active:isNew ? true : !$('#f-supX', b).checked};
+        if (!data.name) return toast('Skriv navnet på leverandøren.');
+        S.suppliers = supAll();
+        if (isNew) S.suppliers.push({id:'LEV-' + uid().slice(0, 8), createdAt:today(), createdBy:MY_NAME, ...data}); else Object.assign(x, data, {updatedAt:today(), updatedBy:MY_NAME});
+        save(isNew ? `Leverandør registrert: ${data.name}` : `Leverandør lagret: ${data.name}`); closeModal(); render(); }); }});
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-supnew]')) supplierForm(null); });
 document.addEventListener('click', e => { const t = e.target.closest('[data-openusers]'); if (t && BR && BR.openUsers) BR.openUsers(t.dataset.openusers); });
 function viewComp() {
   const dp = UI.kdept || '', dept = deptById(dp), all = CTX.people || [];
@@ -1746,6 +1831,10 @@ function compForm(id) {
       <div class="text-sm min-w-0"><div>${esc(q.name)}${q.required === false ? ' <span class="text-xs muted">(anbefalt)</span>' : ''}</div><div class="text-xs muted">${esc(q.ref || '')}${q.validMonths ? ` · gyldig ${q.validMonths} mnd` : ''}${c && c.via ? ` · overført fra ${esc(c.via)} ${fmtD(c.at)}` : c && c.by ? ` · registrert av ${esc(c.by)} ${fmtD(c.at)}` : ''}</div><div class="mt-1">${pill(st[0], st[1])}</div></div>
       <label class="fld"><span class="fld-l">Dato tatt</span><input class="inp" type="date" name="d:${esc(q.id)}" value="${esc(c ? c.date : '')}" data-vm="${q.validMonths || ''}" ${dis} aria-label="Dato tatt: ${esc(q.name)}"></label>
       ${q.validMonths ? `<label class="fld"><span class="fld-l">Utløper</span><input class="inp" type="date" name="e:${esc(q.id)}" value="${esc(c ? compExp(q, c) : '')}" ${dis} aria-label="Utløper: ${esc(q.name)}"></label>` : '<div class="fld"><span class="fld-l">Utløper</span><span class="text-sm muted" style="padding-top:6px">Engangsregistrering – ingen utløp</span></div>'}
+      ${isLang(q) ? `<div class="grid gap-2 sm:grid-cols-3 sm:col-span-3"><label class="fld"><span class="fld-l">Nivå på sertifikatet</span><select class="inp" name="l:${esc(q.id)}" ${dis} aria-label="Nivå: ${esc(q.name)}"><option value="">Velg nivå</option>${Object.entries(LANG_LVL).map(([k, [t]]) => `<option value="${k}" ${c && +c.level === +k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+        <label class="fld"><span class="fld-l">Språk</span><input class="inp" name="s:${esc(q.id)}" value="${esc(c && c.lang ? c.lang : 'Engelsk')}" maxlength="120" ${dis} aria-label="Språk: ${esc(q.name)}"></label>
+        <label class="fld"><span class="fld-l">Vurdert av</span><input class="inp" name="i:${esc(q.id)}" value="${esc(c && c.issuer ? c.issuer : '')}" maxlength="160" placeholder="Organisasjonen som utstedte sertifikatet" ${dis} aria-label="Vurdert av: ${esc(q.name)}"></label>
+        <span class="fld-h sm:col-span-3">Dato tatt er datoen for vurderingen. Utløpet regnes fra nivået: operativt hvert 4. år, utvidet hvert 6. år, ekspert uten ny vurdering (ADR.OPS.B.029(d)). Står flere språk på sertifikatet, skriv alle og velg det laveste nivået.</span></div>` : ''}
       ${!(c && c.date) ? `<label class="fld sm:col-span-3"><span class="fld-l">Ikke tatt ennå: oppfølging innen</span><input class="inp" type="date" name="f:${esc(q.id)}" value="${esc(c && c.due ? c.due : '')}" ${dis} style="max-width:200px" aria-label="Oppfølging innen: ${esc(q.name)}"><span class="fld-h">Settes når kravet ikke er oppfylt. Vises som «Oppfølging innen» til kurset er registrert; etter datoen blir det rødt.</span></label>` : ''}</div>`; };
   openModal(`Kompetanse · ${esc(p.name)}`, `<form id="kForm" class="flex flex-col gap-3">
     ${ed ? '' : '<div class="notice">Kompetansen registreres av lederen for avdelingen eller Safety Manager (eller stedfortrederne deres).</div>'}
@@ -1754,17 +1843,23 @@ function compForm(id) {
     <p class="text-xs muted">Krav med gyldighet får utløpsdato fra dato tatt. Krav uten gyldighet er engangsregistreringer. Tøm dato tatt for å fjerne en registrering.</p>
     <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>${ed ? 'Avbryt' : 'Lukk'}</button>${ed && rs.length ? '<button class="btn btn-primary">Lagre</button>' : ''}</div></form>`, {onMount: b => {
       const f = $('#kForm', b);
-      f.addEventListener('change', e => { const t = e.target; if (!t.name || !t.name.startsWith('d:') || !t.dataset.vm || !t.value) return; const ex = f.elements['e:' + t.name.slice(2)]; if (ex && !ex.value) ex.value = addMonths(t.value, +t.dataset.vm); });
+      f.addEventListener('change', e => { const t = e.target; if (!t.name) return;
+        const q = t.name.slice(2), lv = f.elements['l:' + q], ex = f.elements['e:' + q];
+        if (lv && (t.name.startsWith('d:') || t.name.startsWith('l:'))) { const d = f.elements['d:' + q].value; if (ex && d && lv.value) ex.value = langExp(d, lv.value); return; }
+        if (!t.name.startsWith('d:') || !t.dataset.vm || !t.value) return; if (ex && !ex.value) ex.value = addMonths(t.value, +t.dataset.vm); });
       f.addEventListener('submit', e => { e.preventDefault(); if (!ed) return;
         const fd = new FormData(f), qids = [...new Set([...fd.keys()].filter(k => k.startsWith('d:')).map(k => k.slice(2)))];
         const bad = qids.find(q => fd.get('d:' + q) && fd.get('e:' + q) && fd.get('e:' + q) < fd.get('d:' + q)); if (bad) return toast('Utløpsdatoen kan ikke være før datoen kurset eller kravet ble tatt.');
         const fut = qids.find(q => fd.get('d:' + q) > today()); if (fut) return toast('Dato tatt kan ikke være frem i tid.');
+        const utenNiva = qids.find(q => fd.has('l:' + q) && fd.get('d:' + q) && !fd.get('l:' + q)); if (utenNiva) return toast('Velg nivået på sertifikatet for språkferdighet.');
         let n = 0;
         qids.forEach(q => { const k = id + ':' + q, date = String(fd.get('d:' + q) || ''), exp = String(fd.get('e:' + q) || ''), due = String(fd.get('f:' + q) || ''), c = S.comps.find(x => x.id === k);
           if (!date && due) { const rec = {id:k, user:id, req:q, date:'', exp:'', due, by:MY_NAME, at:today()}; if (c) Object.assign(c, rec); else S.comps.push(rec); n++; logEntry(`Oppfølging av kompetansekrav satt: ${p.name}, ${(reqById(q) || {}).name || q}, innen ${fmtD(due)}`, p.name); return; }
           if (!date) { if (c) { S.comps = S.comps.filter(x => x !== c); n++; } return; }
-          if (c && c.date === date && (c.exp || '') === exp) return;
-          const rec = {id:k, user:id, req:q, date, exp, by:CTX.user.name || CTX.user.username || '', via:'', at:today()};
+          const ln = fd.has('l:' + q) ? {level:+fd.get('l:' + q), lang:String(fd.get('s:' + q) || '').trim().slice(0, 120), issuer:String(fd.get('i:' + q) || '').trim().slice(0, 160)} : null;
+          const xp = ln && (ln.level === 6 || ln.level === 3) ? '' : exp;
+          if (c && c.date === date && (c.exp || '') === xp && (!ln || (+c.level === ln.level && (c.lang || '') === ln.lang && (c.issuer || '') === ln.issuer))) return;
+          const rec = {id:k, user:id, req:q, date, exp:xp, by:CTX.user.name || CTX.user.username || '', via:'', at:today(), ...(ln || {})};
           if (c) Object.assign(c, rec); else S.comps.push(rec); n++; });
         closeModal(); if (n) { save(`Kompetanse registrert for ${p.name} (${n} ${n === 1 ? 'endring' : 'endringer'})`, 'Organisasjon'); } render(); });
     }});
@@ -2078,7 +2173,7 @@ function myTasks() {
   if (P.sm) { const f = frister();
     S.reports.forEach(r => { if (r.date >= FB_FRA && !(r.feedback || {}).date && (r.reporter || r.reporterId)) out.push({id:'fb:' + r.id, kind:'Gi tilbakemelding til den som meldte', owner:'f:smgr', text:r.title, due:addDays(r.date, f.feedback), ref:r.id, open:`report:${r.id}`});
       (r.capa || []).forEach(c => { if (c.status === 'Fullført' && c.doneAt && c.doneAt >= FB_FRA) out.push({id:'eff:' + c.id, kind:'Vurder om tiltaket virket', owner:'f:smgr', text:c.action, due:addDays(c.doneAt, f.effect), ref:r.id, open:`report:${r.id}`, set:() => { c.status = 'Verifisert'; c.verifiedBy = MY_NAME || ME(); c.verifiedAt = today(); }}); }); }); }
-  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks());
+  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks(), ...supTasks(), ...authTasks());
   /* risiko – bekreft ny plassering etter verifiserte tiltak, og revurdering som har forfalt. */
   (S.risks || []).forEach(k => { if (k.temp || ['Avsluttet', 'Avvist'].includes(k.status)) return; const mine = (k.owner && isMineOwner(k.owner)) || (!k.owner && P.sm);
     if (k.movePend && (mine || P.sm)) out.push({id:'rmove:' + k.id, kind:'Risiko: bekreft ny plassering', owner:k.owner || 'f:smgr', text:`Tiltakene i ${k.movePend.from} er verifisert. Vurder om ${k.id} skal flyttes i matrisen.`, due:k.movePend.at, ref:k.id, open:`risk:${k.id}`, set:() => { revise(k, `Ingen endring i plassering etter tiltakene i ${k.movePend.from}`); delete k.movePend; }});
@@ -2097,6 +2192,77 @@ function loadPolicy() {
   if (!BR || !BR.policy || Date.now() - POLICY_AT < 60000) return; POLICY_AT = Date.now();
   BR.policy().then(p => { const J = JSON.stringify; if (J(p) !== J(POLICY)) { POLICY = p; if (S && view === 'oversikt' && $('#modal').hidden) render(); } }).catch(() => {});
 }
+/* ===== Måling av sikkerhetskultur (1.33.0) =====
+   Valgfri. Ledelsen starter en måling med en periode. Alle på landingsplassen svarer anonymt, én gang.
+   Serveren lagrer bare summer per påstand. Resultatet vises når målingen er lukket og minst fem har svart. */
+let KULTUR = null, KULTUR_AT = 0;
+function loadKultur(force) {
+  if (!BR || !BR.kultur || CTX.masterMode || (!force && Date.now() - KULTUR_AT < 60000)) return; KULTUR_AT = Date.now();
+  BR.kultur.list().then(k => { const J = JSON.stringify; if (J(k) !== J(KULTUR)) { KULTUR = k; if (S && ['bilde', 'oversikt'].includes(view) && $('#modal').hidden) render(); } }).catch(() => {});
+}
+const kulturOpen = () => ((KULTUR || {}).items || []).find(m => m.open);
+/* snitt (1–5) for en påstand eller et område. res = {påstand: {verdi: antall}} */
+function kulturSnitt(res, ids) {
+  let sum = 0, n = 0; ids.forEach(q => Object.entries((res || {})[q] || {}).forEach(([v, c]) => { sum += +v * c; n += c; }));
+  return n ? Math.round(sum / n * 10) / 10 : null;
+}
+const kulturQ = area => ((KULTUR || {}).questions || []).filter(q => !area || q.area === area).map(q => q.id);
+const kulturMed = () => ((KULTUR || {}).items || []).filter(m => m.result).slice().sort((x, z) => String(x.from).localeCompare(String(z.from)));
+function kulturNotice() {
+  loadKultur(); const m = kulturOpen(); if (!m || m.answered) return '';
+  return `<div class="notice ok mb-4 flex flex-wrap items-center justify-between gap-2"><span><b>${esc(m.title)}:</b> svar anonymt innen ${fmtD(m.to)}. Det tar et par minutter. Ingen kan se hva du har svart.</span><button type="button" class="btn btn-sm btn-primary" data-kultur-svar="${esc(m.id)}">Svar på målingen</button></div>`;
+}
+function kulturTrend() {
+  const L = kulturMed(), A = (KULTUR || {}).areas || {};
+  if (!L.length) return '';
+  const cell = (v, prev) => v == null ? '—' : `${v.toFixed(1)}${prev != null && v != null ? ` <span class="text-xs" style="color:var(--${v > prev ? 'ok' : v < prev ? 'crit' : 'muted'})">${v > prev ? '▲' : v < prev ? '▼' : '='}</span>` : ''}`;
+  const row = (navn, ids) => `<tr><td>${esc(navn)}</td>${L.map((m, i) => cell(kulturSnitt(m.result, ids), i ? kulturSnitt(L[i - 1].result, ids) : null)).map(c => `<td class="mono">${c}</td>`).join('')}</tr>`;
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Område (1 = helt uenig, 5 = helt enig)</th>${L.map(m => `<th>${esc(String(m.from).slice(0, 4))}<div class="text-xs muted">${m.n} svar</div></th>`).join('')}</tr></thead><tbody>
+    ${Object.entries(A).map(([k, l]) => row(l, kulturQ(k))).join('')}${row('Samlet', kulturQ())}</tbody></table></div>`;
+}
+function kulturPanel() {
+  loadKultur(); const K = KULTUR; if (!K) return '';
+  const L = K.items || [], m = kulturOpen(), led = !!K.canManage && CTX.canEdit, siste = L.find(x => x.closed);
+  if (!L.length && !led) return '';
+  const status = m ? `<p class="text-sm">${esc(m.title)} pågår til ${fmtD(m.to)}.${m.n != null ? ` ${m.n} har svart.` : ''}${m.answered ? ' Du har svart.' : ''} Resultatet vises når målingen er lukket og minst ${K.min} har svart.</p>` : '';
+  const forFa = siste && siste.tooFew ? `<p class="text-sm muted">${esc(siste.title)}: for få svar til å vise resultat (under ${K.min}).</p>` : '';
+  const detalj = (() => { const s = kulturMed().at(-1); if (!s) return ''; return `<details class="text-sm"><summary style="cursor:pointer">Vis påstandene fra ${esc(s.title)}</summary><div class="tbl-wrap mt-2"><table class="tbl"><thead><tr><th>Påstand</th><th>Snitt</th><th>Uenig (1–2)</th><th>Enig (4–5)</th></tr></thead><tbody>${(K.questions || []).map(q => { const r = (s.result || {})[q.id] || {}, n = Object.values(r).reduce((a, b) => a + b, 0), pct = vs => n ? Math.round(vs.reduce((a, v) => a + (r[v] || 0), 0) / n * 100) + ' %' : '—'; return `<tr><td>${esc(q.text)}</td><td class="mono">${kulturSnitt(s.result, [q.id]) ?? '—'}</td><td class="mono">${pct([1, 2])}</td><td class="mono">${pct([4, 5])}</td></tr>`; }).join('')}</tbody></table></div></details>`; })();
+  const knapper = led ? (m ? `<button type="button" class="btn btn-sm" data-kultur-lukk="${esc(m.id)}">Lukk målingen</button>` : '<button type="button" class="btn btn-sm btn-primary" data-kultur-ny="1">Start måling</button>') : '';
+  return `<section class="panel mb-4"><div class="panel-head"><h2>Sikkerhetskultur</h2><span class="flex gap-2">${m && !m.answered ? `<button type="button" class="btn btn-sm" data-kultur-svar="${esc(m.id)}">Svar på målingen</button>` : ''}${knapper}</span></div>
+    <div class="panel-body flex flex-col gap-3">${!L.length ? '<p class="text-sm muted">Mål sikkerhetskulturen anonymt, for eksempel én gang i året. Valgfritt. Alle på landingsplassen svarer på tolv påstander. Ingen kan se hva den enkelte har svart.</p>' : ''}${status}${kulturTrend()}${forFa}${detalj}</div></section>`;
+}
+function kulturPrint() {
+  const L = kulturMed(); if (!L.length) return '';
+  const A = (KULTUR || {}).areas || {};
+  return `<h4>Måling av sikkerhetskultur</h4>${tbl(['Område', ...L.map(m => `${esc(String(m.from).slice(0, 4))} (${m.n} svar)`)], [...Object.entries(A).map(([k, l]) => [esc(l), ...L.map(m => kulturSnitt(m.result, kulturQ(k)) ?? '—')]), ['Samlet', ...L.map(m => kulturSnitt(m.result, kulturQ()) ?? '—')]])}<p style="font-size:9pt">Skala 1 (helt uenig) til 5 (helt enig). Anonyme svar.</p>`;
+}
+function kulturSvarForm(id) {
+  const K = KULTUR || {}, m = (K.items || []).find(x => x.id === id); if (!m) return;
+  const skala = [[1, 'Helt uenig'], [2, 'Uenig'], [3, 'Både og'], [4, 'Enig'], [5, 'Helt enig'], [0, 'Vet ikke']];
+  openModal(m.title, `<form id="kuForm" class="flex flex-col gap-4"><p class="text-sm">Svarene er anonyme. Serveren lagrer bare at du har svart, og summen av alle svar. Resultatet vises først når målingen er lukket og minst ${K.min} har svart.</p>
+    ${(K.questions || []).map((q, i) => `<fieldset class="flex flex-col gap-1"><legend class="text-sm font-semibold">${i + 1}. ${esc(q.text)}</legend><div class="flex flex-wrap gap-3">${skala.map(([v, l]) => `<label class="check text-sm"><input type="radio" name="${esc(q.id)}" value="${v}" ${v === 0 ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset>`).join('')}
+    <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Send svaret</button></div></form>`, {onMount: b => {
+      $('#kuForm', b).addEventListener('submit', async e => { e.preventDefault(); const fd = new FormData(e.target), svar = {};
+        (K.questions || []).forEach(q => { const v = +(fd.get(q.id) || 0); if (v) svar[q.id] = v; });
+        if (!Object.keys(svar).length) return toast('Svar på minst én påstand.');
+        try { await BR.kultur.svar(id, svar); closeModal(); toast('Takk. Svaret er registrert anonymt.'); loadKultur(true); }
+        catch (err) { toast('Svaret ble ikke sendt: ' + (err && err.message || err)); } }); }});
+}
+function kulturNyForm() {
+  openModal('Start måling av sikkerhetskultur', `<form id="kuNy" class="grid gap-3 sm:grid-cols-2">
+    <p class="text-sm sm:col-span-2">Alle med tilgang til landingsplassen får en melding på Min oversikt og svarer anonymt på tolv påstander. Påstandene er de samme hvert år, så trenden kan sammenlignes.</p>
+    ${fld('Navn', inp('kuT', 'Måling av sikkerhetskultur ' + today().slice(0, 4)), '', 'sm:col-span-2')}
+    ${fld('Fra', `<input class="inp" type="date" id="f-kuF" name="kuF" value="${today()}" required>`)}${fld('Til', `<input class="inp" type="date" id="f-kuTil" name="kuTil" value="${addDays(today(), 21)}" required>`)}
+    <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Start måling</button></div></form>`, {onMount: b => {
+      $('#kuNy', b).addEventListener('submit', async e => { e.preventDefault();
+        try { await BR.kultur.ny({title:$('#f-kuT', b).value.trim(), from:$('#f-kuF', b).value, to:$('#f-kuTil', b).value}); closeModal(); toast('Målingen er startet.'); loadKultur(true); }
+        catch (err) { toast('Målingen ble ikke startet: ' + (err && err.message || err)); } }); }});
+}
+document.addEventListener('click', async e => {
+  const sv = e.target.closest('[data-kultur-svar]'); if (sv) return kulturSvarForm(sv.dataset.kulturSvar);
+  if (e.target.closest('[data-kultur-ny]')) return kulturNyForm();
+  const lk = e.target.closest('[data-kultur-lukk]'); if (lk) { if (!arm(lk)) return; try { await BR.kultur.lukk(lk.dataset.kulturLukk); toast('Målingen er lukket.'); loadKultur(true); } catch (err) { toast('Ikke lukket: ' + (err && err.message || err)); } }
+});
 function policyNotice() {
   if (!(P.sm || P.op || P.lps || P.adm)) return ''; loadPolicy(); const p = POLICY; if (p === undefined || p === null) return '';
   if (!p.exists) return '<div class="notice crit mb-4">Det finnes ingen sikkerhetspolicy i dokumentasjonen. Last den opp i dokumentasjonen med typen «Sikkerhetspolicy»; den krever «lest og forstått» for alle.</div>';
@@ -2186,6 +2352,7 @@ function searchAll(q) {
     (S.risks || []).forEach(k => { if (hit(k.id, k.title, k.operation, whoName(k.owner))) out.push({open:`risk:${k.id}`, code:k.id, title:k.title, sub:`Risikovurdering · ${k.status}`}); });
     (S.meetings || []).forEach(m => { if (hit(m.id, m.board, boardBy(m.board).name, ...(m.decisions || []), ...(m.actions || []).map(a => a.text))) out.push({open:`meeting:${m.id}`, code:m.id, title:boardBy(m.board).name + ' ' + fmtD(m.date), sub:`Møte · ${m.status}`}); });
     (S.revs || []).forEach(v => { if (hit(v.id, v.name, v.summary, ...(v.findings || []).map(f => f.text))) out.push({open:`rev:${v.id}`, code:v.id, title:v.name, sub:`Revisjon · ${v.status}`}); });
+    supAll().forEach(x => { if (hit(x.id, x.name, x.service, x.approval, x.note)) out.push({open:`supplier:${x.id}`, code:x.id, title:x.name, sub:`Leverandør${x.service ? ' · ' + x.service : ''}`}); });
     /* 1.30.0: søket dekker også endringer, arbeid, kontroller, dokumenter og kravpunkter. */
     (S.changes || []).forEach(c => { if (hit(c.id, c.title, c.desc, whoName(c.owner))) out.push({open:`change:${c.id}`, code:c.id, title:c.title || '', sub:`Endring · ${chStText(c.status || c.step || '')}`}); });
     (S.works || []).forEach(w => { if (hit(w.id, w.title, w.desc, w.location)) out.push({open:`work:${w.id}`, code:w.id, title:w.title || '', sub:`Arbeid · ${w.status || ''}`}); });
@@ -2255,7 +2422,7 @@ function revForm(defId, v) {
   const tv = d.target.kind === 'sms' ? 'sms' : d.target.kind + ':' + d.target.id;
   openModal(isNew ? (def ? `Planlegg: ${esc(def.name)}` : 'Planlegg enkeltstående revisjon') : `Endre ${v.id}`, `<form id="rvForm" class="grid gap-4 sm:grid-cols-2">
     ${fld('Navn', inp('name', d.name, 'text', `required ${def ? 'disabled' : ''}`), def ? 'Fast revisjon fra innstillingene' : '', 'sm:col-span-2')}
-    ${fld('Type', sel('type', AUDIT_TYPES, isAuthType(d.type) ? AUTH_TYPE : d.type, def ? 'disabled' : ''), isAuthType(d.type) || !def ? 'Avvik fra tilsyn kan ikke lukkes før lukkedato fra myndigheten er registrert' : '')}
+    ${fld('Type', sel('type', AUDIT_TYPES, isAuthType(d.type) ? AUTH_TYPE : d.type, def ? 'disabled' : ''), isAuthType(d.type) || !def ? 'Tilsyn: avvik kan ikke lukkes før lukkedato fra myndigheten er registrert. Sikkerhetsdirektiv: skriv referansen i navnet, og registrer hvert pålagt tiltak som funn.' : '')}
     ${fld('Dato', inp('date', d.date, 'date', 'required'))}
     ${fld('Hva revideres', sel('target', [['sms', 'Hele SMS'], ...S.depts.filter(x => !x.mgmt).map(x => ['dept:' + x.id, 'Avdeling: ' + x.name]), ...atmAreas().map(a => ['area:' + a[0], 'Fagområde: ' + a[1]])], tv), 'Avvik går til avdelingen som revideres', 'sm:col-span-2')}
     ${fld('Revisjonsleder', whoSel('lead', d.lead ? 'u:' + d.lead : '', 'required', 'u'))}
@@ -2274,7 +2441,7 @@ function showRev(id) {
   const v = S.revs.find(x => x.id === id); if (!v) return closeModal();
   MODAL_CUR = () => showRev(id); andresPost(v);
   MODAL_OK = true;
-  const st = revStatus(v), can = canRevWork(v), def = auditDefs().find(a => a.id === v.def), mlfm = isAuthType(v.type);
+  const st = revStatus(v), can = canRevWork(v), def = auditDefs().find(a => a.id === v.def), mlfm = isAuthType(v.type), dir = v.type === DIR_TYPE;
   const fRow = f => { const r = revFindRep(f);
     return `<div class="flex flex-wrap items-start gap-3" style="border-bottom:1px dashed var(--line);padding-bottom:6px">
       <span class="shrink-0">${pill(f.kind, f.kind === 'Avvik' ? 'crit' : 'info', 'nodot')}</span>
@@ -2287,7 +2454,7 @@ function showRev(id) {
       ${v.summary ? `<p>${esc(v.summary)}</p>` : ''}${v.status === 'Gjennomført' && st[1] === 'warn' ? '<p class="text-xs muted">Revisjonen er gjennomført, men ikke ferdig: funn kan legges til og oppsummeringen endres til alle avvikssakene er lukket i saksflyten.</p>' : ''}</div>
     <section class="sec"><h3>Funn</h3>${(v.findings || []).map(fRow).join('') || '<p class="muted text-sm">Ingen funn registrert.</p>'}
       ${can ? `<form id="rfForm" class="grid gap-2 sm:grid-cols-[auto_minmax(0,2fr)] items-end">
-        ${fld('Type', sel('fKind', [['Avvik', mlfm ? 'Avvik fra myndigheten (blir sak)' : 'Avvik (blir sak)'], ['Observasjon', 'Observasjon']], 'Avvik'))}${fld('Funn', inp('fText', '', 'text', 'required'))}${kravList().length ? `<div class="sm:col-span-2">${fld('Kravpunkt i samsvarsovervåkingen', kravSel('fKrav', ''), 'Funnet vises på kravet under Samsvarsovervåking')}</div>` : ''}
+        ${fld('Type', sel('fKind', [['Avvik', dir ? 'Pålagt tiltak (blir sak)' : mlfm ? 'Avvik fra myndigheten (blir sak)' : 'Avvik (blir sak)'], ['Observasjon', dir ? 'Til orientering' : 'Observasjon']], 'Avvik'))}${fld(dir ? 'Hva myndigheten pålegger' : 'Funn', inp('fText', '', 'text', 'required'))}${kravList().length ? `<div class="sm:col-span-2">${fld('Kravpunkt i samsvarsovervåkingen', kravSel('fKrav', ''), 'Funnet vises på kravet under Samsvarsovervåking')}</div>` : ''}
         <div class="sm:col-span-2 grid gap-2 sm:grid-cols-3 items-end" id="rfAvvik">${fld('Avdeling for saken', sel('fDept', [['', 'Ingen (Safety Manager)'], ...S.depts.filter(x => !x.mgmt).map(x => [x.id, x.name])], revDeptFor(v)))}${fld('Fagområde', sel('fArea', [['', 'Velg …'], ...atmAreas().map(a => [a[0], a[1]])], v.target && v.target.kind === 'area' ? v.target.id : 'other'))}${fld('Alvorlighet', sel('fSev', 'ABCDE'.split('').map(k => [k, `${k} – ${SL(k)}`]), 'C'))}</div>
         <div class="sm:col-span-2 grid gap-2 sm:grid-cols-2 items-end" id="rfObs" hidden>${fld('Oppgave til (valgfritt)', whoSel('fOwner', ''))}${fld('Frist', inp('fDue', addDays(today(), 60), 'date'))}</div>
         <div><button class="btn btn-primary">Legg til funn</button></div></form>` : ''}</section>
@@ -2298,9 +2465,9 @@ function showRev(id) {
       $('#rfForm', el)?.addEventListener('submit', e => { e.preventDefault(); const text = $('#f-fText', el).value.trim(); if (!text) return;
         const f = {id:uid(), kind:kind.value, text}, kv = $('#f-fKrav', el); if (kv && kv.value) f.krav = kv.value;
         if (f.kind === 'Avvik') {
-          const nr = {id:nextId('RAP'), type:'Farlig forhold/avvik', title:text.slice(0, 90), desc:`Funn fra revisjon ${v.id} (${v.name}): ${text}`, area:$('#f-fArea', el).value || 'other', date:today(), time:new Date().toTimeString().slice(0, 5), location:'', immediate:'', severity:$('#f-fSev', el).value, anonymous:false, significant:false,
-            source:mlfm ? AUTH_SRC : 'Intern revisjon eller survey', audit:v.id, ...(f.krav ? {krav:f.krav} : {}), status:'Tiltak', dept:$('#f-fDept', el).value, reporter:MY_NAME, reporterId:U.id || '', createdBy:U.id || '', jc:{cls:'', note:'', q:{}}, capa:[], riskIds:[], inv:{}, feedback:{},
-            flow:[{at:lppStamp(), by:ME(), what:`Revisjonsfunn fra ${v.id}`}]};
+          const nr = {id:nextId('RAP'), type:'Farlig forhold/avvik', title:text.slice(0, 90), desc:dir ? `Pålagt i sikkerhetsdirektiv fra myndigheten ${v.id} (${v.name}): ${text}` : `Funn fra revisjon ${v.id} (${v.name}): ${text}`, area:$('#f-fArea', el).value || 'other', date:today(), time:new Date().toTimeString().slice(0, 5), location:'', immediate:'', severity:$('#f-fSev', el).value, anonymous:false, significant:false,
+            source:mlfm ? AUTH_SRC : dir ? DIR_TYPE : 'Intern revisjon eller survey', audit:v.id, ...(f.krav ? {krav:f.krav} : {}), status:'Tiltak', dept:$('#f-fDept', el).value, reporter:MY_NAME, reporterId:U.id || '', createdBy:U.id || '', jc:{cls:'', note:'', q:{}}, capa:[], riskIds:[], inv:{}, feedback:{},
+            flow:[{at:lppStamp(), by:ME(), what:dir ? `Pålagt tiltak fra sikkerhetsdirektiv ${v.id}` : `Revisjonsfunn fra ${v.id}`}]};
           nr.flow[0].what += '. Sendt til ' + whoHas(nr); S.reports.push(nr); f.reportId = nr.id;
         } else { const o = $('#f-fOwner', el).value; if (o) { f.owner = o; f.due = $('#f-fDue', el).value; f.done = false; } }
         v.findings = [...(v.findings || []), f]; revSync(S); save(f.kind === 'Avvik' ? `Avvik registrert som sak ${f.reportId}` : 'Observasjon registrert', v.id); showRev(v.id); render(); });
@@ -2338,7 +2505,7 @@ function viewProducts() {
   const card = (h, lead, form, btn) => `<section class="panel"><div class="panel-head"><h2>${h}</h2></div><div class="panel-body flex flex-col gap-3"><p class="text-sm muted">${lead}</p>${form}<div>${btn}</div></div></section>`;
   const period = `<div class="grid gap-2 grid-cols-2"><label class="fld"><span class="fld-l">Fra</span><input class="inp" type="date" data-pr="prFrom" value="${esc(UI.prFrom)}"></label><label class="fld"><span class="fld-l">Til</span><input class="inp" type="date" data-pr="prTo" value="${esc(UI.prTo)}"></label></div>`;
   if (!isMil() && (UI.prTab === 'aars' || UI.prTab === 'endring')) UI.prTab = 'rapporter';
-  const tabsHtml = tabs('prTab', [['rapporter', 'Rapporter'], ...(isMil() ? [['aars', 'Årsrapport'], ['endring', 'Endringsrapport til myndigheten']] : []), ['logg', 'Sikkerhetslogg']]);
+  const tabsHtml = tabs('prTab', [['rapporter', 'Rapporter'], ...(isMil() ? [['aars', 'Årsrapport'], ['endring', 'Endringsrapport til myndigheten']] : []), ['logg', 'Endringslogg']]);
   if (UI.prTab === 'aars') return pageHead('Sluttprodukter', 'Rapporter', '', 'Årsrapport til militær luftfartsmyndighet (forskriften § 16). Tallene fylles inn av systemet. Vurderingene skriver dere her, og de lagres per år.') + tabsHtml + viewAnnual();
   if (UI.prTab === 'endring') return pageHead('Sluttprodukter', 'Rapporter', '', 'Endringer ved landingsplassen som påvirker godkjenningsvilkårene, rapporteres til militær luftfartsmyndighet (forskriften § 16). Legg ved risikovurderingen.') + tabsHtml + viewChangeReports();
   if (UI.prTab === 'logg') { const lg = viewStanag(), k = lg.indexOf('<section'); return pageHead('Sluttprodukter', 'Rapporter', '', 'Alle endringer i SMS med tidspunkt og bruker.') + tabsHtml + (k < 0 ? lg : lg.slice(k)); }
@@ -2397,7 +2564,7 @@ function printMR(y) {
     <h3>${lagTopic('b')}</h3>${tbl(['Avdeling', 'Saker i året'], Object.entries(byDept).sort((x, z) => z[1] - x[1]).map(([d, n]) => [esc(d), n]))}${note('b')}
     <h3>${lagTopic('c')}</h3><p>${reps.length} saker i ${y} (${reps.filter(r => ['A', 'B'].includes(r.severity)).length} med alvorlighet A–B), ${cl.length} lukket, median saksbehandlingstid ${median(cl.map(r => Math.max(0, daysBetween(r.date, closedAt(r))))) ?? '—'} dager. Saker per måned siste 12: ${perMonth.join(' · ')}.</p>${indTable()}${tbl(['Topp 5 fagområder', 'Antall'], ((indicators().find(x => x.k === 'atm') || {}).top5 || []).map(([ar, n]) => [esc(AREA(ar)), n]))}${note('c')}
     <h3>${lagTopic('d')}</h3>${goals.length ? tbl(['Mål', 'Ansvarlig', 'Frist', 'Status'], goals.map(g => [esc(g.text), whoText(g.owner), fmtD(g.due), g.done ? 'Nådd' : 'Åpen'])) : '<p>Ingen sikkerhetsmål er registrert i møtene.</p>'}${note('d')}
-    <h3>${lagTopic('e')}</h3><p>${reps.filter(r => r.type === 'Nestenulykke').length} nestenulykker og ${S.reports.filter(r => r.type === 'Forbedringsforslag' && inP(r.date, a, b)).length} forbedringsforslag rapportert, ${reps.filter(r => r.anonymous).length} konfidensielle. ${S.lessons.filter(l => inP(l.date, a, b)).length} sikkerhetsmeldinger sendt.</p>${note('e')}
+    <h3>${lagTopic('e')}</h3><p>${reps.filter(r => r.type === 'Nestenulykke').length} nestenulykker og ${S.reports.filter(r => r.type === 'Forbedringsforslag' && inP(r.date, a, b)).length} forbedringsforslag rapportert, ${reps.filter(r => r.anonymous).length} konfidensielle. ${S.lessons.filter(l => inP(l.date, a, b)).length} sikkerhetsmeldinger sendt.</p>${kulturPrint()}${note('e')}
     <h3>${lagTopic('f')}</h3>${tbl(['Område', 'Status'], [['Kontroller utført i tide', `${ckOk} av ${recs12.length} gjennomføringer`], ['Møter gjennomført', `${mts.length} (${[...new Set(mts.map(m => m.board))].join(', ') || '—'})`], ['Kompetanse', `${roles.filter(r => r[3] === 'Oppfylt').length} av ${roles.length} roller oppfylt`], ['Sikkerhetspolicy', POLICY && POLICY.exists ? `${esc(POLICY.title)}: lest av ${POLICY.read} av ${POLICY.readers}` : 'Ingen sikkerhetspolicy i dokumentasjonen'], ['Risikovurderinger', `${S.risks.filter(k => k.status === 'Akseptert').length} aksepterte, ${S.risks.filter(k => k.status === 'Til akseptanse').length} til akseptanse`]])}${tbl(['Rolle', 'Avdeling', 'Har rollen', 'Status'], roles)}${note('f')}
     <h3>${lagTopic('g')}</h3>${prevLag ? tbl(['Oppdrag fra ' + prevLag.id + ' (' + fmtD(prevLag.date) + ')', 'Ansvarlig', 'Frist', 'Status'], prevTasks.map(x => [esc(x.text), whoText(x.owner), fmtD(x.due), x.done ? 'Utført' : 'Åpen'])) : '<p>Ingen tidligere gjennomgang registrert.</p>'}${note('g')}
     <h3>${lagTopic('h')}</h3>${tbl(['Endringsmelding', 'Hva', 'Dato', 'Status'], (S.changes || []).filter(c => inP(c.date, a, b)).map(c => [`${c.id} ${esc(c.title)}`, esc(CHANGE_KINDS.filter(([k]) => (c.kinds || {})[k]).map(([, l]) => l).join(', ')), fmtD(c.date), esc(c.status)]))}${note('h')}
@@ -2414,6 +2581,7 @@ function mappeOrg() {
   const funcs = ['lpsjef', 'smgr', ...(pr.easa ? ['am', 'cmm'] : [])];
   const fRow = f => { const who = ppl.filter(p => (p.funcs || []).includes(f)).map(p => p.name), dep = (S.deputies || {})[f]; return [esc(lbl[f] || FUNC_NAMES[f] || f), who.length ? esc(who.join(', ')) : '<b>Ingen har funksjonen</b>', dep ? esc(personName(dep)) : '—']; };
   return `<h3>Ledelse</h3>${smPrintLine()}${tbl(['Funksjon', 'Hvem', 'Stedfortreder'], funcs.map(fRow))}
+    <h3>Leverandører og innleide tjenester</h3>${tbl(['Leverandør', 'Leverer', 'Godkjenning', 'Ansvarlig', 'Neste evaluering', 'Merknader'], supAll().filter(x => x.active !== false).map(x => [esc(x.name), esc(x.service || ''), x.certified ? esc(x.approval || 'Godkjent') + (x.approvalTo ? ' til ' + fmtD(x.approvalTo) : '') : 'Under plassens godkjenning', whoText(x.owner) || '—', fmtD(x.nextEval) || '—', supIssues(x).map(([t]) => esc(t)).join('<br>') || 'I orden']))}
     <h3>Avdelinger</h3>${tbl(['Avdeling', 'Leder', 'Stedfortreder', 'Særskilt ansvar', 'Medlemmer'], (S.depts || []).map(d => [esc(d.name), d.leader ? esc(personName(d.leader)) : '<b>Ingen leder</b>', d.deputy ? esc(personName(d.deputy)) : '—', (d.duties || []).filter(u => (u.holders || []).length).map(u => `${esc(u.title)}: ${(u.holders || []).map(personName).filter(Boolean).map(esc).join(', ')}`).join('<br>') || '—', String((d.members || []).length)]))}`;
 }
 function mappeKomp() {
@@ -2598,7 +2766,7 @@ function viewMine() {
   const W = { vaer: weatherPanel, kalender: startCalPanel, meldinger: () => mineRep, inspeksjon: startInspPanel, ledelse: startLedPanel }, cfg = startCfg();
   const vis = id => cfg.some(x => x.id === id && x.on), widgets = cfg.filter(x => x.on && W[x.id]).map(x => W[x.id]()).join('');
   return pageHead(`${esc(S.site)} · ${fmtD(today())}`, 'Min oversikt', `<button class="btn btn-primary btn-big" data-new="report">${lppIco('report')} Meld fra</button><button class="btn" data-new="proposal">${lppIco('bulb')} Forbedringsforslag</button>${P.lead ? `<button class="btn" data-new="orm">${lppIco('shield')} Ny risikovurdering</button>` : ''}<button class="btn" data-new="work">${lppIco('hard')} Arbeid</button>${CTX.masterMode ? '' : `<button class="btn" data-gomod="adm" title="Dokumentasjon: instrukser, prosedyrer, håndbøker og rapporter">${lppIco('doc')} Dokumentasjon</button>`}`,
-    'Det som venter på deg: saker i ditt steg, oppgaver, varsler, avdelingens kontroller og dokumenter du må lese.') + (onbOn(S) && onbCan() ? onbPanel() : '') + welcomePanel() + searchPanel() + myPanels() + modTasksPanel() + healthLine() + widgets + drillPanel() + (lpsOnly() ? '' : myChecksPanel() + deptCompPanel()) + myCompPanel() + docsPanel() + mgmtLinksPanel() +
+    'Det som venter på deg: saker i ditt steg, oppgaver, varsler, avdelingens kontroller og dokumenter du må lese.') + (onbOn(S) && onbCan() ? onbPanel() : '') + welcomePanel() + kulturNotice() + searchPanel() + myPanels() + modTasksPanel() + healthLine() + widgets + drillPanel() + (lpsOnly() ? '' : myChecksPanel() + deptCompPanel()) + myCompPanel() + docsPanel() + mgmtLinksPanel() +
   (() => { const mr = S.risks.filter(k => U.id && k.createdBy === U.id); return mr.length ? `<section class="panel mb-6"><div class="panel-head"><h2>Mine risikovurderinger</h2></div><div>${mr.map(srmRow).join('')}</div></section>` : ''; })() +
   (vis('meldinger') ? '' : `<p class="text-sm muted mb-4">Mine rapporter er skjult på startsiden. Du finner dem under Saker.</p>`) +
   `<p class="text-sm"><button type="button" class="btn btn-sm btn-ghost" id="startTilpass">Tilpass startsiden</button></p>`;
@@ -2698,7 +2866,7 @@ function viewBilde() {
   const extra = policyNotice() + (noLead.length && (P.adm || P.sm || P.op || P.lps) ? `<div class="notice warn mb-4">Saker i ${noLead.length} fagområde${noLead.length > 1 ? 'r' : ''} går til Safety Manager fordi avdelingen som mottar dem ikke har leder: ${esc(noLead.join(', '))}. Sett leder under Brukere og organisasjon → Avdelinger og roller.</div>` : '') + (ul ? `<div class="notice warn mb-4">${ul} ansvarsfelt er fritekst som ikke er koblet til en bruker eller rolle. Oppgavene havner ikke hos noen før en bruker eller rolle er valgt.</div>` : '') +
     `<section class="panel mb-4"><div class="panel-head"><h2>Åpne saker per steg</h2><span class="text-xs muted">Frister: tiltak ${frister().tiltak} d · evaluering ${frister().eval} d · lukking ${frister().close} d</span></div>
       <div class="panel-body grid gap-3 sm:grid-cols-3">${byStep.map(([s, a, o]) => `<button type="button" class="tile s-${o.length ? 'crit' : a.length ? 'info' : 'ok'}" data-nav="rapporter"><span class="eyebrow">${s}</span><span class="v">${a.length}</span><span class="text-xs muted">${o.length} over frist i steget</span></button>`).join('')}</div></section>`;
-  return i < 0 ? extra + goalPanel() + indPanel() + atmTopPanel(indicators()) + bildeMapPanel() + full : full.slice(0, i) + extra + goalPanel() + indPanel() + atmTopPanel(indicators()) + bildeMapPanel() + full.slice(i);
+  return i < 0 ? extra + goalPanel() + kulturPanel() + indPanel() + atmTopPanel(indicators()) + bildeMapPanel() + full : full.slice(0, i) + extra + goalPanel() + kulturPanel() + indPanel() + atmTopPanel(indicators()) + bildeMapPanel() + full.slice(i);
 }
 function viewDashboardFull() {
   const t = today();
@@ -3054,7 +3222,8 @@ function capaMake(r, c, x) {
     const i = {id:uid(), n:c.action, types:r.type && r.type !== 'Forbedringsforslag' ? [r.type] : [], areas:r.area ? [r.area] : [], sev:[], max:Math.max(0, +x.max || 0), y:'', days:365, on:true, srcRefs:[ref]};
     S.indCustom = [...(S.indCustom || []), i];
     const m = (S.meetings || []).filter(z => (z.board === 'LG' || z.board === 'LPF') && z.status === 'Planlagt' && z.date >= today()).sort((a, b) => a.date < b.date ? -1 : 1)[0];
-    if (m) { m.goals = [...(m.goals || []), {id:uid(), text:c.action, owner:c.owner, due:c.due, done:false, src:ref}]; }
+    /* 1.37.0: møtet får en oppgave om å følge opp målet (ikke lenger «mål» i møtet). */
+    if (m) { m.actions = [...(m.actions || []), {id:uid(), text:'Følg opp mål: ' + c.action, owner:c.owner, due:c.due, done:false, src:ref}]; }
     c.made = {kind:'ind', id:i.id, meeting:m ? m.id : ''};
   } else return '';
   c.status = 'Fullført'; c.doneBy = MY_NAME || ME(); c.doneAt = today(); return '';
@@ -3324,7 +3493,10 @@ function showReport(id) {
     ${`<section class="sec"><h3>${isProposal ? 'Forbedringsforslag' : 'Avviksprosess'}</h3>${reportTrack(r)}
       ${!isProposal && r.capa.length && r.capa.some(c => c.status !== 'Verifisert') ? `<p class="text-sm muted">Avviket kan lukkes når alle tiltak har status Verifisert. ${r.capa.filter(c => c.status === 'Verifisert').length} av ${r.capa.length} er verifisert.</p>` : ''}
       ${isAuthSrc(r.source) ? `<div class="notice">Avviket kommer fra ${r.source === MLFM_SRC ? 'militær luftfartsmyndighet' : 'myndigheten'}. Saken kan ikke lukkes før lukkedato fra myndigheten er registrert.</div>
-        <form id="mlaForm" class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] items-end">${fld('Lukket av myndigheten', inp('mlaClosed', r.mlaClosed || '', 'date'))}${fld('Referanse', inp('mlaRef', r.mlaRef || '', 'text', 'placeholder="Brev eller e-post fra myndigheten"'))}<button class="btn btn-sm">Lagre</button></form>` : ''}</section>`}
+        ${authDueChip(r)}
+        <form id="mlaForm" class="grid gap-3 sm:grid-cols-3 items-end">${fld('Frist avtalt med myndigheten', inp('mlaDue', r.mlaDue || '', 'date'), 'Fristen for å vise at tiltakene er gjennomført')}${fld('Tiltaksplan sendt', inp('mlaPlan', r.mlaPlan || '', 'date'), 'Årsak og tiltaksplan sendt til myndigheten')}${fld('Gjennomføring vist', inp('mlaShown', r.mlaShown || '', 'date'), 'Dokumentasjon av gjennomførte tiltak sendt')}
+          ${(CTX.profile || {}).easa ? fld('Bakkeoperatører informert', inp('mlaGh', r.mlaGh || '', 'date'), 'Når avviket påvirker risikoen eller ansvaret til bakkeoperatører på plassen (ADR.OR.C.020(d), fra 27.03.2028)') : ''}${fld('Lukket av myndigheten', inp('mlaClosed', r.mlaClosed || '', 'date'))}${fld('Referanse', inp('mlaRef', r.mlaRef || '', 'text', 'placeholder="Brev eller e-post fra myndigheten"'))}
+          <div class="sm:col-span-3 flex justify-end"><button class="btn btn-sm btn-primary">Lagre oppfølging mot myndigheten</button></div></form>` : ''}</section>`}
     ${!isProposal && (r.significant || P.sm) ? `<section class="sec" data-perm="handle">
       <h3>Betydelig sikkerhetsmessig betydning</h3>
       ${P.sm ? `<label class="check"><input type="checkbox" id="sigBox" ${r.significant ? 'checked' : ''}><span>Saken har betydelig sikkerhetsmessig betydning <span class="text-xs muted">(${r.sigSet === undefined ? 'satt automatisk ut fra alvorlighet A eller B' : 'satt av Safety Manager'})</span></span></label>` : ''}
@@ -3401,7 +3573,10 @@ function showReport(id) {
     $$('[data-flow]', b).forEach(x => x.addEventListener('click', () => flowAct(r, x.dataset.flow, b)));
     if ($('#resOut', b)) $('#f-resP', b).dispatchEvent(new Event('change', {bubbles:true}));
     $('#f-rStatus', b)?.addEventListener('change', e => { const err = closeBlock(r, e.target.value); if (err) { e.target.value = r.status; toast(err); return; } r.status = e.target.value; save('Status endret til ' + r.status, r.id); showReport(id); render(); });
-    $('#mlaForm', b)?.addEventListener('submit', e => { e.preventDefault(); r.mlaClosed = $('#f-mlaClosed', b).value; r.mlaRef = $('#f-mlaRef', b).value.trim(); save('Lukking fra myndigheten registrert', r.id); showReport(id); render(); });
+    $('#mlaForm', b)?.addEventListener('submit', e => { e.preventDefault(); const v = k => ($('#f-' + k, b) || {}).value || '';
+      if (v('mlaShown') && v('mlaShown') > today()) return toast('Datoen for vist gjennomføring kan ikke være frem i tid.');
+      ['mlaDue', 'mlaPlan', 'mlaShown', 'mlaGh'].forEach(k => { if ($('#f-' + k, b)) r[k] = v(k); });
+      r.mlaClosed = v('mlaClosed'); r.mlaRef = v('mlaRef').trim(); save('Oppfølging mot myndigheten registrert', r.id); showReport(id); render(); });
     $('#invForm', b)?.addEventListener('submit', e => { e.preventDefault();
       r.inv = {...(r.inv || {}), lead:$('#f-invLead', b).value, chainDate:$('#f-invChainDate', b).value, findings:$('#f-invFindings', b).value.trim()};
       save('Granskning lagret', r.id); showReport(id); render(); });
@@ -4426,8 +4601,9 @@ function regForm(m) {
     ${b.topics.length ? `<div class="form-sub">Faste agendapunkter</div>${b.topics.map(t => fld(esc(t[1]), txt('note:' + t[0], (m.notes || {})[t[0]] || '', 2, 'placeholder="Notat (valgfritt)"'))).join('')}` : ''}
     ${fld('Vedtak', txt('decisions', (m.decisions || []).join('\n'), 3), 'Ett vedtak per linje')}
     <div class="form-sub">Oppgaver</div><div id="mTasks" class="flex flex-col gap-2">${(m.actions || []).map(a => row('task', a)).join('')}</div><div><button type="button" class="btn btn-sm" data-rowadd="task">Legg til oppgave</button></div>
-    <div class="form-sub">Mål</div><div id="mGoals" class="flex flex-col gap-2">${(m.goals || []).map(a => row('goal', a)).join('')}</div><div><button type="button" class="btn btn-sm" data-rowadd="goal">Legg til mål</button></div>
-    ${fld('Ingen oppgaver fra møtet? Begrunn', txt('noTasksWhy', m.noTasksWhy || '', 2, 'placeholder="F.eks. Bare orienteringssaker. Ingen nye tiltak."'), 'Et møte avsluttes med minst én oppgave eller ett mål, eller en begrunnelse.')}
+    ${(m.goals || []).length ? `<div class="form-sub">Mål ført før 1.37.0</div><div id="mGoals" class="flex flex-col gap-2">${m.goals.map(a => row('goal', a)).join('')}</div>` : '<div id="mGoals" hidden></div>'}
+    <p class="text-xs muted">Sikkerhetsmål med indikator settes under Sikkerhetsbildet. Det møtet bestemmer at noen skal gjøre, føres som oppgave.</p>
+    ${fld('Ingen oppgaver fra møtet? Begrunn', txt('noTasksWhy', m.noTasksWhy || '', 2, 'placeholder="F.eks. Bare orienteringssaker. Ingen nye tiltak."'), 'Et møte avsluttes med minst én oppgave, eller en begrunnelse.')}
     <details><summary class="text-sm font-semibold" style="cursor:pointer">Risikovurderinger behandlet</summary><div class="grid sm:grid-cols-2 gap-1 mt-2">${S.risks.map(k => `<label class="check"><input type="checkbox" name="riskIds" value="${k.id}" ${(m.riskIds || []).includes(k.id) ? 'checked' : ''}><span><span class="code">${k.id}</span> ${esc(k.title)}</span></label>`).join('') || '<span class="muted">Ingen.</span>'}</div></details>
     ${b.mr ? `<div class="form-sub">Resultat av ledelsens gjennomgang – beslutningsgrunnlag</div><p class="text-xs muted">Grunnlaget skrives under de faste agendapunktene over. Her: er punktet behandlet, og hva ble besluttet.</p>
       <label class="check"><input type="checkbox" name="mrDone" ${mr.done ? 'checked' : ''}><span>Møtet omfatter ledelsens gjennomgang av SMS.</span></label>
@@ -4636,8 +4812,8 @@ function competenceReqForm(role, q) {
 }
 function viewStanag() {
   const q = UI.logQ.toLowerCase(), rows = S.log.filter(l => !q || [l.msg, l.ref, l.user].join(' ').toLowerCase().includes(q)).slice(0, 400);
-  return pageHead('Sporbarhet', 'Sikkerhetslogg', '', 'Alle endringer i SMS med tidspunkt og bruker.') + `<section class="panel"><div class="panel-head"><h2>Sikkerhetslogg</h2>
-    <input class="inp" id="logQ" type="search" placeholder="Søk i loggen …" value="${esc(UI.logQ)}" style="max-width:280px" aria-label="Søk i sikkerhetsloggen"></div>
+  return pageHead('Sporbarhet', 'Endringslogg', '', 'Alle endringer i SMS med tidspunkt og bruker.') + `<section class="panel"><div class="panel-head"><h2>Endringslogg</h2>
+    <input class="inp" id="logQ" type="search" placeholder="Søk i loggen …" value="${esc(UI.logQ)}" style="max-width:280px" aria-label="Søk i endringsloggen"></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tidspunkt</th><th>Bruker</th><th>Hendelse</th><th>Referanse</th></tr></thead><tbody>
     ${rows.map(l => `<tr><td class="mono text-xs" style="white-space:nowrap">${fmtD(l.ts.slice(0, 10))} ${l.ts.slice(11, 16)}</td><td>${esc(l.user)}</td><td>${esc(l.msg)}</td><td class="mono text-xs">${esc(l.ref)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Ingen loggføringer.</td></tr>'}
     </tbody></table></div></section>`;
@@ -4661,7 +4837,8 @@ document.addEventListener('click', e => {
   if (ds.open) { const i = ds.open.indexOf(':'), kind = ds.open.slice(0, i), id = ds.open.slice(i + 1);
     return ({report: showReport, risk: showRisk, meeting: showMeeting,
       lesson: x => showMsg(x), inbox: x => showInbox(x), rev: showRev, work: showWork, change: showChange, task: showTask, fullmakt: showFullmakt,
-      check: x => { const c = (S.checks || []).find(y => y.id === x); if (c) checkForm(c); }})[kind]?.(id); }
+      check: x => { const c = (S.checks || []).find(y => y.id === x); if (c) checkForm(c); },
+      supplier: x => { const c = supAll().find(y => y.id === x); if (c) supplierForm(c); }})[kind]?.(id); }
   if (ds.cell !== undefined && !t.closest('#modal')) { UI.riskCell = UI.riskCell === ds.cell ? '' : ds.cell; UI.riskTab = 'fare'; if (view !== 'risiko') location.hash = 'risiko'; else render(); return; }
   if (ds.rstatus !== undefined) { UI.riskStatus = ds.rstatus; return render(); }
   if (ds.board) { UI.board = ds.board; return render(); }
@@ -5301,7 +5478,9 @@ function startScreen() {
    De gjelder alle landingsplasser. På hver landingsplass legges de inn som «sentralt fastsatt» og kan ikke endres lokalt;
    lokale felt (ansvarlig, dokumentasjonssted, gjennomføringer, stedfortreder, lokale krav) beholdes. */
 /* Faste revisjoner fastsatt av Master Admin: navn, type, frekvens, hjemmel, påkrevd/valgfri. */
-const AUDIT_TYPES = ['Intern', 'Ekstern', AUTH_TYPE];
+/* 1.36.0: sikkerhetsdirektiv og pålegg fra myndigheten (EASA: ADR.OR.C.025). Hvert pålagt tiltak blir en sak med tiltak, frist og verifisering. */
+const DIR_TYPE = 'Sikkerhetsdirektiv fra myndigheten';
+const AUDIT_TYPES = ['Intern', 'Ekstern', AUTH_TYPE, DIR_TYPE];
 const AUDIT_STD = [{id:'rv-sms', name:'Intern revisjon av SMS', type:'Intern', freqMonths:12, ref:'', required:false}];
 const MASTER_KEYS = [['roles', 'id'], ['boards', 'code'], ['checks', 'id'], ['hazLib', 'id']];
 const LOCAL_FIELDS = {roles:[], checks:['owner', 'docWhere', 'records', 'dept', 'active', 'docRefs', 'localDays', 'onb'], boards:['active', 'docRefs', 'localMonths', 'onb'], hazLib:[]};
@@ -5456,7 +5635,7 @@ function mAuditForm(i) {
   const isNew = i == null, a = isNew ? {id:'rv-' + uid(), name:'', type:'Intern', freqMonths:12, ref:'', required:false} : S.audits[i];
   openModal(isNew ? 'Ny fast revisjon' : a.name, `<form id="mrForm" class="grid gap-4 sm:grid-cols-2">
     ${fld('Navn', inp('name', a.name, 'text', 'required placeholder="F.eks. Intern revisjon av SMS"'), '', 'sm:col-span-2')}
-    ${fld('Type', sel('type', AUDIT_TYPES, a.type))}${fld('Frekvens', sel('freqMonths', [[6, 'Halvårlig'], [12, 'Årlig'], [24, 'Annethvert år'], [36, 'Hvert tredje år']], a.freqMonths))}
+    ${fld('Type', sel('type', AUDIT_TYPES.filter(t => t !== DIR_TYPE), a.type))}${fld('Frekvens', sel('freqMonths', [[6, 'Halvårlig'], [12, 'Årlig'], [24, 'Annethvert år'], [36, 'Hvert tredje år']], a.freqMonths))}
     ${fld('Hjemmel eller referanse', inp('ref', a.ref), '', 'sm:col-span-2')}
     <label class="check sm:col-span-2"><input type="checkbox" name="required" ${a.required ? 'checked' : ''}><span><b>Påkrevd</b>: i bruk på alle landingsplasser automatisk. Uten avkrysning er revisjonen valgfri.</span></label>
     <div class="sm:col-span-2 flex justify-between gap-2 flex-wrap">${isNew ? '<span></span>' : '<button type="button" class="btn btn-danger" id="mrDel">Slett</button>'}<span class="flex gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Lagre</button></span></div></form>`, {onMount: b => {

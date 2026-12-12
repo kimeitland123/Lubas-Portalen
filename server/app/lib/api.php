@@ -85,6 +85,10 @@ final class Api {
       case 'ltAdd': return Tjenester::ltRegistrer($me, felt($a, 'x'));
       case 'ltSet': Tjenester::ltSett($me, self::s($a, 'id', 100), felt($a, 'patch'), felt($a, 'entry')); return ['ok' => true];
       case 'compare': return Tjenester::sammenligning($me);
+      case 'kulturList': return Kultur::liste($me, self::s($a, 'aid', 60));
+      case 'kulturNew': return Kultur::ny($me, self::s($a, 'aid', 60), felt($a, 'x'));
+      case 'kulturClose': Kultur::lukk($me, self::s($a, 'id', 40)); return ['ok' => true];
+      case 'kulturAnswer': return Kultur::svar($me, self::s($a, 'id', 40), felt($a, 'svar'));
       case 'myCalendar': return Kalender::mine($me, self::s($a, 'from', 10), self::s($a, 'to', 10));
       case 'userOpenWork': return Tjenester::apneOppgaver($me, self::s($a, 'id', 40));
       case 'userMoveWork': Tjenester::flyttOppgaver($me, self::s($a, 'id', 40), self::s($a, 'aid', 60), self::s($a, 'to', 60)); return ['ok' => true];

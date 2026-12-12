@@ -395,6 +395,73 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(btw.bow && btw.skjema, 'Bow-tie: årsak, forebyggende og begrensende barrierer og konsekvens vises på risikovurderingen');
   ok(JSON.stringify(btw.hist) === '["Implementert"]' && Array.isArray(btw.gaps) && btw.gaps.length === 0, 'Bow-tie: statusendring lagres med dato, og en fare med virksomme barrierer på begge sider har ingen svakhet ' + JSON.stringify(btw));
   ok(btw.tab, 'Bow-tie: fanen Barrierer viser alle barrierene');
+  // Leverandører (1.35.0, ADR.OR.D.010): register, mangler vises, oppgave når evalueringen nærmer seg, søk
+  const lev = sf ? await sf.evaluate(async () => {
+    const vent = ms => new Promise(r => setTimeout(r, ms));
+    UI.orgTab = 'lev'; LPP_go('organisasjon'); await vent(400);
+    document.querySelector('[data-supnew]').click(); await vent(300);
+    document.getElementById('f-supN').value = 'Lysservice AS'; document.getElementById('f-supS').value = 'Vedlikehold av lysanlegg';
+    document.getElementById('f-supE').value = today(); document.querySelector('#supForm button.btn-primary').click(); await vent(800);
+    const x = supAll().find(y => y.name === 'Lysservice AS'), txt = document.getElementById('view').textContent;
+    const oppg = myTasks().some(t => t.id === 'sup-eval:' + (x && x.id)), sok = searchAll('Lysservice').some(r => r.open === 'supplier:' + (x && x.id));
+    return { lagret: !!x, mangler: /Mangler skriftlig avtale/.test(txt) && /Ingen revisjon før avtalen/.test(txt), oppg, sok };
+  }) : {};
+  ok(lev.lagret && lev.mangler && lev.oppg && lev.sok, 'Leverandører: registrert, mangler vises, oppgave om evaluering og treff i søket ' + JSON.stringify(lev));
+  const fm = sf ? await sf.evaluate(async () => { S.meetings = S.meetings || []; let m = S.meetings.find(x => x.status === 'Planlagt'); if (!m) { m = {id:nextId('MØT'), board:((S.boards || [])[0] || {}).code || 'LG', date:today(), status:'Planlagt', actions:[], goals:[], decisions:[], riskIds:[]}; S.meetings.push(m); }
+    regForm(m); await new Promise(r => setTimeout(r, 400)); const ut = { nyttMal: !!document.querySelector('#modal [data-rowadd="goal"]'), logg: FULL_VIEWS.stanag[0] }; closeModal(); return ut; }) : {};
+  ok(fm.nyttMal === false && fm.logg === 'Endringslogg', 'Forenkling: nye møter får ikke «Legg til mål», og loggen heter Endringslogg ' + JSON.stringify(fm));
+  // Sikkerhetsdirektiv fra myndigheten (1.36.0, ADR.OR.C.025): hvert pålagt tiltak blir sak
+  const sd = sf ? await sf.evaluate(async () => {
+    const vent = ms => new Promise(r => setTimeout(r, ms));
+    const v = {id:nextId('REV'), def:'', name:'SD-2026-01 Fuglerisiko', type:DIR_TYPE, target:{kind:'sms', id:''}, date:today(), lead:U.id, team:[], status:'Planlagt', findings:[], summary:''};
+    S.revs.push(v); await save('test'); showRev(v.id); await vent(400);
+    const lbl = (document.querySelector('#f-fKind option[value="Avvik"]') || {}).textContent || '';
+    document.getElementById('f-fText').value = 'Innfør daglig fugletelling'; document.querySelector('#rfForm button.btn-primary').click(); await vent(800);
+    const f = S.revs.find(x => x.id === v.id).findings[0], r = f && S.reports.find(x => x.id === f.reportId); closeModal();
+    return { lbl, sak: !!r, kilde: r && r.source, desc: r && r.desc, typer: AUDIT_TYPES.includes(DIR_TYPE) };
+  }) : {};
+  ok(sd.typer && /Pålagt tiltak/.test(sd.lbl) && sd.sak && sd.kilde === 'Sikkerhetsdirektiv fra myndigheten' && /sikkerhetsdirektiv/.test(sd.desc || ''), 'Sikkerhetsdirektiv: pålagt tiltak blir sak med kilde og henvisning ' + JSON.stringify(sd));
+  // Språkferdighet (1.38.0, ADR.OPS.B.029): nivået styrer ny vurdering, ekspertnivå uten utløp, under operativt nivå oppfyller ikke
+  const spr = sf ? await sf.evaluate(async () => {
+    const vent = ms => new Promise(r => setTimeout(r, ms)), q = {lang:true, required:true, validMonths:48};
+    const fun = { op: compExp(q, {date:'2026-01-10', level:4}) === '2030-01-10', utv: compExp(q, {date:'2026-01-10', level:5}) === '2032-01-10',
+      eks: compExp(q, {date:'2026-01-10', level:6}) === '' && compStatus({date:'2026-01-10', level:6}, q)[1] === 'ok', under: compStatus({date:'2026-01-10', level:3}, q)[0] === 'Under operativt nivå' };
+    const pid = ((CTX.people || []).find(p => canComp(p.id)) || {}).id; if (!pid) return { ...fun, form: 'ingen person' };
+    const t = {id:'kp-lang-test', name:'Språkferdighet (test)', ref:'ADR.OPS.B.029', lang:true, required:true, validMonths:48, source:'lokal'};
+    S.depts = [...(S.depts || []), {id:'tmp-lang-d', name:'Testavdeling', members:[pid], duties:[], reqs:[t]}];
+    compForm(pid); await vent(300); const f = document.getElementById('kForm');
+    f.elements['d:kp-lang-test'].value = '2026-02-01'; f.elements['l:kp-lang-test'].value = '5'; f.elements['l:kp-lang-test'].dispatchEvent(new Event('change', {bubbles:true}));
+    const ut = f.elements['e:kp-lang-test'].value; f.elements['i:kp-lang-test'].value = 'Språksenteret'; f.querySelector('button.btn-primary').click(); await vent(800);
+    const c = compOf(pid, 'kp-lang-test'), lagret = !!c && c.level === 5 && c.exp === '2032-02-01' && c.lang === 'Engelsk' && c.issuer === 'Språksenteret';
+    S.depts = S.depts.filter(x => x.id !== 'tmp-lang-d'); S.comps = S.comps.filter(x => x !== c); await save('test');
+    return { ...fun, ut, lagret };
+  }) : {};
+  ok(spr.op && spr.utv && spr.eks && spr.under && spr.ut === '2032-02-01' && spr.lagret, 'Språkferdighet: utløp etter nivå (4 og 6 år), ekspert uten utløp, under operativt nivå er mangel, og sertifikatet lagres ' + JSON.stringify(spr));
+  // Avvik fra tilsyn (1.39.0, ADR.OR.C.020): frist avtalt med myndigheten gir oppgave og varsel
+  const tf = sf ? await sf.evaluate(async () => {
+    const vent = ms => new Promise(r => setTimeout(r, ms)), id = nextId('RAP');
+    S.reports.push({id, type:'Farlig forhold/avvik', title:'Tilsynsavvik test', desc:'Funn fra tilsyn', area:'other', date:today(), time:'10:00', location:'', immediate:'', severity:'', anonymous:false, significant:false, source:AUTH_SRC, status:'Tiltak', dept:'', reporter:MY_NAME, reporterId:U.id || '', createdBy:U.id || '', jc:{cls:'', note:'', q:{}}, capa:[], riskIds:[], inv:{}, feedback:{}, flow:[{at:lppStamp(), by:ME(), what:'Avvik fra tilsyn'}]}); await save('test');
+    const utenFrist = myTasks().some(t => t.id === 'auth-due:' + id);
+    showReport(id); await vent(400); const f = document.getElementById('mlaForm');
+    f.querySelector('#f-mlaDue').value = addDays(today(), -1); f.querySelector('#f-mlaPlan').value = today(); f.querySelector('button.btn-primary').click(); await vent(600);
+    const r = S.reports.find(x => x.id === id), passert = /Fristen hos myndigheten er passert/.test(document.getElementById('modal').textContent), vis = myTasks().some(t => t.id === 'auth-show:' + id);
+    closeModal(); return { utenFrist, lagret: !!r.mlaDue && r.mlaPlan === today(), passert, vis };
+  }) : {};
+  ok(tf.utenFrist && tf.lagret && tf.passert && tf.vis, 'Avvik fra tilsyn: frist avtalt med myndigheten, tiltaksplan og oppgave før fristen ' + JSON.stringify(tf));
+  // Måling av sikkerhetskultur (1.33.0): ledelsen starter, alle svarer anonymt fra Min oversikt
+  const kul = sf ? await sf.evaluate(async () => {
+    const vent = ms => new Promise(r => setTimeout(r, ms));
+    LPP_go('bilde'); loadKultur(true); await vent(1200);
+    const start = !!document.querySelector('[data-kultur-ny]'); document.querySelector('[data-kultur-ny]').click(); await vent(300);
+    document.querySelector('#kuNy button.btn-primary').click(); await vent(1500);
+    LPP_go('oversikt'); await vent(500); const knapp = document.querySelector('#view [data-kultur-svar]'); if (!knapp) return { start, knapp: false };
+    knapp.click(); await vent(300);
+    document.querySelector('#kuForm input[name="rap1"][value="4"]').checked = true; document.querySelector('#kuForm input[name="led1"][value="5"]').checked = true;
+    document.querySelector('#kuForm button.btn-primary').click(); await vent(1500); loadKultur(true); await vent(1000);
+    const m = kulturOpen(); LPP_go('bilde'); await vent(400);
+    return { start, knapp: true, svart: !!(m && m.answered), n: m && m.n, panel: /Sikkerhetskultur/.test(document.getElementById('view').textContent), igjen: !!document.querySelector('#view [data-kultur-svar]') };
+  }) : {};
+  ok(kul.start && kul.knapp && kul.svart && kul.n === 1 && kul.panel && !kul.igjen, 'Sikkerhetskultur: ledelsen starter måling, svaret sendes fra Min oversikt og kan ikke sendes to ganger ' + JSON.stringify(kul));
   ok(p3.sok && p3.sokK, 'Søket finner saker og kravpunkter');
   ok(p3.tone === 'crit' && p3.task && p3.sak === 'Tiltak' && !p3.etter, 'Sikkerhetsmål som ikke nås, gir oppgave og sak (' + p3.tone + ')');
   await sm.evaluate(() => { location.hash = 'samsvar'; }); await sm.waitForTimeout(1500);
@@ -417,11 +484,20 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await fr2.evaluate(() => { const c = document.querySelector('[data-close]'); c && c.click(); });
   // Tilsynsmappe (1.31.0): ett klikk i samsvarsovervåkingen gir hele mappen fra SMS
   await sm.evaluate(() => { location.hash = 'samsvar'; }); await sm.waitForTimeout(1500);
+  // Forenklinger (1.37.0, godkjent av Liam): én knapp for revisjonsrapporten, fanen heter Revisjonsprogram
+  const forenk = await sm.evaluate(() => ({ rapp: document.querySelectorAll('#main [data-act="samRapport"], #main [data-act="samRapportLast"]').length, knapp: /Lag revisjonsrapport/.test(document.getElementById('main').textContent), fane: /Revisjonsprogram/.test(document.getElementById('main').textContent) }));
+  ok(forenk.knapp && forenk.fane && forenk.rapp === 2, 'Forenkling: revisjonsrapporten har én knapp med to valg, og fanen heter Revisjonsprogram ' + JSON.stringify(forenk));
   await sm.click('[data-act="samMappe"]'); await sm.waitForTimeout(4000);
   const mf3 = await smsFrame(sm);
   const mappe = mf3 ? await mf3.evaluate(async () => { for (let i = 0; i < 40 && !/Kravregister med bevis/.test((document.getElementById('lppPrint') || {}).textContent || ''); i++) await new Promise(r => setTimeout(r, 250)); return { txt: (document.getElementById('lppPrint') || {}).textContent || '', kort: !!document.getElementById('prMappe') }; }) : { txt: '' };
   ok(['1. Sikkerhetspolicy', '2. Organisasjon og roller', '3. Kompetanse', '4. Fareregister', '5. Sikkerhetsmål', '6. Siste ledelsens gjennomgang', '7. Åpne funn og avvik fra krav', '8. Kravregister med bevis', '9. Gjeldende dokumenter'].every(x => mappe.txt.includes(x)) && mappe.txt.includes('Risikovurdering: ' + kj.k) && mappe.txt.includes(kj.k + '/H1') && mappe.kort, 'Tilsynsmappe: alle delene, kravregisteret med bevis og fareregisteret ' + JSON.stringify(mappe.txt.slice(0, 160)));
   ok(!/\bKI\b|kunstig intelligens|gradert/i.test(mappe.txt), 'Tilsynsmappe: ingen KI-merking eller graderingspåminnelser');
+  // Sammenligning mellom egne plasser (1.34.0): vises bare med to eller flere plasser, beste verdi uthevet
+  const cmp = await sm.evaluate(() => { const r1 = { samsvar: 90, vurdert: 20, kravAvvik: 1, funn: 0, svakeBarrierer: 2, kultur: { snitt: 3.8, aar: '2026', n: 9 }, hist: { '2026-10': { tid: 20 }, '2026-11': { tid: 30 }, '2026-12': { tid: 25 } } };
+    const r2 = { samsvar: 70, vurdert: 18, kravAvvik: 3, funn: 2, svakeBarrierer: 0, kultur: null, hist: {} };
+    const en = compareOwn([{ a: { id: 'x1', name: 'Plass En' }, r: r1 }]), to = compareOwn([{ a: { id: 'x1', name: 'Plass En' }, r: r1 }, { a: { id: 'x2', name: 'Plass To' }, r: r2 }]);
+    return { en, to }; });
+  ok(cmp.en === '' && cmp.to.includes('Sammenlign plassene') && cmp.to.includes('<span class="font-semibold text-ok">90 %</span>') && cmp.to.includes('3.8') && /[▁▂▃▄▅▆▇█]{3}/.test(cmp.to), 'Sammenligning: bare med flere plasser, beste verdi uthevet og trend');
 
   // 6c Nasjonal godkjenning (BSL), bak bryteren til Master Admin
   await a.evaluate(() => { location.hash = 'flyplasser'; }); await a.waitForTimeout(500); await a.click('[data-act="apNew"]'); await a.waitForTimeout(300);
