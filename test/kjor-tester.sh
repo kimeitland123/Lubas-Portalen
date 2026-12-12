@@ -26,6 +26,7 @@ echo; echo "== 2 Tilgang direkte mot PHP-laget"; php "$D/tilgang.php" systemeier
 echo; echo "== 2b Oppstartsskjema (Excel)"
 OUT2=$(php "$R/server/app/cli/opprett-master-admin.php" oppstart@test.no "Oppstart Test") || exit 1; PW2=$(echo "$OUT2" | sed -n 's/.*(vises bare nå): //p')
 php "$D/oppstart.php" oppstart@test.no "$PW2" "${LPP_OPPSTART_FIL:-}" || RC=1
+echo; echo "== 2c Mye data: ti år på én plass, store logger og kopier"; php "$D/stor-data.php" || RC=1
 if [ -n "${LPP_NETTLESER:-}" ]; then
   echo; echo "== 3 Nettleser: hele portalen mot serveren"
   python3 "$R/bygg/bygg.py" >/dev/null || RC=1
@@ -35,5 +36,8 @@ if [ -n "${LPP_NETTLESER:-}" ]; then
 fi
 echo; echo "== 4 Første oppsett i nettleseren"; bash "$D/oppsett.sh" || RC=1
 echo; echo "== 5 Oppdatering uten tap av data (migrasjoner)"; bash "$D/migrasjoner.sh" || RC=1
+# Varsler fra PHP i portalens kode (for eksempel funksjoner som tas bort i neste PHP-versjon) skal ikke forekomme.
+# Varsler fra oppstarten av PHP selv («in Unknown on line 0», som JIT på testmaskinen i GitHub) gjelder ikke koden.
+if grep -E "PHP (Deprecated|Warning|Notice)" /tmp/lpp-php-server.log 2>/dev/null | grep -v "in Unknown on line 0" >/tmp/lpp-php-varsler.log; then echo "  FEIL PHP ga varsler:"; sort /tmp/lpp-php-varsler.log | uniq -c | head -5; RC=1; else echo "  OK  ingen varsler fra PHP på serveren"; fi
 ls /tmp/lpp-data/sikkerhetskopi/ 2>/dev/null | grep -q daglig && echo "  OK  daglig kopi tatt ved første innlogging" || { echo "  FEIL daglig kopi mangler"; RC=1; }
 exit $RC

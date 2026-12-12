@@ -34,6 +34,8 @@ final class Api {
       case 'logAnchor': Tilgang::krevAdmin($me); $nr = felt($a, 'nr'); if (!is_numeric($nr) || (int)$nr < 1) feil('invalid', 'Skriv linjenummeret fra e-posten.'); return Logg::sjekkAnker((int)$nr, self::s($a, 'hash', 100));
       case 'logo': return Tjenester::logo();
       case 'myData': return Personvern::mineData($me);
+      case 'personData': return Personvern::person($me, self::s($a, 'id', 40));
+      case 'personAnonymize': return Personvern::anonymiser($me, self::s($a, 'id', 40), self::s($a, 'confirm', 20));
       case 'weather': return Ekstern::vaer($me, self::s($a, 'aid', 60));
       case 'testdataStatus': return Tjenester::testdataStatus($me);
       case 'testdataDelete': return Tjenester::testdataSlett($me, self::s($a, 'confirm', 40));

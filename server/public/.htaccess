@@ -14,8 +14,9 @@ DirectoryIndex index.php
   # /intern/heli/ åpner LuBaS APP med Heli-utgaven først
   RewriteCond %{REQUEST_URI} ^(.*/)heli/?$
   RewriteRule ^heli/?$ %1app/?heli=1 [R=302,L]
-  # Bare disse filene kan nås. nullstill-admin.php finnes bare når den er lastet opp for å lage ny Master Admin.
-  RewriteRule ^(index\.php|api\.php|oppsett\.php|nullstill-admin\.php|robots\.txt)?$ - [L]
+  # Bare disse filene kan nås. nullstill-admin.php og gjenopprett.php finnes bare når de er lastet opp for å lage ny Master Admin
+  # eller legge tilbake en sikkerhetskopi.
+  RewriteRule ^(index\.php|api\.php|oppsett\.php|nullstill-admin\.php|gjenopprett\.php|robots\.txt)?$ - [L]
   # LuBaS APP (1.11.0) i mappen app
   RewriteRule ^app$ %{REQUEST_URI}/ [R=301,L]
   RewriteRule ^app/(index\.php|sw\.js|manifest\.webmanifest|ikon-(192|512)\.png)?$ - [L]

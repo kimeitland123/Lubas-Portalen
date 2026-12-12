@@ -606,6 +606,41 @@ $n1 = (int)$pdo->query("SELECT COUNT(*) FROM logg WHERE handling='kopi.ekstern'"
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM logg WHERE handling='kopi.ekstern'")->fetchColumn() === $n1, 'samme døgn lages ingen ny kopi');
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM logg WHERE handling IN ('kopi.nokkel','kopi.epost','kopi.ekstern','kopi.manuell')")->fetchColumn() >= 4, 'nøkkel, adresse og kopi står i loggen');
 
+echo "== Personvern: innsyn og anonymisering (1.22.0)\n";
+$for90 = array_values(array_filter($smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data->reports, fn($x) => $x->id === 'RAP-2026-090'))[0];
+$uA2->raa('modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => ['t' => 'arr', 'id' => 'id', 'up' => [['id' => 'RAP-2026-090', 'title' => 'Test', 'anonymous' => true, 'reporter' => 'Bent Alfa', 'reporterId' => $uA2->user['id'], 'createdBy' => $uA2->user['id']]], 'rm' => [], 'nw' => ['RAP-2026-090'], 'order' => array_map(fn($x) => $x->id, $smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data->reports)]])]);
+$etter90 = array_values(array_filter($smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data->reports, fn($x) => $x->id === 'RAP-2026-090'))[0];
+T::sjekk(($etter90->reporter ?? '') === ($for90->reporter ?? '') && ($etter90->reporterId ?? '') !== $uA2->user['id'] && (int)$pdo->query("SELECT COUNT(*) FROM sms_fortrolig WHERE sak_id='RAP-2026-090'")->fetchColumn() === 0, 'en bruker kan ikke gjøre seg selv til rapportør på andres sak');
+$pP = $adm->kall('userCreate', ['b' => ['email' => 'petter.p@test.no', 'name' => 'Petter Personvern', 'role' => 'user', 'airportIds' => ['lp-a'], 'funcs' => []]]); $uP = new Klient('uP'); $uP->loggInn('petter.p@test.no', $pP->tempPassword); $pid = $uP->user['id'];
+$ord = array_map(fn($x) => $x->id, $smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data->reports);
+$rapP = ['id' => 'RAP-2026-301', 'type' => 'Hendelse', 'title' => 'Glatt forplass', 'anonymous' => true, 'reporter' => 'Petter Personvern', 'reporterId' => $pid, 'createdBy' => $pid, 'status' => 'Ny',
+  'flow' => [['at' => '2026-12-11T10:00', 'by' => 'Petter Personvern (Landingsplassbruker)', 'what' => 'Rapportert']], 'capa' => []];
+$rapQ = ['id' => 'RAP-2026-302', 'type' => 'Observasjon', 'title' => 'Lys ute', 'anonymous' => false, 'reporter' => 'Petter Personvern', 'reporterId' => $pid, 'createdBy' => $pid, 'status' => 'Ny', 'desc' => 'Sett av Petter Personvern ved terskel 07. Kontakt petter.p@test.no.',
+  'flow' => [['at' => '2026-12-11T10:05', 'by' => 'Petter Personvern (Landingsplassbruker)', 'what' => 'Rapportert']], 'capa' => []];
+T::tillatt($uP, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => ['t' => 'arr', 'id' => 'id', 'up' => [$rapP, $rapQ], 'rm' => [], 'nw' => ['RAP-2026-301', 'RAP-2026-302'], 'order' => array_merge($ord, ['RAP-2026-301', 'RAP-2026-302'])]])], 'Petter melder en anonym og en vanlig sak');
+$md = $uP->kall('myData'); $mine = array_map(fn($x) => $x->title, $md->omtalt->{'lp-a'}->sms->reports ?? []);
+T::sjekk(in_array('Glatt forplass', $mine, true) && in_array('Lys ute', $mine, true) && count($mine) === 2, '«Last ned mine data» har sakene der brukeren er nevnt, også egen anonym sak');
+$pd = $smA->kall('personData', ['id' => $pid]); $om = $pd->omtalt->{'lp-a'}->sms->reports ?? [];
+T::sjekk(count($om) === 2 && !isset($pd->logg) && !str_contains(json_encode($pd), 'pw_hash') && !str_contains(json_encode($pd), 'totp_secret'), 'Safety Manager henter alt om én person: sakene på plassen, uten logg, passord og tofaktor');
+$pa = $adm->kall('personData', ['id' => $pid]);
+T::sjekk(isset($pa->logg) && count($pa->logg) > 0 && !isset($pa->omtalt) && !str_contains(json_encode($pa, JSON_UNESCAPED_UNICODE), 'Glatt forplass'), 'Master Admin får konto, tilgang og logg, men ikke innhold fra plassen');
+T::nektet($uA2, 'personData', ['id' => $pid], 'vanlig bruker henter ikke opplysninger om andre');
+T::nektet($smB, 'personData', ['id' => $pid], 'Safety Manager på Bravo henter ikke opplysninger om brukere på Alfa');
+T::nektet($smA, 'personAnonymize', ['id' => $pid, 'confirm' => 'ANONYMISER'], 'aktiv bruker anonymiseres ikke', 409);
+T::tillatt($smA, 'userUpdate', ['id' => $pid, 'b' => ['role' => 'user', 'airportIds' => ['lp-a'], 'disabled' => true]], 'Safety Manager deaktiverer Petter');
+T::nektet($smA, 'personAnonymize', ['id' => $pid, 'confirm' => 'ja'], 'anonymisering krever bekreftelsen ANONYMISER', 400);
+T::nektet($smB, 'personAnonymize', ['id' => $pid, 'confirm' => 'ANONYMISER'], 'Safety Manager på Bravo anonymiserer ikke brukere på Alfa');
+$an = T::tillatt($smA, 'personAnonymize', ['id' => $pid, 'confirm' => 'ANONYMISER'], 'Safety Manager anonymiserer Petter');
+T::sjekk(($an->endret ?? 0) >= 4 && is_file('/tmp/lpp-data/sikkerhetskopi/' . ($an->kopi ?? 'x')), 'navnet er byttet ut flere steder, og det er tatt sikkerhetskopi først');
+$v = $smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data; $byId = []; foreach ($v->reports as $x) $byId[$x->title] = $x;
+T::sjekk(count($v->reports) === count($ord) + 2 && $byId['Glatt forplass']->reporter === 'Tidligere ansatt' && $byId['Lys ute']->reporter === 'Tidligere ansatt' && $byId['Lys ute']->flow[0]->by === 'Tidligere ansatt (Landingsplassbruker)', 'sakene blir liggende, med «Tidligere ansatt» også i den anonyme saken og i saksgangen');
+T::sjekk($byId['Lys ute']->desc === 'Sett av Tidligere ansatt ved terskel 07. Kontakt Tidligere ansatt.' && array_values(array_filter($v->reports, fn($x) => $x->id === 'RAP-2026-001'))[0]->reporter === 'Bjørn Alfa', 'fullt navn og e-post i fritekst er byttet ut, andre personer er urørt');
+$raaA = json_encode($smsRaa('lp-a'), JSON_UNESCAPED_UNICODE) . json_encode($pdo->query("SELECT epost, navn, telefon, totp_secret, disabled FROM brukere WHERE id=" . $pdo->quote($pid))->fetch(PDO::FETCH_ASSOC));
+T::sjekk(!str_contains($raaA, 'Petter') && !str_contains($raaA, 'petter.p@'), 'navnet og e-posten finnes ikke lenger i SMS eller på kontoen');
+T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM tilgang WHERE bruker_id=" . $pdo->quote($pid))->fetchColumn() === 0, 'den anonymiserte kontoen har ingen tilgang');
+T::nektet($smA, 'personAnonymize', ['id' => $pid, 'confirm' => 'ANONYMISER'], 'samme bruker anonymiseres ikke to ganger');
+T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM logg WHERE handling='personvern.anonymiser'")->fetchColumn() === 1 && (int)$pdo->query("SELECT COUNT(*) FROM logg WHERE handling='personvern.innsyn'")->fetchColumn() === 2, 'innsyn og anonymisering står i loggen');
+
 echo "== Fase 3: egne tabeller og testdata\n";
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM sms_poster WHERE landingsplass_id='lp-a' AND samling='reports'")->fetchColumn() > 0, 'sakene på Alfa har egne rader i sms_poster');
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM sms_register")->fetchColumn() === 0 && (int)$pdo->query("SELECT COUNT(*) FROM sms_plass")->fetchColumn() > 0, 'K18: SMS lagres bare i egne tabeller, ikke i registeret som JSON');

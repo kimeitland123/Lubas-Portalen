@@ -108,7 +108,7 @@ function ServerBackend() {
     feedbackList: () => Api.call('fbList'), feedbackAdd: x => Api.call('fbAdd', { x }), feedbackSet: (id, patch) => Api.call('fbSet', { id, patch }),
     ltList: aid => Api.call('ltList', { aid: aid || '' }), ltAdd: x => Api.call('ltAdd', { x }), ltSet: (id, patch, entry) => Api.call('ltSet', { id, patch, entry: entry || null }),
     backupList: () => Api.call('backupList'),
-    async backupRead() { throw { code: 'unsupported', message: 'Gjenoppretting fra sikkerhetskopi gjøres på serveren. Se driftsveiledningen.' }; }
+    async backupRead() { throw { code: 'unsupported', message: 'Gjenoppretting fra sikkerhetskopi gjøres på serveren. Se DRIFT.md.' }; }
   };
 }
 
@@ -895,7 +895,17 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.21.0 (testfase)', date: '11.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.23.0 (testfase)', date: '12.12.2026', items: [
+  'Raskere lagring i SMS når plassen har mange års data, og mye mindre minnebruk på serveren.',
+  'Sikkerhetskopien og kontrollen av loggen fungerer også når databasen blir stor.',
+  'Den daglige sikkerhetskopien er nå full og kan legges tilbake. Kopier eldre enn 90 dager ryddes bort, men de tre nyeste beholdes.',
+  'Ny driftsveiledning med sjekkliste og øvelse i å legge tilbake en kopi, også uten skall på webhotellet.'
+] }, { v: 'LuBaS 1.22.0 (testfase)', date: '12.12.2026', items: [
+  'Hent personopplysninger: Safety Manager henter alt om én person på egne plasser, for å svare på en forespørsel om innsyn. Master Admin får konto, tilgang og logg.',
+  '«Last ned mine data» tar nå med postene på dine plasser der du er nevnt.',
+  'Anonymiser: når en person har sluttet og er deaktivert, byttes navn og e-post ut med «Tidligere ansatt». Sakene blir liggende.',
+  'Rettet: en bruker kunne gjøre seg selv til rapportør på en annen sak og få innsyn i den. Serveren stopper det nå.'
+] }, { v: 'LuBaS 1.21.0 (testfase)', date: '11.12.2026', items: [
   'Bevis per krav i samsvarsoversikten: koble dokumenter, kontroller, risikovurderinger, møter og revisjoner til kravet. Trykk på beviset for å åpne det.',
   'Filteret «Samsvar uten bevis» viser krav som er vurdert som samsvar, men mangler bevis.',
   'Revisjonsrapport per landingsplass: alle krav med vurdering, bevis og merknad, og åpne funn, avvik fra krav, saker og risikovurderinger. Skriv ut eller last ned.',

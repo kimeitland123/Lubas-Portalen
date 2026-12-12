@@ -146,7 +146,7 @@ final class Tjenester {
     $im = @imagecreatefromstring($bin);
     if (!$im) feil('invalid', 'Filen kunne ikke leses som bilde.');
     imagealphablending($im, false); imagesavealpha($im, true);
-    ob_start(); imagepng($im, null, 9); $ny = (string)ob_get_clean(); imagedestroy($im);
+    ob_start(); imagepng($im, null, 9); $ny = (string)ob_get_clean();
     if ($ny === '' || strlen($ny) > self::LOGO_MAKS * 2) feil('invalid', 'Bildet kunne ikke lagres.');
     $l = Sentralt::hent('logo'); $l = is_object($l) ? (array)$l : (is_array($l) ? $l : []);
     $l[$variant] = 'data:image/png;base64,' . base64_encode($ny); $l['by'] = $me['id'] ?? ''; $l['at'] = naa();
@@ -380,21 +380,13 @@ final class Tjenester {
 
   /* ---------- Sikkerhetskopi ---------- */
   public static function kopimappe(): string { $d = Konfig::get('data_dir') . '/sikkerhetskopi'; if (!is_dir($d)) mkdir($d, 0700, true); return $d; }
-  /* Hele databasen unntatt passord og tofaktornøkler, som én JSON-fil. Filene i fillageret kopieres av cron (se cli/sikkerhetskopi.php). */
-  public static function eksport(): array {
-    $t = fn($sql) => Db::rader($sql);
-    return ['format' => 'lpp-web-kopi', 'versjon' => 1, 'laget' => naa(),
-      'merknad' => 'Laget av LuBaS-portalen.',
-      'landingsplasser' => $t('SELECT * FROM landingsplasser'), 'sentralt' => $t('SELECT * FROM sentralt'), 'sms_register' => $t('SELECT * FROM sms_register'), 'sms_plass' => $t('SELECT * FROM sms_plass'), 'sms_poster' => $t('SELECT * FROM sms_poster'),
-      'sms_fortrolig' => $t('SELECT * FROM sms_fortrolig'), 'journal' => $t('SELECT * FROM journal'), 'dokumenter' => $t('SELECT * FROM dokumenter'), 'filer' => $t('SELECT * FROM filer'),
-      'mlfm_saker' => $t('SELECT * FROM mlfm_saker'), 'delte_meldinger' => $t('SELECT * FROM delte_meldinger'), 'tilbakemeldinger' => $t('SELECT * FROM tilbakemeldinger'),
-      'samsvar' => $t('SELECT * FROM samsvar'), 'tilgang' => $t('SELECT * FROM tilgang'),
-      'brukere' => $t('SELECT id, epost, navn, rolle, funcs, full_meny, must_change, disabled, owner, created_at, created_by, last_login FROM brukere')];
-  }
+  /* Sikkerhetskopi av databasen: daglig, natt, med knappen og før sletting/anonymisering. Filene i fillageret kopieres av cron (se cli/sikkerhetskopi.php).
+     1.23.0: en full kopi (alle tabeller og kolonner, også loggen), i samme format som kopien før en oppdatering, så den kan legges tilbake med
+     gjenopprett.php eller cli/gjenopprett.php. Før lagret den ikke loggen eller passord-hashene, og kunne ikke legges tilbake. Skrives rad for rad. */
   public static function taKopi(?array $me, string $merke = ''): string {
     $navn = 'LPP-' . (new DateTime('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d-Hi') . ($merke ? '-' . fs_navn($merke) : '') . '.json';
     $sti = self::kopimappe() . '/' . $navn;
-    file_put_contents($sti, J(self::eksport())); chmod($sti, 0600);
+    Migrering::databaseTilFil($sti);
     Logg::skriv('backup', null, $navn, null, $me);
     return $navn;
   }
@@ -403,9 +395,25 @@ final class Tjenester {
     $dir = self::kopimappe(); $dag = (new DateTime('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d');
     if (glob("$dir/LPP-$dag-*-daglig.json") || glob("$dir/LPP-$dag-*-natt.json")) return;
     $l = @fopen("$dir/.laas", 'c'); if (!$l || !flock($l, LOCK_EX | LOCK_NB)) return;
-    try { if (!glob("$dir/LPP-$dag-*-daglig.json")) self::taKopi(null, 'daglig');
-      $alle = glob("$dir/LPP-*-daglig.json") ?: []; sort($alle); foreach (array_slice($alle, 0, max(0, count($alle) - 30)) as $g) unlink($g); }
+    try { foreach (glob("$dir/*.tmp") ?: [] as $g) if (filemtime($g) < time() - 86400) @unlink($g); /* rester etter en kopi som ble avbrutt */
+      if (!glob("$dir/LPP-$dag-*-daglig.json")) self::taKopi(null, 'daglig');
+      $alle = glob("$dir/LPP-*-daglig.json") ?: []; sort($alle); foreach (array_slice($alle, 0, max(0, count($alle) - 30)) as $g) unlink($g);
+      self::ryddKopier($dir); }
     finally { flock($l, LOCK_UN); fclose($l); }
+  }
+  /* Oppbevaringstid for sikkerhetskopier (Liam 12.12.2026): daglige 30 dager (over), andre kopier 90 dager.
+     De tre nyeste av de andre kopiene beholdes alltid, uansett alder, så det alltid finnes en kopi å gå tilbake til. Filarkivet som hører til en kopi, går samme vei. */
+  public static function ryddKopier(string $dir): array {
+    $andre = array_values(array_filter(glob("$dir/LPP-*.json") ?: [], fn($f) => !preg_match('/-(daglig|natt)\.json$/', $f)));
+    usort($andre, fn($a, $b) => filemtime($b) <=> filemtime($a));
+    $borte = [];
+    foreach (array_slice($andre, 3) as $f) {
+      if (filemtime($f) >= time() - 90 * 86400) continue;
+      $tar = "$dir/filer-" . substr(basename($f), 4, -5) . '.tar.gz';
+      if (@unlink($f)) { $borte[] = basename($f); if (is_file($tar)) @unlink($tar); }
+    }
+    if ($borte) Logg::skriv('backup.rydd', null, null, ['slettet' => $borte, 'regel' => 'eldre enn 90 dager'], null);
+    return $borte;
   }
   public static function kopier(array $me): array { Tilgang::krevAdmin($me); $l = array_map('basename', glob(self::kopimappe() . '/LPP-*.json') ?: []); rsort($l); return $l; }
 }
@@ -474,16 +482,125 @@ final class Varsel {
   }
 }
 
-/* Personvern (grunnlaget 6.8): hver bruker kan laste ned det portalen har lagret om seg selv: kontoen, tilgangen og loggen over egne handlinger.
-   Passord og tofaktornøkkel er aldri med. Saker brukeren har meldt, ligger i SMS og vises der. */
+/* Personvern (grunnlaget 6.8, gjennomgang 1.22.0). Kunden er behandlingsansvarlig, EitlandGruppen er databehandler.
+   - mineData: hver bruker laster ned det portalen har om seg selv: kontoen, tilgangen, loggen over egne handlinger, og postene på egne
+     landingsplasser der brukeren er nevnt (slik brukeren selv ser dem, så fortrolige felt følger de vanlige reglene).
+   - person: Master Admin og Safety Manager henter alt om én person for å svare på en forespørsel om innsyn. Master Admin får konto,
+     tilgang og logg, men aldri innhold fra plassene. Safety Manager får kontoen og postene på plassene der hen er Safety Manager.
+   - anonymiser: når en person har sluttet og er deaktivert, byttes navn og e-post ut med «Tidligere ansatt» i alle registrene.
+     Sakene, tiltakene og historikken blir liggende. Journalen og loggen kan ikke endres (bevis), og beholdes etter oppbevaringstiden.
+   Passord og tofaktornøkkel er aldri med i noe uttrekk. */
 final class Personvern {
+  const ERSTATT = 'Tidligere ansatt';
+  const LISTER_ADM = ['docs'];
+
   public static function mineData(array $me): array {
     $u = Brukere::pub($me);
     $logg = []; foreach (Db::rader('SELECT at, handling, samling, dok_id, ip FROM logg WHERE bruker_id=? ORDER BY nr DESC LIMIT 2000', [$me['id']]) as $r) $logg[] = ['tid' => $r['at'], 'handling' => $r['handling'], 'hva' => $r['samling'], 'id' => $r['dok_id'], 'ip' => $r['ip']];
     $plasser = []; foreach ((array)($u['airportIds'] ?? []) as $a) { $x = Landingsplasser::hent($a); $plasser[] = ['id' => $a, 'navn' => (string)felt($x, 'name', '')]; }
+    $omtalt = [];
+    foreach ((array)($u['airportIds'] ?? []) as $a) if (Tilgang::kanLese($me, $a) && Landingsplasser::finnes($a)) $omtalt[$a] = self::omtale($me, $me, $a);
     Logg::skriv('personvern.eksport', 'brukere', $me['id'], null, $me);
-    return ['format' => 'lubas-mine-data', 'laget' => naa(), 'bruker' => $u, 'landingsplasser' => $plasser, 'logg' => $logg,
-      'merknad' => 'Passord og tofaktornøkkel lagres bare som sikre verdier og er ikke med. Saker du har meldt, ser du i SMS.'];
+    return ['format' => 'lubas-mine-data', 'laget' => naa(), 'bruker' => $u, 'landingsplasser' => $plasser, 'logg' => $logg, 'omtalt' => (object)$omtalt,
+      'merknad' => 'Passord og tofaktornøkkel lagres bare som sikre verdier og er ikke med. «omtalt» er postene på landingsplassene dine der du er nevnt, slik du selv ser dem.'];
+  }
+
+  /* Innsyn for én person. Bare den som kan administrere personen (Master Admin, eller Safety Manager på alle plassene til personen). */
+  public static function person(array $me, string $id): array {
+    $t = Brukere::hent($id); if (!$t) feil('not_found', 'Brukeren finnes ikke.', 404);
+    if (!Tilgang::administrerbar($me, $t)) nekt('Du kan bare hente opplysninger om brukere på dine egne landingsplasser.');
+    $u = Brukere::pub($t); unset($u['totp']);
+    $ut = ['format' => 'lubas-innsyn', 'laget' => naa(), 'hentetAv' => $me['navn'], 'bruker' => $u, 'telefon' => $t['telefon'] ?? null,
+      'landingsplasser' => array_map(fn($a) => ['id' => $a, 'navn' => (string)felt(Landingsplasser::hent($a), 'name', ''), 'roller' => Roller::paa($t, $a)], $t['airportIds'])];
+    if ($me['rolle'] === 'admin') {
+      $ut['logg'] = []; foreach (Db::rader('SELECT at, handling, samling, dok_id, ip FROM logg WHERE bruker_id=? ORDER BY nr DESC LIMIT 5000', [$id]) as $r) $ut['logg'][] = ['tid' => $r['at'], 'handling' => $r['handling'], 'hva' => $r['samling'], 'id' => $r['dok_id'], 'ip' => $r['ip']];
+      $ut['merknad'] = 'Master Admin ser ikke innholdet på landingsplassene. Safety Manager på plassen henter postene der personen er nevnt.';
+    } else {
+      $om = []; foreach ($t['airportIds'] as $a) if (Tilgang::adminAt($me, $a) && Landingsplasser::finnes($a)) $om[$a] = self::omtale($me, $t, $a);
+      $ut['omtalt'] = (object)$om;
+      $ut['merknad'] = 'Postene der personen er nevnt, slik du ser dem. Loggen over personens handlinger hentes av Master Admin.';
+    }
+    Logg::skriv('personvern.innsyn', 'brukere', $id, ['plasser' => count($t['airportIds'])], $me);
+    return $ut;
+  }
+
+  /* Postene på én plass der personen $t er nevnt, slik $me ser dem (SMS, dokumentasjon, samsvar og journal). */
+  private static function omtale(array $me, array $t, string $aid): array {
+    $ut = [];
+    $sms = Register::data('sms', $aid);
+    if (er_obj($sms)) { $v = Sms::visning($me, $aid, $sms); foreach (get_object_vars($v) as $k => $l) if (is_array($l)) foreach ($l as $x) if (er_obj($x) && self::nevnt($x, $t)) $ut['sms'][$k][] = $x; }
+    $adm = Register::data('adm', $aid);
+    if (er_obj($adm)) { $v = Dokumenttilgang::filtrer($me, $aid, $adm); foreach ((array)felt($v, 'docs', []) as $d) if (self::nevnt($d, $t)) $ut['dokumenter'][] = $d; }
+    $sam = Register::data('samsvar', $aid);
+    if (er_obj($sam)) foreach (get_object_vars($sam) as $k => $l) if (is_array($l)) foreach ($l as $x) if (self::nevnt($x, $t)) $ut['samsvar'][$k][] = $x;
+    foreach (Db::rader('SELECT post_id, data, lagret_at, lagret_av FROM journal WHERE landingsplass_id=? ORDER BY nr', [$aid]) as $r) {
+      $d = JD($r['data']); if ($r['lagret_av'] === $t['id'] || self::nevnt($d, $t)) $ut['journal'][] = ['post' => $r['post_id'], 'lagret' => $r['lagret_at'], 'data' => $d];
+    }
+    return $ut;
+  }
+
+  /* Er personen nevnt et sted i verdien: navn, e-post, id eller referansen u:id. */
+  private static function nevnt($v, array $t): bool {
+    if (is_string($v)) { $n = (string)$t['navn']; $e = mb_strtolower((string)$t['epost']);
+      return $v === $t['id'] || $v === 'u:' . $t['id'] || ($n !== '' && ($v === $n || str_starts_with($v, $n . ' (') || (self::fulltNavn($n) && str_contains($v, $n)))) || ($e !== '' && str_contains(mb_strtolower($v), $e)); }
+    if (is_array($v) || is_object($v)) { foreach ((is_object($v) ? get_object_vars($v) : $v) as $x) if (self::nevnt($x, $t)) return true; }
+    return false;
+  }
+  /* Fritekst vaskes bare for fullt navn (minst to ord), så et kort fornavn ikke bytter ut andre ord. */
+  private static function fulltNavn(string $n): bool { return mb_strlen($n) >= 5 && str_contains(trim($n), ' '); }
+
+  private static function vaskTekst(string $s, string $n, string $e): string {
+    if ($n !== '' && ($s === $n || ($e !== '' && mb_strtolower($s) === $e))) return self::ERSTATT;
+    if ($n !== '' && str_starts_with($s, $n . ' (')) return self::ERSTATT . substr($s, strlen($n));
+    if ($n !== '' && self::fulltNavn($n) && str_contains($s, $n)) $s = str_replace($n, self::ERSTATT, $s);
+    if ($e !== '' && stripos($s, $e) !== false) $s = str_ireplace($e, self::ERSTATT, $s);
+    return $s;
+  }
+  private static function vask($v, string $n, string $e, int &$antall) {
+    if (is_string($v)) { $ny = self::vaskTekst($v, $n, $e); if ($ny !== $v) $antall++; return $ny; }
+    if (is_array($v)) { foreach ($v as $k => $x) $v[$k] = self::vask($x, $n, $e, $antall); return $v; }
+    if (is_object($v)) { foreach (get_object_vars($v) as $k => $x) $v->$k = self::vask($x, $n, $e, $antall); return $v; }
+    return $v;
+  }
+
+  /* Anonymiser en person som har sluttet. Brukeren må være deaktivert først. Krever bekreftelsen ANONYMISER.
+     Det tas en sikkerhetskopi først. Navnet og e-posten byttes ut i SMS (også den gamle kopien fra før 1.16.0 og de fortrolige feltene),
+     dokumentasjonen, samsvar, delte meldinger og tilbakemeldinger. Kontoen beholdes uten navn, e-post, telefon, passord og tofaktor,
+     og mister tilgangen til alle plasser. Id-en blir stående, så historikken henger sammen. */
+  public static function anonymiser(array $me, string $id, string $bekreft): array {
+    $t = Brukere::hent($id); if (!$t) feil('not_found', 'Brukeren finnes ikke.', 404);
+    if (!Tilgang::administrerbar($me, $t)) nekt('Du kan bare anonymisere brukere på dine egne landingsplasser.');
+    if ($id === $me['id']) feil('self', 'Du kan ikke anonymisere deg selv.', 403);
+    if (!empty($t['owner'])) feil('owner', 'Systemeieren kan ikke anonymiseres.', 403);
+    if (!$t['disabled']) feil('active', 'Deaktiver brukeren før anonymisering.', 409);
+    if ($t['navn'] === self::ERSTATT) feil('done', 'Brukeren er allerede anonymisert.', 409);
+    if ($bekreft !== 'ANONYMISER') feil('invalid', 'Skriv ANONYMISER for å bekrefte.');
+    $kopi = Tjenester::taKopi($me, 'for-anonymisering');
+    $n = (string)$t['navn']; $e = mb_strtolower((string)$t['epost']); $antall = 0;
+    Db::tx(function () use ($t, $n, $e, &$antall) {
+      foreach (Landingsplasser::alle() as $aid => $_) {
+        foreach (['sms', 'adm', 'samsvar'] as $mod) {
+          $d = Register::data($mod, $aid, true); if (!er_obj($d)) continue;
+          $for = $antall; $d = self::vask($d, $n, $e, $antall); if ($antall !== $for) Register::lagre($mod, $aid, $d);
+        }
+        foreach (Db::rader('SELECT sak_id, rapportor FROM sms_fortrolig WHERE landingsplass_id=? AND rapportor IS NOT NULL', [$aid]) as $r) {
+          $rp = JD(Krypto::les($r['rapportor'])); $for = $antall; $rp = self::vask($rp, $n, $e, $antall);
+          if ($antall !== $for) Db::q('UPDATE sms_fortrolig SET rapportor=?, updated_at=? WHERE landingsplass_id=? AND sak_id=?', [Krypto::lag(J($rp)), naa(), $aid, $r['sak_id']]);
+        }
+      }
+      foreach ([['sms_register', 'landingsplass_id'], ['delte_meldinger', 'nr'], ['tilbakemeldinger', 'id']] as [$tab, $nok]) {
+        foreach (Db::rader("SELECT $nok AS k, data FROM $tab") as $r) {
+          $d = JD($r['data']); $for = $antall; $d = self::vask($d, $n, $e, $antall);
+          if ($antall !== $for) Db::q("UPDATE $tab SET data=? WHERE $nok=?", [J($d), $r['k']]);
+        }
+      }
+      Db::q('DELETE FROM tilgang WHERE bruker_id=?', [$t['id']]); Roller::rydd($t['id']);
+      Db::q('UPDATE epostbytte SET ny_epost=?, utloper=0 WHERE bruker_id=?', [self::ERSTATT, $t['id']]);
+      Db::q('UPDATE brukere SET navn=?, epost=?, telefon=NULL, totp_secret=NULL, totp_last=0, pw_hash=?, must_change=1, disabled=1, full_meny=NULL WHERE id=?',
+        [self::ERSTATT, 'anonymisert-' . $t['id'] . '@lubas.invalid', password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT), $t['id']]);
+    });
+    Logg::skriv('personvern.anonymiser', 'brukere', $id, ['endret' => $antall, 'kopi' => $kopi], $me);
+    return ['ok' => true, 'endret' => $antall, 'kopi' => $kopi];
   }
 }
 

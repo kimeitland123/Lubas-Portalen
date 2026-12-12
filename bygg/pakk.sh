@@ -12,6 +12,13 @@ cp -r "$R/server/app/lib" "$R/server/app/cli" "$R/server/app/innhold" "$R/server
 cp "$R/server/app/bootstrap.php" "$R/server/app/schema.sql" "$R/server/app/utlosere.sql" "$R/server/app/config.example.php" "$R/server/app/portal.html" "$R/server/app/portal.csp" "$R/server/app/klient.json" "$R/server/app/app.html" "$R/server/app/app.csp" "$R/server/app/.htaccess" "$UT/lpp-app/"
 cp "$R/server/public/index.php" "$R/server/public/api.php" "$R/server/public/oppsett.php" "$R/server/public/robots.txt" "$R/server/public/.htaccess" "$UT/intern/"
 cp -r "$R/server/public/app" "$UT/intern/"
+# Verktøy som bare lastes opp når de trengs (se DRIFT.md): gjenopprett.php og nullstill-admin.php, og mappen ovelse
+# (en kopi av intern som bruker lpp-app-ovelse, til øvelsen i å legge tilbake en kopi).
+mkdir -p "$UT/verktoy"; cp "$R/server/public/gjenopprett.php" "$R/server/public/nullstill-admin.php" "$UT/verktoy/"
+cp -r "$UT/intern" "$UT/verktoy/ovelse"; cp "$R/server/public/gjenopprett.php" "$UT/verktoy/ovelse/"
+sed -i "s#/../../lpp-app'#/../../lpp-app-ovelse'#" "$UT/verktoy/ovelse/"*.php "$UT/verktoy/ovelse/app/"*.php
+grep -q "lpp-app-ovelse" "$UT/verktoy/ovelse/api.php" || { echo "Øvingsmappen peker ikke til lpp-app-ovelse"; exit 1; }
+cp "$R/dokumentasjon/DRIFT.md" "$UT/DRIFT.md"
 cp "$R/dokumentasjon/OPPLASTING.md" "$UT/LES-MEG-FØRST-OPPLASTING.md" 2>/dev/null || true
 cp "$R/dokumentasjon/RESTART.md" "$UT/LES-MEG-FØRST-RESTART.md"
 cp "$R/dokumentasjon/PILOTTEST.md" "$UT/TESTLISTE-PILOT.md"

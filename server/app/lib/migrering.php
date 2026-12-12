@@ -84,12 +84,7 @@ final class Migrering {
     $dir = Tjenester::kopimappe(); $stamp = (new DateTime('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d-His');
     /* Navnet er aldri i bruk fra før, så en kopi kan ikke skrive over en annen. */
     for ($i = 1, $navn = "LPP-$stamp-$merke.json"; file_exists("$dir/$navn"); $i++) $navn = "LPP-$stamp-$merke-$i.json";
-    $t = [];
-    foreach (Db::rader('SHOW TABLES') as $r) { $tab = (string)array_values($r)[0]; $t[$tab] = Db::rader("SELECT * FROM `$tab`"); }
-    $data = json_encode(['format' => 'lubas-full-kopi', 'versjon' => 1, 'laget' => naa(), 'skjemaversjon' => self::versjon(), 'tabeller' => $t], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-    $sti = "$dir/$navn";
-    if (@file_put_contents($sti, $data) !== strlen($data)) throw new RuntimeException('Kunne ikke skrive kopien.');
-    chmod($sti, 0600);
+    self::databaseTilFil("$dir/$navn");
     $filer = Konfig::get('data_dir') . '/filer';
     if (is_dir($filer) && (glob("$filer/*/*") ?: [])) {
       if (!class_exists('PharData')) throw new RuntimeException('PharData mangler, så filene kan ikke kopieres.');
@@ -99,26 +94,71 @@ final class Migrering {
     return $navn;
   }
 
-  /* Legger en full kopi tilbake (bare fra kommandolinjen). Tømmer tabellene som finnes i kopien og fyller dem på nytt, i én transaksjon per tabell. */
+  /* Alle tabeller med alle kolonner til én fil (format lubas-full-kopi). 1.23.0: skrives rad for rad (Db::tilJsonFil), så kopien lykkes også
+     når databasen er større enn minnet PHP får. Formatet er det samme som før. */
+  public static function databaseTilFil(string $sti): void {
+    $t = [];
+    foreach (Db::rader('SHOW TABLES') as $r) { $tab = (string)array_values($r)[0]; $t[$tab] = 'SELECT * FROM `' . str_replace('`', '``', $tab) . '`'; }
+    Db::tilJsonFil($sti, ['format' => 'lubas-full-kopi', 'versjon' => 1, 'laget' => naa(), 'skjemaversjon' => self::versjon()], $t, 'tabeller');
+  }
+
+  /* Legger en full kopi tilbake (fra kommandolinjen eller gjenopprett.php). Tømmer tabellene som finnes i kopien og fyller dem på nytt.
+     1.23.0: kopier fra 1.23.0 og senere har én rad per linje og leses linje for linje, så store kopier ikke trenger mye minne. Eldre kopier leses som før. */
   public static function gjenopprett(string $sti): array {
-    $d = json_decode((string)file_get_contents($sti), true, 512, JSON_THROW_ON_ERROR);
-    if (($d['format'] ?? '') !== 'lubas-full-kopi') throw new RuntimeException('Filen er ikke en full kopi fra LuBaS.');
     $ut = []; $finnes = array_map(fn($r) => (string)array_values($r)[0], Db::rader('SHOW TABLES'));
-    Db::pdo()->exec('SET FOREIGN_KEY_CHECKS=0');
-    foreach ($d['tabeller'] as $tab => $rader) {
-      if (!in_array($tab, $finnes, true)) { $ut[] = "Hoppet over $tab (finnes ikke)."; continue; }
-      $kol = array_column(Db::rader("SHOW COLUMNS FROM `$tab`"), 'Field');
+    $tab = null; $kol = []; $vern = false; $hopp = false; $n = 0;
+    $start = function (string $navn) use (&$tab, &$kol, &$vern, &$hopp, &$n, &$ut, $finnes): void {
+      $tab = $navn; $n = 0; $hopp = !in_array($navn, $finnes, true);
+      if ($hopp) { $ut[] = "Hoppet over $navn (finnes ikke)."; return; }
+      $kol = array_flip(array_column(Db::rader('SHOW COLUMNS FROM `' . str_replace('`', '``', $navn) . '`'), 'Field'));
       /* Logg og journal kan ikke endres eller slettes (utløserne). Der legges bare radene som mangler, tilbake. */
-      $vern = in_array($tab, ['logg', 'journal'], true);
-      if (!$vern) Db::pdo()->exec("DELETE FROM `$tab`");
-      foreach ($rader as $r) {
-        $r = array_intersect_key($r, array_flip($kol)); if (!$r) continue;
-        $k = array_keys($r);
-        Db::q(($vern ? 'INSERT IGNORE' : 'INSERT') . " INTO `$tab` (`" . implode('`,`', $k) . '`) VALUES (' . implode(',', array_fill(0, count($k), '?')) . ')', array_values($r));
+      $vern = in_array($navn, ['logg', 'journal'], true);
+      /* Én transaksjon per tabell: tabellen tømmes og fylles helt, eller ikke i det hele tatt. Det går også mye raskere. */
+      Db::pdo()->beginTransaction();
+      if (!$vern) Db::pdo()->exec('DELETE FROM `' . str_replace('`', '``', $navn) . '`');
+    };
+    $rad = function (array $r) use (&$tab, &$kol, &$vern, &$hopp, &$n): void {
+      $n++; if ($hopp) return;
+      $r = array_intersect_key($r, $kol); if (!$r) return;
+      $k = array_keys($r);
+      Db::q(($vern ? 'INSERT IGNORE' : 'INSERT') . ' INTO `' . str_replace('`', '``', $tab) . '` (`' . implode('`,`', array_map(fn($x) => str_replace('`', '``', (string)$x), $k)) . '`) VALUES (' . implode(',', array_fill(0, count($k), '?')) . ')', array_values($r));
+    };
+    $slutt = function () use (&$tab, &$hopp, &$n, &$ut): void { if ($tab !== null && !$hopp) { Db::pdo()->commit(); $ut[] = "$tab: $n rader."; } $tab = null; };
+    $h = fopen($sti, 'r'); if (!$h) throw new RuntimeException('Kunne ikke lese kopien.');
+    try {
+      $forste = (string)fgets($h);
+      $linjer = str_ends_with(rtrim($forste, "\r\n"), '"tabeller":{');
+      if ($linjer) {
+        $hode = json_decode(substr(rtrim($forste, "\r\n"), 0, -strlen(',"tabeller":{')) . '}', true, 512, JSON_THROW_ON_ERROR);
+        if (($hode['format'] ?? '') !== 'lubas-full-kopi') throw new RuntimeException('Filen er ikke en full kopi fra LuBaS.');
+      } else {
+        rewind($h); $d = json_decode((string)stream_get_contents($h), true, 512, JSON_THROW_ON_ERROR);
+        if (($d['format'] ?? '') !== 'lubas-full-kopi') throw new RuntimeException('Filen er ikke en full kopi fra LuBaS.');
       }
-      $ut[] = "$tab: " . count($rader) . ' rader.';
-    }
-    Db::pdo()->exec('SET FOREIGN_KEY_CHECKS=1');
+      /* Går gjennom linjene. Først én gang uten å endre noe, så en skadet eller avkortet kopi stoppes før noen tabell tømmes. */
+      $les = function (callable $start, callable $rad, callable $slutt) use ($h): void {
+        rewind($h); fgets($h); $ferdig = false; $i = false;
+        while (($l = fgets($h)) !== false) {
+          $l = rtrim($l, "\r\n"); if ($l === '') continue;
+          if ($l === '}') { $ferdig = true; break; }
+          if ($l === ']' || $l === '],') { $slutt(); $i = false; continue; }
+          if (preg_match('/^(".*"):\[$/', $l, $m)) { $slutt(); $start((string)json_decode($m[1], false, 512, JSON_THROW_ON_ERROR)); $i = true; continue; }
+          if (!$i) throw new RuntimeException('Kopien har feil format.');
+          $r = json_decode(str_ends_with($l, ',') ? substr($l, 0, -1) : $l, true, 512, JSON_THROW_ON_ERROR);
+          if (!is_array($r)) throw new RuntimeException('Kopien har feil format.');
+          $rad($r);
+        }
+        if (!$ferdig) throw new RuntimeException('Kopien er ikke hel (slutten mangler). Ingenting er lagt tilbake.');
+      };
+      if ($linjer) $les(fn() => null, fn() => null, fn() => null);
+      Db::pdo()->exec('SET FOREIGN_KEY_CHECKS=0');
+      if ($linjer) {
+        $les($start, $rad, $slutt);
+      } else {
+        foreach ($d['tabeller'] as $navn => $rader) { $start((string)$navn); foreach ($rader as $r) $rad($r); $slutt(); }
+      }
+    } catch (Throwable $e) { if (Db::pdo()->inTransaction()) Db::pdo()->rollBack(); throw $e; }
+    finally { fclose($h); Db::pdo()->exec('SET FOREIGN_KEY_CHECKS=1'); }
     @unlink(self::huske());
     return $ut;
   }

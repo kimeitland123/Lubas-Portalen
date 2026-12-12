@@ -26,7 +26,9 @@ final class Sms {
   /* Det en bruker får se av registeret. Safety Manager får de fortrolige feltene; rapportøren ser sitt eget navn på egne anonyme saker. */
   public static function visning(array $u, string $aid, $reg) {
     if (!er_obj($reg)) return $reg;
-    $v = kopi($reg); $sm = Tilgang::smAt($u, $aid, $reg); $f = self::fortrolig($aid);
+    /* 1.23.0: bare sakene endres her, så bare de kopieres. Innsyn::filtrer bytter ut lister, men endrer ikke postene. */
+    $v = clone $reg; $sm = Tilgang::smAt($u, $aid, $reg); $f = self::fortrolig($aid);
+    foreach ($f ? self::SAKER : [] as $k) if (property_exists($v, $k)) $v->$k = kopi($v->$k);
     foreach ($f ? self::SAKER : [] as $k) {
       if (!is_array(felt($v, $k))) continue;
       foreach ($v->$k as $r) {
@@ -49,6 +51,8 @@ final class Sms {
     }
     return $out;
   }
+
+  private static function finnSak($reg, string $id) { foreach (self::SAKER as $k) foreach ((array)felt($reg, $k, []) as $r) if (er_obj($r) && (string)felt($r, 'id') === $id) return $r; return null; }
 
   private static function navnTreff($by, string $navn): bool { if (!is_string($by) || $navn === '') return false; return $by === $navn || str_starts_with($by, $navn . ' ('); }
 
@@ -107,7 +111,7 @@ final class Sms {
       }
       $saker = self::sakerIEndring($patch);
       $f = self::fortrolig($aid);
-      $resultat = Fletting::bruk($ny ? new stdClass() : $gammel, $patch);
+      $resultat = Fletting::bruk($ny ? new stdClass() : $gammel, $patch, true);
 
       /* Journalen: innførsler kan ikke endres eller fjernes. */
       $forJ = []; foreach ((array)felt($gammel, 'journal', []) as $j) if (er_obj($j) && is_string(felt($j, 'id'))) $forJ[$j->id] = J($j);
@@ -128,7 +132,12 @@ final class Sms {
         if ($sm && property_exists($r, 'jc') && er_obj($r->jc)) { $rad['jc'] = $r->jc; $endret = true; }
         if (felt($r, 'anonymous') && (string)felt($r, 'reporter', '') !== '') {
           $rp = $rad['rapportor']; $eier = er_obj($rp) ? (string)felt($rp, 'reporterId', felt($rp, 'createdBy', '')) : '';
-          if (!er_obj($rp) || $sm || $eier === $u['id']) { $rad['rapportor'] = (object)['reporter' => (string)$r->reporter, 'reporterId' => (string)felt($r, 'reporterId', ''), 'createdBy' => (string)felt($r, 'createdBy', '')]; $endret = true; }
+          /* 1.22.0: rapportøren settes bare på en sak som er anonym etter endringen, og som er ny, eller er brukerens egen
+             (eller av Safety Manager). Ellers kunne en bruker gjøre seg til rapportør på andres sak og få innsyn i den. */
+          $etter = self::finnSak($resultat, $id); $for = self::finnSak($gammel, $id);
+          $egenFor = er_obj($for) && in_array($u['id'], [(string)felt($for, 'reporterId', ''), (string)felt($for, 'createdBy', '')], true);
+          $lov = er_obj($etter) && felt($etter, 'anonymous') && (er_obj($rp) ? ($sm || $eier === $u['id']) : ($sm || !er_obj($for) || $egenFor));
+          if ($lov) { $rad['rapportor'] = (object)['reporter' => (string)$r->reporter, 'reporterId' => (string)felt($r, 'reporterId', ''), 'createdBy' => (string)felt($r, 'createdBy', '')]; $endret = true; }
         }
         if ($endret) { $f[$id] = $rad; Db::q('REPLACE INTO sms_fortrolig (landingsplass_id, sak_id, rapportor, jc, updated_at) VALUES (?,?,?,?,?)', [$aid, $id, $rad['rapportor'] ? Krypto::lag(J($rad['rapportor'])) : null, $rad['jc'] ? J($rad['jc']) : null, naa()]); }
       }

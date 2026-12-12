@@ -136,6 +136,8 @@ final class SmsLager {
   const STATUS = ['reports' => ['status', 'date'], 'deletedReports' => ['status', 'date'], 'checks' => ['active', null], 'works' => ['status', 'from'], 'changes' => ['step', 'date'],
     'journal' => ['kind', 'at'], 'risks' => ['status', 'date'], 'tasks' => ['done', 'due'], 'meetings' => [null, 'date'], 'revs' => ['status', 'date'], 'lessons' => [null, 'date']];
   private static array $innst = [];
+  /* Radene slik de ble lest med lås i denne transaksjonen: [transaksjon, rader]. Da slipper lagringen å lese alle radene en gang til. */
+  private static array $lest = [];
 
   private static function tabell(): bool { static $f = null; if ($f === null) { try { Db::verdi('SELECT 1 FROM sms_plass LIMIT 1'); $f = true; } catch (Throwable $e) { $f = false; } } return $f; }
   public static function klar(): bool { return self::tabell(); }
@@ -182,7 +184,14 @@ final class SmsLager {
     $r = self::innRad($aid, $las); if (!$r) return null;
     $inn = JD($r['innstillinger']); if (!er_obj($inn)) return null;
     self::$innst[$aid] = $inn;
-    return self::settSammen($inn, self::rader($aid));
+    $rader = self::rader($aid);
+    if ($las && Db::pdo()->inTransaction()) self::$lest[$aid] = [Db::$txNr, $rader]; else unset(self::$lest[$aid]);
+    return self::settSammen($inn, $rader);
+  }
+  /* Radene i tabellen nå. Inne i transaksjonen der de ble lest med lås, er de lest fra før. */
+  private static function raderNaa(string $aid): array {
+    $l = self::$lest[$aid] ?? null; unset(self::$lest[$aid]);
+    return ($l !== null && $l[0] === Db::$txNr && Db::pdo()->inTransaction()) ? $l[1] : self::rader($aid);
   }
   public static function versjon(string $aid): int { return (int)(Db::verdi('SELECT versjon FROM sms_plass WHERE landingsplass_id=?', [$aid]) ?? 0); }
   /* Bare innstillingene (stedfortredere, matrise, roller i innstillingene osv.), uten postene. Brukes av tilgangssjekkene. */
@@ -201,7 +210,7 @@ final class SmsLager {
   public static function skriv(string $aid, $data): int {
     if (!er_obj($data)) $data = new stdClass();
     [$inn, $nye] = self::del($data);
-    $for = self::rader($aid);
+    $for = self::raderNaa($aid);
     foreach ($nye as $k => $poster) foreach ($poster as $id => [$pos, $j, $st, $dt]) {
       $f = $for[$k][$id] ?? null;
       if ($f && $f[0] === $pos && $f[1] === $j && $f[2] === $st && $f[3] === $dt) continue;
@@ -218,6 +227,7 @@ final class SmsLager {
   public static function flytt(string $aid, string $json, int $versjon): void {
     $reg = JD($json); if (!er_obj($reg)) $reg = new stdClass();
     [$inn, $nye] = self::del($reg);
+    unset(self::$lest[$aid]);
     Db::q('DELETE FROM sms_poster WHERE landingsplass_id=?', [$aid]); /* bare speilet fra før 1.16.0; kilden er registeret, som beholdes */
     foreach ($nye as $k => $poster) foreach ($poster as $id => [$pos, $j, $st, $dt])
       Db::q('INSERT INTO sms_poster (landingsplass_id, samling, post_id, pos, status, dato, data, endret_at) VALUES (?,?,?,?,?,?,?,?)', [$aid, $k, (string)$id, $pos, $st, $dt, $j, naa()]);
