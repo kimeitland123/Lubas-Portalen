@@ -96,6 +96,16 @@ final class Signatur {
     foreach ((array)felt($reg, 'reports', []) as $r) {
       if (!er_obj($r)) continue; $g = $for[(string)felt($r, 'id')] ?? null;
       $st = (string)felt($r, 'status', ''); $gst = $g ? (string)felt($g, 'status', '') : '';
+      /* 1.25.0: mottak. En ny sak starter i «Mottak» når den ikke er meldt av Safety Manager eller stedfortreder.
+         Bare de tar saken ut av mottaket. Navn og tid for mottaket settes her. Saker fra før 1.25.0 beholder steget sitt. */
+      $sm = self::treff($u, $aid, $reg, (object)['t' => 'f', 'id' => 'smgr']);
+      if (!$g && $st !== 'Mottak' && (string)felt($r, 'type', '') !== 'Forbedringsforslag' && !$sm) { $r->status = 'Mottak'; $st = 'Mottak'; }
+      if ($g && $gst === 'Mottak' && $st !== 'Mottak') {
+        if (!$sm) nekt('Bare Safety Manager eller stedfortreder tar imot og klassifiserer saken.');
+        if (er_obj(felt($r, 'mottak'))) { $r->mottak->by = $navn; $r->mottak->byId = $u['id']; $r->mottak->at = $na; }
+      } elseif ($g && er_obj(felt($g, 'mottak'))) { $r->mottak = $g->mottak; }
+      elseif ($g && !er_obj(felt($g, 'mottak'))) unset($r->mottak);
+      elseif (!$g && er_obj(felt($r, 'mottak')) && !$sm) unset($r->mottak);
       if ($st === 'Lukket' && $gst !== 'Lukket') {
         if (!$ledelse && !$leder && felt($r, 'takenBy') !== $u['id']) nekt('Bare ledelsen, avdelingsleder eller den som har tatt saken, kan lukke den.');
         /* 1.24.0: høy restrisiko lukkes bare av øverste leder (landingsplassjef, flyplassjef eller ansvarlig leder). */
