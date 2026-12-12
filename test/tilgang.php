@@ -185,6 +185,13 @@ $r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $
 $m2 = array_values(array_filter($r->data->reports, fn($x) => $x->id === 'RAP-2026-095'))[0] ?? null;
 T::sjekk($m2 && $m2->mottak->by === 'Sara Alfa' && $m2->mottak->rapportplikt === 'ja', 'mottaket kan ikke skrives om etterpå');
 
+echo "== Sikkerhetsmål (1.26.0)\n";
+$mal = ['id' => 'g1', 'text' => 'Ingen rullebaneinntrengninger', 'inds' => ['alv']];
+$r = T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['goals' => $set([$mal])])], 'bruker sender sikkerhetsmål (godtas ikke)');
+T::sjekk(empty($r->data->goals), 'sikkerhetsmål settes bare av ledelsen');
+$r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['goals' => $set([$mal])])], 'Safety Manager setter sikkerhetsmål');
+T::sjekk(($r->data->goals[0]->text ?? '') === 'Ingen rullebaneinntrengninger', 'sikkerhetsmålet er lagret');
+
 echo "== Revisor og rollekombinasjoner (K3)\n";
 $rv = ['id' => 'REV-1', 'name' => 'Intern revisjon', 'date' => '2027-01-10', 'status' => 'Planlagt', 'target' => ['kind' => 'sms', 'id' => ''], 'lead' => $smA->user['id'], 'team' => []];
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['revs' => $arr($rv)])], 'Safety Manager kan ikke revidere hele SMS-et', 409);

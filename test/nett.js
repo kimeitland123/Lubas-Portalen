@@ -366,6 +366,24 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(ltF.h === '#samsvar' && ltF.rid === mt.id && ltF.k.some(t => /forskriften § 16/.test(t)), 'Til myndigheten: skjemaet åpnes med saken og typene for militær luftfartsmyndighet');
   if (ltF.rid) { await sm.fill('#slD', '2026-12-12'); await sm.click('[data-act="samLtSave"]'); await sm.waitForTimeout(1500); }
   ok((await sm.textContent('#main')).includes('Fugl på rullebanen'), 'Til myndigheten: rapporten står i loggen');
+  // Sporing, søk og sikkerhetsmål (1.26.0)
+  await sm.evaluate(() => { location.hash = 'sms'; }); await sm.waitForTimeout(1500);
+  const sf = await smsFrame(sm);
+  const p3 = sf ? await sf.evaluate(async () => {
+    const k = S.risks[0]; showRisk(k.id); await new Promise(r => setTimeout(r, 1500));
+    const spor = document.getElementById('sporing'), sporTxt = spor ? spor.textContent : ''; closeModal();
+    const sok = searchAll('Fugl på rullebanen').map(x => x.sub), sokK = searchAll('§ 6').some(x => /Kravpunkt/.test(x.sub));
+    S.indCustom = [...(S.indCustom || []), {id:'ci1', n:'Hendelser siste 30 dager', days:30, max:0, y:0, types:[], areas:[], sev:[], on:true}];
+    S.goals = [{id:'g1', text:'Ingen hendelser', inds:['c:ci1'], owner:'', year:'2026'}]; await save('test');
+    const st = goalStatus(S.goals[0], indicators()), task = goalTasks().find(t => t.id === 'goal-miss:g1');
+    if (st.tone === 'crit') goalSakNew(S.goals[0]); await new Promise(r => setTimeout(r, 800));
+    const sak = S.reports.find(r => r.goalId === 'g1');
+    return { spor: /Farer/.test(sporTxt) && /Verifisering og effekt/.test(sporTxt) && /Krav i samsvarsovervåkingen/.test(sporTxt), sok: sok.length > 0, sokK, tone: st.tone, task: !!task, sak: sak ? sak.status : '', etter: goalTasks().some(t => t.id === 'goal-miss:g1') };
+  }) : {};
+  ok(p3.spor, 'Sporing per fare: farer, tiltak, verifisering og krav på risikovurderingen');
+  ok(p3.sok && p3.sokK, 'Søket finner saker og kravpunkter');
+  ok(p3.tone === 'crit' && p3.task && p3.sak === 'Mottak' && !p3.etter, 'Sikkerhetsmål som ikke nås, gir oppgave og sak i mottak (' + p3.tone + ')');
+  await sm.evaluate(() => { location.hash = 'samsvar'; }); await sm.waitForTimeout(1500);
   // Sporbarhet (1.21.0): bevis per krav, åpne beviset, revisjonsrapport
   await sm.click('[data-act="samTab"][data-v="krav"]'); await sm.waitForTimeout(800);
   await sm.click('[data-act="bevisPick"][data-id="mil:p4"]'); await sm.waitForTimeout(1200);

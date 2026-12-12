@@ -468,6 +468,9 @@ SmsHost.bridge = function (aid, key, extraCtx) {
   br.weather = () => Api.call('weather', { aid });
   /* 1.25.0: loggen «Til myndigheten». SMS leser hva som er registrert for en sak, og åpner skjemaet med saken fylt inn. */
   br.authList = () => Store.b.ltList(aid);
+  /* 1.26.0: kravpunkter der posten er koblet som bevis i samsvarsovervåkingen (for sporing per fare). Bare punkt, status og id. */
+  br.kravFor = async (t, id) => { let d = {}; try { d = (await Store.modGet('samsvar', aid)) || {}; } catch { return []; } const V = Array.isArray(d.vurd) ? d.vurd : [];
+    return V.filter(v => Array.isArray(v.bevis) && v.bevis.some(b => b.t === t && b.id === id)).map(v => ({ id: v.id, status: v.status || '' })); };
   br.authNew = x => { if (!isSmUser(ME(), aid)) return; Sam.pend = { aid, x: x || {} }; Sam.ui.tab = 'lt'; go('samsvar'); };
   return br;
 };
