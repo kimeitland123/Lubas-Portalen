@@ -1350,7 +1350,7 @@ function viewSettings() {
     </div>
     <div class="card p-5 flex flex-col gap-3 min-w-0">
       <h2 class="h-display text-xl">Gjenopprett</h2>
-      <p class="text-sm leading-relaxed">Gjenoppretting gjøres på serveren av den som drifter portalen, etter driftsveiledningen. Da kan ingen tilbakestille dataene ved en feil i nettleseren.</p>
+      <p class="text-sm leading-relaxed">Gjenoppretting gjøres på serveren av den som drifter portalen, etter DRIFT.md. Da kan ingen tilbakestille dataene ved en feil i nettleseren.</p>
     </div>
     <div class="card p-5 flex flex-col gap-3 min-w-0" style="border-color:rgb(var(--bad) / .5)">
       <h2 class="h-display text-xl">Tøm før ny versjon</h2>

@@ -84,10 +84,7 @@ final class Migrering {
     $dir = Tjenester::kopimappe(); $stamp = (new DateTime('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d-His');
     /* Navnet er aldri i bruk fra før, så en kopi kan ikke skrive over en annen. */
     for ($i = 1, $navn = "LPP-$stamp-$merke.json"; file_exists("$dir/$navn"); $i++) $navn = "LPP-$stamp-$merke-$i.json";
-    /* 1.23.0: skrives rad for rad (Db::tilJsonFil), så kopien lykkes også når databasen er større enn minnet PHP får. Formatet er det samme. */
-    $t = [];
-    foreach (Db::rader('SHOW TABLES') as $r) { $tab = (string)array_values($r)[0]; $t[$tab] = 'SELECT * FROM `' . str_replace('`', '``', $tab) . '`'; }
-    Db::tilJsonFil("$dir/$navn", ['format' => 'lubas-full-kopi', 'versjon' => 1, 'laget' => naa(), 'skjemaversjon' => self::versjon()], $t, 'tabeller');
+    self::databaseTilFil("$dir/$navn");
     $filer = Konfig::get('data_dir') . '/filer';
     if (is_dir($filer) && (glob("$filer/*/*") ?: [])) {
       if (!class_exists('PharData')) throw new RuntimeException('PharData mangler, så filene kan ikke kopieres.');
@@ -97,7 +94,15 @@ final class Migrering {
     return $navn;
   }
 
-  /* Legger en full kopi tilbake (bare fra kommandolinjen). Tømmer tabellene som finnes i kopien og fyller dem på nytt.
+  /* Alle tabeller med alle kolonner til én fil (format lubas-full-kopi). 1.23.0: skrives rad for rad (Db::tilJsonFil), så kopien lykkes også
+     når databasen er større enn minnet PHP får. Formatet er det samme som før. */
+  public static function databaseTilFil(string $sti): void {
+    $t = [];
+    foreach (Db::rader('SHOW TABLES') as $r) { $tab = (string)array_values($r)[0]; $t[$tab] = 'SELECT * FROM `' . str_replace('`', '``', $tab) . '`'; }
+    Db::tilJsonFil($sti, ['format' => 'lubas-full-kopi', 'versjon' => 1, 'laget' => naa(), 'skjemaversjon' => self::versjon()], $t, 'tabeller');
+  }
+
+  /* Legger en full kopi tilbake (fra kommandolinjen eller gjenopprett.php). Tømmer tabellene som finnes i kopien og fyller dem på nytt.
      1.23.0: kopier fra 1.23.0 og senere har én rad per linje og leses linje for linje, så store kopier ikke trenger mye minne. Eldre kopier leses som før. */
   public static function gjenopprett(string $sti): array {
     $ut = []; $finnes = array_map(fn($r) => (string)array_values($r)[0], Db::rader('SHOW TABLES'));
@@ -108,6 +113,8 @@ final class Migrering {
       $kol = array_flip(array_column(Db::rader('SHOW COLUMNS FROM `' . str_replace('`', '``', $navn) . '`'), 'Field'));
       /* Logg og journal kan ikke endres eller slettes (utløserne). Der legges bare radene som mangler, tilbake. */
       $vern = in_array($navn, ['logg', 'journal'], true);
+      /* Én transaksjon per tabell: tabellen tømmes og fylles helt, eller ikke i det hele tatt. Det går også mye raskere. */
+      Db::pdo()->beginTransaction();
       if (!$vern) Db::pdo()->exec('DELETE FROM `' . str_replace('`', '``', $navn) . '`');
     };
     $rad = function (array $r) use (&$tab, &$kol, &$vern, &$hopp, &$n): void {
@@ -116,7 +123,7 @@ final class Migrering {
       $k = array_keys($r);
       Db::q(($vern ? 'INSERT IGNORE' : 'INSERT') . ' INTO `' . str_replace('`', '``', $tab) . '` (`' . implode('`,`', array_map(fn($x) => str_replace('`', '``', (string)$x), $k)) . '`) VALUES (' . implode(',', array_fill(0, count($k), '?')) . ')', array_values($r));
     };
-    $slutt = function () use (&$tab, &$hopp, &$n, &$ut): void { if ($tab !== null && !$hopp) $ut[] = "$tab: $n rader."; $tab = null; };
+    $slutt = function () use (&$tab, &$hopp, &$n, &$ut): void { if ($tab !== null && !$hopp) { Db::pdo()->commit(); $ut[] = "$tab: $n rader."; } $tab = null; };
     $h = fopen($sti, 'r'); if (!$h) throw new RuntimeException('Kunne ikke lese kopien.');
     try {
       $forste = (string)fgets($h);
@@ -150,8 +157,8 @@ final class Migrering {
       } else {
         foreach ($d['tabeller'] as $navn => $rader) { $start((string)$navn); foreach ($rader as $r) $rad($r); $slutt(); }
       }
-    } finally { fclose($h); }
-    Db::pdo()->exec('SET FOREIGN_KEY_CHECKS=1');
+    } catch (Throwable $e) { if (Db::pdo()->inTransaction()) Db::pdo()->rollBack(); throw $e; }
+    finally { fclose($h); Db::pdo()->exec('SET FOREIGN_KEY_CHECKS=1'); }
     @unlink(self::huske());
     return $ut;
   }

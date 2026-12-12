@@ -18,6 +18,8 @@ final class Epost {
   public static function send(string $til, string $emne, string $tekst, ?array $vedlegg = null): bool {
     if (!filter_var($til, FILTER_VALIDATE_EMAIL) || preg_match('/[\r\n]/', $til . $emne)) return false;
     if (getenv('LPP_EPOST_AV')) return true;
+    /* Øvingsmiljø (1.23.0, øvelsen i DRIFT.md): dataene er ekte, så ingen e-post sendes til brukerne derfra. */
+    if (Konfig::get('ovelse')) { error_log('LPP e-post: ikke sendt (øvingsmiljø)'); return false; }
     $fra = self::avsender(); $navn = (string)Konfig::get('smtp_from_name', 'LuBaS');
     $emneK = '=?UTF-8?B?' . base64_encode($emne) . '?=';
     $hode = ['From' => '=?UTF-8?B?' . base64_encode($navn) . "?= <$fra>", 'To' => "<$til>", 'Subject' => $emneK, 'Date' => date('r'),
@@ -132,7 +134,7 @@ final class Fjernkopi {
     $k = trim((string)Konfig::get('backup_public_key', '')); if ($k !== '') return $k;
     $d = Sentralt::hent('kopinokkel'); return $d !== null ? (string)felt($d, 'pub', '') : '';
   }
-  public static function paa(): bool { return self::offentlig() !== ''; }
+  public static function paa(): bool { return !Konfig::get('ovelse') && self::offentlig() !== ''; }
   public static function krypter(string $fil): string {
     if (!function_exists('sodium_crypto_box_seal')) throw new RuntimeException('PHP mangler libsodium. Spør Domeneshop.');
     $pk = base64_decode(self::offentlig(), true);
@@ -168,7 +170,7 @@ final class Fjernkopi {
     $ch = curl_init($ep . $sti); $fh = fopen($fil, 'rb');
     curl_setopt_array($ch, [CURLOPT_PUT => true, CURLOPT_INFILE => $fh, CURLOPT_INFILESIZE => filesize($fil), CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 600,
       CURLOPT_HTTPHEADER => ["x-amz-date: $t", "x-amz-content-sha256: $hashK", "Authorization: AWS4-HMAC-SHA256 Credential=$ak/$omf, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=$sig"]]);
-    $svar = curl_exec($ch); $kode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch); fclose($fh);
+    $svar = curl_exec($ch); $kode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); unset($ch); fclose($fh);
     if ($kode < 200 || $kode >= 300) throw new RuntimeException("Opplastingen feilet ($kode): " . substr((string)$svar, 0, 200));
     return 'lastet opp';
   }

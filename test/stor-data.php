@@ -85,8 +85,8 @@ sjekk($r !== null && $r->ok === true && $r->linjer === $linjer, "kontrollen av l
 $r = barn('dagkopi', '64M');
 $sti = $r ? Tjenester::kopimappe() . '/' . $r->navn : '';
 $dk = $r ? json_decode((string)file_get_contents($sti), true) : null;
-sjekk(is_array($dk) && ($dk['format'] ?? '') === 'lpp-web-kopi' && count($dk['sms_poster']) === (int)Db::verdi('SELECT COUNT(*) FROM sms_poster') && !isset($dk['brukere'][0]['pw_hash'])
-  && substr(sprintf('%o', fileperms($sti)), -3) === '600', 'daglig kopi innenfor 64 MB, hel, uten passord, og bare lesbar for eieren' . ($r ? " ({$r->sek} s, {$r->mb} MB)" : ''));
+sjekk(is_array($dk) && ($dk['format'] ?? '') === 'lubas-full-kopi' && count($dk['tabeller']['sms_poster']) === (int)Db::verdi('SELECT COUNT(*) FROM sms_poster') && count($dk['tabeller']['logg']) === (int)Db::verdi('SELECT COUNT(*) FROM logg') - 1
+  && substr(sprintf('%o', fileperms($sti)), -3) === '600', 'daglig kopi innenfor 64 MB, full (med loggen), og bare lesbar for eieren' . ($r ? " ({$r->sek} s, {$r->mb} MB)" : ''));
 if ($r) unlink($sti); unset($dk);
 sjekk(!glob(Tjenester::kopimappe() . '/*.tmp'), 'ingen halve kopier ligger igjen');
 
@@ -113,5 +113,21 @@ sjekk($lik && count($ut) === count($fk['tabeller']), 'kopien legges tilbake helt
 /* En kopi i det gamle formatet (alt på én linje) leses fortsatt. */
 $gml = "$sti.gml"; file_put_contents($gml, json_encode($fk, JSON_UNESCAPED_UNICODE)); $ut = Migrering::gjenopprett($gml); unlink($gml); unlink($sti);
 sjekk(count($ut) === count($fk['tabeller']) && (int)Db::verdi('SELECT COUNT(*) FROM sms_poster') === $poster, 'en kopi fra før 1.23.0 legges også tilbake');
+
+/* Oppbevaringstid for kopier (Liam 12.12.2026): andre kopier enn de daglige slettes etter 90 dager, men de tre nyeste beholdes alltid. */
+$td = sys_get_temp_dir() . '/lpp-rydd-' . bin2hex(random_bytes(3)); mkdir($td);
+$gml = time() - 100 * 86400;
+foreach ([1, 2, 3, 4, 5] as $i) { $f = "$td/LPP-2026-01-0$i-1200-manuell.json"; touch($f, $gml + $i * 60); touch("$td/filer-2026-01-0$i-1200-manuell.tar.gz", $gml); }
+touch("$td/LPP-2026-12-01-1200-for-oppdatering.json"); touch("$td/LPP-2026-01-01-1200-daglig.json", $gml);
+$borte = Tjenester::ryddKopier($td); sort($borte);
+$igjen = array_map('basename', glob("$td/*") ?: []);
+sjekk($borte === ['LPP-2026-01-01-1200-manuell.json', 'LPP-2026-01-02-1200-manuell.json', 'LPP-2026-01-03-1200-manuell.json'] && !in_array('filer-2026-01-01-1200-manuell.tar.gz', $igjen, true)
+  && in_array('LPP-2026-01-05-1200-manuell.json', $igjen, true) && in_array('LPP-2026-01-01-1200-daglig.json', $igjen, true), 'kopier eldre enn 90 dager slettes, de tre nyeste beholdes');
+array_map('unlink', glob("$td/*") ?: []); rmdir($td);
+
+/* Øvingsmiljø: ingen e-post og ingen kopi ut, selv med kopinøkkel. */
+$c = Konfig::alle(); Konfig::sett($c + ['ovelse' => true, 'backup_public_key' => base64_encode(str_repeat('a', 32))]);
+sjekk(!getenv('LPP_EPOST_AV') && Epost::send('mottaker@test.no', 'Test', 'Tekst') === false && !Fjernkopi::paa(), 'øvingsmiljøet sender ingen e-post og ingen kopi ut');
+Konfig::sett($c);
 
 exit($feil ? 1 : 0);

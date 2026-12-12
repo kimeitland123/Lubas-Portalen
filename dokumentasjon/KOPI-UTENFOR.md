@@ -54,7 +54,7 @@ Dette gjør den som drifter portalen, ikke du. Gi dem den nyeste kopien fra e-po
 
 1. Pakk opp kopien på en PC: `php server/app/cli/dekrypter-kopi.php LUBAS-….tar.gz.lubas lubas-kopinokkel-….txt`
 2. Pakk opp `.tar.gz`-filen. Den har hele databasen (`database/…json`), opplastede filer (`filer-….tar.gz`) og nøklene (`nokler/`).
-3. Installer LuBaS på nytt og legg dataene tilbake med `cli/gjenopprett.php` etter driftsveiledningen. Legg nøklene i `data/nokler/` og filene i `data/filer/`.
+3. Installer LuBaS på nytt og legg dataene tilbake etter `DRIFT.md`, avsnittet «Webhotellet er borte». Det går med siden `gjenopprett.php`, uten skall. Legg nøklene i `data/nokler/` og filene i `data/filer/`.
 
 ## Hva kan vente
 

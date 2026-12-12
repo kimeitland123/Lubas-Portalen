@@ -11,8 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 8.3 er versjonen på webhotellet nå. 8.4 er neste.
-        php: ['8.3', '8.4']
+        # 8.3 er versjonen på webhotellet nå. Domeneshop oppgir støtte for 8.3 til høsten 2026, så 8.4 og 8.5 testes også.
+        php: ['8.3', '8.4', '8.5']
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2

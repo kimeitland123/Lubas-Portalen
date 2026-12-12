@@ -146,7 +146,7 @@ final class Tjenester {
     $im = @imagecreatefromstring($bin);
     if (!$im) feil('invalid', 'Filen kunne ikke leses som bilde.');
     imagealphablending($im, false); imagesavealpha($im, true);
-    ob_start(); imagepng($im, null, 9); $ny = (string)ob_get_clean(); imagedestroy($im);
+    ob_start(); imagepng($im, null, 9); $ny = (string)ob_get_clean();
     if ($ny === '' || strlen($ny) > self::LOGO_MAKS * 2) feil('invalid', 'Bildet kunne ikke lagres.');
     $l = Sentralt::hent('logo'); $l = is_object($l) ? (array)$l : (is_array($l) ? $l : []);
     $l[$variant] = 'data:image/png;base64,' . base64_encode($ny); $l['by'] = $me['id'] ?? ''; $l['at'] = naa();
@@ -380,17 +380,13 @@ final class Tjenester {
 
   /* ---------- Sikkerhetskopi ---------- */
   public static function kopimappe(): string { $d = Konfig::get('data_dir') . '/sikkerhetskopi'; if (!is_dir($d)) mkdir($d, 0700, true); return $d; }
-  /* Hele databasen unntatt passord og tofaktornøkler, som én JSON-fil. Filene i fillageret kopieres av cron (se cli/sikkerhetskopi.php).
-     1.23.0: tabellene skrives rad for rad til filen (Db::tilJsonFil), så kopien lykkes også med mange års data. Formatet er det samme. */
-  const KOPI_TABELLER = ['landingsplasser' => 'SELECT * FROM landingsplasser', 'sentralt' => 'SELECT * FROM sentralt', 'sms_register' => 'SELECT * FROM sms_register',
-    'sms_plass' => 'SELECT * FROM sms_plass', 'sms_poster' => 'SELECT * FROM sms_poster', 'sms_fortrolig' => 'SELECT * FROM sms_fortrolig', 'journal' => 'SELECT * FROM journal',
-    'dokumenter' => 'SELECT * FROM dokumenter', 'filer' => 'SELECT * FROM filer', 'mlfm_saker' => 'SELECT * FROM mlfm_saker', 'delte_meldinger' => 'SELECT * FROM delte_meldinger',
-    'tilbakemeldinger' => 'SELECT * FROM tilbakemeldinger', 'samsvar' => 'SELECT * FROM samsvar', 'tilgang' => 'SELECT * FROM tilgang',
-    'brukere' => 'SELECT id, epost, navn, rolle, funcs, full_meny, must_change, disabled, owner, created_at, created_by, last_login FROM brukere'];
+  /* Sikkerhetskopi av databasen: daglig, natt, med knappen og før sletting/anonymisering. Filene i fillageret kopieres av cron (se cli/sikkerhetskopi.php).
+     1.23.0: en full kopi (alle tabeller og kolonner, også loggen), i samme format som kopien før en oppdatering, så den kan legges tilbake med
+     gjenopprett.php eller cli/gjenopprett.php. Før lagret den ikke loggen eller passord-hashene, og kunne ikke legges tilbake. Skrives rad for rad. */
   public static function taKopi(?array $me, string $merke = ''): string {
     $navn = 'LPP-' . (new DateTime('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d-Hi') . ($merke ? '-' . fs_navn($merke) : '') . '.json';
     $sti = self::kopimappe() . '/' . $navn;
-    Db::tilJsonFil($sti, ['format' => 'lpp-web-kopi', 'versjon' => 1, 'laget' => naa(), 'merknad' => 'Laget av LuBaS-portalen.'], self::KOPI_TABELLER);
+    Migrering::databaseTilFil($sti);
     Logg::skriv('backup', null, $navn, null, $me);
     return $navn;
   }
@@ -401,8 +397,23 @@ final class Tjenester {
     $l = @fopen("$dir/.laas", 'c'); if (!$l || !flock($l, LOCK_EX | LOCK_NB)) return;
     try { foreach (glob("$dir/*.tmp") ?: [] as $g) if (filemtime($g) < time() - 86400) @unlink($g); /* rester etter en kopi som ble avbrutt */
       if (!glob("$dir/LPP-$dag-*-daglig.json")) self::taKopi(null, 'daglig');
-      $alle = glob("$dir/LPP-*-daglig.json") ?: []; sort($alle); foreach (array_slice($alle, 0, max(0, count($alle) - 30)) as $g) unlink($g); }
+      $alle = glob("$dir/LPP-*-daglig.json") ?: []; sort($alle); foreach (array_slice($alle, 0, max(0, count($alle) - 30)) as $g) unlink($g);
+      self::ryddKopier($dir); }
     finally { flock($l, LOCK_UN); fclose($l); }
+  }
+  /* Oppbevaringstid for sikkerhetskopier (Liam 12.12.2026): daglige 30 dager (over), andre kopier 90 dager.
+     De tre nyeste av de andre kopiene beholdes alltid, uansett alder, så det alltid finnes en kopi å gå tilbake til. Filarkivet som hører til en kopi, går samme vei. */
+  public static function ryddKopier(string $dir): array {
+    $andre = array_values(array_filter(glob("$dir/LPP-*.json") ?: [], fn($f) => !preg_match('/-(daglig|natt)\.json$/', $f)));
+    usort($andre, fn($a, $b) => filemtime($b) <=> filemtime($a));
+    $borte = [];
+    foreach (array_slice($andre, 3) as $f) {
+      if (filemtime($f) >= time() - 90 * 86400) continue;
+      $tar = "$dir/filer-" . substr(basename($f), 4, -5) . '.tar.gz';
+      if (@unlink($f)) { $borte[] = basename($f); if (is_file($tar)) @unlink($tar); }
+    }
+    if ($borte) Logg::skriv('backup.rydd', null, null, ['slettet' => $borte, 'regel' => 'eldre enn 90 dager'], null);
+    return $borte;
   }
   public static function kopier(array $me): array { Tilgang::krevAdmin($me); $l = array_map('basename', glob(self::kopimappe() . '/LPP-*.json') ?: []); rsort($l); return $l; }
 }

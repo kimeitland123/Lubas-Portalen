@@ -33,7 +33,7 @@ HTTPS betyr at forbindelsen mellom nettleseren og serveren er kryptert. Du ser d
 
 ## Trinn 2: Sjekk PHP-versjonen
 
-Portalen bruker PHP 8.3 (Domeneshop tilbyr ikke 8.4 ennå). Den er testet på 8.3 og 8.4. I kontrollpanelet: **Mine domener** → **eitlandgruppen.no** → fanen **Webhotell** → **Vis/endre** på linjen PHP. Velg 8.3 og klikk **Oppdater**. Det kan ta 20 minutter før byttet virker.
+Portalen bruker PHP 8.3. Den er testet på 8.3, 8.4 og 8.5. Når Domeneshop tilbyr 8.4, bytter du etter `DRIFT.md`. I kontrollpanelet: **Mine domener** → **eitlandgruppen.no** → fanen **Webhotell** → **Vis/endre** på linjen PHP. Velg 8.3 og klikk **Oppdater**. Det kan ta 20 minutter før byttet virker.
 
 ## Trinn 3: Installer WinSCP
 
@@ -140,7 +140,8 @@ Hver ny bruker får et midlertidig passord som vises én gang. Gi det til bruker
 
 ## Sikkerhetskopi
 
-- **Automatisk:** Serveren tar en kopi av databasen første gang noen logger inn hver dag. De 30 siste beholdes, i `lpp-app/data/sikkerhetskopi`.
+- **Automatisk:** Serveren tar en full kopi av databasen første gang noen logger inn hver dag. De 30 siste beholdes, i `lpp-app/data/sikkerhetskopi`. Andre kopier slettes etter 90 dager, men de tre nyeste beholdes alltid.
+- **Legg tilbake en kopi, og øv på det hvert halvår:** se `DRIFT.md`.
 - **Med knappen:** **Master Admin** → **Sikkerhetskopi og lagring** → **Ta sikkerhetskopi nå**.
 - **Ta en kopi hjem jevnlig,** for eksempel hver måned: i WinSCP, dra `lpp-app/data/sikkerhetskopi` og `lpp-app/data/filer` over til en kryptert mappe på PC-en. Kopiene inneholder alt som er registrert, og skal behandles like varsomt som portalen.
 - **Nattlig kopi med cron (valgfritt):** Har webhotellet skall (Web Standard eller større), kan Domeneshop-skallet kjøre `php ~/lpp-app/cli/sikkerhetskopi.php` hver natt. Den tar også med de opplastede filene. Spør Domeneshop hvordan du setter opp en cron-jobb hvis du vil ha dette. Portalen virker uten.
