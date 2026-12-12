@@ -433,10 +433,13 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     f.elements['d:kp-lang-test'].value = '2026-02-01'; f.elements['l:kp-lang-test'].value = '5'; f.elements['l:kp-lang-test'].dispatchEvent(new Event('change', {bubbles:true}));
     const ut = f.elements['e:kp-lang-test'].value; f.elements['i:kp-lang-test'].value = 'Språksenteret'; f.querySelector('button.btn-primary').click(); await vent(800);
     const c = compOf(pid, 'kp-lang-test'), lagret = !!c && c.level === 5 && c.exp === '2032-02-01' && c.lang === 'Engelsk' && c.issuer === 'Språksenteret';
-    S.depts = S.depts.filter(x => x.id !== 'tmp-lang-d'); S.comps = S.comps.filter(x => x !== c); await save('test');
-    return { ...fun, ut, lagret };
+    compForm(pid); await vent(300); const f2 = document.getElementById('kForm'); f2.elements['d:kp-lang-test'].value = '2026-03-01'; f2.elements['d:kp-lang-test'].dispatchEvent(new Event('change', {bubbles:true})); f2.querySelector('button.btn-primary').click(); await vent(1500);
+    const hist = (S.compsHist || []).some(h => h.id === pid + ':kp-lang-test' && h.date === '2026-02-01' && h.removed === false);
+    compForm(pid); await vent(300); const vist = /Tidligere registreringer \(1\)/.test(document.getElementById('kForm').textContent); closeModal();
+    S.depts = S.depts.filter(x => x.id !== 'tmp-lang-d'); S.comps = S.comps.filter(x => x.id !== pid + ':kp-lang-test'); await save('test');
+    return { ...fun, ut, lagret, hist, vist };
   }) : {};
-  ok(spr.op && spr.utv && spr.eks && spr.under && spr.ut === '2032-02-01' && spr.lagret, 'Språkferdighet: utløp etter nivå (4 og 6 år), ekspert uten utløp, under operativt nivå er mangel, og sertifikatet lagres ' + JSON.stringify(spr));
+  ok(spr.op && spr.utv && spr.eks && spr.under && spr.ut === '2032-02-01' && spr.lagret && spr.hist && spr.vist, 'Språkferdighet (og kompetansehistorikk 1.40.0): utløp etter nivå (4 og 6 år), ekspert uten utløp, under operativt nivå er mangel, og sertifikatet lagres ' + JSON.stringify(spr));
   // Avvik fra tilsyn (1.39.0, ADR.OR.C.020): frist avtalt med myndigheten gir oppgave og varsel
   const tf = sf ? await sf.evaluate(async () => {
     const vent = ms => new Promise(r => setTimeout(r, ms)), id = nextId('RAP');

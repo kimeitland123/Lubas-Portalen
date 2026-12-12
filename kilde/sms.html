@@ -1821,6 +1821,13 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-kurs]')) return kurslisteForm();
   const x = e.target.closest('[data-extdel]'); if (x && $('#view').contains(x)) { if (!arm(x)) return; S.compsExt = (S.compsExt || []).filter(y => y.id !== x.dataset.extdel); save('Fjernet fra Uten bruker'); render(); }
 });
+/* 1.40.0: tidligere registreringer (ADR.OR.D.035(d)(5) og (7)). Serveren arkiverer en registrering når den endres eller fjernes. */
+const pName = id => ((CTX.people || []).find(p => p.id === id) || {}).name || 'Tidligere bruker';
+function compHistHtml(uid, q) {
+  const L = (S.compsHist || []).filter(h => h.id === uid + ':' + q.id).sort((a, b) => String(b.replacedAt).localeCompare(String(a.replacedAt)));
+  if (!L.length) return '';
+  return `<details class="sm:col-span-3 text-xs"><summary style="cursor:pointer" class="muted">Tidligere registreringer (${L.length})</summary><ul class="dash mt-1">${L.map(h => `<li>Tatt ${esc(fmtD(h.date))}${h.exp ? ', utløp ' + esc(fmtD(h.exp)) : ''}${h.level ? ', ' + esc((LANG_LVL[h.level] || [''])[0]) : ''}${h.issuer ? ', vurdert av ' + esc(h.issuer) : ''}. ${h.removed ? 'Fjernet' : 'Erstattet'} ${esc(fmtD(String(h.replacedAt).slice(0, 10)))} av ${esc(pName(h.replacedBy))}.</li>`).join('')}</ul></details>`;
+}
 function compForm(id) {
   const p = (CTX.people || []).find(x => x.id === id); if (!p) return;
   MODAL_OK = true;
@@ -1835,12 +1842,13 @@ function compForm(id) {
         <label class="fld"><span class="fld-l">Språk</span><input class="inp" name="s:${esc(q.id)}" value="${esc(c && c.lang ? c.lang : 'Engelsk')}" maxlength="120" ${dis} aria-label="Språk: ${esc(q.name)}"></label>
         <label class="fld"><span class="fld-l">Vurdert av</span><input class="inp" name="i:${esc(q.id)}" value="${esc(c && c.issuer ? c.issuer : '')}" maxlength="160" placeholder="Organisasjonen som utstedte sertifikatet" ${dis} aria-label="Vurdert av: ${esc(q.name)}"></label>
         <span class="fld-h sm:col-span-3">Dato tatt er datoen for vurderingen. Utløpet regnes fra nivået: operativt hvert 4. år, utvidet hvert 6. år, ekspert uten ny vurdering (ADR.OPS.B.029(d)). Står flere språk på sertifikatet, skriv alle og velg det laveste nivået.</span></div>` : ''}
+      ${compHistHtml(id, q)}
       ${!(c && c.date) ? `<label class="fld sm:col-span-3"><span class="fld-l">Ikke tatt ennå: oppfølging innen</span><input class="inp" type="date" name="f:${esc(q.id)}" value="${esc(c && c.due ? c.due : '')}" ${dis} style="max-width:200px" aria-label="Oppfølging innen: ${esc(q.name)}"><span class="fld-h">Settes når kravet ikke er oppfylt. Vises som «Oppfølging innen» til kurset er registrert; etter datoen blir det rødt.</span></label>` : ''}</div>`; };
   openModal(`Kompetanse · ${esc(p.name)}`, `<form id="kForm" class="flex flex-col gap-3">
     ${ed ? '' : '<div class="notice">Kompetansen registreres av lederen for avdelingen eller Safety Manager (eller stedfortrederne deres).</div>'}
     ${rs.length ? groups.map(([r, qs]) => `<div class="eyebrow mt-2">${esc(r.title)} · ${esc(deptName(r.dept) || 'ingen avdeling')}</div>${qs.map(row).join('') || `<p class="text-sm muted">${(r.reqs || []).length ? 'Kravene er vist over.' : 'Rollen har ingen kompetansekrav.'}</p>`}`).join('')
       : '<p class="muted">Brukeren har ingen roller. Roller gis under Avdelinger og roller eller i brukerskjemaet i portalen.</p>'}
-    <p class="text-xs muted">Krav med gyldighet får utløpsdato fra dato tatt. Krav uten gyldighet er engangsregistreringer. Tøm dato tatt for å fjerne en registrering.</p>
+    <p class="text-xs muted">Krav med gyldighet får utløpsdato fra dato tatt. Krav uten gyldighet er engangsregistreringer. Tøm dato tatt for å fjerne en registrering. En registrering som endres eller fjernes, tas vare på under Tidligere registreringer.</p>
     <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>${ed ? 'Avbryt' : 'Lukk'}</button>${ed && rs.length ? '<button class="btn btn-primary">Lagre</button>' : ''}</div></form>`, {onMount: b => {
       const f = $('#kForm', b);
       f.addEventListener('change', e => { const t = e.target; if (!t.name) return;
