@@ -304,6 +304,18 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(chg.pre && !chg.pre.to && /forhåndsgodkjenning/.test(chg.pre.text) && !chg.preSent.to && chg.preOk.to === 'Innført', 'EASA: endring med forhåndsgodkjenning innføres først etter godkjenning');
   ok(chg.mel && chg.mel.to === 'Innført', 'EASA: endring som bare meldes, kan innføres når den er meldt');
   ok(chg.work && chg.work.st === 'Godkjent' && /ADR\.OPS\.B\.070/.test(chg.work.msg), 'EASA: arbeid på bevegelsesområdet starter ikke uten sikkerhetsvurdering og arbeidstillatelse');
+  // Stenging og gjenåpning av banen (1.42.0, ADR.OPS.B.100 og AMC1 (b)(5))
+  const b100 = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = JSON.parse(JSON.stringify(S.opStatus || {state:'open'}));
+    S.opStatus = {state:'closed', reason:'FOD på banen', since:new Date().toISOString(), by:'Test'};
+    statusForm({state:'open'}); await vent(300); const f = document.getElementById('opForm'); o.sjekker = f.querySelectorAll('[name^="or:"]').length;
+    f.querySelector('#f-opInv').value = 'Banen inspisert'; f.querySelector('#f-opAct').value = 'FOD fjernet';
+    const t0 = window.toast; let msg = ''; window.toast = m => { msg = m; };
+    try { f.querySelector('button.btn-primary').click(); await vent(200); } finally { window.toast = t0; }
+    o.stopp = /Kryss av for alle tiltakene/.test(msg) && S.opStatus.state === 'closed';
+    f.querySelectorAll('[name^="or:"]').forEach(x => { x.checked = true; }); f.querySelector('button.btn-primary').click(); await vent(500);
+    o.apen = S.opStatus.state === 'open' && Object.keys(S.opStatus.checks || {}).length === 6 && /Bekreftet: /.test((S.journal || [])[0].text);
+    S.opStatus = før; await save('test'); return o; }) : {};
+  ok(b100.sjekker === 6 && b100.stopp && b100.apen, 'EASA (1.42.0): banen tas ikke i bruk igjen før tiltakene i AMC1 ADR.OPS.B.100(b)(5) er krysset av ' + JSON.stringify(b100));
   const f5 = df ? await df.evaluate(() => { const o = {}; S.modsOff = ['arbeid']; renderNav(); o.off = !VIEWS.arbeid; o.grp = /Daglig/.test($('#nav').textContent) && /Styring/.test($('#nav').textContent); S.modsOff = []; renderNav(); o.on = !!VIEWS.arbeid; o.gjor = /id="gjorNa"/.test(viewMine()) && /Venter på deg/.test(viewMine()) && /Meld fra/.test(viewMine()) && !/<h2>Varsler/.test(viewMine()); return o; }) : {};
   ok(f5.off && f5.on && f5.grp, 'Moduler kan slås av og på, og menyen er delt i Daglig og Styring');
   ok(f5.gjor, 'Min oversikt har «Venter på deg» og «Meld fra»');

@@ -4899,6 +4899,13 @@ function statusBar() {
     ${o.state !== 'open' ? `<span class="text-sm">${esc(o.reason || '')}${o.src ? ' ' + (o.src.kind === 'ekstern' ? pill(o.src.label || o.src.id, 'muted', 'nodot') : chipOpen(o.src.kind, o.src.id)) : ''} · siden ${fmtDT(o.since)}${o.by ? ' (' + esc(o.by) + ')' : ''}</span>` : o.since ? `<span class="text-sm muted">siden ${fmtDT(o.since)}</span>` : ''}
     <span class="flex-1"></span>${canOps() ? '<button type="button" class="btn btn-sm" data-opset="1">Endre status</button>' : ''}</div>`;
 }
+/* 1.42.0: stenging og gjenåpning på EASA-plass (ADR.OPS.B.100). Ved stenging: lufttrafikktjenesten og NOTAM (b)(1) og (b)(4).
+   Før banen tas i bruk igjen: tiltakene i AMC1 ADR.OPS.B.100(b)(5) punkt (a)–(f). Avkryssingen lagres i statusen og i journalen. */
+const OPS_CLOSE = [['ats', 'Lufttrafikktjenesten er varslet, og roller og ansvar er avklart'], ['notam', 'NOTAM er publisert, eller stengingen er ventet å bli kortvarig']];
+const OPS_REOPEN = [['works', 'Utbedringen er ferdig (for eksempel FOD og viltrester fjernet, lys reparert, fly fjernet)'], ['vacated', 'Alle kjøretøy og personer har forlatt banen og meldt fra til lufttrafikktjenesten'],
+  ['insp', 'Baneinspeksjon er gjennomført etter klarering fra lufttrafikktjenesten'], ['confirm', 'Lufttrafikktjenesten har fått bekreftet at banen er tilgjengelig'],
+  ['notam', 'NOTAM er kansellert, hvis det var publisert'], ['atis', 'Lufttrafikktjenesten kunngjør at banen er tilgjengelig (ATIS og radio)']];
+const opChecks = (L, pfx, req) => `<fieldset class="fld"><legend class="fld-l">${pfx === 'oc' ? 'Ved stenging (ADR.OPS.B.100(b))' : 'Før banen tas i bruk igjen (AMC1 ADR.OPS.B.100(b)(5))'}</legend><div class="flex flex-col gap-1">${L.map(([k, l]) => `<label class="check"><input type="checkbox" name="${pfx}:${k}" ${req ? 'data-req="1"' : ''}><span>${esc(l)}</span></label>`).join('')}</div></fieldset>`;
 function statusForm(pre = {}) {
   if (!canOps()) return toast('Bare ledelsen kan endre status.');
   MODAL_OK = true;
@@ -4907,21 +4914,25 @@ function statusForm(pre = {}) {
     <p class="text-sm">Nå: ${pill(OPS[cur][0], OPS[cur][1])}${pre.src ? ` · fra ${chipOpen(pre.src.kind, pre.src.id)}` : ''}</p>
     ${fld('Ny status', sel('opState', Object.entries(OPS).map(([k, v]) => [k, v[0]]), to0))}
     <div id="opClose" class="grid gap-4">${fld('Årsak', txt('opReason', pre.reason || '', 2), 'Hvilke restriksjoner, eller hvorfor den er stengt. Vises øverst på alle sider og i journalen.')}</div>
-    <div id="opOpen" class="grid gap-4">${fld('Undersøkelse', txt('opInv', '', 2), 'Hva er undersøkt før landingsplassen settes i drift igjen?')}${fld('Tiltak', txt('opAct', '', 2), 'Hvilke tiltak er gjort?')}</div>
+    ${isEasa() ? `<div id="opCloseE">${opChecks(OPS_CLOSE, 'oc', false)}</div>` : ''}
+    <div id="opOpen" class="grid gap-4">${fld('Undersøkelse', txt('opInv', '', 2), 'Hva er undersøkt før landingsplassen settes i drift igjen?')}${fld('Tiltak', txt('opAct', '', 2), 'Hvilke tiltak er gjort?')}${isEasa() && cur === 'closed' ? opChecks(OPS_REOPEN, 'or', true) : ''}</div>
     <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Lagre status</button></div></form>`, {narrow:true, onMount: b => {
       const mode = () => { const op = $('#f-opState', b).value === 'open', fromBad = cur !== 'open';
-        $('#opClose', b).style.display = op ? 'none' : ''; $('#opOpen', b).style.display = op && fromBad ? '' : 'none';
+        $('#opClose', b).style.display = op ? 'none' : ''; $('#opOpen', b).style.display = op && fromBad ? '' : 'none'; if ($('#opCloseE', b)) $('#opCloseE', b).style.display = $('#f-opState', b).value === 'closed' ? '' : 'none';
         $('#f-opReason', b).required = !op; $('#f-opInv', b).required = op && fromBad; $('#f-opAct', b).required = op && fromBad; };
       $('#f-opState', b).addEventListener('change', mode); mode();
       $('#opForm', b).addEventListener('submit', e => { e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
         if (fd.opState === 'open' && cur === 'open') return toast('Landingsplassen er allerede i drift.');
-        setOpStatus(fd.opState, {reason:(fd.opReason || '').trim(), inv:(fd.opInv || '').trim(), act:(fd.opAct || '').trim(), src:fd.opState === 'open' ? null : (pre.src || null)}); closeModal(); render(); });
+        const reopen = isEasa() && fd.opState === 'open' && cur === 'closed', checks = {};
+        if (reopen) { const miss = OPS_REOPEN.filter(([k]) => fd['or:' + k] !== 'on'); if (miss.length) return toast(`Kryss av for alle tiltakene før banen tas i bruk igjen. Mangler: ${miss[0][1]}.`); OPS_REOPEN.forEach(([k]) => { checks[k] = true; }); }
+        if (isEasa() && fd.opState === 'closed') OPS_CLOSE.forEach(([k]) => { if (fd['oc:' + k] === 'on') checks[k] = true; });
+        setOpStatus(fd.opState, {reason:(fd.opReason || '').trim(), inv:(fd.opInv || '').trim(), act:(fd.opAct || '').trim(), src:fd.opState === 'open' ? null : (pre.src || null), checks}); closeModal(); render(); });
     }});
 }
-function setOpStatus(state, {reason = '', inv = '', act = '', src = null} = {}) {
-  const prev = opSt().state;
-  S.opStatus = {state, reason:state === 'open' ? '' : reason, since:new Date().toISOString(), by:MY_NAME, src, ...(state === 'open' && prev !== 'open' ? {inv, act} : {})};
-  jAdd('status', state === 'open' ? `I drift${prev !== 'open' ? `. Undersøkelse: ${inv}. Tiltak: ${act}` : ''}` : `${OPS[state][0]}: ${reason}`, src ? src.id : '');
+function setOpStatus(state, {reason = '', inv = '', act = '', src = null, checks = {}} = {}) {
+  const prev = opSt().state, ck = Object.keys(checks || {}), L = state === 'open' ? OPS_REOPEN : OPS_CLOSE, ckTxt = ck.length ? ' Bekreftet: ' + L.filter(([k]) => checks[k]).map(([, l]) => l.toLowerCase()).join('; ') + '.' : '';
+  S.opStatus = {state, reason:state === 'open' ? '' : reason, since:new Date().toISOString(), by:MY_NAME, src, ...(state === 'open' && prev !== 'open' ? {inv, act} : {}), ...(ck.length ? {checks} : {})};
+  jAdd('status', (state === 'open' ? `I drift${prev !== 'open' ? `. Undersøkelse: ${inv}. Tiltak: ${act}` : ''}` : `${OPS[state][0]}: ${reason}`) + ckTxt, src ? src.id : '');
   save('Status for landingsplassen: ' + OPS[state][0], src ? src.id : '');
 }
 function opReportBtns(r) {
