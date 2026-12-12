@@ -359,6 +359,14 @@ $sa = $k['sm.a@test.no'];
 $r = T::tillatt($sa, 'mailNotifySet', ['on' => false], 'brukeren slår av e-post før frist');
 T::sjekk($r->mailNotify === false && (int)$pdo->query("SELECT varsel_epost FROM brukere WHERE epost='sm.a@test.no'")->fetchColumn() === 0, 'valget er lagret');
 T::tillatt($sa, 'mailNotifySet', ['on' => true], 'brukeren slår på e-post før frist igjen');
+/* 1.26.0: valg per type varsel. */
+$r = T::tillatt($sa, 'mailPrefsSet', ['prefs' => ['kompetanse' => false, 'godkjenning' => true]], 'brukeren slår av varsel om kompetanse');
+T::sjekk($r->mailPrefs->kompetanse === false && $r->mailPrefs->godkjenning === true && $r->mailPrefs->frist === true, 'valgene er lagret, de andre er uendret');
+T::sjekk($sa->kall('status')->user->mailPrefs->kompetanse === false, 'valgene følger brukeren ved neste innlasting');
+T::nektet($sa, 'mailPrefsSet', ['prefs' => ['ukjent' => true]], 'ukjent type varsel avvises', 400);
+T::nektet($sa, 'mailPrefsSet', ['prefs' => ['lese' => 1]], 'valg som ikke er av eller på, avvises', 400);
+T::nektet($adm, 'mailPrefsSet', ['prefs' => ['lese' => false]], 'Master Admin har ingen varselvalg', 400);
+T::tillatt($sa, 'mailPrefsSet', ['prefs' => ['kompetanse' => true]], 'brukeren slår på varsel om kompetanse igjen');
 $ut = []; exec('LPP_EPOST_AV=1 php ' . escapeshellarg(dirname(__DIR__) . '/server/app/cli/fristvarsel.php') . ' 2>&1', $ut, $kode);
 T::sjekk($kode === 0 && str_contains(implode("\n", $ut), 'Fristvarsel for'), 'fristvarselet kjører fra cron (' . trim(implode(' ', $ut)) . ')');
 $r = T::tillatt($sa, 'startSet', ['start' => [['id' => 'kalender', 'on' => true], ['id' => 'vaer', 'on' => false], ['id' => 'ledelse', 'on' => true]]], 'brukeren lagrer startsiden');

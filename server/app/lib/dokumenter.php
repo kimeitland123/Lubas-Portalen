@@ -52,6 +52,35 @@ final class Dokumenttilgang {
   private static function andreGodkjennere(array &$k, $doc): bool { return (bool)self::innehavere($k, self::godkjennerF($k, $doc), true); }
   public static function godkjent($v): bool { $s = felt($v, 'status'); return er_obj($v) && ($s === null || $s === '' || $s === 'Godkjent'); }
 
+  /** Til de daglige varslene (1.26.0), med samme regler som skjermbildet:
+      - godkjenn: dokumenter der siste versjon venter på brukerens godkjenning. Den som lastet opp versjonen, får ikke varsel når andre kan godkjenne.
+      - les: dokumenter med «lest og forstått» der brukeren er blant leserne og ikke har bekreftet gjeldende versjon.
+      Gir nøkler på formen dokument:versjon. */
+  public static function tilVarsel(array $u, string $aid, $data): array {
+    $ut = ['godkjenn' => [], 'les' => []];
+    if (!er_obj($data)) return $ut;
+    $k = self::ktx($u, $aid); $uid = $k['uid'];
+    $depts = SmsLager::samling($aid, 'depts');
+    $iAvd = function (string $did) use ($depts, $uid): bool {
+      foreach ($depts as $d) if (er_obj($d) && felt($d, 'id') === $did)
+        return in_array($uid, (array)felt($d, 'members', []), true) || felt($d, 'leader') === $uid || felt($d, 'deputy') === $uid || Skrivetilgang::innehaver($d, $uid);
+      return false;
+    };
+    foreach ((array)felt($data, 'docs', []) as $d) {
+      if (!er_obj($d) || felt($d, 'archived')) continue;
+      $vs = array_values(array_filter((array)felt($d, 'versions', []), 'er_obj')); $siste = $vs ? $vs[count($vs) - 1] : null;
+      if ($siste && felt($siste, 'status') === 'Til godkjenning' && self::kanGodkjenneRaa($k, $d) && !(felt($siste, 'by') === $uid && self::andreGodkjennere($k, $d)))
+        $ut['godkjenn'][] = felt($d, 'id') . ':' . felt($siste, 'id');
+      if (!felt($d, 'readReq') || !in_array($u['rolle'], ['mgmt', 'user', 'reader'], true)) continue;
+      $gj = array_values(array_filter($vs, [self::class, 'godkjent'])); $cur = $gj ? $gj[count($gj) - 1] : null; if (!$cur) continue;
+      $avd = array_filter((array)felt($d, 'readDepts', []), 'is_string');
+      if ($avd && !array_filter($avd, $iAvd)) continue;
+      if (felt(felt(felt($d, 'reads'), (string)felt($cur, 'id')), $uid)) continue;
+      $ut['les'][] = felt($d, 'id') . ':' . felt($cur, 'id');
+    }
+    return $ut;
+  }
+
   /* ---------- Lesing ---------- */
   /** Det brukeren får se. Ikke-godkjente versjoner tas ut for dem som verken kan endre eller godkjenne dokumentet. */
   public static function filtrer(array $u, string $aid, $data) {
