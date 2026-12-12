@@ -456,7 +456,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.25.0 (testfase)';
+const VER = 'LuBaS 1.28.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -580,7 +580,7 @@ function renderRail() {
       if (!['sms', 'adm'].includes(S.view) || !SmsHost.views || !Object.keys(SmsHost.views).length) return '';
       return `<div class="mob-sub" role="navigation" aria-label="Sider for landingsplassen">${Object.entries(SmsHost.views).map(([k, v]) => `<button type="button" class="${S.view === 'sms' && SmsHost.view === k ? 'is-active' : ''}" data-act="smsGo" data-v="${esc(k)}">${esc(v[0])}</button>`).join('')}<button type="button" class="${S.view === 'adm' ? 'is-active' : ''}" data-act="admGo">Dokumentasjon</button></div>`; })()}
     <div class="rail-foot">
-      ${me ? `<div class="flex items-center justify-between gap-2"><span class="min-w-0"><b class="block truncate">${esc(me.name || me.username || me.email)}</b><span>${esc(ROLE_LABEL[me.role] || me.role)}</span>${SERVER ? ' · <a class="underline" href="#" data-act="profileOpen">Min profil</a>' : ''} · <a class="underline" href="#" data-act="gateChangeOpen">Bytt passord</a> · <a class="underline" href="#" data-act="myData">Last ned mine data</a>${SERVER && me.role !== 'admin' ? ` · <a class="underline" href="#" data-act="mailNotify" title="E-post dagen før en frist. E-posten sier ikke noe om innholdet.">E-post før frist: ${me.mailNotify === false ? 'av' : 'på'}</a>` : ''}</span><button type="button" class="btn btn-sm rail-btn" data-act="logout">Logg ut</button></div>` : ''}
+      ${me ? `<div class="flex items-center justify-between gap-2"><span class="min-w-0"><b class="block truncate">${esc(me.name || me.username || me.email)}</b><span>${esc(ROLE_LABEL[me.role] || me.role)}</span>${SERVER ? ' · <a class="underline" href="#" data-act="profileOpen">Min profil</a>' : ''} · <a class="underline" href="#" data-act="gateChangeOpen">Bytt passord</a> · <a class="underline" href="#" data-act="myData">Last ned mine data</a>${SERVER && me.role !== 'admin' ? ` · <a class="underline" href="#" data-act="profileOpen" title="Velg hvilke varsler du får på e-post. E-posten sier ikke noe om innholdet.">Varsler på e-post</a>` : ''}</span><button type="button" class="btn btn-sm rail-btn" data-act="logout">Logg ut</button></div>` : ''}
       <div class="flex items-center justify-between gap-2"><a href="#om" class="text-xs" style="color:inherit">Om portalen</a><span class="lpp-version" title="Versjon av LuBaS-portalen">${esc(VER)}</span></div>
     </div>
   </div>`;
@@ -1645,7 +1645,19 @@ function viewProfileModal(m) {
       : `<div><label class="label" for="pfEmail">Ny e-postadresse</label><input id="pfEmail" class="input" type="email" maxlength="190" autocomplete="email"></div>
         <div><label class="label" for="pfPw">Passordet ditt</label><input id="pfPw" class="input" type="password" autocomplete="current-password"></div>
         <div><button class="btn" data-act="emailStart">Send kode til ny adresse</button></div>`}
-      ${m.err ? `<div class="notice warn text-sm" role="alert">${esc(m.err)}</div>` : ''}</div></div></div>`;
+      ${m.err ? `<div class="notice warn text-sm" role="alert">${esc(m.err)}</div>` : ''}</div>${viewMailPrefs(me)}</div></div>`;
+}
+/* Varsler på e-post (1.28.0): brukeren velger typene. Høyst én e-post om dagen, uten innhold fra sakene. Konsesjon og oppbevaringstid gjelder bare ledelsen. */
+const MAIL_PREFS = [['frist', 'Frister i morgen'], ['forfalt', 'Tiltak, oppgaver og kontroller som har passert fristen'], ['kompetanse', 'Kompetanse som utløper innen 30 dager eller har utløpt, også for dem i avdelingen du leder'],
+  ['godkjenning', 'Noe venter på din godkjenning: risiko, endring, arbeid eller dokument'], ['lese', 'Dokumenter du skal lese og bekrefte'],
+  ['plass', 'Konsesjon eller godkjenning for landingsplassen utløper (BSL)', true], ['oppbevaring', 'Poster når oppbevaringstiden på fem år', true]];
+function viewMailPrefs(me) {
+  if (!SERVER || !me || me.role === 'admin' || !me.mailPrefs) return '';
+  const p = me.mailPrefs, rows = MAIL_PREFS.filter(x => !x[2] || me.role === 'mgmt');
+  return `<hr style="border:0;border-top:1px solid rgb(var(--line))">
+    <div class="grid gap-3"><h3 class="font-semibold">Varsler på e-post</h3>
+      <p class="text-sm">Du får høyst én e-post om dagen, og bare når noe er nytt. E-posten sier ikke hva saken gjelder.</p>
+      <ul class="grid gap-2" style="list-style:none;margin:0;padding:0">${rows.map(([k, t]) => { const on = p[k] !== false; return `<li class="flex items-center justify-between gap-3"><span class="text-sm">${esc(t)}</span><span class="flex items-center gap-2 shrink-0"><span class="chip ${on ? 'tone-ok' : 'tone-na'}">${on ? 'På' : 'Av'}</span><button type="button" class="btn btn-sm" data-act="mailPref" data-t="${esc(k)}" aria-label="${on ? 'Slå av' : 'Slå på'}: ${esc(t)}">${on ? 'Slå av' : 'Slå på'}</button></span></li>`; }).join('')}</ul></div>`;
 }
 function viewIdentityModal(m) {
   const x = (S.ui.users.list || []).find(y => y.id === m.userId) || {};

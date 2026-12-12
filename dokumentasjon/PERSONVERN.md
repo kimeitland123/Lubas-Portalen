@@ -60,7 +60,8 @@ På EASA-plasser skal opplæring, kompetanse og kjøretillatelser kunne knyttes 
 - Passord lagres som sikker hash. Tofaktornøkkelen og navnet i konfidensielle saker lagres kryptert.
 - Loggen er kjedet med kontrollsum, så endringer kan oppdages.
 - Én kryptert kopi i døgnet sendes på e-post til en adresse som Master Admin har valgt, utenfor webhotellet. Bare Master Admin har nøkkelen. Webhotellet kan ikke åpne kopien.
-- E-postvarsler sier ikke noe om innholdet i saker.
+- E-postvarsler sier ikke noe om innholdet i saker. De har bare tall, uten navn og uten landingsplass.
+- For at hver ting bare skal varsles én gang, lagrer portalen hva som er varslet til hver bruker (id-er og datoer, ikke innhold). Det som ikke venter lenger, tas ut ved neste kjøring.
 
 ## Underleverandører
 
