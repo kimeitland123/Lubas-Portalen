@@ -1007,7 +1007,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.45.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.46.0 (testfase)', date: '13.12.2026', items: [
+  'Organisasjoner på plassen: flyoperatører, bakketjenester og andre registreres med grensesnitt mot SMS, sikkerhetsprosedyrer, komiteer og neste revisjon. Mangler vises. På EASA-plass registreres den årlige vurderingen av sikkerhetsprogrammene.'] },
+{ v: 'LuBaS 1.45.0 (testfase)', date: '13.12.2026', items: [
   'Lavsiktsprosedyrer på EASA-plass: operasjonene plassen skal brukes til, kriterier for forberedelse, iverksetting og avslutting, samordning, AIP og godkjenning fra myndigheten registreres. Ved statusendring bekreftes informasjon til lufttrafikktjenesten og AIS.'] },
 { v: 'LuBaS 1.44.0 (testfase)', date: '13.12.2026', items: [
   'Snøplan på EASA-plass: punktene snøplanen skal dekke, krysses av med henvisning til avsnittet. Gjennomgang før vintersesongen registreres, og Safety Manager får oppgave før neste gjennomgang.'] },
