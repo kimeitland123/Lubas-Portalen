@@ -489,6 +489,9 @@ SmsHost.bridge = function (aid, key, extraCtx) {
   /* 1.30.0: kravpunkter der posten er koblet som bevis i samsvarsovervåkingen (for sporing per fare). Bare punkt, status og id. */
   br.kravFor = async (t, id) => { let d = {}; try { d = (await Store.modGet('samsvar', aid)) || {}; } catch { return []; } const V = Array.isArray(d.vurd) ? d.vurd : [];
     return V.filter(v => Array.isArray(v.bevis) && v.bevis.some(b => b.t === t && b.id === id)).map(v => ({ id: v.id, status: v.status || '' })); };
+  /* 1.96.0: alle krav med bevis av én type i ett kall (sporbarhetsrapporten). Bare id, status og bevis-id-ene for den åpne landingsplassen. */
+  br.kravAll = async t => { let d = {}; try { d = (await Store.modGet('samsvar', aid)) || {}; } catch { return {}; } const V = Array.isArray(d.vurd) ? d.vurd : [], out = {};
+    V.forEach(v => (Array.isArray(v.bevis) ? v.bevis : []).forEach(b => { if (b && b.t === t && typeof b.id === 'string') (out[b.id] = out[b.id] || []).push({ id: v.id, status: v.status || '' }); })); return out; };
   /* 1.31.0: tilsynsmappen i SMS henter kravregisteret med bevis, funn og avvik fra samsvarsovervåkingen for samme landingsplass.
      Dataene hentes fra serveren med brukerens egen tilgang. Bare den åpne landingsplassen. */
   br.tilsyn = async () => {
@@ -1019,7 +1022,10 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.95.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.96.0 (testfase)', date: '13.12.2026', items: [
+  'Ny fane Sporbarhet under Risiko: én rad per fare i aktive risikovurderinger. Den viser risiko før og etter, tiltak med implementering og verifisering, saker, aksept og krav i samsvarsovervåkingen. Mangler i kjeden markeres, og du kan vise bare farene med mangler.',
+  'Ny sporbarhetsrapport under Rapporter. Den kan skrives ut eller lagres i dokumentasjonen. Sporbarheten kan også eksporteres som regneark.'] },
+{ v: 'LuBaS 1.95.0 (testfase)', date: '13.12.2026', items: [
   'EASA-plass: ny prosedyrekontroll for språkferdighet. Den kontrollerer metoden for vurdering, bedømmerne, klageordningen og språkopplæringen mot ADR.OPS.B.029(e) og (f). Sertifikatene for språkferdighet følges som før under Kompetanse.'] },
 { v: 'LuBaS 1.94.0 (testfase)', date: '13.12.2026', items: [
   'EASA-plass: Master Admin registrerer når sertifikatet ble utstedt, vilkårene og rettighetene, og om det er gyldig, overgitt eller tilbakekalt. Samsvarsovervåkingen varsler hvis noe av dette mangler. Et sertifikat som er overgitt eller tilbakekalt, gir et rødt varsel til det er returnert til myndigheten.'] },
