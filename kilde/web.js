@@ -1007,7 +1007,10 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.63.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.64.0 (testfase)', date: '13.12.2026', items: [
+  'Prosedyrer på EASA-plass: kjøring på bevegelsesområdet kontrolleres mot regelverket, med vikeplikt, radiosamband, tvil om posisjon, fartsgrenser, parkering og forbud mot forstyrrende aktiviteter.',
+  'Prosedyrer på EASA-plass: kommunikasjon på manøvreringsområdet kontrolleres mot regelverket, med frekvenser, språk, fotgjengere, lyssignaler og andre midler ved bortfall av radiosamband.'] },
+{ v: 'LuBaS 1.63.0 (testfase)', date: '13.12.2026', items: [
   'Kompetanse på EASA-plass: nytt register for kjøretillatelser med områder og vilkår. Opplæring og språkferdighet hentes fra kompetansen, og LuBaS gir oppgave når et vilkår ikke lenger er oppfylt.',
   'Kjøretillatelser: brudd på kjørereglene registreres med alvor og tiltak, og gjentatte brudd gir oppgave. Tillatelsen kan suspenderes eller trekkes tilbake. Et registrert brudd kan ikke endres.'] },
 { v: 'LuBaS 1.62.0 (testfase)', date: '13.12.2026', items: [

@@ -4883,7 +4883,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-rcrnew]')) return rcrForm();
   const x = e.target.closest('[data-rcr]'); if (x) return rcrForm(x.dataset.rcr);
 });
-/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016).
+/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031).
    For hvert punkt: dekket eller ikke, og hvor i prosedyren det står. Samme mønster som snøplanen (1.44.0). Bare EASA-plasser. */
 const PROC_DEFS = [
   {key:'b028', title:'Slep av fly', ref:'ADR.OPS.B.028', amc:'AMC1 ADR.OPS.B.028', items:[
@@ -4965,7 +4965,31 @@ const PROC_DEFS = [
     ['d8', 'Flyoperatører varsles om deler fra fly (ADR.OPS.B.016(b)(3)(iii), AMC1 (b)(3)(a)(8))'],
     ['cn', 'FOD-beholdere er synlige, godt merket, lette å nå, sikret og tømmes ofte (AMC1 (b)(3)(b))'],
     ['an', 'Alle funn registreres og analyseres med rutekart, kilde og trender, og det settes inn tiltak (ADR.OPS.B.016(b)(4), AMC1 (c)(a))'],
-    ['rv', 'Programmet gjennomgås jevnlig og oppdateres etter tilbakemeldinger, analyser og trender (AMC1 (c)(b))']]}];
+    ['rv', 'Programmet gjennomgås jevnlig og oppdateres etter tilbakemeldinger, analyser og trender (AMC1 (c)(b))']]},
+  /* 1.64.0: kjøring på bevegelsesområdet (ADR.OPS.B.027 med AMC1 (h)(2) og AMC1 (g)) og kommunikasjon (ADR.OPS.B.031 med GM1 (b) og AMC1 (b)(4)). */
+  {key:'b027', title:'Kjøring på bevegelsesområdet', ref:'ADR.OPS.B.027', amc:'ADR.OPS.B.027 (a)–(k), AMC1 (g) og AMC1 (h)(2)', items:[
+    ['a', 'Kjøring på manøvreringsområdet bare etter tillatelse og instruks fra lufttrafikktjenesten, og etter merking, skilt og lys (ADR.OPS.B.027(a))'],
+    ['b', 'Vikeplikt: utrykningskjøretøy først, så fly, så kjøretøy som sleper fly, ellers etter instruks fra lufttrafikktjenesten (ADR.OPS.B.027(b))'],
+    ['c', 'Radiosamband før manøvreringsområdet, egen tillatelse for rullebane og banens sikkerhetsområde, og tilbakelesing (ADR.OPS.B.027(c))'],
+    ['d', 'Hva føreren gjør ved tvil om posisjonen: varsle, forlate området og stoppe (ADR.OPS.B.027(d))'],
+    ['e', 'Avstand til rullebanen i sikkerhetsområdet og områdene utenfor baneendene når banen er i bruk (ADR.OPS.B.027(e))'],
+    ['f', 'Radiosamband og lyttevakt på oppstillingsplassen, hvis plassen krever det (ADR.OPS.B.027(f))'],
+    ['g', 'Kjøring på oppstillingsplassen etter enheten plassen har utpekt, merking, skilt, lys og vikeplikt (ADR.OPS.B.027(g))'],
+    ['h', 'Fartsgrenser og kjøreruter, og kommunikasjon og prosedyrer etter flyplasshåndboken (ADR.OPS.B.027(h)(1) og (3))'],
+    ['hs', 'Ingen forstyrrende aktiviteter under kjøring: ikke tekstmeldinger, telefon, musikk eller lav radiolyd, og løse ting sikret i førerhuset (ADR.OPS.B.027(h)(2), AMC1 (h)(2))'],
+    ['i', 'Føreren som følger et annet kjøretøy, sørger for at instruksene følges (ADR.OPS.B.027(i))'],
+    ['j', 'Parkering bare på steder plassen har bestemt (ADR.OPS.B.027(j))'],
+    ['k', 'Prosedyrer som sikrer at førerne følger (a)–(j) (ADR.OPS.B.027(k))'],
+    ['gs', 'Når plassen selv yter PRM-tjenester eller bakketransport: no-touch-policy for utstyr ved flyet og opplæring i sikkerhet under turnaround. Gjelder fra 27.03.2028 (AMC1 (g))']]},
+  {key:'b031', title:'Kommunikasjon på manøvreringsområdet', ref:'ADR.OPS.B.031', amc:'ADR.OPS.B.031, GM1 (b) og AMC1 (b)(4)', items:[
+    ['a', 'Kommunikasjon mellom kjøretøy og lufttrafikktjenesten følger SERA del 14 (ADR.OPS.B.031(a))'],
+    ['b0', 'Prosedyrene er laget i samordning med lufttrafikktjenesten (ADR.OPS.B.031(b))'],
+    ['b1', 'Frekvenser og språk for kjøretøy på manøvreringsområdet. Felles frekvens og språk når det er mulig (ADR.OPS.B.031(b)(1), GM1 (b))'],
+    ['b2', 'Kommunikasjon med fotgjengere på manøvreringsområdet (ADR.OPS.B.031(b)(2))'],
+    ['b3', 'Formidling av viktig informasjon om plassen over radio (ADR.OPS.B.031(b)(3))'],
+    ['b4', 'Lyssignaler og andre midler ved bortfall av radiosamband, i all sikt, med betydningen i (c) og (d) (ADR.OPS.B.031(b)(4), (c) og (d))'],
+    ['v', 'Hva som gjøres når sikten gjør at lyssignalene ikke kan ses (AMC1 (b)(4)(a))'],
+    ['m', 'Andre midler avtalt med lufttrafikktjenesten, med telefonnumre og rekkefølge (AMC1 (b)(4)(b))']]}];
 const procP = k => ((S && S.procChecks) || {})[k] || {};
 function procTasks() {
   if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];
