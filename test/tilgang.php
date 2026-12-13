@@ -259,6 +259,12 @@ T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildSent' => $arr(array_merge($vs, ['rcpt' => 'Annen']), $vs)])], 'en oversendelse av viltdata kan ikke endres, heller ikke av Safety Manager', 409);
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildSent' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['VS-T1'], 'nw' => [], 'order' => []]])], 'en oversendelse av viltdata kan ikke slettes', 409);
 
+echo "== Vurdering av viltfaren (1.93.0)\n";
+$va = ['id' => 'VV-T1', 'date' => '2026-12-12', 'next' => '2027-12-12', 'by' => 'Bjørn', 'comp' => 'Viltkontrollør', 'area' => 'Plassen', 'species' => [['name' => 'Måke', 'obs' => 3, 'strikes' => 1, 'p' => 3, 's' => 'C', 'lvl' => 'Tolerabel', 'act' => '']], 'conc' => 'Måker', 'problem' => false, 'createdBy' => $smA->user['id'], 'saved' => naa()];
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildAssess' => $arr($va)])], 'Safety Manager registrerer en vurdering av viltfaren');
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildAssess' => $arr(array_merge($va, ['conc' => 'Endret']), $va)])], 'en vurdering av viltfaren kan ikke endres', 409);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildAssess' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['VV-T1'], 'nw' => [], 'order' => []]])], 'en vurdering av viltfaren kan ikke slettes', 409);
+
 echo "== Kjøretillatelser (1.63.0)\n";
 $kb = ['id' => 'KB-T1', 'date' => '2026-12-11', 'sev' => 'minor', 'desc' => 'Kjørte uten klarering', 'action' => 'warn', 'rep' => '', 'repeatOk' => false, 'by' => 'Siri', 'at' => '2026-12-12'];
 $kt = ['id' => 'KT-T1', 'user' => $uA->user['id'], 'name' => 'Bjørn', 'emp' => '', 'areas' => 'Oppstillingsplass', 'man' => false, 'task' => true, 'lic' => true, 'empTr' => true, 'issued' => '2026-12-01', 'state' => 'ok', 'why' => '', 'viol' => [$kb], 'by' => 'Siri', 'at' => '2026-12-12'];

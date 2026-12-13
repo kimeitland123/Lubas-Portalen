@@ -1018,7 +1018,10 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.92.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.93.0 (testfase)', date: '13.12.2026', items: [
+  'Fugl og vilt: ny vurdering av viltfaren per art med plassens risikomatrise. Tallene hentes fra viltloggen og sakene. Arter med høy eller intolerabel risiko krever tiltak. Neste vurdering gir en oppgave når den nærmer seg. En vurdering kan ikke endres eller slettes.',
+  'EASA: registrer rapporter om kollisjoner og varsel om viltproblem til myndigheten. Viser vurderingen et viltproblem, får Safety Manager en oppgave om å varsle.'] },
+{ v: 'LuBaS 1.92.0 (testfase)', date: '13.12.2026', items: [
   'Brann og redning på plass med nasjonal godkjenning (BSL): fem nye kontroller med sjekkpunkter. De gjelder slokkemidler og reservebeholdning, utrykningsveier, samband og alarmsystem, verneutstyr, og flyte- og førstehjelpsutstyr. Plassen får bare kontrollene og punktene som gjelder den etter plassprofilen. Under Brann og redning vises minste antall utrykningskjøretøyer etter tabell 3, sammenlignet med kjøretøyregisteret.',
   'Rettet: inspeksjonen to ganger i døgnet fra 1.89.0 gjaldt ikke på plasser der Master Admin har lagret egne lister. Nå gjelder den alltid.'] },
 { v: 'LuBaS 1.91.0 (testfase)', date: '13.12.2026', items: [
