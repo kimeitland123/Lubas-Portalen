@@ -1007,7 +1007,11 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.78.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.80.0 (testfase)', date: '13.12.2026', items: [
+  'Status på EASA-plass: når en bane eller taksebane stenges permanent, må det bekreftes at alle merkene er fysisk fjernet. En permanent stengt taksebane kan ha lys for utilgjengelig område ved inngangen i stedet for stengt-merking.'] },
+{ v: 'LuBaS 1.79.0 (testfase)', date: '13.12.2026', items: [
+  'Snøplan på EASA-plass: tre nye punkter for materialer mot is og rim, miljø og fjerning av snø fra bane, taksebaner og oppstillingsplass. Materialene plassen bruker, velges med forkortelsene som brukes i RCR og AIP, og LuBaS gir oppgave om å sende dem til AIS. Når materialene endres, må de sendes på nytt.'] },
+{ v: 'LuBaS 1.78.0 (testfase)', date: '13.12.2026', items: [
   'Brann og redning på EASA-plass: responstidsprøver registreres med tid for første og neste kjøretøy og skum. LuBaS viser om kravet på tre minutter og målet på to minutter er nådd, og gir oppgave når en prøve ikke oppfyller kravet eller neste prøve nærmer seg. Hyppigheten settes lokalt.',
   'Prosedyrer på EASA-plass: samband, kjøretøy, slokkemidler, responstider og personell for brann og redning kontrolleres mot regelverket.'] },
 { v: 'LuBaS 1.77.0 (testfase)', date: '13.12.2026', items: [

@@ -321,9 +321,15 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     UI.sikTab = 'vinter'; LPP_go('sikring'); await vent(400); const f = document.getElementById('snowForm'); o.punkter = f ? f.querySelectorAll('[name^="ok:"]').length : 0;
     f.querySelector('[name="ok:a"]').checked = true; f.querySelector('[name="ref:a"]').value = '3.1'; f.querySelector('#f-snowNext').value = addDays(today(), 10); f.querySelector('button.btn-primary').click(); await vent(600);
     o.lagret = !!S.snowPlan && S.snowPlan.items.a.ok && S.snowPlan.items.a.ref === '3.1'; o.oppg = myTasks().some(t => t.id === 'snow-rev');
-    o.vist = /1 av 14 punkter dekket/.test(document.getElementById('view').textContent);
+    o.vist = /1 av 17 punkter dekket/.test(document.getElementById('view').textContent);
+    const g = document.getElementById('snowForm'); g.querySelector('[name="mat:KFOR"]').checked = true; g.querySelector('[name="mat:SAND"]').checked = true; g.querySelector('button.btn-primary').click(); await vent(600);
+    o.mat = S.snowPlan.mat.join() === 'KFOR,SAND' && myTasks().some(t => t.id === 'snow-mat' && /KFOR, SAND/.test(t.text));
+    const h = document.getElementById('snowForm'); h.querySelector('#f-snowMatAip').value = today(); h.querySelector('button.btn-primary').click(); await vent(600);
+    o.aip = !myTasks().some(t => t.id === 'snow-mat');
+    const k = document.getElementById('snowForm'); k.querySelector('[name="mat:UREA"]').checked = true; k.querySelector('button.btn-primary').click(); await vent(600);
+    o.endret = !S.snowPlan.matAip && myTasks().some(t => t.id === 'snow-mat');
     S.snowPlan = før; if (før === undefined) delete S.snowPlan; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
-  ok(snw.punkter === 14 && snw.lagret && snw.oppg && snw.vist, 'EASA (1.44.0): snøplanen har punktene fra AMC1 og AMC2 ADR.OPS.B.035(a), og gjennomgang før sesongen gir oppgave ' + JSON.stringify(snw));
+  ok(snw.punkter === 17 && snw.lagret && snw.oppg && snw.vist && snw.mat && snw.aip && snw.endret, 'EASA (1.44.0, 1.79.0): snøplanen har punktene fra ADR.OPS.B.035(a), AMC1 og AMC2, materialene med forkortelser til AIP, og gjennomgang før sesongen gir oppgave ' + JSON.stringify(snw));
   // Lavsiktsprosedyrer (1.45.0, ADR.OPS.B.045)
   const lvt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.lvp;
     UI.sikTab = 'lvp'; LPP_go('sikring'); await vent(400); const f = document.getElementById('lvpForm');
@@ -394,9 +400,15 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
       f.querySelector('button.btn-primary').click(); await vent(300); o.stopp = msg.some(m => /Bekreft merking og lys/.test(m));
       f.querySelector('[name="cb:cmark"]').checked = true; f.querySelector('[name="cb:clights"]').checked = true; f.querySelector('button.btn-primary').click(); await vent(600);
       o.lagret = !!(S.opStatus && S.opStatus.checks && S.opStatus.checks.cmark && S.opStatus.checks.clights && !S.opStatus.checks.cusl);
+      statusForm({state:'limited'}); await vent(300); const g = document.getElementById('opForm'), c = k => { g.querySelector(`[name="cb:${k}"]`).checked = true; };
+      g.querySelector('#f-opReason').value = 'Taksebane C stengt for godt'; g.querySelector('#f-opPart').checked = true; g.querySelector('#f-opPart').dispatchEvent(new Event('change'));
+      c('cderog'); c('clights'); msg.length = 0; g.querySelector('button.btn-primary').click(); await vent(300); o.unntakKreverPerm = msg.some(m => /Stengt-merking er lagt ut/.test(m));
+      c('cperm'); msg.length = 0; g.querySelector('button.btn-primary').click(); await vent(300); o.fjernes = msg.some(m => /fysisk fjernet/.test(m));
+      c('cremove'); g.querySelector('button.btn-primary').click(); await vent(600);
+      o.perm = !!(S.opStatus.checks.cperm && S.opStatus.checks.cremove && S.opStatus.checks.cderog && !S.opStatus.checks.cmark);
     } finally { window.toast = t0; }
     S.opStatus = før; if (før === undefined) delete S.opStatus; await save('test'); render(); return o; }) : {};
-  ok(b71.vist && b71.stopp && b71.lagret, 'EASA (1.53.0): stengt bane eller taksebane krever bekreftet merking og lys ' + JSON.stringify(b71));
+  ok(b71.vist && b71.stopp && b71.lagret && b71.unntakKreverPerm && b71.fjernes && b71.perm, 'EASA (1.53.0, 1.80.0): stengt bane eller taksebane krever bekreftet merking og lys, og permanent stenging krever at merkene er fjernet ' + JSON.stringify(b71));
   // Rapporter om baneforhold (1.54.0, ADR.OPS.A.060 og A.065)
   const rct = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);

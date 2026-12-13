@@ -4585,13 +4585,20 @@ const SNOW_ITEMS = [['a', 'Snøkomiteen, den som leder vinterdriften, og kommand
   ['h', 'Bemanning, også vedlikehold av utstyr, skiftordning og utkalling'], ['i', 'Bruk av utstyret og fremgangsmåter'], ['j', 'Prinsipper for når banen stenges for rydding, og hvem som kan bestemme det'],
   ['k', 'Metoder for vurdering og rapportering av baneforhold'], ['l', 'Kriterier for å stanse baneoperasjoner'],
   ['prio', 'Prioriteten er fastsatt i samråd med lufttrafikktjenesten, brann og redning og flyoperatørene (AMC2)'],
-  ['aip', 'Informasjon til AIP om utstyr, vinterbane og materialer på flatene (ADR.OPS.B.035(b))']];
+  ['aip', 'Informasjon til AIP om utstyr, vinterbane og materialer på flatene (ADR.OPS.B.035(b))'],
+  ['m1', 'Bestemmelser for bruk av materialer mot is og rim eller for bedre friksjon, uten å gjøre flatene glattere (ADR.OPS.B.035(a)(1), AMC1 (a)(1)(a))'],
+  ['m2', 'Skadelige virkninger på miljø, fly og dekke unngås når kjemikalier brukes (AMC1 (a)(1)(b))'],
+  ['r', 'Snø, sludd og is fjernes fra banene i bruk, taksebanene i bruk og de delene av oppstillingsplassen flyene bruker (ADR.OPS.B.035(a)(2), AMC1 (a)(2))']];
+/* 1.79.0: materialene plassen bruker på flatene, med forkortelsene i GM1 ADR.OPS.B.035(b)(3), og når de er sendt til AIP (ADR.OPS.B.035(b)(3)). */
+const SNOW_MAT = [['KAC', 'Kaliumacetat, væske'], ['KFOR', 'Kaliumformiat, væske'], ['GAC', 'Glyserinacetat, væske'], ['NAFO', 'Natriumformiat, fast'], ['NAAC', 'Natriumacetat, fast'], ['EG', 'Etylenglykol, væske'], ['PG', 'Propylenglykol, væske'], ['UREA', 'Urea'], ['SAND', 'Sand']];
 const snowP = () => (S && S.snowPlan) || {items:{}};
 const canSnow = () => !!CTX.canEdit && (P.sm || P.lps || P.op || P.adm);
 function snowTasks() {
   if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const p = snowP(), t = today();
-  if (p.next && p.next <= addDays(t, 30)) return [{id:'snow-rev', kind:'Snøplan', owner:'f:smgr', text:'Gå gjennom snøplanen med snøkomiteen før vintersesongen (ADR.OPS.B.035).', due:p.next, ref:'Snøplan', open:'snow:'}];
-  return [];
+  const out = [];
+  if (p.next && p.next <= addDays(t, 30)) out.push({id:'snow-rev', kind:'Snøplan', owner:'f:smgr', text:'Gå gjennom snøplanen med snøkomiteen før vintersesongen (ADR.OPS.B.035).', due:p.next, ref:'Snøplan', open:'snow:'});
+  if ((p.mat || []).length && !p.matAip) out.push({id:'snow-mat', kind:'Snøplan', owner:'f:smgr', text:`Send materialene plassen bruker på flatene (${p.mat.join(', ')}) til AIS for publisering i AIP (ADR.OPS.B.035(b)(3)).`, due:'', ref:'Snøplan', open:'snow:'});
+  return out;
 }
 function viewSnow() {
   const p = snowP(), it = p.items || {}, ok = SNOW_ITEMS.filter(([k]) => (it[k] || {}).ok).length, ed = canSnow();
@@ -4600,6 +4607,8 @@ function viewSnow() {
     <form id="snowForm" class="panel"><div class="panel-head"><h2>Snøplan</h2></div><div class="p-4 grid gap-3">
       ${fld('Snøplanen', inp('snowDoc', p.doc || '', 'text', `maxlength="160" placeholder="F.eks. Flyplasshåndboken del E, kapittel 3" ${ed ? '' : 'disabled'}`))}
       ${SNOW_ITEMS.map(([k, l]) => `<div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px] items-center" style="border-bottom:1px dashed var(--line);padding-bottom:6px"><label class="check"><input type="checkbox" name="ok:${k}" ${(it[k] || {}).ok ? 'checked' : ''} ${ed ? '' : 'disabled'}><span>${k.length === 1 ? `<b>(${k})</b> ` : ''}${esc(l)}</span></label><input class="inp" name="ref:${k}" value="${esc((it[k] || {}).ref || '')}" maxlength="80" placeholder="Avsnitt" aria-label="Avsnitt i snøplanen: ${esc(l)}" ${ed ? '' : 'disabled'}></div>`).join('')}
+      <fieldset class="fld"><legend class="fld-l">Materialer på flatene</legend><div class="grid gap-1 sm:grid-cols-3">${SNOW_MAT.map(([k, l]) => `<label class="check"><input type="checkbox" name="mat:${k}" ${(p.mat || []).includes(k) ? 'checked' : ''} ${ed ? '' : 'disabled'}><span><b class="mono">${k}</b> ${esc(l)}</span></label>`).join('')}</div><span class="fld-h">Forkortelsene brukes i RCR og AIP, så flyoperatørene kan vurdere virkningen på bremser og understell (GM1 ADR.OPS.B.035(b)(3)).</span></fieldset>
+      ${fld('Materialene sendt til AIS for AIP', inp('snowMatAip', p.matAip || '', 'date', ed ? '' : 'disabled'), 'ADR.OPS.B.035(b)(3). Registrer ny dato når materialene endres.')}
       <div class="grid gap-3 sm:grid-cols-2">${fld('Gjennomgått med snøkomiteen', inp('snowRev', p.reviewed || '', 'date', ed ? '' : 'disabled'))}${fld('Neste gjennomgang', inp('snowNext', p.next || '', 'date', ed ? '' : 'disabled'), 'Før neste vintersesong. Gir oppgave 30 dager før.')}</div>
       ${ed ? '<div class="flex justify-end"><button class="btn btn-primary">Lagre snøplan</button></div>' : ''}</div></form>`;
 }
@@ -4607,8 +4616,12 @@ document.addEventListener('submit', e => {
   if (e.target.id !== 'snowForm') return; e.preventDefault(); if (!canSnow()) return;
   const fd = new FormData(e.target), items = {}; SNOW_ITEMS.forEach(([k]) => { items[k] = {ok:fd.get('ok:' + k) === 'on', ref:String(fd.get('ref:' + k) || '').trim().slice(0, 80)}; });
   const rev = String(fd.get('snowRev') || ''); if (rev > today()) return toast('Datoen for gjennomgang kan ikke være frem i tid.');
-  S.snowPlan = {doc:String(fd.get('snowDoc') || '').trim().slice(0, 160), items, reviewed:rev, next:String(fd.get('snowNext') || ''), by:MY_NAME, at:today()};
+  const mat = SNOW_MAT.map(([k]) => k).filter(k => fd.get('mat:' + k) === 'on'), old = snowP().mat || [], changed = mat.join() !== old.join();
+  let matAip = String(fd.get('snowMatAip') || ''); if (matAip > today()) return toast('Datoen for AIP kan ikke være frem i tid.');
+  if (changed && matAip && matAip === (snowP().matAip || '')) matAip = '';
+  S.snowPlan = {doc:String(fd.get('snowDoc') || '').trim().slice(0, 160), items, mat, matAip:mat.length ? matAip : '', reviewed:rev, next:String(fd.get('snowNext') || ''), by:MY_NAME, at:today()};
   save('Snøplan oppdatert'); render();
+  if (changed && old.length && mat.length && !S.snowPlan.matAip) toast('Materialene er endret. Send dem til AIS for AIP på nytt.');
 });
 /* 1.45.0: lavsiktsprosedyrer (ADR.OPS.B.045). Hvilke operasjoner plassen skal brukes til (a), kriteriene for forberedelse, iverksetting og avslutting
    basert på RVR og skydekke (b), samordning med lufttrafikktjenesten (b), informasjon til AIP (d) og forhåndsgodkjenning fra myndigheten (e).
@@ -6245,7 +6258,20 @@ const OPS_CLOSE = [['ats', 'Lufttrafikktjenesten er varslet, og roller og ansvar
 /* 1.53.0: stengte baner og taksebaner, eller deler av dem (ADR.OPS.B.071). Spørres når status er begrenset eller stengt på EASA-plass. */
 const OPS_B071 = [['cmark', 'Stengt-merking er lagt ut i hver ende, eller stengingen er kortvarig og lufttrafikktjenesten varsler (ADR.OPS.B.071(a)(2), AMC1)'],
   ['clights', 'Lysene på det stengte området er slått av, utenom når de trengs til vedlikehold (ADR.OPS.B.071(d))'],
-  ['cusl', 'Lys for utilgjengelig område står over inngangen der det stengte området krysses av bane eller taksebane i bruk om natten (ADR.OPS.B.071(e))']];
+  ['cusl', 'Lys for utilgjengelig område står over inngangen der det stengte området krysses av bane eller taksebane i bruk om natten, med høyst 3 m mellom lysene (ADR.OPS.B.071(e), AMC1 (d))'],
+  ['cperm', 'Stengingen er permanent'],
+  ['cremove', 'Alle bane- og taksebanemerker på det stengte området er fysisk fjernet (ADR.OPS.B.071(c))'],
+  ['cderog', 'Permanent stengt taksebane: inngangen er merket og har lys for utilgjengelig område, så stengt-merking trengs ikke (ADR.OPS.B.071(b))']];
+/* 1.80.0: permanent stenging (ADR.OPS.B.071(b) og (c)). Ved permanent stenging må merkene fjernes, og en permanent stengt taksebane kan bruke
+   lys for utilgjengelig område ved inngangen i stedet for stengt-merking. */
+function b071Miss(fd) {
+  const on = k => fd['cb:' + k] === 'on', perm = on('cperm'), m = [];
+  if (!on('cmark') && !(perm && on('cderog'))) m.push(OPS_B071[0][1]);
+  if (!on('clights')) m.push(OPS_B071[1][1]);
+  if (perm && !on('cremove')) m.push(OPS_B071.find(([k]) => k === 'cremove')[1]);
+  if (!perm && on('cderog')) m.push('Unntaket for taksebaner gjelder bare permanent stenging (ADR.OPS.B.071(b))');
+  return m;
+}
 const OPS_LVP = [['lvp', 'Lufttrafikktjenesten og AIS er informert om utstyr som påvirker lavsiktsdrift (ADR.OPS.B.045(c))']];
 const OPS_REOPEN = [['works', 'Utbedringen er ferdig (for eksempel FOD og viltrester fjernet, lys reparert, fly fjernet)'], ['vacated', 'Alle kjøretøy og personer har forlatt banen og meldt fra til lufttrafikktjenesten'],
   ['insp', 'Baneinspeksjon er gjennomført etter klarering fra lufttrafikktjenesten'], ['confirm', 'Lufttrafikktjenesten har fått bekreftet at banen er tilgjengelig'],
@@ -6273,7 +6299,7 @@ function statusForm(pre = {}) {
         if (reopen) { const miss = OPS_REOPEN.filter(([k]) => fd['or:' + k] !== 'on'); if (miss.length) return toast(`Kryss av for alle tiltakene før banen tas i bruk igjen. Mangler: ${miss[0][1]}.`); OPS_REOPEN.forEach(([k]) => { checks[k] = true; }); }
         if (isEasa() && fd.opState === 'closed') OPS_CLOSE.forEach(([k]) => { if (fd['oc:' + k] === 'on') checks[k] = true; });
         if (fd['lv:lvp'] === 'on') checks.lvp = true;
-        if (isEasa() && fd.opState !== 'open' && fd.opPart === 'on') { const miss = OPS_B071.slice(0, 2).filter(([k]) => fd['cb:' + k] !== 'on'); if (miss.length) return toast(`Bekreft merking og lys for det stengte området. Mangler: ${miss[0][1]}.`); OPS_B071.forEach(([k]) => { if (fd['cb:' + k] === 'on') checks[k] = true; }); }
+        if (isEasa() && fd.opState !== 'open' && fd.opPart === 'on') { const miss = b071Miss(fd); if (miss.length) return toast(`Bekreft merking og lys for det stengte området. Mangler: ${miss[0]}.`); OPS_B071.forEach(([k]) => { if (fd['cb:' + k] === 'on') checks[k] = true; }); }
         setOpStatus(fd.opState, {reason:(fd.opReason || '').trim(), inv:(fd.opInv || '').trim(), act:(fd.opAct || '').trim(), src:fd.opState === 'open' ? null : (pre.src || null), checks}); closeModal(); render(); });
     }});
 }
