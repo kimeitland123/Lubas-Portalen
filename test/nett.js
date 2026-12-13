@@ -420,6 +420,22 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     o.mangler = myTasks().some(t => t.id === 'proc-miss:b028' && /mangler 10 av 11/.test(t.text));
     S.procChecks = før; if (før === undefined) delete S.procChecks; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
   ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler, 'EASA (1.55.0 og 1.56.0): prosedyrene for slep av fly, kontroll av fotgjengere og SMGCS kontrolleres mot regelverket ' + JSON.stringify(prt));
+  // Nye utgaver av sertifiseringsspesifikasjonene (1.57.0, ADR.OR.B.050)
+  const cst = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.csReviews, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      LPP_go('endringer'); await vent(400); document.querySelector('[data-csnew]').click(); await vent(300);
+      document.getElementById('f-csIssue').value = 'CS-ADR-DSN utgave 7'; document.querySelector('#csForm button.btn-primary').click(); await vent(600);
+      const x = csAll().find(y => y.issue === 'CS-ADR-DSN utgave 7'); o.reg = !!x; o.oppg = !!x && myTasks().some(t => t.id === 'cs-rev:' + x.id);
+      csForm(x.id); await vent(300); document.getElementById('f-csRev').value = today(); document.getElementById('f-csOut').value = 'change'; document.querySelector('#csForm button.btn-primary').click(); await vent(300);
+      o.krav = msg.some(m => /hvilke spesifikasjoner som gjelder/.test(m));
+      document.getElementById('f-csApp').value = 'CS ADR-DSN.D.260'; document.querySelector('#csForm button.btn-primary').click(); await vent(600);
+      o.vurdert = x.outcome === 'change' && !myTasks().some(t => t.id === 'cs-rev:' + x.id);
+      csForm(x.id); await vent(300); document.getElementById('csMkChg').click(); await vent(800);
+      o.endring = (document.querySelector('#chEdit [name="title"]') || {}).value === 'Tilpasning til CS-ADR-DSN utgave 7'; closeModal();
+    } finally { window.toast = t0; }
+    S.csReviews = før; if (før === undefined) delete S.csReviews; await save('test'); return o; }) : {};
+  ok(cst.reg && cst.oppg && cst.krav && cst.vurdert && cst.endring, 'EASA (1.57.0): ny utgave av sertifiseringsspesifikasjonene gir gjennomgang og kan starte en endring ' + JSON.stringify(cst));
   // Brann og redning (1.48.0, ADR.OPS.B.010)
   const rft = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = {p:S.rffs, r:S.rffsRed}, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);
