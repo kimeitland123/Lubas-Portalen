@@ -946,6 +946,37 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(fT.includes('BSL E 4-4 § 11 (2)') && !fT.includes('BSL E 4-4 § 11 (1)') && !fT.includes('BSL E 4-3 § 4') && !fT.includes('Venter på kildetekst') && fT.includes('BSL E 1-1') && !fT.includes('ADR.'), 'BSL-kravregisteret følger plassens egenskaper (TOG, stor helikopterplass, uten lysanlegg)');
   ok(fT.includes('Søk om fornyet konsesjon') && fT.includes('BSL E 1-1 § 14 (3)') && fT.includes('mangler utløpsdato for teknisk/operativ godkjenning'), 'BSL-plass: frist for fornyet konsesjon og varsel om manglende utløpsdato');
   await fs.screenshot({ path: OUT + 'n-bsl-samsvar.png', fullPage: false });
+  // Lysstatus på BSL-plass (1.81.0, BSL E 4-3 vedlegg 1)
+  await fs.evaluate(() => { location.hash = 'sms'; }); await fs.waitForTimeout(1500); const ff2 = await smsFrame(fs);
+  const fLys = ff2 ? await ff2.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      UI.sikTab = 'lys'; LPP_go('sikring'); await vent(400); o.fane = !!document.querySelector('[data-lightcfg]') && !!document.querySelector('[data-tab="sikTab:lys"]') && !document.querySelector('[data-tab="sikTab:lvp"]');
+      document.querySelector('[data-lightcfg]').click(); await vent(300); const f = document.getElementById('lightCfgForm');
+      o.ops = !f.querySelector('[name="ro:0:cat1"]') && !!f.querySelector('[name="ro:0:big"]') && /BSL E 4-3 vedlegg 1 nr\. 1/.test(f.textContent) && !/ADR\./.test(f.textContent);
+      f.querySelector('[name="rn:0"]').value = '18/36'; f.querySelector('[name="ro:0:big"]').checked = true; f.querySelector('[name="re:0:edge"]').value = '40'; f.querySelector('button.btn-primary').click(); await vent(600);
+      const rw = lightCfg().rwys[0], edge = rw.els.find(e => e.type === 'edge'); o.krav = lightReq(rw, 'edge') === 85;
+      document.querySelector('[data-lightchk]').click(); await vent(300); const g = document.getElementById('lightChkForm'); g.querySelector(`[name="us:${edge.id}"]`).value = '8'; g.querySelector('button.btn-primary').click(); await vent(600);
+      const t = myTasks().find(x => /^light-fail:/.test(x.id)); o.avvik = !!t && /vedlegg 1/.test(t.text) && /§ 8 \(1\)/.test(t.text) && !/ADR\./.test(t.text);
+      o.tekst = !/ADR\./.test(document.getElementById('view').textContent);
+    } finally { window.toast = t0; }
+    UI.sikTab = 'kontroller'; return o; }) : {};
+  // Omgivelser på BSL-plass (1.82.0, BSL E 4-2 § 11, BSL E 4-1 § 8, BSL E 4-3 § 6 (4))
+  const fOmg = ff2 ? await ff2.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      UI.sikTab = 'omgivelser'; LPP_go('sikring'); await vent(400); document.querySelector('[data-sgnew]').click(); await vent(300);
+      const s = (id, val) => { document.getElementById('f-' + id).value = val; }, btn = () => document.querySelector('#sgForm button.btn-primary').click();
+      o.typer = /BSL E 4-2 § 11/.test(document.getElementById('f-sgK').textContent) && /BSL E 4-1 § 8/.test(document.getElementById('f-sgK').textContent) && !/ADR\.|AMC/.test(document.getElementById('sgForm').textContent);
+      s('sgP', 'Trær ved terskel 36'); document.getElementById('f-sgPen').checked = true; btn(); await vent(600);
+      const x = sgAll().find(y => y.place === 'Trær ved terskel 36'); o.oppg = !!x && myTasks().some(t => t.id === 'sg-auth:' + x.id && /skal fjernes \(BSL E 4-2 § 11 \(2\)\)/.test(t.text));
+      sgForm(x.id); await vent(300); s('sgM', 'Trærne er hogd'); s('sgX', today()); msg.length = 0; btn(); await vent(300); o.stopp = msg.some(m => /Kryss av for at hinderet er fjernet/.test(m));
+      document.getElementById('f-sgRem').checked = true; btn(); await vent(600);
+      const y = sgAll().find(z => z.id === x.id); o.lukket = !!y.closed && y.removed === true && !myTasks().some(t => t.id === 'sg-auth:' + x.id);
+    } finally { window.toast = t0; }
+    UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(fOmg.typer && fOmg.oppg && fOmg.stopp && fOmg.lukket, 'BSL-plass (1.82.0): omgivelser med hinderfrihet, merking av hinder og lys i omgivelsene, og lukking når hinderet er fjernet ' + JSON.stringify(fOmg));
+  ok(fLys.fane && fLys.ops && fLys.krav && fLys.avvik && fLys.tekst, 'BSL-plass (1.81.0): lysstatus med kravene i BSL E 4-3 vedlegg 1, uten EASA-henvisninger ' + JSON.stringify(fLys));
   // Min kalender: en bruker med to plasser
   pw.kal = await mk('kal@test.no', 'Kari Kalender', 'mgmt', [fox.id, echo.id], ['smgr']);
   const kp = await page('Kari Kalender'); await first(kp, 'kal@test.no', pw.kal); await kp.waitForTimeout(1500);

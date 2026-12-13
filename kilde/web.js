@@ -1007,7 +1007,11 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.80.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.82.0 (testfase)', date: '13.12.2026', items: [
+  'Omgivelser på plass med nasjonal godkjenning (BSL): ny fane under Sikring. Hindre og vegetasjon i hinderflatene, merking av hinder og farlige eller villedende lys registreres med tiltak. Når en hinderflate gjennomtrenges, gir LuBaS oppgave om å fjerne hinderet, og registreringen lukkes når hinderet er fjernet eller Luftfartstilsynet er kontaktet.'] },
+{ v: 'LuBaS 1.81.0 (testfase)', date: '13.12.2026', items: [
+  'Lysstatus på plass med nasjonal godkjenning (BSL): ny fane under Sikring. Banene settes opp med lyselementer og operasjoner etter BSL E 4-3 vedlegg 1, og hver lyskontroll viser om kravet til andel lys som virker er oppfylt. LuBaS gir oppgave når kravet ikke er oppfylt. En registrert kontroll kan ikke endres.'] },
+{ v: 'LuBaS 1.80.0 (testfase)', date: '13.12.2026', items: [
   'Status på EASA-plass: når en bane eller taksebane stenges permanent, må det bekreftes at alle merkene er fysisk fjernet. En permanent stengt taksebane kan ha lys for utilgjengelig område ved inngangen i stedet for stengt-merking.'] },
 { v: 'LuBaS 1.79.0 (testfase)', date: '13.12.2026', items: [
   'Snøplan på EASA-plass: tre nye punkter for materialer mot is og rim, miljø og fjerning av snø fra bane, taksebaner og oppstillingsplass. Materialene plassen bruker, velges med forkortelsene som brukes i RCR og AIP, og LuBaS gir oppgave om å sende dem til AIS. Når materialene endres, må de sendes på nytt.'] },

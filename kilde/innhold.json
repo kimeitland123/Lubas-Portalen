@@ -6552,7 +6552,7 @@
    "tittel": "Hinderflatene holdes hinderfrie etter godkjenningsvilkårene. Vegetasjon og objekter som trenger gjennom flatene, fjernes. Områdene ved navigasjons-, kommunikasjons-, overvåkings- og meteorologisk utstyr vedlikeholdes.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -6745,7 +6745,7 @@
    "tittel": "Lysanleggene inspiseres så ofte at de fungerer som forutsatt, gir riktig lysbilde, og feil rapporteres og rettes. Alltid inspeksjon før første flyging i mørke.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "lys"
@@ -6783,7 +6783,7 @@
    "tittel": "Omgivelsene overvåkes for lys som kan være farlige, og for markante lys som er endret eller borte. Farlige eller villedende lys fjernes eller endres.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "lys"
@@ -6873,7 +6873,7 @@
    "tittel": "System for forebyggende vedlikehold. Stor flyplass: minst 85 % operative enheter i innflygings-, terskel-, kant- og endelys, og ikke to naboenheter ute. Strengere krav ved rullebanesikt under 550 m og 400 m og for kategori II og III.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "lys"
@@ -8077,7 +8077,7 @@
    "tittel": "Merking av hinder. Permanente: etter utformingskravene i godkjenningsvilkårene. Bevegelige: farge, flagg eller varsellykt. Brukes plassen i mørke, har de blinkende gul varsellykt både i dagslys og mørke (utrykningskjøretøy kan bruke blå). Flagg er kvadratiske, minst 0,6 m. Midlertidige faste: farge, flagg eller hinderlys. Brukes plassen i mørke, har de fast rødt hinderlys. Flagg rundt hinderet, høyst 15 m mellom.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
