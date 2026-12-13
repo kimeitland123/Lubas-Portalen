@@ -1007,7 +1007,10 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.83.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.84.0 (testfase)', date: '13.12.2026', items: [
+  'Kontroller: sjekkpunkter. En kontroll kan ha punkter som vurderes hver for seg ved gjennomføringen: i orden, avvik eller ikke aktuelt. Avvik på et punkt gir avvik på kontrollen og en sak med punktene i merknaden. Landingsplassen kan legge til egne punkter.',
+  'Inspeksjonen av ferdselsområdet på BSL-plass har fått ti sentrale sjekkpunkter etter BSL E 4-2 § 6–§ 13.'] },
+{ v: 'LuBaS 1.83.0 (testfase)', date: '13.12.2026', items: [
   'Brann og redning på plass med nasjonal godkjenning (BSL): ny fane under Sikring. Kategorien og størrelsen hentes fra plassprofilen. Prøver av innsatstiden registreres for ferdselsområdet, oppstillingsplass og utrykningsbåt, og LuBaS viser om kravene i BSL E 4-4 § 11 er oppfylt. Kravene i forskriften vurderes med henvisning til hvor det er dokumentert, og bare kravene som gjelder plassen, vises.'] },
 { v: 'LuBaS 1.82.0 (testfase)', date: '13.12.2026', items: [
   'Omgivelser på plass med nasjonal godkjenning (BSL): ny fane under Sikring. Hindre og vegetasjon i hinderflatene, merking av hinder og farlige eller villedende lys registreres med tiltak. Når en hinderflate gjennomtrenges, gir LuBaS oppgave om å fjerne hinderet, og registreringen lukkes når hinderet er fjernet eller Luftfartstilsynet er kontaktet.'] },

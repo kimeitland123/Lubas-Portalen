@@ -996,6 +996,24 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     S.rffs = før; if (før === undefined) delete S.rffs; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
   ok(fBr.kategori && fBr.utvalg && fBr.oppg && fBr.lagret && fBr.avvik && fBr.oppstilling && fBr.ok, 'BSL-plass (1.83.0): brann og redning med kategori fra profilen, kravene i BSL E 4-4 for stor helikopterplass og prøver av innsatstiden etter § 11 ' + JSON.stringify(fBr));
+  // Sjekkpunkter i kontroller (1.84.0): BSL E 4-2 § 6–§ 13 for inspeksjonen av ferdselsområdet
+  const fPt = ff2 ? await ff2.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      const c = S.checks.find(x => x.id === 'k-b-ins'); o.punkter = ckPoints(c).length === 10;
+      checkForm(c); await vent(300); document.getElementById('f-localPts').value = 'Bremseklosser på plattform A'; document.querySelector('#ckForm button.btn-primary').click(); await vent(600);
+      const c2 = S.checks.find(x => x.id === 'k-b-ins'); o.egne = (c2.localPts || []).length === 1 && ckPoints(c2).length === 11;
+      const n0 = S.reports.length, r0 = c2.records.length; recordForm(c2); await vent(300);
+      document.querySelector('#rcForm button.btn-primary').click(); await vent(300); o.kreverAlle = c2.records.length === r0;
+      document.querySelectorAll('#rcPts select').forEach(x => { x.value = 'ok'; }); const f = document.querySelector('#rcPts select[name="pt:fod"]'); f.value = 'avvik'; f.dispatchEvent(new Event('change'));
+      o.settAvvik = document.getElementById('f-result').value === 'Avvik';
+      document.querySelector('#rcForm button.btn-primary').click(); await vent(800);
+      const rec = c2.records[c2.records.length - 1]; o.lagret = !!rec && rec.result === 'Avvik' && rec.pts.fod === 'avvik' && /Avvik på: Ferdselsområdet er fritt for løse gjenstander/.test(rec.note);
+      o.sak = S.reports.length === n0 + 1 && /løse gjenstander/.test(S.reports[S.reports.length - 1].desc);
+      closeModal();
+    } finally { window.toast = t0; }
+    return o; }) : {};
+  ok(fPt.punkter && fPt.egne && fPt.kreverAlle && fPt.settAvvik && fPt.lagret && fPt.sak, 'Kontroller (1.84.0): sjekkpunkter fra BSL E 4-2 og egne punkter, avvik på et punkt gir avvik og sak ' + JSON.stringify(fPt));
   ok(fLys.fane && fLys.ops && fLys.krav && fLys.avvik && fLys.tekst, 'BSL-plass (1.81.0): lysstatus med kravene i BSL E 4-3 vedlegg 1, uten EASA-henvisninger ' + JSON.stringify(fLys));
   // Min kalender: en bruker med to plasser
   pw.kal = await mk('kal@test.no', 'Kari Kalender', 'mgmt', [fox.id, echo.id], ['smgr']);
