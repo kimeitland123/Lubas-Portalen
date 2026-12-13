@@ -5358,6 +5358,10 @@ function statusBar() {
 /* 1.42.0: stenging og gjenåpning på EASA-plass (ADR.OPS.B.100). Ved stenging: lufttrafikktjenesten og NOTAM (b)(1) og (b)(4).
    Før banen tas i bruk igjen: tiltakene i AMC1 ADR.OPS.B.100(b)(5) punkt (a)–(f). Avkryssingen lagres i statusen og i journalen. */
 const OPS_CLOSE = [['ats', 'Lufttrafikktjenesten er varslet, og roller og ansvar er avklart'], ['notam', 'NOTAM er publisert, eller stengingen er ventet å bli kortvarig']];
+/* 1.53.0: stengte baner og taksebaner, eller deler av dem (ADR.OPS.B.071). Spørres når status er begrenset eller stengt på EASA-plass. */
+const OPS_B071 = [['cmark', 'Stengt-merking er lagt ut i hver ende, eller stengingen er kortvarig og lufttrafikktjenesten varsler (ADR.OPS.B.071(a)(2), AMC1)'],
+  ['clights', 'Lysene på det stengte området er slått av, utenom når de trengs til vedlikehold (ADR.OPS.B.071(d))'],
+  ['cusl', 'Lys for utilgjengelig område står over inngangen der det stengte området krysses av bane eller taksebane i bruk om natten (ADR.OPS.B.071(e))']];
 const OPS_LVP = [['lvp', 'Lufttrafikktjenesten og AIS er informert om utstyr som påvirker lavsiktsdrift (ADR.OPS.B.045(c))']];
 const OPS_REOPEN = [['works', 'Utbedringen er ferdig (for eksempel FOD og viltrester fjernet, lys reparert, fly fjernet)'], ['vacated', 'Alle kjøretøy og personer har forlatt banen og meldt fra til lufttrafikktjenesten'],
   ['insp', 'Baneinspeksjon er gjennomført etter klarering fra lufttrafikktjenesten'], ['confirm', 'Lufttrafikktjenesten har fått bekreftet at banen er tilgjengelig'],
@@ -5371,24 +5375,26 @@ function statusForm(pre = {}) {
     <p class="text-sm">Nå: ${pill(OPS[cur][0], OPS[cur][1])}${pre.src ? ` · fra ${chipOpen(pre.src.kind, pre.src.id)}` : ''}</p>
     ${fld('Ny status', sel('opState', Object.entries(OPS).map(([k, v]) => [k, v[0]]), to0))}
     <div id="opClose" class="grid gap-4">${fld('Årsak', txt('opReason', pre.reason || '', 2), 'Hvilke restriksjoner, eller hvorfor den er stengt. Vises øverst på alle sider og i journalen.')}</div>
-    ${isEasa() ? `<div id="opCloseE">${opChecks(OPS_CLOSE, 'oc', false)}</div>` : ''}${lvpOn() ? `<div id="opLvp"><label class="check"><input type="checkbox" name="lv:lvp"><span>${esc(OPS_LVP[0][1])}</span></label></div>` : ''}
+    ${isEasa() ? `<div id="opCloseE">${opChecks(OPS_CLOSE, 'oc', false)}</div><div id="opB071"><fieldset class="fld"><legend class="fld-l">Stengte baner og taksebaner (ADR.OPS.B.071)</legend><div class="flex flex-col gap-1"><label class="check"><input type="checkbox" id="f-opPart" name="opPart"><span>Bane, taksebane eller deler av dem er stengt</span></label><div id="opB071L" class="flex flex-col gap-1">${OPS_B071.map(([k, l]) => `<label class="check"><input type="checkbox" name="cb:${k}"><span>${esc(l)}</span></label>`).join('')}</div></div></fieldset></div>` : ''}${lvpOn() ? `<div id="opLvp"><label class="check"><input type="checkbox" name="lv:lvp"><span>${esc(OPS_LVP[0][1])}</span></label></div>` : ''}
     <div id="opOpen" class="grid gap-4">${fld('Undersøkelse', txt('opInv', '', 2), 'Hva er undersøkt før landingsplassen settes i drift igjen?')}${fld('Tiltak', txt('opAct', '', 2), 'Hvilke tiltak er gjort?')}${isEasa() && cur === 'closed' ? opChecks(OPS_REOPEN, 'or', true) : ''}</div>
     <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Lagre status</button></div></form>`, {narrow:true, onMount: b => {
       const mode = () => { const op = $('#f-opState', b).value === 'open', fromBad = cur !== 'open';
         $('#opClose', b).style.display = op ? 'none' : ''; $('#opOpen', b).style.display = op && fromBad ? '' : 'none'; if ($('#opCloseE', b)) $('#opCloseE', b).style.display = $('#f-opState', b).value === 'closed' ? '' : 'none';
+        if ($('#opB071', b)) { $('#opB071', b).style.display = op ? 'none' : ''; $('#opB071L', b).style.display = $('#f-opPart', b).checked ? '' : 'none'; }
         $('#f-opReason', b).required = !op; $('#f-opInv', b).required = op && fromBad; $('#f-opAct', b).required = op && fromBad; };
-      $('#f-opState', b).addEventListener('change', mode); mode();
+      $('#f-opState', b).addEventListener('change', mode); if ($('#f-opPart', b)) $('#f-opPart', b).addEventListener('change', mode); mode();
       $('#opForm', b).addEventListener('submit', e => { e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
         if (fd.opState === 'open' && cur === 'open') return toast('Landingsplassen er allerede i drift.');
         const reopen = isEasa() && fd.opState === 'open' && cur === 'closed', checks = {};
         if (reopen) { const miss = OPS_REOPEN.filter(([k]) => fd['or:' + k] !== 'on'); if (miss.length) return toast(`Kryss av for alle tiltakene før banen tas i bruk igjen. Mangler: ${miss[0][1]}.`); OPS_REOPEN.forEach(([k]) => { checks[k] = true; }); }
         if (isEasa() && fd.opState === 'closed') OPS_CLOSE.forEach(([k]) => { if (fd['oc:' + k] === 'on') checks[k] = true; });
         if (fd['lv:lvp'] === 'on') checks.lvp = true;
+        if (isEasa() && fd.opState !== 'open' && fd.opPart === 'on') { const miss = OPS_B071.slice(0, 2).filter(([k]) => fd['cb:' + k] !== 'on'); if (miss.length) return toast(`Bekreft merking og lys for det stengte området. Mangler: ${miss[0][1]}.`); OPS_B071.forEach(([k]) => { if (fd['cb:' + k] === 'on') checks[k] = true; }); }
         setOpStatus(fd.opState, {reason:(fd.opReason || '').trim(), inv:(fd.opInv || '').trim(), act:(fd.opAct || '').trim(), src:fd.opState === 'open' ? null : (pre.src || null), checks}); closeModal(); render(); });
     }});
 }
 function setOpStatus(state, {reason = '', inv = '', act = '', src = null, checks = {}} = {}) {
-  const prev = opSt().state, ck = Object.keys(checks || {}), L = state === 'open' ? OPS_REOPEN : OPS_CLOSE, ckTxt = ck.length ? ' Bekreftet: ' + [...L, ...OPS_LVP].filter(([k]) => checks[k]).map(([, l]) => l.toLowerCase()).join('; ') + '.' : '';
+  const prev = opSt().state, ck = Object.keys(checks || {}), L = state === 'open' ? OPS_REOPEN : OPS_CLOSE, ckTxt = ck.length ? ' Bekreftet: ' + [...L, ...OPS_LVP, ...OPS_B071].filter(([k]) => checks[k]).map(([, l]) => l.toLowerCase()).join('; ') + '.' : '';
   S.opStatus = {state, reason:state === 'open' ? '' : reason, since:new Date().toISOString(), by:MY_NAME, src, ...(state === 'open' && prev !== 'open' ? {inv, act} : {}), ...(ck.length ? {checks} : {})};
   jAdd('status', (state === 'open' ? `I drift${prev !== 'open' ? `. Undersøkelse: ${inv}. Tiltak: ${act}` : ''}` : `${OPS[state][0]}: ${reason}`) + ckTxt, src ? src.id : '');
   save('Status for landingsplassen: ' + OPS[state][0], src ? src.id : '');

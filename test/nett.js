@@ -379,6 +379,19 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     UI.sikTab = 'kontroller'; return o; }) : {};
   ok(vat.radio && vat.gitt && vat.samordne && vat.likt && vat.grunn && vat.susp, 'EASA (1.52.0): kjøretøytillatelse med vilkår, områder, kallesignal som ikke kan forveksles, samordning og suspensjon ' + JSON.stringify(vat));
+  // Stengte baner og taksebaner (1.53.0, ADR.OPS.B.071)
+  const b71 = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.opStatus, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      statusForm({state:'limited'}); await vent(300); const f = document.getElementById('opForm');
+      f.querySelector('#f-opReason').value = 'Taksebane B stengt'; f.querySelector('#f-opPart').checked = true; f.querySelector('#f-opPart').dispatchEvent(new Event('change'));
+      o.vist = document.getElementById('opB071L').style.display !== 'none';
+      f.querySelector('button.btn-primary').click(); await vent(300); o.stopp = msg.some(m => /Bekreft merking og lys/.test(m));
+      f.querySelector('[name="cb:cmark"]').checked = true; f.querySelector('[name="cb:clights"]').checked = true; f.querySelector('button.btn-primary').click(); await vent(600);
+      o.lagret = !!(S.opStatus && S.opStatus.checks && S.opStatus.checks.cmark && S.opStatus.checks.clights && !S.opStatus.checks.cusl);
+    } finally { window.toast = t0; }
+    S.opStatus = før; if (før === undefined) delete S.opStatus; await save('test'); render(); return o; }) : {};
+  ok(b71.vist && b71.stopp && b71.lagret, 'EASA (1.53.0): stengt bane eller taksebane krever bekreftet merking og lys ' + JSON.stringify(b71));
   // Brann og redning (1.48.0, ADR.OPS.B.010)
   const rft = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = {p:S.rffs, r:S.rffsRed}, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);
