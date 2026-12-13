@@ -42,7 +42,7 @@ final class Sms {
   }
 
   /* Innstillinger for landingsplassen. Endres bare av ledelsen (Safety Manager, landingsplassjef, ansvarlig leder og CMM) og de med Full SMS-meny. */
-  const INNSTILLINGER = ['lightCfg', 'movements', 'drvAuth', 'snowPlan', 'lvp', 'rffs', 'overload', 'procChecks', 'csReviews', 'actors', 'progReview', 'tempDrive', 'matrix', 'authority', 'atmLocal', 'frist', 'esk', 'indLocal', 'indCustom', 'deputies', 'deputiesP', 'seeAll', 'deptStd', 'map',
+  const INNSTILLINGER = ['hotspots', 'lightCfg', 'movements', 'drvAuth', 'snowPlan', 'lvp', 'rffs', 'overload', 'procChecks', 'csReviews', 'actors', 'progReview', 'tempDrive', 'matrix', 'authority', 'atmLocal', 'frist', 'esk', 'indLocal', 'indCustom', 'deputies', 'deputiesP', 'seeAll', 'deptStd', 'map',
     'roles', 'boards', 'hazLib', 'audits', 'auditUse', 'rnames', 'docTypesLocal', 'notifyDrills', 'ind', 'atm', 'site', 'version', 'annual', 'acceptCrit', 'smAccept', 'smHandovers', 'goals', 'suppliers'];
   /* Avdelinger: ledelsen, Full SMS-meny og avdelingsledere. */
   const ORG = ['depts'];
@@ -168,10 +168,17 @@ final class Sms {
       $forK = []; foreach ((array)felt($gammel, 'drvAuth', []) as $x) if (er_obj($x)) foreach ((array)felt($x, 'viol', []) as $v) if (er_obj($v) && is_string(felt($v, 'id'))) $forK[felt($x, 'id') . '|' . $v->id] = J($v);
       $etterK = []; foreach ((array)felt($resultat, 'drvAuth', []) as $x) if (er_obj($x)) foreach ((array)felt($x, 'viol', []) as $v) if (er_obj($v) && is_string(felt($v, 'id'))) $etterK[felt($x, 'id') . '|' . $v->id] = J($v);
       foreach ($forK as $id => $t) if (!isset($etterK[$id]) || $etterK[$id] !== $t) feil('drvAuth', 'Registrerte brudd på kjørereglene kan ikke endres eller fjernes.', 409);
+      /* Responstidsprøver (1.78.0, AMC5 ADR.OPS.B.010(a)(2)): en registrert prøve kan ikke endres eller slettes. */
+      $forR = []; foreach ((array)felt($gammel, 'rffsTime', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forR[$x->id] = J($x);
+      $etterR = []; foreach ((array)felt($resultat, 'rffsTime', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterR[$x->id] = J($x);
+      foreach ($forR as $id => $t) if (!isset($etterR[$id]) || $etterR[$id] !== $t) feil('rffsTime', 'Registrerte responstidsprøver kan ikke endres eller slettes. Registrer en ny prøve.', 409);
       /* Lyskontroller (1.71.0, ADR.OPS.C.015(g)): en registrert kontroll kan ikke endres eller slettes. */
       $forL = []; foreach ((array)felt($gammel, 'lightChk', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forL[$x->id] = J($x);
       $etterL = []; foreach ((array)felt($resultat, 'lightChk', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterL[$x->id] = J($x);
       foreach ($forL as $id => $t) if (!isset($etterL[$id]) || $etterL[$id] !== $t) feil('lightChk', 'Registrerte lyskontroller kan ikke endres eller slettes. Registrer en ny kontroll.', 409);
+      /* Omgivelser (1.75.0, ADR.OPS.B.075): en registrering kan ikke slettes. */
+      $etterO = []; foreach ((array)felt($resultat, 'safeguard', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterO[$x->id] = true;
+      foreach ((array)felt($gammel, 'safeguard', []) as $x) if (er_obj($x) && is_string(felt($x, 'id')) && !isset($etterO[$x->id])) feil('safeguard', 'En registrering om omgivelsene kan ikke slettes. Lukk den i stedet.', 409);
       /* NOTAM (1.66.0, ADR.OPS.A.057(f)): en registrert NOTAM kan ikke slettes. */
       $etterN = []; foreach ((array)felt($resultat, 'notams', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterN[$x->id] = true;
       foreach ((array)felt($gammel, 'notams', []) as $x) if (er_obj($x) && is_string(felt($x, 'id')) && !isset($etterN[$x->id])) feil('notams', 'En registrert NOTAM kan ikke slettes. Send en ny NOTAM som erstatter eller kansellerer den.', 409);
