@@ -1007,7 +1007,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.57.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.58.0 (testfase)', date: '13.12.2026', items: [
+  'Prosedyrer på EASA-plass: kvalitetsstyring og sikring av luftfartsdata og luftfartsinformasjon kontrolleres mot regelverket.'] },
+{ v: 'LuBaS 1.57.0 (testfase)', date: '13.12.2026', items: [
   'Endringer på EASA-plass: nye utgaver av sertifiseringsspesifikasjonene registreres. Hver utgave gir oppgave om gjennomgang, med hvilke spesifikasjoner som gjelder plassen, og kan starte en endring.'] },
 { v: 'LuBaS 1.56.0 (testfase)', date: '13.12.2026', items: [
   'Prosedyrer på EASA-plass: SMGCS kontrolleres mot regelverket, med standard takseruter, transponder og samordning med lufttrafikktjenesten.'] },

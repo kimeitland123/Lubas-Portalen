@@ -4739,7 +4739,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-rcrnew]')) return rcrForm();
   const x = e.target.closest('[data-rcr]'); if (x) return rcrForm(x.dataset.rcr);
 });
-/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030).
+/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007).
    For hvert punkt: dekket eller ikke, og hvor i prosedyren det står. Samme mønster som snøplanen (1.44.0). Bare EASA-plasser. */
 const PROC_DEFS = [
   {key:'b028', title:'Slep av fly', ref:'ADR.OPS.B.028', amc:'AMC1 ADR.OPS.B.028', items:[
@@ -4766,7 +4766,16 @@ const PROC_DEFS = [
     ['b1', 'Standard takseruter er direkte og enkle, har egne betegnelser og passer for det største flyet. Gjelder når de finnes (AMC1 (b)(a))'],
     ['b2', 'Standard takseruter er sendt til AIS for AIP og vist på kart, med overgangspunkter mellom ansvarsområder. Gjelder når de finnes (ADR.OPS.B.030(b)(2), AMC1 (b)(b))'],
     ['c', 'Bruk av transponder er samordnet og sendt til AIP, med faser, områder og tiltak mot falske ACAS-varsler. Gjelder når SMGCS krever transponder (ADR.OPS.B.030(c), AMC1 (c))'],
-    ['d', 'Prosedyrene for SMGCS er utviklet sammen med lufttrafikktjenesten (ADR.OPS.B.030(d))']]}];
+    ['d', 'Prosedyrene for SMGCS er utviklet sammen med lufttrafikktjenesten (ADR.OPS.B.030(d))']]},
+  /* 1.58.0: luftfartsdata og luftfartsinformasjon (ADR.OR.D.007). Samsvarsovervåkingen kan brukes til kvalitetsstyringen (GM1 ADR.OR.D.007(a)). */
+  {key:'d007', title:'Luftfartsdata og luftfartsinformasjon', ref:'ADR.OR.D.007', amc:'ADR.OR.D.007', items:[
+    ['a1', 'Kvalitetsstyringen dekker arbeidet med luftfartsdata. Samsvarsovervåkingen kan brukes (ADR.OR.D.007(a)(1), GM1 (a))'],
+    ['a2', 'Kvalitetsstyringen dekker formidlingen av luftfartsinformasjon (ADR.OR.D.007(a)(2))'],
+    ['b', 'Sikring av operative data: bare de som har tillatelse, får tilgang (ADR.OR.D.007(b), AMC1 (b))'],
+    ['c1', 'Prosedyrer for risikovurdering og tiltak, overvåking og forbedring, gjennomganger og deling av erfaringer om datasikkerhet (ADR.OR.D.007(c)(1))'],
+    ['c2', 'Hvordan brudd på sikkerheten oppdages, og hvordan personellet varsles (ADR.OR.D.007(c)(2))'],
+    ['c3', 'Hvordan virkningene av brudd begrenses, hvordan det gjenopprettes, og tiltak mot gjentakelse (ADR.OR.D.007(c)(3))'],
+    ['d', 'Personellet er sikkerhetsklarert for luftfartsdata (ADR.OR.D.007(d))']]}];
 const procP = k => ((S && S.procChecks) || {})[k] || {};
 function procTasks() {
   if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];
