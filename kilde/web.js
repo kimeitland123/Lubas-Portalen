@@ -458,6 +458,8 @@ function contentFor(a) {
   if (prof.easa) { c.matrix = { scale: 'ICAO', ref: 'ICAO Doc 9859; GM1 ADR.OR.D.005(b)(3)' }; c.authority = clone(EASA_AUTHORITY); }
   else if (prof.bsl) { c.matrix = { scale: 'ICAO', ref: 'ICAO Doc 9859' }; c.authority = clone(BSL_AUTHORITY); }
   else { c.matrix = { scale: 'ICAO', ref: 'ICAO Doc 9859' }; c.authority = clone(MIL_AUTHORITY); }
+  /* 1.89.0: BSL E 4-2 § 6 (4). Lufttrafikktjeneste og luftrutetrafikk i plassprofilen gir strengere hyppighet. Beregnes på serveren fra profilen. */
+  if (prof.bsl) { const b = bslInfo(a); (c.checks || []).forEach(k => { if (k.atsRuteDays != null && b.ats && b.rute && (k.intervalDays == null || +k.atsRuteDays < +k.intervalDays)) { k.intervalDays = +k.atsRuteDays; if (k.atsRuteFreq) k.freq = k.atsRuteFreq; } delete k.atsRuteDays; delete k.atsRuteFreq; }); }
   return c;
 }
 function masterFor(a) {
@@ -1007,7 +1009,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.88.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.89.0 (testfase)', date: '13.12.2026', items: [
+  'Kontroller på plass med nasjonal godkjenning (BSL): har plassprofilen lufttrafikktjeneste og luftrutetrafikk, skal ferdselsområdet inspiseres minst to ganger i døgnet og lysanleggene minst én gang i døgnet. Hyppigheten settes automatisk fra plassprofilen. Kontrollen viser hvor mange inspeksjoner som er registrert i dag.'] },
+{ v: 'LuBaS 1.88.0 (testfase)', date: '13.12.2026', items: [
   'Kontroller på plass med nasjonal godkjenning (BSL): to nye kontroller for lysanleggene etter BSL E 4-3. Inspeksjonen av lysanleggene har fem sjekkpunkter, og kontroll og tilsyn med lysanleggene og elektrisitetsforsyningen har fire. Hyppigheten settes lokalt.'] },
 { v: 'LuBaS 1.87.0 (testfase)', date: '13.12.2026', items: [
   'Kontroller på plass med nasjonal godkjenning (BSL): inspeksjonen som grunnlag for vedlikehold av ferdselsområdet har fått ni sjekkpunkter etter BSL E 4-2. Punktene gjelder friksjon og vannavrenning, overflatetekstur, sikkerhetsområdene, hinderfrihet, installasjoner, skilt og merking, flyttet terskel og snødekte områder.'] },

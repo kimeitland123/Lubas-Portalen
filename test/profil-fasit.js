@@ -37,4 +37,9 @@ for (const k of Object.keys(fasit)) {
   if (n === f) console.log(`OK   Profil «${k}» gir samme innhold som i 1.4.0`);
   else { feil++; let i = 0; while (i < n.length && n[i] === f[i]) i++; console.log(`FEIL Profil «${k}» avviker fra 1.4.0 ved tegn ${i}: …${f.slice(Math.max(0, i - 80), i + 80)}… ble …${n.slice(Math.max(0, i - 80), i + 80)}…`); }
 }
+/* 1.89.0: BSL E 4-2 § 6 (4). Inspeksjon to ganger i døgnet med lufttrafikktjeneste og luftrutetrafikk. BSL er ikke i fasiten. */
+const ins = (p, id = 'k-b-ins') => (contentFor(Object.assign({ mil: false, easa: false, regelverk: ['bsl'] }, p)).checks || []).find(c => c.id === id) || {};
+const i0 = ins({}), i1 = ins({ ats: true }), i2 = ins({ ats: true, rute: true }); const l0 = ins({ lysanlegg: true }, 'k-b-lys'), l2 = ins({ lysanlegg: true, ats: true, rute: true }, 'k-b-lys');
+if (i0.intervalDays === 1 && i1.intervalDays === 1 && i2.intervalDays === 0.5 && /to ganger i døgnet/.test(i2.freq) && !('atsRuteDays' in i2) && !('atsRuteDays' in i0) && l0.intervalDays == null && l2.intervalDays === 1 && /én gang i døgnet/.test(l2.freq)) console.log('OK   BSL-plass med lufttrafikktjeneste og luftrutetrafikk inspiserer ferdselsområdet to ganger og lysanleggene én gang i døgnet (BSL E 4-2 § 6 (4), BSL E 4-3 § 6 (3))');
+else { feil++; console.log('FEIL BSL E 4-2 § 6 (4): ' + JSON.stringify([i0.intervalDays, i1.intervalDays, i2.intervalDays, i2.freq, l0.intervalDays, l2.intervalDays])); }
 process.exit(feil ? 1 : 0);

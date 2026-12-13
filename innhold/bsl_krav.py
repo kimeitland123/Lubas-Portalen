@@ -67,6 +67,8 @@ def bsl_innhold(innhold):
     innhold['checks'].append(dict(pbase, id='k-b-ins', title='Rutinemessig inspeksjon av ferdselsområdet og tilstøtende områder', intervalDays=1,
         freq='Når flyplassen er i bruk. Før første flyging der plassen ikke brukes hele døgnet. Minst to ganger i døgnet med lufttrafikktjeneste og luftrutetrafikk',
         ref='BSL E 4-2 § 6 (1)–(4)', henvisning='BSL E 4-2 § 6 (1)–(4)',
+        # 1.89.0: med lufttrafikktjeneste og luftrutetrafikk i plassprofilen blir hyppigheten to ganger i døgnet (§ 6 (4)).
+        atsRuteDays=0.5, atsRuteFreq='Minst to ganger i døgnet på dager med luftrutetrafikk (lufttrafikktjeneste i plassprofilen)',
         note='Resultatet og tiltakene registreres og rapporteres. Registreringene oppbevares i minst to år (§ 5 (2)). Ved inspeksjon av oppstillingsplattformer vurderes særlig leskjermer, forankringsmateriell, bremseklosser, brannslokkingsapparater og løse gjenstander (veiledningen til § 6).',
         # 1.84.0: sjekkpunkter etter BSL E 4-2 § 6–§ 13 og veiledningen til § 6 og § 7 (1).
         points=[['fod', 'Ferdselsområdet er fritt for løse gjenstander som kan skade luftfartøy (§ 8 (1))'],
@@ -97,6 +99,8 @@ def bsl_innhold(innhold):
     innhold['checks'].append(dict(ebase, id='k-b-lys', title='Inspeksjon av lysanleggene', intervalDays=None,
         freq='Så ofte at lysene alltid fungerer. Alltid før første flyging i mørke. Minst én gang i døgnet med lufttrafikktjeneste og luftrutetrafikk',
         ref='BSL E 4-3 § 6 (1)–(3)', henvisning='BSL E 4-3 § 6 (1)–(3)',
+        # 1.89.0: med lufttrafikktjeneste og luftrutetrafikk i plassprofilen blir hyppigheten minst én gang i døgnet (§ 6 (3)).
+        atsRuteDays=1, atsRuteFreq='Minst én gang i døgnet på dager med luftrutetrafikk (lufttrafikktjeneste i plassprofilen). Alltid før første flyging i mørke',
         note='Gjelder plasser med lysanlegg. Antall lys som virker, føres under Sikring → Lysstatus. Opplysningene fartøysjefen trenger, rapporteres til lufttrafikktjenesten eller flyplassjefen (§ 9).',
         points=[['enh', 'Lysene fungerer som forutsatt: enhetene lyser normalt, er i posisjon og er uten synlige skader (§ 6 (1) a)'],
                 ['bilde', 'Lysbildet er korrekt (§ 6 (1) b)'],
