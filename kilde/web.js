@@ -453,19 +453,28 @@ const BSL_AUTHORITY = { Intolerabel: 'Ansvarlig leder (aktiviteten stanses til r
 /* Militær plass: akseptansenivåene settes lokalt (1.4.0). */
 const MIL_AUTHORITY = { Intolerabel: 'Settes lokalt', Tolerabel: 'Settes lokalt', Akseptabel: 'Settes lokalt' };
 /* ICAO-matrisen er standard på alle plasser fra 1.4.0. Landingsplassen kan sette sin egen. */
+/* Tilpasning til plassprofilen på BSL-plass. Brukes både for innholdet (contentFor) og listene fra Master Admin (masterFor), så SMS-en får det samme.
+   1.89.0: BSL E 4-2 § 6 (4) og BSL E 4-3 § 6 (3). 1.92.0: vilkår på kontroller og sjekkpunkter. */
+function bslTilpass(c, a) {
+  /* 1.92.0: kontroller og sjekkpunkter med vilkår fra plassprofilen (stor, fly, heli, ats, lys). Plassen får bare det som gjelder den. */
+  { const g = v => bslGjelder({ vilkar: v }, a); c.checks = (c.checks || []).filter(k => !Array.isArray(k.vilkar) || g(k.vilkar));
+    c.checks.forEach(k => { delete k.vilkar; if (Array.isArray(k.points)) k.points = k.points.filter(p => !Array.isArray(p[2]) || g(p[2])).map(p => [p[0], p[1]]); }); }
+  { const b = bslInfo(a); (c.checks || []).forEach(k => { if (k.atsRuteDays != null && b.ats && b.rute && (k.intervalDays == null || +k.atsRuteDays < +k.intervalDays)) { k.intervalDays = +k.atsRuteDays; if (k.atsRuteFreq) k.freq = k.atsRuteFreq; } delete k.atsRuteDays; delete k.atsRuteFreq; }); }
+  return c;
+}
 function contentFor(a) {
   if (!INNHOLD) return null; const prof = profileOf(a), c = composeLists(INNHOLD, prof);
   if (prof.easa) { c.matrix = { scale: 'ICAO', ref: 'ICAO Doc 9859; GM1 ADR.OR.D.005(b)(3)' }; c.authority = clone(EASA_AUTHORITY); }
   else if (prof.bsl) { c.matrix = { scale: 'ICAO', ref: 'ICAO Doc 9859' }; c.authority = clone(BSL_AUTHORITY); }
   else { c.matrix = { scale: 'ICAO', ref: 'ICAO Doc 9859' }; c.authority = clone(MIL_AUTHORITY); }
-  /* 1.89.0: BSL E 4-2 § 6 (4). Lufttrafikktjeneste og luftrutetrafikk i plassprofilen gir strengere hyppighet. Beregnes på serveren fra profilen. */
-  if (prof.bsl) { const b = bslInfo(a); (c.checks || []).forEach(k => { if (k.atsRuteDays != null && b.ats && b.rute && (k.intervalDays == null || +k.atsRuteDays < +k.intervalDays)) { k.intervalDays = +k.atsRuteDays; if (k.atsRuteFreq) k.freq = k.atsRuteFreq; } delete k.atsRuteDays; delete k.atsRuteFreq; }); }
+  if (prof.bsl) bslTilpass(c, a);
   return c;
 }
 function masterFor(a) {
   /* Listene fra Master Admin gjelder bare når de er lagret mot samme innholdsversjon. Ny innholdsversjon (som 1.4.0) går foran eldre lister. */
   const prof = profileOf(a), m = SmsHost.master(), egne = m && LISTS.some(k => Array.isArray(m[k])) && (!INNHOLD || m.innholdV === INNHOLD.versjon), src = egne ? m : INNHOLD; if (!src) return m;
   const out = { ...(m ? clone(m) : {}), ...composeLists(src, prof) };
+  if (prof.bsl) bslTilpass(out, a);
   delete out.matrix; delete out.authority; /* matrisen kommer ikke lenger fra Master Admin. Plassen beholder sin egen. */
   return out;
 }
@@ -1009,8 +1018,11 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.91.0 (testfase)', date: '13.12.2026', items: [
-  'Plass med nasjonal godkjenning (BSL): ny kontroll av fortøyningsmateriell, bremseklosser og forankringsblokker med to sjekkpunkter. Kjøretøytillatelsen krever batteridrevet lykt for kjøretøy på manøvreringsområdet. Med lufttrafikktjeneste kreves radio med toveis forbindelse, eller at annet er avtalt med lufttrafikktjenesten.'] },
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.92.0 (testfase)', date: '13.12.2026', items: [
+  'Brann og redning på plass med nasjonal godkjenning (BSL): fem nye kontroller med sjekkpunkter. De gjelder slokkemidler og reservebeholdning, utrykningsveier, samband og alarmsystem, verneutstyr, og flyte- og førstehjelpsutstyr. Plassen får bare kontrollene og punktene som gjelder den etter plassprofilen. Under Brann og redning vises minste antall utrykningskjøretøyer etter tabell 3, sammenlignet med kjøretøyregisteret.',
+  'Rettet: inspeksjonen to ganger i døgnet fra 1.89.0 gjaldt ikke på plasser der Master Admin har lagret egne lister. Nå gjelder den alltid.'] },
+{ v: 'LuBaS 1.91.0 (testfase)', date: '13.12.2026', items: [
+  'Plass med nasjonal godkjenning (BSL): ny kontroll av fortøyningsmateriell, bremseklosser og forankringsblokker med to sjekkpunkter. Kjøretøytillatelsen krever batteridrevet lykt eller annen lysanordning for kjøretøy på manøvreringsområdet, til bruk hvis kjøretøyets lys svikter. Med lufttrafikktjeneste kreves radio med toveis forbindelse, eller at annet er avtalt med lufttrafikktjenesten.'] },
 { v: 'LuBaS 1.90.0 (testfase)', date: '13.12.2026', items: [
   'Fugl og vilt på plass med nasjonal godkjenning (BSL): med lufttrafikktjeneste i plassprofilen kan du krysse av for at lufttrafikktjenesten er underrettet om en observasjon. Eksporter viltdata henter observasjoner og kollisjoner som regneark. Stor flyplass kan registrere hver oversendelse av viltdata. En registrert oversendelse kan ikke endres eller slettes.'] },
 { v: 'LuBaS 1.89.0 (testfase)', date: '13.12.2026', items: [

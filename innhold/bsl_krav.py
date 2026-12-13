@@ -125,6 +125,49 @@ def bsl_innhold(innhold):
         note='Øvelsene tilpasses luftfartøyene som bruker plassen og utstyret plassen har, og skal blant annet omfatte brann i drivstoff under trykk.'))
     innhold['checks'].append(dict(cbase, id='k-b-vedl', title='Forebyggende vedlikehold av utrykningskjøretøy og slokke- og redningsutstyr', intervalDays=None, freq='Settes lokalt',
         ref='BSL E 4-4 § 9 (5)', henvisning='BSL E 4-4 § 9 (5)', owner='Leder brann og redning',
-        note='Veiledningen: skumbil med pumpesystem og slanger prøvekjøres minst én gang i måneden, og våt eller tørr sugeprøve gjøres minst én gang i kvartalet.'))
+        note='Veiledningen: skumbil med pumpesystem og slanger prøvekjøres minst én gang i måneden, og våt eller tørr sugeprøve gjøres minst én gang i kvartalet.',
+        # 1.92.0: sjekkpunkter etter BSL E 4-4 § 9 (3)–(5) og § 13. Et tredje ledd i et punkt er vilkår fra plassprofilen (se contentFor i web.js).
+        points=[['vedl', 'Utrykningskjøretøyene og øvrig slokke- og redningsutstyr er i god stand, og kravet til innsatstid kan overholdes (§ 9 (5))'],
+                ['antall', 'Antall utrykningskjøretøyer i drift er minst det tabell 3 krever for den kunngjorte kategorien (§ 9 (3))', ['stor', 'fly']],
+                ['plass', 'Slokke- og redningsutstyret er plassert slik at innsatstiden i § 11 (2) overholdes (§ 9 (4))', ['stor', 'heli']],
+                ['stasj', 'Utrykningskjøretøyene er parkert i oppvarmet brannstasjon (§ 13)']]))
     innhold['checks'].append(dict(cbase, id='k-b-utst', title='Kontroll av at slokke- og redningsutstyret er synlig, tilgjengelig og merket', intervalDays=None, freq='Settes lokalt',
-        ref='BSL E 4-4 § 6 (3)', henvisning='BSL E 4-4 § 6 (3)', owner='Leder brann og redning'))
+        ref='BSL E 4-4 § 6 (3)', henvisning='BSL E 4-4 § 6 (3)', owner='Leder brann og redning',
+        # 1.92.0: slokkeutstyr ved klargjøring (BSL E 4-4 § 9 (2) og BSL E 4-1 § 6 (3) b).
+        points=[['synlig', 'Slokke- og redningsutstyret er synlig, tilgjengelig og merket (§ 6 (3))'],
+                ['klarg', 'Ved klargjøring, tanking og motorstart er slokkeutstyr for innledende slokking av drivstoffbrann lett tilgjengelig og godt synlig nær luftfartøyet (§ 9 (2))'],
+                ['klargP', 'Stor plass: personell trent i bruk av slokkeutstyret, og anordning for rask alarmering av brann og redning nær luftfartøyet (§ 9 (2))', ['stor']]]))
+    # 1.92.0: kontroller etter BSL E 4-4 § 8 (3), § 10 (4)–(6), § 12, § 15 og § 16 (4). Ordrett tekst i BSL-kilder/. Hyppigheten står ikke i forskriften og settes lokalt.
+    innhold['checks'].append(dict(cbase, id='k-b-slm', title='Kontroll av slokkemidler og reservebeholdning', intervalDays=None, freq='Settes lokalt',
+        ref='BSL E 4-4 § 10 (4)–(6)', henvisning='BSL E 4-4 § 10 (4)–(6)', owner='Leder brann og redning',
+        note='Mengdene for kategorien står i tabell 4 i forskriften. Systemet for lagring og kontroll av slokkemidlene beskrives i håndboken (§ 10 (6)).',
+        points=[['skum', 'Skumkonsentrat nok til å lage skum av minst det dobbelte av tilgjengelig vannmengde (§ 10 (4))'],
+                ['vann', 'Ekstra vann for rask og effektiv etterfylling når vannmengden er begrenset (§ 10 (4))'],
+                ['res', 'Reservebeholdning på 200 % av primær- og sekundærslokkemidlene på kjøretøyene, lett tilgjengelig (§ 10 (5))', ['stor', 'fly']],
+                ['lager', 'Slokkemidlene er lagret slik at kjøretøyene kan etterfylles raskt og effektivt (§ 10 (5))'],
+                ['kontr', 'Lagringen og kontrollen av slokkemidlene følger systemet som er etablert (§ 10 (6))']]))
+    innhold['checks'].append(dict(cbase, id='k-b-utrv', title='Kontroll av utrykningsveier', intervalDays=None, freq='Settes lokalt', vilkar=['stor'],
+        ref='BSL E 4-4 § 12', henvisning='BSL E 4-4 § 12', owner='Leder brann og redning',
+        note='Gjelder store flyplasser og store helikopterplasser der terrenget tillater utrykningsveier. Kategori 4–10: til 1000 m fra innflygingsflatens innerkant. Kategori 1–3 og store helikopterplasser: til 500 m.',
+        points=[['frem', 'Utrykningsveiene er framkommelige for alle utrykningskjøretøyene, eller for andre utrykningsenheter (§ 12 (2))'],
+                ['port', 'Porter kan forseres hurtig (§ 12 (2))'],
+                ['snu', 'Møte- og snuplasser der veiene ikke tillater toveis trafikk (§ 12 (2))'],
+                ['merk', 'Veiene er merket og lett synlige uansett vær og årstid (§ 12 (2))'],
+                ['lengde', 'Veiene når ut til 500 m eller 1000 m fra innflygingsflatens innerkant etter kategorien (§ 12 (1))']]))
+    innhold['checks'].append(dict(cbase, id='k-b-samb', title='Prøve av samband og alarmsystem for brann og redning', intervalDays=None, freq='Settes lokalt', vilkar=['stor'],
+        ref='BSL E 4-4 § 15', henvisning='BSL E 4-4 § 15', owner='Leder brann og redning', note='Gjelder store flyplasser og store helikopterplasser.',
+        points=[['samb', 'Sambandet mellom kommandorommet, brannstasjonen, lufttrafikktjenesten, utrykningskjøretøyene og andre utrykningsenheter virker (§ 15 (1))'],
+                ['alarm', 'Alarmsystemet kan utløses fra brannstasjonen og lufttrafikktjenestens arbeidsposisjon (§ 15 (2))'],
+                ['varsl', 'Alarmen varsler utrykningslederen og alle i utrykningsstyrken effektivt og pålitelig (§ 15 (2))']]))
+    innhold['checks'].append(dict(cbase, id='k-b-vern', title='Kontroll av verneutstyr for utrykningsstyrken', intervalDays=None, freq='Settes lokalt',
+        ref='BSL E 4-4 § 16 (4)', henvisning='BSL E 4-4 § 16 (4)', owner='Leder brann og redning',
+        note='Verneutstyret skal følge norske verne- og sikkerhetsregler (veiledningen til § 16).',
+        points=[['bekl', 'Beskyttende bekledning for alle i utrykningsstyrken (§ 16 (4))'],
+                ['puste', 'Pusteutstyr (§ 16 (4))'],
+                ['komm', 'Kommunikasjonsutstyr (§ 16 (4))']]))
+    innhold['checks'].append(dict(cbase, id='k-b-flyt', title='Kontroll av flyte- og førstehjelpsutstyr for redning i vann', intervalDays=None, freq='Settes lokalt', vilkar=['stor', 'fly'],
+        ref='BSL E 4-4 § 8 (3)', henvisning='BSL E 4-4 § 8 (3)', owner='Leder brann og redning',
+        note='Gjelder store flyplasser omgitt av vann eller bløte områder. Ta kontrollen i bruk der det gjelder. Gjelder ikke store helikopterplasser (veiledningen til § 8 (3)).',
+        points=[['kap', 'Flyteutstyret har kapasitet for det største luftfartøyet som kan bruke plassen (§ 8 (3))'],
+                ['omr', 'Utstyret kan bringes raskt fram til hele området: 300 m etter baneendene og 60–90 m til siden for senterlinjen (§ 8 (3))'],
+                ['beredsk', 'Beredskapen sikrer at personer i sjøen kan reddes (§ 8 (3))']]))

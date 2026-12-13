@@ -1009,6 +1009,13 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     S.rffs = før; if (før === undefined) delete S.rffs; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
   ok(fBr.kategori && fBr.utvalg && fBr.oppg && fBr.lagret && fBr.avvik && fBr.oppstilling && fBr.ok, 'BSL-plass (1.83.0): brann og redning med kategori fra profilen, kravene i BSL E 4-4 for stor helikopterplass og prøver av innsatstiden etter § 11 ' + JSON.stringify(fBr));
+  // Brann og redning på BSL-plass (1.92.0, BSL E 4-4 § 8 (3), § 9, § 10 (4)–(6), § 12, § 13, § 15 og § 16 (4))
+  const fBr2 = ff2 ? await ff2.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, c = id => S.checks.find(x => x.id === id);
+    o.kontroller = ['k-b-slm', 'k-b-utrv', 'k-b-samb', 'k-b-vern'].every(id => c(id) && ckPoints(c(id)).length >= 3) && !c('k-b-flyt') && ckPoints(c('k-b-vedl')).map(x => x[0]).join() === 'vedl,plass,stasj';
+    const vm = rffsVehMin(); o.tabell = !!vm && vm.heli && vm.n === 1 && !myTasks().some(t => t.id === 'rffs-bsl-veh');
+    UI.sikTab = 'rffs'; LPP_go('sikring'); await vent(400); const el = document.getElementById('rffsVehMin'); o.panel = !!el && /tabell 3/.test(el.textContent) && /Minst 1: 1 hurtigutrykningsbil/.test(el.textContent);
+    UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(fBr2.kontroller && fBr2.tabell && fBr2.panel, 'BSL-plass (1.92.0): kontroller for slokkemidler, utrykningsveier, samband og verneutstyr, og minste antall utrykningskjøretøyer etter tabell 3 ' + JSON.stringify(fBr2));
   // Kjøretøy og forankring på BSL-plass (1.91.0, BSL E 4-1 § 6 (7) og (8))
   const fKj = ff2 ? await ff2.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [], ats0 = CTX.bsl.ats;
     window.toast = m => msg.push(m);

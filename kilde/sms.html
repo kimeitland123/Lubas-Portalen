@@ -4877,9 +4877,17 @@ const RFFS_BSL = [['p6', 'Beredskap slik at tjenesten uten unødig tap av tid ka
   ['p16-6', 'Plan for oppfølging av personell som har deltatt i brann- og redningsarbeid (§ 16 (6))', '']];
 const RFFS_BSL_ST = [['', 'Ikke vurdert'], ['ok', 'Oppfylt'], ['no', 'Ikke oppfylt'], ['na', 'Gjelder ikke']];
 const rffsBslItems = () => { const b = bslP(); return RFFS_BSL.filter(([, , c]) => !c || (c === 'liten' ? !b.stor : c === 'stor' ? b.stor : c === 'storfly' ? b.stor && !b.heli : c === 'storheli' ? b.stor && b.heli : true)); };
+/* 1.92.0: minste antall utrykningskjøretøyer etter BSL E 4-4 § 9 (3) og (4) med tabell 3. Én hurtigutrykningsbil, og hovedutrykningsbiler etter kategorien. */
+function rffsVehMin() {
+  const b = bslP(); if (!b.stor || !b.kat) return null;
+  const k = /^H/.test(b.kat) ? 0 : /^Over/.test(b.kat) ? 10 : +b.kat, main = k >= 8 ? 2 : k >= 5 ? 1 : 0;
+  const have = vehAll().filter(v => v.kind === 'rffs' && v.active !== false && !v.us).length;
+  return {main, n:1 + main, have, heli:!!b.heli, short:have < 1 + main};
+}
 function rffsBslTasks() {
   if (!isBsl() || !(P.sm || P.op || P.lps)) return []; const it = rffsP().items || {}, L = rffsBslItems(), open = L.filter(([k]) => !(it[k] || {}).st).length, no = L.filter(([k]) => (it[k] || {}).st === 'no').length, out = [];
   if (open) out.push({id:'rffs-bsl', kind:'Brann og redning', owner:'f:smgr', text:`Vurder kravene til brann og redning i BSL E 4-4. ${open} av ${L.length} er ikke vurdert.`, due:'', ref:'BSL E 4-4', open:'rffs:'});
+  const vm = rffsVehMin(); if (vm && vm.short && !vm.heli) out.push({id:'rffs-bsl-veh', kind:'Brann og redning', owner:'f:smgr', text:`Kjøretøyregisteret har ${vm.have} utrykningskjøretøy i drift. Tabell 3 krever minst ${vm.n} for kategori ${bslP().kat}. Vurder om kategorien må nedgraderes og kunngjøres (BSL E 4-4 § 9 (3)).`, due:'', ref:'BSL E 4-4 § 9 (3)', open:'rffs:'});
   if (no) out.push({id:'rffs-bsl-no', kind:'Brann og redning', owner:'f:smgr', text:`${no} krav til brann og redning i BSL E 4-4 er ikke oppfylt. Opprett sak med tiltak.`, due:'', ref:'BSL E 4-4', open:'rffs:'});
   return out;
 }
@@ -4887,6 +4895,7 @@ function viewRffsBsl() {
   const b = bslP(), p = rffsP(), it = p.items || {}, ed = canSnow(), dis = ed ? '' : 'disabled', L = rffsBslItems(), ok = L.filter(([k]) => ['ok', 'na'].includes((it[k] || {}).st)).length;
   return `<div class="flex flex-wrap gap-2 items-center mb-4">${b.kat ? pill('Kategori ' + b.kat, 'accent') : pill('Kategorien er ikke regnet ut', 'warn')}${pill(b.stor ? (b.heli ? 'Stor helikopterplass' : 'Stor flyplass') : (b.heli ? 'Liten helikopterplass' : 'Liten flyplass'), 'muted')}${pill(`${ok} av ${L.length} krav vurdert som oppfylt eller ikke aktuelle`, ok === L.length ? 'ok' : 'warn')}</div>
     <p class="text-sm muted mb-4">Kategorien og størrelsen regnes ut fra fly- og helikoptertypene i plassprofilen (BSL E 4-4 § 3 og § 8 (4)). Master Admin endrer plassprofilen. Opplæring følges under Kompetanse, og øvelsene av havariplanen under Kontroller.</p>
+    ${(vm => vm ? `<section class="panel mb-4" id="rffsVehMin"><div class="panel-head"><h2>Utrykningskjøretøyer</h2><span class="text-xs muted">BSL E 4-4 § 9 (${vm.heli ? '4' : '3'}) og tabell 3</span></div><div class="p-4 flex flex-wrap gap-2 items-center">${pill(`${vm.have} i drift i kjøretøyregisteret`, vm.short ? (vm.heli ? 'warn' : 'crit') : 'ok')}${pill(`Minst ${vm.n}: 1 hurtigutrykningsbil${vm.main ? ` og ${vm.main} hovedutrykningsbil${vm.main > 1 ? 'er' : ''}` : ''}`, 'muted')}<span class="text-sm muted">${vm.heli ? 'Gjelder når utstyret står på utrykningskjøretøyer. Stasjonære anlegg kan være et alternativ.' : 'Kjøretøy av typen Brann og redning som ikke er ute av drift, telles.'}</span></div></section>` : '')(rffsVehMin())}
     ${viewRt()}
     <form id="rffsBslForm" class="panel"><div class="panel-head"><h2>Krav i BSL E 4-4</h2></div><div class="p-4 grid gap-3">
       ${L.map(([k, l]) => `<div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px_200px] items-center" style="border-bottom:1px dashed var(--line);padding-bottom:6px"><span class="text-sm">${esc(l)}</span><select class="inp" name="st:${k}" aria-label="Vurdering: ${esc(l)}" ${dis}>${RFFS_BSL_ST.map(([v, t]) => `<option value="${v}" ${((it[k] || {}).st || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select><input class="inp" name="ref:${k}" value="${esc((it[k] || {}).ref || '')}" maxlength="80" placeholder="Hvor det er dokumentert" aria-label="Dokumentert i: ${esc(l)}" ${dis}></div>`).join('')}
@@ -4929,7 +4938,7 @@ function vehTasks() {
     if (v.next && v.next <= t30) out.push({id:'veh-next:' + v.id, kind:'Kjøretøy', owner:'f:smgr', text:`${v.name}: vedlikehold ${v.next < today() ? 'er forfalt' : 'forfaller snart'}.`, due:v.next, ref:v.id, open:'veh:' + v.id});
     if (v.us && !v.placard) out.push({id:'veh-us:' + v.id, kind:'Kjøretøy', owner:'f:smgr', text:`${v.name} er ute av drift. Merk kjøretøyet og informer neste skift${vehRef('GM1 ADR.OPS.C.007(d)')}.`, due:v.usSince || '', ref:v.id, open:'veh:' + v.id});
     const a = vehAuth(v); if (a.issued && !a.revoked && a.man && a.cs && !a.csAts) out.push({id:'veh-cs:' + v.id, kind:'Kjøretøy', owner:'f:smgr', text:`${v.name}: samordne kallesignalet ${a.cs} med lufttrafikktjenesten, og gjør det kjent for organisasjonene på plassen${vehRef('ADR.OPS.B.026(d)(3)')}.`, due:a.issued, ref:v.id, open:'veh:' + v.id});
-    if (vehBsl() && a.issued && !a.revoked && !a.suspended && a.man && v.active !== false && !a.lamp) out.push({id:'veh-lamp:' + v.id, kind:'Kjøretøy', owner:'f:smgr', text:`${v.name}: bekreft at kjøretøyet har batteridrevet lykt eller annen lysanordning (BSL E 4-1 § 6 (8) b).`, due:a.issued, ref:v.id, open:'veh:' + v.id});
+    if (vehBsl() && a.issued && !a.revoked && !a.suspended && a.man && v.active !== false && !a.lamp) out.push({id:'veh-lamp:' + v.id, kind:'Kjøretøy', owner:'f:smgr', text:`${v.name}: bekreft at kjøretøyet har batteridrevet lykt eller annen lysanordning til bruk hvis kjøretøyets lys svikter (BSL E 4-1 § 6 (8) b).`, due:a.issued, ref:v.id, open:'veh:' + v.id});
     if (v.us && v.kind === 'rffs' && isEasa() && !rffsOpen().length) out.push({id:'veh-rffs:' + v.id, kind:'Kjøretøy', owner:'f:smgr', text:`${v.name} er ute av drift. Vurder om beredskapsnivået for brann og redning er redusert, og registrer det under Brann og redning.`, due:v.usSince || '', ref:v.id, open:'rffs:'});
   });
   return out;
@@ -4992,7 +5001,7 @@ function vehicleForm(id) {
           if (c('vaMark') && (v('vaMk') === 'apron' || v('vaLt') === 'apron') && c('vaMan')) return toast('Unntaket gjelder bare kjøretøy som brukes på oppstillingsplassen' + vehRef('ADR.OPS.B.080(b)') + '.');
           if (vehBsl()) {
             if (issued && st === 'ok' && !c('vaMark')) return toast('Tillatelsen kan bare gis når kjøretøyet er merket og lyssatt.');
-            if (issued && st === 'ok' && c('vaMan') && !c('vaLamp')) return toast('Kjøretøy på manøvreringsområdet skal ha batteridrevet lykt eller annen lysanordning (BSL E 4-1 § 6 (8) b).');
+            if (issued && st === 'ok' && c('vaMan') && !c('vaLamp')) return toast('Kjøretøy på manøvreringsområdet skal ha batteridrevet lykt eller annen lysanordning til bruk hvis kjøretøyets lys svikter (BSL E 4-1 § 6 (8) b).');
             if (issued && st === 'ok' && c('vaMan') && bslP().ats && !c('vaRadio') && !c('vaNoRadio')) return toast('Kjøretøy på manøvreringsområdet skal ha radio med toveis forbindelse med lufttrafikktjenesten, hvis ikke annet er avtalt (BSL E 4-1 § 6 (8) a).');
           } else if (issued && st === 'ok' && (!c('vaMark') || (c('vaMan') && !c('vaRadio')))) return toast('Tillatelsen kan bare gis når kjøretøyet er merket og lyssatt, og har radio på manøvreringsområdet' + vehRef('ADR.OPS.B.026(a)') + '.');
           if (issued && !v('vaAreas')) return toast('Skriv hvor kjøretøyet kan kjøres' + vehRef('ADR.OPS.B.026(c)(1)') + '.');
