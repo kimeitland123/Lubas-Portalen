@@ -270,6 +270,13 @@ T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(
 T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['notams' => $arr(array_merge($nt, ['no' => 'A1234/26', 'issued' => '2026-12-12']), $nt)])], 'bruker registrerer nummeret når NOTAM-en er utstedt');
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['notams' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['NOT-T1'], 'nw' => [], 'order' => []]])], 'en registrert NOTAM kan ikke slettes, heller ikke av Safety Manager', 409);
 
+echo "== Flybevegelser (1.69.0)\n";
+$mv = ['id' => 'MOV-T1', 'month' => '2026-11', 'ac' => 'DH8D', 'kind' => 'cat', 'n' => 120, 'pax' => 6000, 'by' => 'Siri', 'at' => '2026-12-12'];
+T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['movements' => $arr($mv)])], 'bruker sender flybevegelser');
+T::sjekk(!property_exists($smsRaa('lp-a'), 'movements'), 'vanlig bruker kan ikke registrere flybevegelser (ignorert)');
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['movements' => $arr($mv)])], 'Safety Manager registrerer flybevegelser');
+T::sjekk(($smsRaa('lp-a')->movements[0]->n ?? 0) === 120, 'flybevegelsene er lagret');
+
 echo "== Journal\n";
 $j1 = ['id' => 'j1', 'at' => '2026-12-10T10:00:00Z', 'by' => 'Bjørn Alfa', 'kind' => 'post', 'text' => 'Vaktskifte', 'ref' => ''];
 T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['journal' => ['t' => 'arr', 'id' => 'id', 'up' => [$j1], 'rm' => [], 'nw' => ['j1'], 'order' => ['j1']]])], 'ny post i journalen');

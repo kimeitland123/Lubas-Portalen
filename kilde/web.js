@@ -1007,7 +1007,15 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.66.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.69.0 (testfase)', date: '13.12.2026', items: [
+  'Sikring: ny fane for flybevegelser per måned, flytype og type bevegelse, med passasjerer. Tallene gir saker per 10 000 bevegelser, og brukes i andelen overlast.',
+  'Prosedyrer på EASA-plass: registrene og oppbevaringen kontrolleres mot regelverket.'] },
+{ v: 'LuBaS 1.68.0 (testfase)', date: '13.12.2026', items: [
+  'Prosedyrer på EASA-plass: sikkerhetsprogrammene og sikkerhetskomiteene kontrolleres mot regelverket, med sammensetning av rullebaneteamet og komiteen for manøvreringsområdet og oppstillingsplassen, oppgaver, tiltaksplan og årlig vurdering.'] },
+{ v: 'LuBaS 1.67.0 (testfase)', date: '13.12.2026', items: [
+  'Prosedyrer på EASA-plass: flyplassdataene kontrolleres mot regelverket, med referansepunkt, høyder, distanser, bæreevne, hinder- og terrengdata og avtaler om data utenfor plassen.',
+  'Prosedyrer på EASA-plass: rapporteringen til AIS kontrolleres mot regelverket, med hva som rapporteres, endret kategori for brann og redning og AIRAC-datoer.'] },
+{ v: 'LuBaS 1.66.0 (testfase)', date: '13.12.2026', items: [
   'Sikring på EASA-plass: nytt NOTAM-register med emne, tekst, periode, nummer og om NOTAM-en erstatter eller kansellerer en tidligere. En registrert NOTAM kan ikke slettes.',
   'NOTAM: oppgaver om å registrere nummeret, gå gjennom innholdet og informere personellet, ta informasjonen inn i AIP innen tre måneder, og erstatte en NOTAM som varer lenger enn ventet.',
   'Prosedyrer på EASA-plass: NOTAM-prosedyren og opplæringen kontrolleres mot regelverket.'] },
