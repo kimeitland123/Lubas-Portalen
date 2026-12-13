@@ -478,6 +478,20 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     UI.sikTab = 'kontroller'; return o; }) : {}; /* Vurderinger og rapporter kan ikke slettes, så testdataene blir liggende. */
   ok(vva.oppg && vva.forfylt && vva.tiltak && vva.lagret && vva.varsel && vva.sendt, 'EASA (1.93.0): vurdering av viltfaren per art med risikomatrisen, tiltak for høy risiko, varsel til myndigheten ved viltproblem ' + JSON.stringify(vva));
+  // Sporbarhet fra fare til krav (1.96.0, ADR.OR.D.005(b)(3)–(5))
+  const sporb = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, p0 = window.printHtml, ut = [];
+    try {
+      UI.riskTab = 'spor'; LPP_go('risiko'); await vent(800); const R = traceRows(), panel = document.getElementById('tracePanel');
+      o.rader = !!panel && R.length === allHaz(activeSRM()).length && panel.querySelectorAll('tbody tr').length === Math.max(1, R.length);
+      o.mangler = R.every(r => Array.isArray(r.gaps)) && R.filter(r => r.gaps.length).every(r => r.gaps.every(g => typeof g === 'string' && g));
+      o.krav = !!TRACE_ALL && !!TRACE_ALL.map;
+      const cb = document.getElementById('traceGaps'); cb.checked = true; cb.dispatchEvent(new Event('change', {bubbles:true})); await vent(300);
+      o.filter = document.getElementById('tracePanel').querySelectorAll('tbody tr').length === Math.max(1, R.filter(r => r.gaps.length).length) || R.filter(r => r.gaps.length).length === 0; UI.traceGaps = false;
+      const csv = traceCsv().split('\r\n'); o.csv = /^\ufeffFare;Beskrivelse;Risikovurdering/.test(csv[0]) && csv.length === R.length + 1;
+      window.printHtml = (t, h) => ut.push([t, h]); await printTrace(); o.utskrift = ut.length === 1 && ut[0][0] === 'Sporbarhetsrapport' && /komplett kjede/.test(ut[0][1]) && !/KI|AI-/.test(ut[0][1]);
+    } finally { window.printHtml = p0; }
+    UI.riskTab = 'srm'; return o; }) : {};
+  ok(sporb.rader && sporb.mangler && sporb.krav && sporb.filter && sporb.csv && sporb.utskrift, 'Sporbarhet (1.96.0): kjeden per fare med mangler, filter, eksport og sporbarhetsrapport ' + JSON.stringify(sporb));
   // Kjøretillatelser for førere (1.63.0, ADR.OPS.B.024)
   const dvt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.drvAuth, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);

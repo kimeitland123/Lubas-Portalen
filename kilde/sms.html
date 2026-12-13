@@ -2713,6 +2713,7 @@ function viewProducts() {
     ${card(esc(rptName('safety')), 'Grunnlag for landingsplassmøtet og ledelsens gjennomgang: saker, risiko, kontroller, møter, revisjoner og indikatorer med trend. Perioden starter som standard ved forrige slike møte.', period, '<span class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary" id="prSafety">Skriv ut sikkerhetsrapport</button><button type="button" class="btn" id="prSafetyAdm">Lagre i dokumentasjonen</button></span>')}
     ${canMR() ? card(esc(rptName('mr')), 'Om styringssystemet virker: indikatorer, saker, revisjoner, møter, mål, kompetanse og dokumenter for året, og vurderingene fra ledelsens gjennomgang.', `<label class="fld"><span class="fld-l">År</span><select class="inp" data-pr="prYear">${[...new Set([today().slice(0, 4), ...S.reports.map(r => String(r.date).slice(0, 4))])].sort().reverse().map(y => `<option ${y === UI.prYear ? 'selected' : ''}>${y}</option>`).join('')}</select></label>`, '<span class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary" id="prMR">Skriv ut ledelsens gjennomgang</button><button type="button" class="btn" id="prMRAdm">Lagre i dokumentasjonen</button></span>') : ''}
     ${canMR() ? card('Tilsynsmappe', 'Alt myndigheten ber om ved tilsyn og revisjon, samlet i ett dokument: sikkerhetspolicy, organisasjon og roller, kompetanse, fareregister, sikkerhetsmål, siste ledelsens gjennomgang, åpne funn og avvik, kravregister med bevis og gjeldende dokumenter.', '', '<span class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary" id="prMappe">Lag tilsynsmappe</button><button type="button" class="btn" id="prMappeAdm">Lagre i dokumentasjonen</button></span>') : ''}
+    ${card('Sporbarhetsrapport', 'For hver fare i aktive risikovurderinger: risiko før og etter, tiltak med status og verifisering, saker, aksept og krav i samsvarsovervåkingen. Mangler i kjeden markeres.', '', '<span class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary" id="prTrace">Skriv ut sporbarhetsrapporten</button><button type="button" class="btn" id="prTraceAdm">Lagre i dokumentasjonen</button></span>')}
     ${isMil() ? card(esc(rptName('mlfm')), 'Årsrapport til myndigheten: saksbehandling, aksepterte risikovurderinger, kontroller, møter, revisjoner, kompetanse og gjeldende dokumenter for perioden. Kan skrives ut.', period, '<span class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary" id="prTilsyn">Skriv ut årsrapporten</button><button type="button" class="btn" id="prTilsynAdm">Lagre i dokumentasjonen</button></span>') : ''}
   </div>`;
 }
@@ -3990,8 +3991,8 @@ function viewRisks() {
   return pageHead(isEasa() ? 'Risikovurdering · ADR.OR.D.005' : 'Risikovurdering', 'Risiko',
     `<button class="btn btn-primary" data-new="risk">Lag risikovurdering</button>`,
     (isEasa() ? 'Risikovurdering etter ADR.OR.D.005 (b)(3) og (4): identifiser' : 'Risikovurdering: identifiser') + ' farene, analyser og vurder risikoen, og sett inn risikoreduserende tiltak. Følg med på at tiltakene virker. Restrisikoen aksepteres på riktig nivå før aktiviteten gjennomføres.') +
-    tabs('riskTab', [['srm', 'Risikovurderinger'], ['fare', 'Fareregister'], ['barr', 'Barrierer'], ['bib', 'Farebibliotek'], ['krit', 'Risikokriterier']]) +
-    (UI.riskTab === 'fare' ? viewHazardLog() : UI.riskTab === 'barr' ? viewBarriers() : UI.riskTab === 'krit' ? viewCriteria() : UI.riskTab === 'bib' ? viewHazLib() : viewSrmList());
+    tabs('riskTab', [['srm', 'Risikovurderinger'], ['fare', 'Fareregister'], ['barr', 'Barrierer'], ['spor', 'Sporbarhet'], ['bib', 'Farebibliotek'], ['krit', 'Risikokriterier']]) +
+    (UI.riskTab === 'fare' ? viewHazardLog() : UI.riskTab === 'barr' ? viewBarriers() : UI.riskTab === 'spor' ? viewTrace() : UI.riskTab === 'krit' ? viewCriteria() : UI.riskTab === 'bib' ? viewHazLib() : viewSrmList());
 }
 function viewSrmList() {
   const list = S.risks.filter(r => !UI.riskStatus || r.status === UI.riskStatus).sort((a, b) => b.id.localeCompare(a.id));
@@ -4269,6 +4270,77 @@ function viewBarriers() {
     </tbody></table></div></section>`;
 }
 document.addEventListener('click', e => { const x = e.target.closest('[data-open-risk]'); if (x && !x.closest('#modal')) showRisk(x.dataset.openRisk); });
+/* 1.96.0: sporbarhet på tvers av alle aktive risikovurderinger. Én rad per fare: risiko før og etter, tiltak, verifisering, saker, aksept og krav.
+   Mangler i kjeden markeres (ADR.OR.D.005(b)(3)–(5) og AMC1 ADR.OR.D.005(b)(3)–(4), BSL E 4-1 § 5, FOR-2025-11-25-2328 § 6). Kravene hentes fra samsvarsovervåkingen i ett kall. */
+let TRACE_ALL = null;
+function traceAllLoad(force) {
+  if (!BR || !BR.kravAll) return; if (!force && TRACE_ALL && Date.now() - TRACE_ALL.at < 30000) return;
+  TRACE_ALL = {at:Date.now(), map:TRACE_ALL ? TRACE_ALL.map : null};
+  BR.kravAll('risk').then(m => { TRACE_ALL = {at:Date.now(), map:m && typeof m === 'object' ? m : {}}; if (view === 'risiko' && UI.riskTab === 'spor') render(); }).catch(() => { TRACE_ALL = {at:Date.now(), map:{}}; });
+}
+const traceKrav = k => [...new Set([...(((TRACE_ALL || {}).map || {})[k.id] || []).map(x => x.id), ...S.reports.filter(r => (r.riskIds || []).includes(k.id) || (k.reportIds || []).includes(r.id)).map(r => r.krav).filter(Boolean)])];
+function traceRows() {
+  return allHaz(activeSRM()).map(h => {
+    const k = h.k, C = (h.controls || []).filter(c => c.status !== 'Foreslått'), imp = C.filter(c => ['Implementert', 'Verifisert'].includes(c.status)).length, ver = C.filter(c => c.status === 'Verifisert').length, inef = C.filter(c => c.status === 'Ineffektiv').length;
+    const reps = S.reports.filter(r => (r.riskIds || []).includes(k.id) || (k.reportIds || []).includes(r.id)).filter(reportVisible);
+    const before = h.np && h.ns ? tol(h.np, h.ns) : '', after = h.rp && h.rs ? tol(h.rp, h.rs) : '', krav = traceKrav(k), acc = k.status === 'Akseptert';
+    const gaps = [];
+    if (!before) gaps.push('Risiko før tiltak mangler');
+    if (!C.length && before && before !== 'Akseptabel') gaps.push('Ingen tiltak');
+    if (C.length && imp + inef < C.length) gaps.push(`${C.length - imp - inef} tiltak ikke implementert`);
+    if (imp > ver) gaps.push(`${imp - ver} tiltak ikke verifisert`);
+    if (inef) gaps.push(`${inef} tiltak ineffektive`);
+    if (!after) gaps.push('Restrisiko mangler');
+    if (!acc) gaps.push('Ikke akseptert');
+    if (acc && k.reviewDate && k.reviewDate < today()) gaps.push('Revurdering forfalt');
+    if (!krav.length) gaps.push('Ikke koblet til krav');
+    return {h, k, C, imp, ver, inef, reps, before, after, krav, acc, gaps};
+  });
+}
+UI.traceGaps = false;
+function viewTrace() {
+  traceAllLoad(); const R = traceRows(), L = UI.traceGaps ? R.filter(r => r.gaps.length) : R, n = R.length, hent = !!(BR && BR.kravAll) && !(TRACE_ALL && TRACE_ALL.map);
+  const pct = x => n ? Math.round(100 * x / n) + ' %' : '—';
+  const kpi = [['Farer', n, ''], ['Med tiltak', R.filter(r => r.C.length).length, pct(R.filter(r => r.C.length).length)], ['Alle tiltak verifisert', R.filter(r => r.C.length && r.ver === r.C.length).length, pct(R.filter(r => r.C.length && r.ver === r.C.length).length)], ['Akseptert', R.filter(r => r.acc).length, pct(R.filter(r => r.acc).length)], ['Koblet til krav', R.filter(r => r.krav.length).length, pct(R.filter(r => r.krav.length).length)], ['Uten mangler', R.filter(r => !r.gaps.length).length, pct(R.filter(r => !r.gaps.length).length)]];
+  return `<p class="text-sm muted mb-4">Kjeden for hver fare i aktive risikovurderinger: fare, risiko før tiltak, tiltak, verifisering, restrisiko, aksept og krav i samsvarsovervåkingen. Mangler i kjeden vises til høyre.${hent ? ' Henter kravene …' : ''}</p>
+    <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-6 mb-4">${kpi.map(([l, v, p]) => `<div class="panel p-3"><div class="text-xs muted">${l}</div><div class="text-xl font-semibold tabnum">${v}</div><div class="text-xs muted">${p}</div></div>`).join('')}</div>
+    <div class="flex flex-wrap gap-2 items-center mb-3"><label class="check"><input type="checkbox" id="traceGaps" ${UI.traceGaps ? 'checked' : ''}><span>Vis bare farer med mangler</span></label><span class="flex-1"></span><button type="button" class="btn" id="traceCsv">Eksporter sporbarhet</button><button type="button" class="btn btn-primary" id="tracePrint">Skriv ut sporbarhetsrapporten</button></div>
+    <section class="panel" id="tracePanel"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Fare</th><th>Risiko før → etter</th><th>Tiltak</th><th>Saker</th><th>Aksept</th><th>Krav</th><th>Mangler</th></tr></thead><tbody>
+    ${L.map(r => `<tr><td style="min-width:200px"><button type="button" class="underline" data-open-risk="${esc(r.k.id)}">${esc(r.h.code)}</button> ${esc(r.h.hazard || '')}</td>
+      <td class="text-sm">${r.before ? pill(clsName(r.before), TOL_TONE[r.before], 'nodot') : '—'} → ${r.after ? pill(clsName(r.after), TOL_TONE[r.after], 'nodot') : '—'}</td>
+      <td class="text-sm tabnum">${r.C.length ? `${r.C.length} · ${r.imp} impl. · ${r.ver} verif.${r.inef ? ` · ${r.inef} ineff.` : ''}` : '—'}</td>
+      <td class="text-sm">${r.reps.length ? r.reps.map(x => chipOpen('report', x.id)).join(' ') : '—'}</td>
+      <td class="text-sm">${r.acc ? `${esc((r.k.acceptance || {}).by || '')} ${fmtD((r.k.acceptance || {}).date)}` : esc(r.k.status)}</td>
+      <td class="text-sm">${r.krav.length ? r.krav.map(id => `<span class="chip">${esc(kravPunkt(id))}</span>`).join(' ') : '—'}</td>
+      <td>${r.gaps.length ? r.gaps.map(g => pill(g, 'warn', 'nodot')).join(' ') : pill('Komplett', 'ok', 'nodot')}</td></tr>`).join('') || `<tr><td colspan="7" class="muted">${n ? 'Ingen farer med mangler.' : 'Ingen aktive risikovurderinger med farer.'}</td></tr>`}</tbody></table></div></section>`;
+}
+function traceCsv() {
+  const cell = v => { const t = String(v ?? '').replace(/"/g, '""'); return /[";\n\r]/.test(t) ? `"${t}"` : t; };
+  const head = ['Fare', 'Beskrivelse', 'Risikovurdering', 'Status', 'Risiko før tiltak', 'Tiltak', 'Implementert', 'Verifisert', 'Ineffektive', 'Restrisiko', 'Akseptert av', 'Akseptert dato', 'Revurderes', 'Saker', 'Krav', 'Mangler'];
+  const rows = traceRows().map(r => [r.h.code, r.h.hazard || '', r.k.title || '', r.k.status, r.before ? clsName(r.before) : '', r.C.length, r.imp, r.ver, r.inef, r.after ? clsName(r.after) : '', r.acc ? (r.k.acceptance || {}).by || '' : '', r.acc ? (r.k.acceptance || {}).date || '' : '', r.k.reviewDate || '', r.reps.map(x => x.id).join(', '), r.krav.map(kravPunkt).join(', '), r.gaps.join('; ')]);
+  return '\ufeff' + [head, ...rows].map(x => x.map(cell).join(';')).join('\r\n');
+}
+async function printTrace() {
+  const target = PRINT_TARGET; PRINT_TARGET = '';
+  if (BR && BR.kravAll && !(TRACE_ALL && TRACE_ALL.map)) { try { TRACE_ALL = {at:Date.now(), map:(await BR.kravAll('risk')) || {}}; } catch (e) { TRACE_ALL = {at:Date.now(), map:{}}; } }
+  const R = traceRows(), n = R.length, ok = R.filter(r => !r.gaps.length).length;
+  PRINT_TARGET = target;
+  printHtml('Sporbarhetsrapport', `<h1>Sporbarhetsrapport</h1><p>${esc(S.site)}${CTX.icao ? ' (' + esc(CTX.icao) + ')' : ''} · laget ${fmtD(today())} av ${esc(MY_NAME || ME())}</p>
+    <p>${activeSRM().length} aktive risikovurderinger med ${n} farer. ${ok} av ${n} har en komplett kjede fra fare til aksept og krav. Risiko er satt med landingsplassens risikomatrise (${esc((S.matrix || {}).ref || (S.matrix || {}).scale || '')}).</p>
+    ${tbl(['Fare', 'Risiko før', 'Tiltak (impl./verif.)', 'Restrisiko', 'Saker', 'Aksept', 'Krav', 'Mangler'], R.map(r => [`${esc(r.h.code)} ${esc(r.h.hazard || '')}`, r.before ? esc(clsName(r.before)) : '—',
+      r.C.length ? `${r.C.map(c => `${esc(c.text || '')} (${esc(c.status)})`).join('<br>')}` : '—', r.after ? esc(clsName(r.after)) : '—', r.reps.map(x => esc(x.id)).join(', ') || '—',
+      r.acc ? `${esc((r.k.acceptance || {}).by || '')} ${fmtD((r.k.acceptance || {}).date)}${r.k.reviewDate ? '<br>revurderes ' + fmtD(r.k.reviewDate) : ''}` : esc(r.k.status), r.krav.map(id => esc(kravPunkt(id))).join(', ') || '—', r.gaps.length ? r.gaps.map(esc).join('<br>') : 'Komplett']))}`);
+}
+document.addEventListener('change', e => { if (e.target.id === 'traceGaps') { UI.traceGaps = e.target.checked; render(); } });
+document.addEventListener('click', e => {
+  if (e.target.closest('#tracePrint')) return printTrace();
+  if (e.target.closest('#prTraceAdm')) { PRINT_TARGET = 'adm'; return printTrace(); }
+  if (e.target.closest('#prTrace')) return printTrace();
+  if (!e.target.closest('#traceCsv')) return;
+  const csv = traceCsv(), name = `sporbarhet-${String(S.site || 'landingsplass').replace(/[^\wæøåÆØÅ-]+/g, '_')}-${today()}.csv`;
+  if (BR && BR.download) BR.download(name, csv, 'text/csv;charset=utf-8'); else { const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'})); const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); }
+  toast(`${traceRows().length} farer lastet ned`);
+});
 function traceHtml(k) {
   traceKravLoad('risk', k.id);
   const reps = S.reports.filter(r => (r.riskIds || []).includes(k.id) || (k.reportIds || []).includes(r.id)).filter(reportVisible);
