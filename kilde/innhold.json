@@ -5538,7 +5538,7 @@
    "tittel": "Brann- og redningstjenesten har slik beredskap at den uten unødig tap av tid kan settes i gang på skadestedet.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Kontroller og status",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -5945,7 +5945,7 @@
    "tittel": "Innsatstiden for utrykningsbåt og annet spesielt utstyr er slik at kravene i § 8 (3) kan oppfylles.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "stor",
@@ -5964,7 +5964,7 @@
    "tittel": "Oppstillingsplass uten eget slokkeutstyr: innsatstid høyst 60 sekunder. Det samme gjelder ved tanking med passasjerer om bord.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],

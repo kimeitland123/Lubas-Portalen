@@ -976,6 +976,26 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     UI.sikTab = 'kontroller'; return o; }) : {};
   ok(fOmg.typer && fOmg.oppg && fOmg.stopp && fOmg.lukket, 'BSL-plass (1.82.0): omgivelser med hinderfrihet, merking av hinder og lys i omgivelsene, og lukking når hinderet er fjernet ' + JSON.stringify(fOmg));
+  // Brann og redning på BSL-plass (1.83.0, BSL E 4-4)
+  const fBr = ff2 ? await ff2.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [], før = S.rffs;
+    window.toast = m => msg.push(m);
+    try {
+      UI.sikTab = 'rffs'; LPP_go('sikring'); await vent(400); const view = () => document.getElementById('view').textContent;
+      o.kategori = /Kategori H2/.test(view()) && /Stor helikopterplass/.test(view()) && !/ADR\.|AMC/.test(view());
+      const f = document.getElementById('rffsBslForm'); o.utvalg = !!f.querySelector('[name="st:p9-4"]') && !f.querySelector('[name="st:p9-3"]') && !f.querySelector('[name="st:p6-3"]');
+      o.oppg = myTasks().some(t => t.id === 'rffs-bsl');
+      f.querySelectorAll('select[name^="st:"]').forEach(x => { x.value = 'ok'; }); f.querySelector('[name="st:p13"]').value = 'no'; f.querySelector('#f-rffsRt').value = '12'; f.querySelector('button.btn-primary').click(); await vent(600);
+      o.lagret = S.rffs.items.p13.st === 'no' && S.rffs.rtMonths === 12 && !myTasks().some(t => t.id === 'rffs-bsl') && myTasks().some(t => t.id === 'rffs-bsl-no');
+      const reg = async (kind, sec, next, foam) => { document.querySelector('[data-rtnew]').click(); await vent(300); const s = (id, val) => { document.getElementById('f-' + id).value = val; };
+        s('rtKind', kind); document.getElementById('f-rtKind').dispatchEvent(new Event('change')); s('rtTo', 'FATO 1'); s('rtSec', String(sec)); if (kind === 'ferd') { s('rtNext', next); document.getElementById('f-rtFoam').checked = foam; }
+        document.querySelector('#rtForm button.btn-primary').click(); await vent(600); };
+      await reg('ferd', 130, '70', false);
+      o.avvik = msg.some(m => /over 120 sekunder \(BSL E 4-4 § 11 \(2\)\)/.test(m) && /50 % av tømmekapasiteten/.test(m) && /60 sekunder etter at slokkingen startet/.test(m)) && myTasks().some(t => /^rffs-rtf:/.test(t.id));
+      await reg('apron', 75, '', false); o.oppstilling = msg.some(m => /over 60 sekunder \(BSL E 4-4 § 11 \(4\)\)/.test(m));
+      await reg('ferd', 100, '', true); o.ok = !myTasks().some(t => /^rffs-rtf:/.test(t.id)) && /Innenfor kravet/.test(document.getElementById('rtPanel').textContent) && !/ADR\.|AMC/.test(document.getElementById('rtPanel').textContent);
+    } finally { window.toast = t0; }
+    S.rffs = før; if (før === undefined) delete S.rffs; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(fBr.kategori && fBr.utvalg && fBr.oppg && fBr.lagret && fBr.avvik && fBr.oppstilling && fBr.ok, 'BSL-plass (1.83.0): brann og redning med kategori fra profilen, kravene i BSL E 4-4 for stor helikopterplass og prøver av innsatstiden etter § 11 ' + JSON.stringify(fBr));
   ok(fLys.fane && fLys.ops && fLys.krav && fLys.avvik && fLys.tekst, 'BSL-plass (1.81.0): lysstatus med kravene i BSL E 4-3 vedlegg 1, uten EASA-henvisninger ' + JSON.stringify(fLys));
   // Min kalender: en bruker med to plasser
   pw.kal = await mk('kal@test.no', 'Kari Kalender', 'mgmt', [fox.id, echo.id], ['smgr']);

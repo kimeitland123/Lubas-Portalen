@@ -4442,7 +4442,7 @@ const recLabel = r => r.result === 'Utført' ? 'Utført uten avvik' : 'Utført m
 function viewAssurance() {
   if (!['kontroller', 'arkiv', 'fod', 'vilt', 'vinter', 'lvp', 'rffs', 'kjoretoy', 'overlast', 'baneforhold', 'notam', 'hotspot', 'omgivelser', 'lys', 'prosedyrer', 'bevegelser'].includes(UI.sikTab)) UI.sikTab = 'kontroller';
   return pageHead(isEasa() ? 'ADR.OPS' : 'Faste kontroller', 'Kontroller og øvelser', ((P.adm || P.sm || P.op || P.lps || P.dlead) && CTX.canEdit ? '<button class="btn" data-new="check">Lag egen kontroll eller øvelse</button>' : '') + (P.lead ? '<button type="button" class="btn" data-tpl="check" title="Word-skjema for personell uten tilgang til portalen. Sendes bare på samme lukkede nett.">Kontrollmal (e-post)</button>' : ''),
-    'Faste kontroller, tester og øvelser. Påkrevde er alltid i bruk; valgfrie tas i bruk av landingsplassen. Hver gjennomføring går til arkivet; avvik ved kontroll registreres som sak.') + tabs('sikTab', [['kontroller', 'Kontroller'], ['arkiv', 'Arkiv og statistikk'], ['fod', 'FOD-funn'], ['vilt', 'Fugl og vilt'], ['kjoretoy', 'Kjøretøy'], ['bevegelser', 'Flybevegelser'], ...(isEasa() ? [['rffs', 'Brann og redning'], ['baneforhold', 'Baneforhold'], ['vinter', 'Snøplan'], ['lvp', 'Lavsikt'], ['overlast', 'Overlast'], ['notam', 'NOTAM'], ['hotspot', 'Hot spots'], ['omgivelser', 'Omgivelser'], ['lys', 'Lysstatus'], ['prosedyrer', 'Prosedyrer']] : isBsl() ? [['omgivelser', 'Omgivelser'], ['lys', 'Lysstatus']] : [])]) + (UI.sikTab === 'arkiv' ? viewCheckArchive() : UI.sikTab === 'fod' ? viewFod() : UI.sikTab === 'vilt' ? viewWild() : UI.sikTab === 'kjoretoy' ? viewVehicles() : UI.sikTab === 'bevegelser' ? viewMoves() : UI.sikTab === 'vinter' && isEasa() ? viewSnow() : UI.sikTab === 'lvp' && isEasa() ? viewLvp() : UI.sikTab === 'rffs' && isEasa() ? viewRffs() : UI.sikTab === 'overlast' && isEasa() ? viewOverload() : UI.sikTab === 'baneforhold' && isEasa() ? viewRcr() : UI.sikTab === 'notam' && isEasa() ? viewNotam() : UI.sikTab === 'lys' && lightOn() ? viewLights() : UI.sikTab === 'hotspot' && isEasa() ? viewHotspots() : UI.sikTab === 'omgivelser' && sgOn() ? viewSafeguard() : UI.sikTab === 'prosedyrer' && isEasa() ? viewProcs() : viewChecks());
+    'Faste kontroller, tester og øvelser. Påkrevde er alltid i bruk; valgfrie tas i bruk av landingsplassen. Hver gjennomføring går til arkivet; avvik ved kontroll registreres som sak.') + tabs('sikTab', [['kontroller', 'Kontroller'], ['arkiv', 'Arkiv og statistikk'], ['fod', 'FOD-funn'], ['vilt', 'Fugl og vilt'], ['kjoretoy', 'Kjøretøy'], ['bevegelser', 'Flybevegelser'], ...(isEasa() ? [['rffs', 'Brann og redning'], ['baneforhold', 'Baneforhold'], ['vinter', 'Snøplan'], ['lvp', 'Lavsikt'], ['overlast', 'Overlast'], ['notam', 'NOTAM'], ['hotspot', 'Hot spots'], ['omgivelser', 'Omgivelser'], ['lys', 'Lysstatus'], ['prosedyrer', 'Prosedyrer']] : isBsl() ? [['rffs', 'Brann og redning'], ['omgivelser', 'Omgivelser'], ['lys', 'Lysstatus']] : [])]) + (UI.sikTab === 'arkiv' ? viewCheckArchive() : UI.sikTab === 'fod' ? viewFod() : UI.sikTab === 'vilt' ? viewWild() : UI.sikTab === 'kjoretoy' ? viewVehicles() : UI.sikTab === 'bevegelser' ? viewMoves() : UI.sikTab === 'vinter' && isEasa() ? viewSnow() : UI.sikTab === 'lvp' && isEasa() ? viewLvp() : UI.sikTab === 'rffs' && isEasa() ? viewRffs() : UI.sikTab === 'rffs' && isBsl() ? viewRffsBsl() : UI.sikTab === 'overlast' && isEasa() ? viewOverload() : UI.sikTab === 'baneforhold' && isEasa() ? viewRcr() : UI.sikTab === 'notam' && isEasa() ? viewNotam() : UI.sikTab === 'lys' && lightOn() ? viewLights() : UI.sikTab === 'hotspot' && isEasa() ? viewHotspots() : UI.sikTab === 'omgivelser' && sgOn() ? viewSafeguard() : UI.sikTab === 'prosedyrer' && isEasa() ? viewProcs() : viewChecks());
 }
 /* 1.43.0: FOD-funn (ADR.OPS.B.016(b)(3) og (b)(4), AMC1 ADR.OPS.B.016(c), GM1 ADR.OPS.B.016(c)). Alle funn registreres med sted, type og kilde.
    Fordelingen per type og område sammenlignes med året før, så kilder og trender kan følges opp. Flydeler gir oppgave om å varsle flyoperatøren. */
@@ -4666,7 +4666,7 @@ const rffsOpen = () => rffsLog().filter(x => !x.restored);
 const rffsLbl = (L, k) => (L.find(([x]) => x === k) || [, k || ''])[1];
 const canRffs = () => !!CTX.canEdit;
 function rffsTasks() {
-  if (!isEasa()) return []; const p = rffsP(), out = [];
+  if (!isEasa()) return isBsl() ? rtTasks().concat(rffsBslTasks()) : []; const p = rffsP(), out = [];
   if (P.sm || P.op || P.lps) {
     if (!p.cat) out.push({id:'rffs-cat', kind:'Brann og redning', owner:'f:smgr', text:'Fastsett kategorien for brann og redning og beredskapsnivået plassen normalt har (AMC2 ADR.OPS.B.010(a)(2)).', due:'', ref:'RFFS', open:'rffs:'});
     if (p.noRffs && !p.noRffsAip) out.push({id:'rffs-none', kind:'Brann og redning', owner:'f:smgr', text:'Send periodene uten brann og redning til AIS for publisering i AIP (AMC1 ADR.OPS.B.010(a)(b)).', due:'', ref:'RFFS', open:'rffs:'});
@@ -4740,54 +4740,123 @@ document.addEventListener('click', e => {
 /* 1.78.0: responstidsprøver (AMC5 ADR.OPS.B.010(a)(2)). Responstiden til ethvert punkt på hver bane i bruk skal ikke overstige tre minutter,
    med to minutter som operativt mål, regnet fra første alarm, i beste sikt og føre, og første kjøretøy skal kunne legge på skum med minst halvparten
    av raten i AMC4 (a). Andre kjøretøy som trengs for kontinuerlig påføring, skal komme innen ett minutt etter det første (c). En registrert prøve kan ikke
-   endres eller slettes (serveren). Hyppigheten står ikke i AMC og settes lokalt. */
+   endres eller slettes (serveren). Hyppigheten står ikke i AMC og settes lokalt.
+   1.83.0: innsatstid på plass med nasjonal godkjenning (BSL E 4-4 § 11). Stor flyplass: helst høyst 90 sekunder og aldri over 120 sekunder til ethvert sted
+   på ferdselsområdet, med minst 50 % av tømmekapasiteten (1). Stor helikopterplass: høyst 120 sekunder (2). Øvrige kjøretøy innen 60 sekunder etter at
+   slokkingen startet (1) og (2). Oppstillingsplass uten eget slokkeutstyr, og tanking med passasjerer om bord: høyst 60 sekunder (4). Utrykningsbåt og annet
+   spesielt utstyr: slik at kravet i § 8 (3) kan oppfylles, med grensen satt lokalt (3). Størrelse og type plass kommer fra plassprofilen. */
 const RT_MON = [['3', '3. måned'], ['6', '6. måned'], ['12', '12. måned'], ['24', '24. måned']];
+const RT_KIND_BSL = [['ferd', 'Ferdselsområdet'], ['apron', 'Oppstillingsplass uten eget slokkeutstyr, eller tanking med passasjerer om bord'], ['boat', 'Utrykningsbåt eller annet spesielt utstyr']];
+const bslP = () => CTX.bsl || {};
 const rtAll = () => ((S && S.rffsTime) || []).filter(x => x && x.id);
 const rtSorted = () => rtAll().slice().sort((a, b) => String(b.at).localeCompare(String(a.at)) || String(b.saved || '').localeCompare(String(a.saved || '')));
+function rtSpec(x) {
+  if (isEasa()) return {lim:180, goal:120, next:60, foam:true};
+  const b = bslP(), k = x.kind || 'ferd';
+  if (k === 'apron') return {lim:60, goal:null, next:null, foam:false, ref:'§ 11 (4)'};
+  if (k === 'boat') return {lim:+x.lim > 0 ? +x.lim : null, goal:null, next:null, foam:false, ref:'§ 11 (3)'};
+  return {lim:b.stor ? 120 : null, goal:b.stor && !b.heli ? 90 : null, next:60, foam:!!b.stor, ref:b.heli ? '§ 11 (2)' : '§ 11 (1)'};
+}
 function rtEval(x) {
-  const f = []; if (+x.sec > 180) f.push('Første kjøretøy brukte over tre minutter (AMC5 (a))');
-  if (!x.foam) f.push('Første kjøretøy kunne ikke legge på skum med minst halvparten av raten (AMC5 (a))');
-  if (x.next !== '' && x.next != null && +x.next > 60) f.push('Neste kjøretøy kom mer enn ett minutt etter det første (AMC5 (c))');
-  return {fails:f, goal:+x.sec <= 120};
+  const s = rtSpec(x), f = [], E = isEasa();
+  if (s.lim && +x.sec > s.lim) f.push(E ? 'Første kjøretøy brukte over tre minutter (AMC5 (a))' : `Innsatstiden var over ${s.lim} sekunder (BSL E 4-4 ${s.ref})`);
+  if (s.foam && !x.foam) f.push(E ? 'Første kjøretøy kunne ikke legge på skum med minst halvparten av raten (AMC5 (a))' : `Første kjøretøy kunne ikke påføre slokkemidler med minst 50 % av tømmekapasiteten (BSL E 4-4 ${s.ref})`);
+  if (s.next && x.next !== '' && x.next != null && +x.next > s.next) f.push(E ? 'Neste kjøretøy kom mer enn ett minutt etter det første (AMC5 (c))' : `Øvrige kjøretøy kom mer enn 60 sekunder etter at slokkingen startet (BSL E 4-4 ${s.ref})`);
+  return {fails:f, lim:s.lim, goal:s.goal ? +x.sec <= s.goal : null};
 }
 function rtTasks() {
-  if (!isEasa() || !(P.sm || P.op || P.lps || CTX.canEdit)) return []; const p = rffsP(), L = rtSorted(), last = L[0], out = [];
-  if (last && rtEval(last).fails.length) out.push({id:'rffs-rtf:' + last.id, kind:'Brann og redning', owner:'f:smgr', text:`Responstidsprøven ${fmtD(last.at)} oppfylte ikke kravet. Opprett sak, sett inn tiltak og registrer en ny prøve.`, due:'', ref:last.id, open:'rffs:'});
+  if (!(isEasa() || isBsl()) || !(P.sm || P.op || P.lps || CTX.canEdit)) return []; const p = rffsP(), L = rtSorted(), last = L[0], out = [];
+  if (last && rtEval(last).fails.length) out.push({id:'rffs-rtf:' + last.id, kind:'Brann og redning', owner:'f:smgr', text:`${isEasa() ? 'Responstidsprøven' : 'Prøven av innsatstiden'} ${fmtD(last.at)} oppfylte ikke kravet. Opprett sak, sett inn tiltak og registrer en ny prøve.`, due:'', ref:last.id, open:'rffs:'});
   if (p.rtMonths) { const due = last ? addMonths(last.at, +p.rtMonths) : today();
-    if (due <= addDays(today(), 30)) out.push({id:'rffs-rt', kind:'Brann og redning', owner:'f:smgr', text:'Gjennomfør responstidsprøve til ytterste punkt på banene (AMC5 ADR.OPS.B.010(a)(2)).', due, ref:'RFFS', open:'rffs:'}); }
+    if (due <= addDays(today(), 30)) out.push({id:'rffs-rt', kind:'Brann og redning', owner:'f:smgr', text:isEasa() ? 'Gjennomfør responstidsprøve til ytterste punkt på banene (AMC5 ADR.OPS.B.010(a)(2)).' : 'Gjennomfør prøve av innsatstiden til ytterste punkt på ferdselsområdet (BSL E 4-4 § 11).', due, ref:'RFFS', open:'rffs:'}); }
   return out;
 }
 function viewRt() {
-  const L = rtSorted(), last = L[0], ev = last ? rtEval(last) : null, p = rffsP();
-  const res = x => { const e = rtEval(x); return e.fails.length ? pill('Oppfyller ikke kravet', 'crit', 'nodot') : e.goal ? pill('Innenfor målet', 'ok', 'nodot') : pill('Innenfor kravet, over målet', 'warn', 'nodot'); };
-  return `<section class="panel mb-4" id="rtPanel"><div class="panel-head"><h2>Responstidsprøver (${L.length})</h2><span class="flex-1"></span>${last ? res(last) : pill('Ingen prøve registrert', 'muted')}${p.rtMonths ? ' ' + pill('Hver ' + p.rtMonths + '. måned', 'muted', 'nodot') : ''}${canRffs() ? ' <button type="button" class="btn btn-primary" data-rtnew="1">Registrer responstidsprøve</button>' : ''}</div>
-    <p class="text-sm muted px-4 pt-3">Kravet er høyst tre minutter til ethvert punkt på hver bane i bruk, med to minutter som mål, regnet fra første alarm i beste sikt og føre. Første kjøretøy skal kunne legge på skum med minst halvparten av raten i tabell 1 i AMC4, og neste kjøretøy skal komme innen ett minutt (AMC5 ADR.OPS.B.010(a)(2)). Responstider til resten av bevegelsesområdet står i beredskapsplanen (AMC5 (b)).</p>
+  const L = rtSorted(), last = L[0], ev = last ? rtEval(last) : null, p = rffsP(), E = isEasa(), b = bslP();
+  const res = x => { const e = rtEval(x); return e.fails.length ? pill('Oppfyller ikke kravet', 'crit', 'nodot') : !e.lim ? pill('Ingen fast grense', 'muted', 'nodot') : e.goal === false ? pill(E ? 'Innenfor kravet, over målet' : 'Innenfor kravet, over 90 sekunder', 'warn', 'nodot') : e.goal ? pill('Innenfor målet', 'ok', 'nodot') : pill('Innenfor kravet', 'ok', 'nodot'); };
+  const intro = E ? 'Kravet er høyst tre minutter til ethvert punkt på hver bane i bruk, med to minutter som mål, regnet fra første alarm i beste sikt og føre. Første kjøretøy skal kunne legge på skum med minst halvparten av raten i tabell 1 i AMC4, og neste kjøretøy skal komme innen ett minutt (AMC5 ADR.OPS.B.010(a)(2)). Responstider til resten av bevegelsesområdet står i beredskapsplanen (AMC5 (b)).'
+    : `${b.stor ? (b.heli ? 'Stor helikopterplass: innsatstiden skal ikke overstige 120 sekunder, med minst 50 % av tømmekapasiteten i tabell 5 (BSL E 4-4 § 11 (2)).' : 'Stor flyplass: innsatstiden til ethvert sted på ferdselsområdet skal helst ikke overstige 90 sekunder, og aldri 120 sekunder, med minst 50 % av tømmekapasiteten i tabell 4 (BSL E 4-4 § 11 (1)).') + ' Øvrige kjøretøy skal være i posisjon innen 60 sekunder etter at slokkingen startet.' : 'Plassen er ikke stor flyplass eller stor helikopterplass, så § 11 (1) og (2) setter ingen fast grense for ferdselsområdet.'} Oppstillingsplass uten eget slokkeutstyr, og tanking med passasjerer om bord: høyst 60 sekunder (§ 11 (4)). Utrykningsbåt og annet spesielt utstyr: grensen settes lokalt ut fra § 8 (3) (§ 11 (3)).`;
+  return `<section class="panel mb-4" id="rtPanel"><div class="panel-head"><h2>${E ? 'Responstidsprøver' : 'Prøver av innsatstiden'} (${L.length})</h2><span class="flex-1"></span>${last ? res(last) : pill('Ingen prøve registrert', 'muted')}${p.rtMonths ? ' ' + pill('Hver ' + p.rtMonths + '. måned', 'muted', 'nodot') : ''}${canRffs() ? ` <button type="button" class="btn btn-primary" data-rtnew="1">${E ? 'Registrer responstidsprøve' : 'Registrer prøve av innsatstiden'}</button>` : ''}</div>
+    <p class="text-sm muted px-4 pt-3">${intro}</p>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dato</th><th>Til</th><th>Første kjøretøy</th><th>Neste kjøretøy</th><th>Resultat</th><th>Registrert av</th></tr></thead><tbody>
-    ${L.slice(0, 200).map(x => `<tr data-rtrow="${esc(x.id)}"><td class="mono text-xs">${fmtD(x.at)}</td><td class="text-sm">${esc(x.to)}${x.cond ? '<div class="text-xs muted">' + esc(x.cond) + '</div>' : ''}</td><td class="tabnum">${esc(String(x.sec))} s${x.foam ? '' : ' ' + pill('Ikke skum', 'crit', 'nodot')}</td><td class="tabnum">${x.next === '' || x.next == null ? '<span class="muted">Ikke brukt</span>' : esc(String(x.next)) + ' s'}</td><td>${res(x)}${x.note ? '<div class="text-xs muted">' + esc(x.note) + '</div>' : ''}</td><td class="text-sm">${esc(x.by || '')}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Ingen prøver registrert.</td></tr>'}
+    ${L.slice(0, 200).map(x => `<tr data-rtrow="${esc(x.id)}"><td class="mono text-xs">${fmtD(x.at)}</td><td class="text-sm">${esc(x.to)}${!E && x.kind && x.kind !== 'ferd' ? '<div class="text-xs muted">' + esc(drvLbl(RT_KIND_BSL, x.kind)) + (x.lim ? ', grense ' + esc(String(x.lim)) + ' s' : '') + '</div>' : ''}${x.cond ? '<div class="text-xs muted">' + esc(x.cond) + '</div>' : ''}</td><td class="tabnum">${esc(String(x.sec))} s${rtSpec(x).foam && !x.foam ? ' ' + pill(E ? 'Ikke skum' : 'Under 50 %', 'crit', 'nodot') : ''}</td><td class="tabnum">${x.next === '' || x.next == null ? '<span class="muted">Ikke brukt</span>' : esc(String(x.next)) + ' s'}</td><td>${res(x)}${x.note ? '<div class="text-xs muted">' + esc(x.note) + '</div>' : ''}</td><td class="text-sm">${esc(x.by || '')}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Ingen prøver registrert.</td></tr>'}
     </tbody></table></div>${ev && ev.fails.length ? `<p class="text-sm px-4 pb-3" style="color:var(--crit)">${esc(ev.fails.join('. '))}.</p>` : ''}</section>`;
 }
 function rtForm() {
-  if (!canRffs()) return; MODAL_OK = true;
-  openModal('Registrer responstidsprøve', `<form id="rtForm" class="grid gap-3 sm:grid-cols-2">
+  if (!canRffs()) return; MODAL_OK = true; const E = isEasa(), title = E ? 'Registrer responstidsprøve' : 'Registrer prøve av innsatstiden';
+  openModal(title, `<form id="rtForm" class="grid gap-3 sm:grid-cols-2">
+    ${E ? '' : `${fld('Prøven gjelder', sel('rtKind', RT_KIND_BSL, 'ferd'), '', 'sm:col-span-2')}`}
     ${fld('Dato', inp('rtAt', today(), 'date', 'required'))}${fld('Til', inp('rtTo', '', 'text', 'required maxlength="120" placeholder="F.eks. bane 25, ytterste punkt ved terskel 07"'))}
-    ${fld('Første kjøretøy, sekunder', inp('rtSec', '', 'number', 'required min="1" max="3600" step="1"'), 'Fra første alarm til kjøretøyet er i posisjon')}${fld('Neste kjøretøy, sekunder etter det første', inp('rtNext', '', 'number', 'min="0" max="3600" step="1"'), 'La stå tom når ett kjøretøy er nok')}
-    <label class="check sm:col-span-2"><input type="checkbox" name="rtFoam" id="f-rtFoam"><span>Første kjøretøy kunne legge på skum med minst halvparten av raten i tabell 1 i AMC4</span></label>
+    ${fld('Første kjøretøy, sekunder', inp('rtSec', '', 'number', 'required min="1" max="3600" step="1"'), 'Fra første alarm til kjøretøyet er i posisjon')}<div data-rtferd>${fld(E ? 'Neste kjøretøy, sekunder etter det første' : 'Øvrige kjøretøy, sekunder etter at slokkingen startet', inp('rtNext', '', 'number', 'min="0" max="3600" step="1"'), 'La stå tom når ett kjøretøy er nok')}</div>
+    <label class="check sm:col-span-2" data-rtferd><input type="checkbox" name="rtFoam" id="f-rtFoam"><span>${E ? 'Første kjøretøy kunne legge på skum med minst halvparten av raten i tabell 1 i AMC4' : 'Første kjøretøy kunne påføre slokkemidler med minst 50 % av tømmekapasiteten i tabell 4 eller 5'}</span></label>
+    ${E ? '' : `<div data-rtboat hidden>${fld('Grense satt lokalt, sekunder', inp('rtLim', '', 'number', 'min="1" max="3600" step="1"'), 'Slik at flyte- og førstehjelpsutstyr kan bringes fram (BSL E 4-4 § 8 (3))')}</div>`}
     ${fld('Forhold', inp('rtCond', '', 'text', 'maxlength="160" placeholder="F.eks. god sikt, bar og tørr bane"'), '', 'sm:col-span-2')}
     ${fld('Merknad', txt('rtNote', '', 2, 'maxlength="300"'), '', 'sm:col-span-2')}
     <p class="text-xs muted sm:col-span-2">En registrert prøve kan ikke endres. Registrer en ny prøve etter tiltak.</p>
-    <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Lagre responstidsprøve</button></div></form>`, {onMount: b => {
+    <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">${E ? 'Lagre responstidsprøve' : 'Lagre prøve av innsatstiden'}</button></div></form>`, {onMount: b => {
+      const kindSel = $('#f-rtKind', b), sw = () => { const k = kindSel ? kindSel.value : 'ferd'; $$('[data-rtferd]', b).forEach(d => { d.hidden = k !== 'ferd'; }); $$('[data-rtboat]', b).forEach(d => { d.hidden = k !== 'boat'; }); };
+      if (kindSel) kindSel.addEventListener('change', sw); sw();
       $('#rtForm', b).addEventListener('submit', e => { e.preventDefault(); const fd = new FormData(e.target), v = k => String(fd.get(k) || '').trim();
-        const at = v('rtAt'), sec = Math.round(+v('rtSec')), nx = v('rtNext');
+        const kind = E ? 'ferd' : (RT_KIND_BSL.some(([k]) => k === v('rtKind')) ? v('rtKind') : 'ferd'), at = v('rtAt'), sec = Math.round(+v('rtSec')), nx = kind === 'ferd' ? v('rtNext') : '', lim = kind === 'boat' ? v('rtLim') : '';
         if (!/^\d{4}-\d{2}-\d{2}$/.test(at) || at > today()) return toast('Datoen kan ikke være frem i tid.');
         if (!(sec >= 1 && sec <= 3600)) return toast('Oppgi tiden for første kjøretøy i sekunder.');
         if (nx !== '' && !(+nx >= 0 && +nx <= 3600)) return toast('Oppgi tiden for neste kjøretøy i sekunder.');
-        const x = {id:'RT-' + uid(), at, to:v('rtTo').slice(0, 120), sec, next:nx === '' ? '' : Math.round(+nx), foam:fd.get('rtFoam') === 'on', cond:v('rtCond').slice(0, 160), note:v('rtNote').slice(0, 300), by:MY_NAME, createdBy:U.id || '', saved:new Date().toISOString()};
+        if (lim !== '' && !(+lim >= 1 && +lim <= 3600)) return toast('Oppgi grensen i sekunder.');
+        const x = {id:'RT-' + uid(), at, to:v('rtTo').slice(0, 120), sec, next:nx === '' ? '' : Math.round(+nx), foam:kind === 'ferd' && fd.get('rtFoam') === 'on', cond:v('rtCond').slice(0, 160), note:v('rtNote').slice(0, 300), by:MY_NAME, createdBy:U.id || '', saved:new Date().toISOString()};
+        if (!E) { x.kind = kind; if (lim !== '') x.lim = Math.round(+lim); }
         (S.rffsTime = S.rffsTime || []).push(x); const f = rtEval(x).fails;
-        closeModal(); save(f.length ? 'Responstidsprøve registrert med avvik' : 'Responstidsprøve registrert'); render();
-        if (f.length) toast(f.join('. ') + '. Opprett sak, og vurder om beredskapsnivået må reduseres.'); });
+        closeModal(); save(f.length ? 'Prøve registrert med avvik' : (E ? 'Responstidsprøve registrert' : 'Prøve av innsatstiden registrert')); render();
+        if (f.length) toast(f.join('. ') + (E ? '. Opprett sak, og vurder om beredskapsnivået må reduseres.' : '. Opprett sak, og vurder om trafikken må begrenses.')); });
     }});
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-rtnew]')) return rtForm(); });
+/* 1.83.0: brann og redning på plass med nasjonal godkjenning (BSL E 4-4). Kategorien og størrelsen regnes ut i plassprofilen og vises her (§ 3 og § 8 (4)).
+   Ledelsen vurderer kravene i forskriften, med henvisning til hvor det er dokumentert. Krav som bare gjelder store plasser, vises bare der. */
+const RFFS_BSL = [['p6', 'Beredskap slik at tjenesten uten unødig tap av tid kan settes i gang på skadestedet (§ 6 (1))', ''],
+  ['p6-3', 'Slokke- og redningsutstyr på et lett synlig og tilgjengelig sted, tydelig merket (§ 6 (3))', 'liten'],
+  ['p8-3', 'Omgitt av vann eller bløte områder: flyte- og førstehjelpsutstyr kan bringes raskt fram innenfor 300 m etter baneendene og 60–90 m til siden (§ 8 (3))', 'storfly'],
+  ['p9-2', 'Slokkeutstyr lett tilgjengelig og godt synlig ved klargjøring, tanking og motorstart. På stor plass også trent personell og rask alarmering (§ 9 (2))', ''],
+  ['p9-3', 'Antall utrykningskjøretøyer etter kategorien og tabell 3 (§ 9 (3))', 'storfly'],
+  ['p9-4', 'Slokke- og redningsutstyret er plassert slik at innsatstiden i § 11 (2) holdes (§ 9 (4))', 'storheli'],
+  ['p9-5', 'System for forebyggende vedlikehold av utrykningskjøretøyene og utstyret (§ 9 (5))', ''],
+  ['p10-1', 'Skum som primærslokkemiddel og pulver som sekundærslokkemiddel, i mengdene i tabell 4 eller 5 (§ 10 (1)–(3))', 'stor'],
+  ['p10-4', 'Skumkonsentrat til minst det dobbelte av vannmengden, og ekstra vann for rask etterfylling når vannmengden er begrenset (§ 10 (4))', ''],
+  ['p10-5', 'Reservebeholdning på 200 % av slokkemidlene på kjøretøyene, lagret for rask etterfylling (§ 10 (5))', 'storfly'],
+  ['p10-6', 'System for lagring og kontroll av slokkemidlene (§ 10 (6))', ''],
+  ['p12', 'Utrykningsveier der terrenget tillater, ut til 1000 m (kategori 4–10) eller 500 m (kategori 1–3 og helikopterplass), framkommelige og merket (§ 12)', 'stor'],
+  ['p13', 'Utrykningskjøretøyene står normalt i oppvarmet brannstasjon (§ 13)', ''],
+  ['p14', 'Kommandorom, og mobil kommandoplass ved behov, når havariplanen krever det (§ 14)', 'stor'],
+  ['p15', 'Eget sambandssystem og alarmsystem som kan utløses fra brannstasjonen og lufttrafikktjenesten (§ 15)', 'stor'],
+  ['p16-3', 'Antall personer i utrykningsstyrken er fastsatt for hver kategori og flytype (§ 16 (3))', ''],
+  ['p16-4', 'Beskyttende bekledning, pusteutstyr og kommunikasjonsutstyr til alle i utrykningsstyrken (§ 16 (4))', ''],
+  ['p16-5', 'Minstekrav til fysisk og psykisk helse er fastsatt (§ 16 (5))', ''],
+  ['p16-6', 'Plan for oppfølging av personell som har deltatt i brann- og redningsarbeid (§ 16 (6))', '']];
+const RFFS_BSL_ST = [['', 'Ikke vurdert'], ['ok', 'Oppfylt'], ['no', 'Ikke oppfylt'], ['na', 'Gjelder ikke']];
+const rffsBslItems = () => { const b = bslP(); return RFFS_BSL.filter(([, , c]) => !c || (c === 'liten' ? !b.stor : c === 'stor' ? b.stor : c === 'storfly' ? b.stor && !b.heli : c === 'storheli' ? b.stor && b.heli : true)); };
+function rffsBslTasks() {
+  if (!isBsl() || !(P.sm || P.op || P.lps)) return []; const it = rffsP().items || {}, L = rffsBslItems(), open = L.filter(([k]) => !(it[k] || {}).st).length, no = L.filter(([k]) => (it[k] || {}).st === 'no').length, out = [];
+  if (open) out.push({id:'rffs-bsl', kind:'Brann og redning', owner:'f:smgr', text:`Vurder kravene til brann og redning i BSL E 4-4. ${open} av ${L.length} er ikke vurdert.`, due:'', ref:'BSL E 4-4', open:'rffs:'});
+  if (no) out.push({id:'rffs-bsl-no', kind:'Brann og redning', owner:'f:smgr', text:`${no} krav til brann og redning i BSL E 4-4 er ikke oppfylt. Opprett sak med tiltak.`, due:'', ref:'BSL E 4-4', open:'rffs:'});
+  return out;
+}
+function viewRffsBsl() {
+  const b = bslP(), p = rffsP(), it = p.items || {}, ed = canSnow(), dis = ed ? '' : 'disabled', L = rffsBslItems(), ok = L.filter(([k]) => ['ok', 'na'].includes((it[k] || {}).st)).length;
+  return `<div class="flex flex-wrap gap-2 items-center mb-4">${b.kat ? pill('Kategori ' + b.kat, 'accent') : pill('Kategorien er ikke regnet ut', 'warn')}${pill(b.stor ? (b.heli ? 'Stor helikopterplass' : 'Stor flyplass') : (b.heli ? 'Liten helikopterplass' : 'Liten flyplass'), 'muted')}${pill(`${ok} av ${L.length} krav vurdert som oppfylt eller ikke aktuelle`, ok === L.length ? 'ok' : 'warn')}</div>
+    <p class="text-sm muted mb-4">Kategorien og størrelsen regnes ut fra fly- og helikoptertypene i plassprofilen (BSL E 4-4 § 3 og § 8 (4)). Master Admin endrer plassprofilen. Opplæring følges under Kompetanse, og øvelsene av havariplanen under Kontroller.</p>
+    ${viewRt()}
+    <form id="rffsBslForm" class="panel"><div class="panel-head"><h2>Krav i BSL E 4-4</h2></div><div class="p-4 grid gap-3">
+      ${L.map(([k, l]) => `<div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px_200px] items-center" style="border-bottom:1px dashed var(--line);padding-bottom:6px"><span class="text-sm">${esc(l)}</span><select class="inp" name="st:${k}" aria-label="Vurdering: ${esc(l)}" ${dis}>${RFFS_BSL_ST.map(([v, t]) => `<option value="${v}" ${((it[k] || {}).st || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select><input class="inp" name="ref:${k}" value="${esc((it[k] || {}).ref || '')}" maxlength="80" placeholder="Hvor det er dokumentert" aria-label="Dokumentert i: ${esc(l)}" ${dis}></div>`).join('')}
+      <div class="grid gap-3 sm:grid-cols-2">${fld('Kategorien kunngjort i AIP Norge AD 2', inp('rbAip', p.aip || '', 'date', dis), 'Store flyplasser og store helikopterplasser (BSL E 4-4 § 8 (5))')}${fld('Prøve av innsatstiden hver', sel('rffsRt', [['', 'Settes lokalt'], ...RT_MON], String(p.rtMonths || ''), dis), 'Hyppigheten står ikke i forskriften og settes lokalt.')}</div>
+      ${ed ? '<div class="flex justify-end"><button class="btn btn-primary">Lagre krav til brann og redning</button></div>' : ''}</div></form>`;
+}
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'rffsBslForm') return; e.preventDefault(); if (!canSnow() || !isBsl()) return;
+  const fd = new FormData(e.target), v = k => String(fd.get(k) || '').trim(), items = Object.assign({}, rffsP().items || {});
+  rffsBslItems().forEach(([k]) => { const st = v('st:' + k); items[k] = {st:RFFS_BSL_ST.some(([x]) => x === st) ? st : '', ref:v('ref:' + k).slice(0, 80)}; });
+  const aip = v('rbAip'); if (aip && aip > today()) return toast('Datoen for AIP kan ikke være frem i tid.');
+  S.rffs = Object.assign({}, rffsP(), {items, aip, rtMonths:RT_MON.some(([k]) => k === v('rffsRt')) ? +v('rffsRt') : 0, by:MY_NAME, at:today()});
+  save('Krav til brann og redning lagret'); render();
+});
 /* 1.49.0: kjøretøy og vedlikehold (ADR.OPS.C.007). Et register over kjøretøy på manøvreringsområdet og andre operative områder:
    eget vedlikeholdsprogram for hvert kjøretøy (AMC1 ADR.OPS.C.007(a)), daglig kontroll før bruk (AMC1 (a)(1)), neste vedlikehold,
    vedlikeholdsregistreringer med type, hva som er kontrollert eller reparert, datoer og hvem som gjorde det (AMC1 (b)(3)), og kjøretøy ute av drift
