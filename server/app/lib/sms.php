@@ -168,6 +168,9 @@ final class Sms {
       $forK = []; foreach ((array)felt($gammel, 'drvAuth', []) as $x) if (er_obj($x)) foreach ((array)felt($x, 'viol', []) as $v) if (er_obj($v) && is_string(felt($v, 'id'))) $forK[felt($x, 'id') . '|' . $v->id] = J($v);
       $etterK = []; foreach ((array)felt($resultat, 'drvAuth', []) as $x) if (er_obj($x)) foreach ((array)felt($x, 'viol', []) as $v) if (er_obj($v) && is_string(felt($v, 'id'))) $etterK[felt($x, 'id') . '|' . $v->id] = J($v);
       foreach ($forK as $id => $t) if (!isset($etterK[$id]) || $etterK[$id] !== $t) feil('drvAuth', 'Registrerte brudd på kjørereglene kan ikke endres eller fjernes.', 409);
+      /* NOTAM (1.66.0, ADR.OPS.A.057(f)): en registrert NOTAM kan ikke slettes. */
+      $etterN = []; foreach ((array)felt($resultat, 'notams', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterN[$x->id] = true;
+      foreach ((array)felt($gammel, 'notams', []) as $x) if (er_obj($x) && is_string(felt($x, 'id')) && !isset($etterN[$x->id])) feil('notams', 'En registrert NOTAM kan ikke slettes. Send en ny NOTAM som erstatter eller kansellerer den.', 409);
       /* Viltloggen (1.61.0, GM4 ADR.OPS.B.020): en innførsel kan ikke endres eller slettes. */
       $forV = []; foreach ((array)felt($gammel, 'wildLog', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forV[$x->id] = J($x);
       $etterV = []; foreach ((array)felt($resultat, 'wildLog', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterV[$x->id] = J($x);

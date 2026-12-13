@@ -1007,7 +1007,11 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.65.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.66.0 (testfase)', date: '13.12.2026', items: [
+  'Sikring på EASA-plass: nytt NOTAM-register med emne, tekst, periode, nummer og om NOTAM-en erstatter eller kansellerer en tidligere. En registrert NOTAM kan ikke slettes.',
+  'NOTAM: oppgaver om å registrere nummeret, gå gjennom innholdet og informere personellet, ta informasjonen inn i AIP innen tre måneder, og erstatte en NOTAM som varer lenger enn ventet.',
+  'Prosedyrer på EASA-plass: NOTAM-prosedyren og opplæringen kontrolleres mot regelverket.'] },
+{ v: 'LuBaS 1.65.0 (testfase)', date: '13.12.2026', items: [
   'Journal: ny knapp for vaktskifte. Skjemaet viser status, arbeid som pågår og annet som gjelder nå. Den som går av, fyller ut bane i bruk, stoppskranker og arbeid som ikke er ferdig. Vaktskiftet føres i journalen.',
   'Prosedyrer på EASA-plass: overlevering og operativ informasjon til organisasjonene på plassen kontrolleres mot regelverket.'] },
 { v: 'LuBaS 1.64.0 (testfase)', date: '13.12.2026', items: [

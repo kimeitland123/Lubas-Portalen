@@ -465,16 +465,36 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     return o; }) : {};
   ok(hot.status && hot.gjennomgang && hot.lagret && hot.vist, 'EASA (1.65.0): vaktskifte med status nå, bane i bruk og arbeid som ikke er ferdig, ført i journalen ' + JSON.stringify(hot));
+  // NOTAM (1.66.0, ADR.OPS.A.057)
+  const ntt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      UI.sikTab = 'notam'; LPP_go('sikring'); await vent(400); document.querySelector('[data-notamnew]').click(); await vent(300);
+      const s = (id, val) => { document.getElementById('f-' + id).value = val; }, n0 = notamAll().length, btn = () => document.querySelector('#notamForm button.btn-primary').click();
+      s('ntSub', 'b6'); s('ntT', 'TEST RWY 07 ALS U/S'); s('ntTo', ''); btn(); await vent(300);
+      o.slutt = msg.some(m => /anslått tidspunkt/.test(m)) && notamAll().length === n0;
+      s('ntTo', addDays(today(), 5)); btn(); await vent(600);
+      const x = notamAll().find(y => y.text === 'TEST RWY 07 ALS U/S'); o.lagret = !!x && x.subj === 'b6' && !x.no;
+      notamForm(x.id); await vent(300); s('ntNo', 'A9999/26'); s('ntI', today()); btn(); await vent(600);
+      o.gjennomga = myTasks().some(t => t.id === 'notam-rev:' + x.id);
+      notamForm(x.id); await vent(300); s('ntR', today()); btn(); await vent(300); o.informer = msg.some(m => /personellet og organisasjonene er informert/.test(m)); closeModal(); await vent(200);
+      notamForm(x.id); await vent(300); s('ntR', today()); document.getElementById('f-ntInf').checked = true; btn(); await vent(600);
+      o.ferdig = !myTasks().some(t => t.id === 'notam-rev:' + x.id);
+      notamForm(); await vent(300); s('ntP', x.id); document.getElementById('f-ntP').dispatchEvent(new Event('change')); s('ntA', 'canc'); s('ntT', 'TEST CANCEL'); btn(); await vent(600);
+      o.kansellert = notamEnded(x) && notamAll().some(y => y.prevId === x.id && y.act === 'canc' && y.subj === x.subj);
+    } finally { window.toast = t0; }
+    UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(ntt.slutt && ntt.lagret && ntt.gjennomga && ntt.informer && ntt.ferdig && ntt.kansellert, 'EASA (1.66.0): NOTAM-register med anslått slutt, nummer, gjennomgang og informasjon, og kansellering ' + JSON.stringify(ntt));
   // Prosedyrer for slep av fly og kontroll av fotgjengere (1.55.0, ADR.OPS.B.028 og B.033)
   const prt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.procChecks;
     UI.sikTab = 'prosedyrer'; LPP_go('sikring'); await vent(400);
-    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005', 'b020', 'b016', 'b027', 'b031', 'b003'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
+    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005', 'b020', 'b016', 'b027', 'b031', 'b003', 'a057'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
     const f = document.querySelector('[data-procform="b028"]'); o.punkter = f.querySelectorAll('[name^="ok:"]').length === 11;
     f.querySelector('[name="ok:a"]').checked = true; f.querySelector('[name="ref:a"]').value = 'E 8.1'; f.querySelector('button.btn-primary').click(); await vent(600);
     const p = (S.procChecks || {}).b028 || {}; o.lagret = !!(p.items && p.items.a.ok && p.items.a.ref === 'E 8.1');
     o.mangler = myTasks().some(t => t.id === 'proc-miss:b028' && /mangler 10 av 11/.test(t.text));
     S.procChecks = før; if (før === undefined) delete S.procChecks; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
-  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler, 'EASA (1.55.0–1.65.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly, beredskapsplanen, viltprogrammet, FOD-programmet, kjøring, kommunikasjon og overlevering kontrolleres mot regelverket ' + JSON.stringify(prt));
+  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler, 'EASA (1.55.0–1.66.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly, beredskapsplanen, viltprogrammet, FOD-programmet, kjøring, kommunikasjon, overlevering og NOTAM kontrolleres mot regelverket ' + JSON.stringify(prt));
   // Nye utgaver av sertifiseringsspesifikasjonene (1.57.0, ADR.OR.B.050)
   const cst = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.csReviews, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);
