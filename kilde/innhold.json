@@ -2820,6 +2820,44 @@
    "ref": "BSL E 4-2 § 6 (5)",
    "henvisning": "BSL E 4-2 § 6 (5)",
    "note": "Grunnlag for vedlikehold etter §§ 8–13.",
+   "points": [
+    [
+     "avr",
+     "Vannavrenning gir tilstrekkelig friksjon, og rullebanen har god friksjon og lav rullemotstand (§ 8 (2) og (3))"
+    ],
+    [
+     "tekst",
+     "Stor flyplass: overflateteksturen på rullebaner med fast dekke er målt, og riller er kontrollert for jevnhet, bredde og dybde (§ 8 (4))"
+    ],
+    [
+     "sik",
+     "Sikkerhetsområdene: ujevnheter jevnet ut, løse steiner, fremmede objekter, busker og trær fjernet, og overgangen til banen holdt, også om vinteren (§ 10)"
+    ],
+    [
+     "hind",
+     "Hinderflatene er hinderfrie, og vegetasjon og objekter som trenger gjennom, er fjernet (§ 11)"
+    ],
+    [
+     "inst",
+     "Områdene ved navigasjons-, kommunikasjons-, overvåkings- og meteorologisk utstyr er vedlikeholdt (§ 12)"
+    ],
+    [
+     "skilt",
+     "Skilt og merking holder kravene til utforming og synlighet (§ 13)"
+    ],
+    [
+     "merk",
+     "Merkingen skader ikke luftfartøy og er godt synlig i alle forhold plassen brukes i (§ 15)"
+    ],
+    [
+     "terskel",
+     "Midlertidig flyttet terskel er merket med tverrlinje, ^-tegn og piler etter vedlegg 2 (§ 16)"
+    ],
+    [
+     "sno",
+     "Snødekte områder: rullebanekant og terskel merket ved dårlig kontrast, flyttet terskel over 60 m alltid merket, og røde linjer på snø der det trengs (§ 20)"
+    ]
+   ],
    "bsl": {
     "krav": "IR",
     "kravRef": "BSL E 4-2 § 6 (5)"
@@ -6596,7 +6634,7 @@
    "tittel": "Overflaten vedlikeholdes etter godkjenningsvilkårene, fri for løse gjenstander, med god friksjon og vannavrenning. Taksebaner og plattformer holdes fri for snø, slaps og is. Prioritering ved rydding avtales med operatørene. Kjemikalier gir minst mulig korrosjon.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -6613,7 +6651,7 @@
    "tittel": "Stor flyplass: overflatetekstur på fast dekke måles periodisk, og riller kontrolleres. Rullebaner, taksebaner og plattformer holdes fri for snø, is, slaps, vann, olje og gummi. Kjemikalier eller sand brukes når det virker.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "stor"
@@ -6649,7 +6687,7 @@
    "tittel": "Sikkerhetsområdene vedlikeholdes etter godkjenningsvilkårene. Ujevnheter jevnes ut, steiner, busker og trær fjernes, og vegetasjon behandles mot fugl og dyr. Områdene ved rulle- og taksebanene holdes fri for løse gjenstander, også om vinteren.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -6683,7 +6721,7 @@
    "tittel": "Skilt og merking vedlikeholdes slik at krav til utforming og synlighet holdes.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -6717,7 +6755,7 @@
    "tittel": "Merkingen skader ikke luftfartøy og er godt synlig i alle forhold plassen brukes i. Midlertidig flyttet terskel merkes etter vedlegg 2.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -6768,7 +6806,7 @@
    "tittel": "Snødekte områder: rullebanekant og terskel merkes ved dårlig kontrast. Terskel flyttet over 60 m merkes alltid. Røde linjer på snø ved behov. Stor flyplass: senterlinje, terskel uten terskellys og venteposisjon uten skilt eller lys merkes i rødt.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
