@@ -91,6 +91,24 @@ def bsl_innhold(innhold):
                 ['merk', 'Merkingen skader ikke luftfartøy og er godt synlig i alle forhold plassen brukes i (§ 15)'],
                 ['terskel', 'Midlertidig flyttet terskel er merket med tverrlinje, ^-tegn og piler etter vedlegg 2 (§ 16)'],
                 ['sno', 'Snødekte områder: rullebanekant og terskel merket ved dårlig kontrast, flyttet terskel over 60 m alltid merket, og røde linjer på snø der det trengs (§ 20)']]))
+    # 1.88.0: inspeksjon og kontroll av lysanleggene etter BSL E 4-3 § 6–§ 9 og § 12. Ordrett tekst i BSL-kilder/. Lysstatus per bane står under Sikring.
+    E43 = 'BSL E 4-3 (FOR-2004-08-26-1245)'
+    ebase = dict(cbase, kilde=E43, service='Elektro', owner='Leder elektrotjeneste')
+    innhold['checks'].append(dict(ebase, id='k-b-lys', title='Inspeksjon av lysanleggene', intervalDays=None,
+        freq='Så ofte at lysene alltid fungerer. Alltid før første flyging i mørke. Minst én gang i døgnet med lufttrafikktjeneste og luftrutetrafikk',
+        ref='BSL E 4-3 § 6 (1)–(3)', henvisning='BSL E 4-3 § 6 (1)–(3)',
+        note='Gjelder plasser med lysanlegg. Antall lys som virker, føres under Sikring → Lysstatus. Opplysningene fartøysjefen trenger, rapporteres til lufttrafikktjenesten eller flyplassjefen (§ 9).',
+        points=[['enh', 'Lysene fungerer som forutsatt: enhetene lyser normalt, er i posisjon og er uten synlige skader (§ 6 (1) a)'],
+                ['bilde', 'Lysbildet er korrekt (§ 6 (1) b)'],
+                ['feil', 'Feil er rapportert og satt til utbedring (§ 6 (1) c og § 9)'],
+                ['drift', 'Anlegg som kan mistolkes, skape tvil eller ikke gir full informasjon, er satt ut av drift (§ 8 (1))'],
+                ['omg', 'Lys i omgivelsene som kan være farlige, og markante lys som er endret eller borte (§ 6 (4))']]))
+    innhold['checks'].append(dict(ebase, id='k-b-lyst', title='Kontroll og tilsyn med lysanleggene og elektrisitetsforsyningen', intervalDays=None, freq='Settes lokalt',
+        ref='BSL E 4-3 § 7', henvisning='BSL E 4-3 § 7', note='Gjelder plasser med lysanlegg.',
+        points=[['krav', 'Lysanleggene og lysenhetene holder kravene i godkjenningsvilkårene, med kontrollflyging når innstillingen ikke kan sikres på annen måte (§ 7 (1))'],
+                ['forsyn', 'Elektrisitetsforsyningen med rom, kummer, arealer og føringsveier er under tilsyn, og feil under utvikling avdekkes (§ 7 (2))'],
+                ['res', 'Omkobling og alternativ forsyning, også anleggene for egen reservekraft (§ 7 (3))'],
+                ['deler', 'Stor flyplass: reservedeler nok til å holde lysanleggene operative (§ 12)']]))
     innhold['checks'].append(dict(cbase, id='k-b-ovp', title='Praktisk øvelse for brann- og redningspersonellet', intervalDays=None, freq='Regelmessig (settes lokalt)',
         ref='BSL E 4-4 § 16 (1)', henvisning='BSL E 4-4 § 16 (1)', owner='Leder brann og redning', debrief=True,
         note='Øvelsene tilpasses luftfartøyene som bruker plassen og utstyret plassen har, og skal blant annet omfatte brann i drivstoff under trykk.'))

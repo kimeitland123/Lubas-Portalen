@@ -1013,7 +1013,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   const fPt = ff2 ? await ff2.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);
     try {
-      const c = S.checks.find(x => x.id === 'k-b-ins'); o.punkter = ckPoints(c).length === 10 && ckPoints(S.checks.find(x => x.id === 'k-b-insv')).length === 9;
+      const c = S.checks.find(x => x.id === 'k-b-ins'); o.punkter = ckPoints(c).length === 10 && ckPoints(S.checks.find(x => x.id === 'k-b-insv')).length === 9 && ckPoints(S.checks.find(x => x.id === 'k-b-lys')).length === 5 && ckPoints(S.checks.find(x => x.id === 'k-b-lyst')).length === 4;
       checkForm(c); await vent(300); document.getElementById('f-localPts').value = 'Bremseklosser på plattform A'; document.querySelector('#ckForm button.btn-primary').click(); await vent(600);
       const c2 = S.checks.find(x => x.id === 'k-b-ins'); o.egne = (c2.localPts || []).length === 1 && ckPoints(c2).length === 11;
       const n0 = S.reports.length, r0 = c2.records.length; recordForm(c2); await vent(300);
@@ -1026,7 +1026,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
       closeModal();
     } finally { window.toast = t0; }
     return o; }) : {};
-  ok(fPt.punkter && fPt.egne && fPt.kreverAlle && fPt.settAvvik && fPt.lagret && fPt.sak, 'Kontroller (1.84.0, 1.87.0): sjekkpunkter fra BSL E 4-2 for inspeksjon og vedlikehold, og egne punkter, avvik på et punkt gir avvik og sak ' + JSON.stringify(fPt));
+  ok(fPt.punkter && fPt.egne && fPt.kreverAlle && fPt.settAvvik && fPt.lagret && fPt.sak, 'Kontroller (1.84.0, 1.87.0, 1.88.0): sjekkpunkter fra BSL E 4-2 og E 4-3 for inspeksjon, vedlikehold og lysanlegg, og egne punkter, avvik på et punkt gir avvik og sak ' + JSON.stringify(fPt));
   // Stengt bane og ubrukbare områder på BSL-plass (1.86.0, BSL E 4-2 § 17–§ 19)
   const fSt = ff2 ? await ff2.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.opStatus, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);
