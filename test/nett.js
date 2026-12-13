@@ -342,6 +342,25 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     o.oppg = myTasks().some(t => t.id === 'act-aud:' + (x && x.id)) && myTasks().some(t => t.id === 'prog-rev');
     S.actors = før.a; S.progReview = før.p; if (før.a === undefined) delete S.actors; if (før.p === undefined) delete S.progReview; await save('test'); UI.orgTab = 'oversikt'; return o; }) : {};
   ok(akt.lagret && akt.mangler && akt.oppg, 'EASA (1.46.0): organisasjoner på plassen med mangler, oppgave om revisjon og årlig vurdering av sikkerhetsprogrammene ' + JSON.stringify(akt));
+  // Brann og redning (1.48.0, ADR.OPS.B.010)
+  const rft = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = {p:S.rffs, r:S.rffsRed}, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      UI.sikTab = 'rffs'; LPP_go('sikring'); await vent(400); let f = document.getElementById('rffsForm'); o.fane = !!f;
+      f.querySelector('#f-rffsCat').value = '7'; f.querySelector('#f-rffsProv').value = '5'; f.querySelector('button.btn-primary').click(); await vent(300);
+      o.avvist = !(S.rffs && S.rffs.cat === '7') && msg.some(m => /én kategori lavere/.test(m));
+      f = document.getElementById('rffsForm'); f.querySelector('#f-rffsCat').value = '7'; f.querySelector('#f-rffsProv').value = '6'; f.querySelector('#f-rffsNone').value = '22–06 alle dager'; f.querySelector('button.btn-primary').click(); await vent(600);
+      o.lagret = !!S.rffs && S.rffs.cat === '7' && S.rffs.prov === '6'; o.aip = myTasks().some(t => t.id === 'rffs-none');
+      document.querySelector('[data-rffsnew]').click(); await vent(300);
+      o.niva = [...document.querySelectorAll('#f-rrLevel option')].map(x => x.value).filter(Boolean).join(',') === '1,2,3,4,5';
+      document.getElementById('f-rrLevel').value = '5'; document.getElementById('f-rrCause').value = 'staff'; document.querySelector('#rffsRedForm button.btn-primary').click(); await vent(600);
+      const x = (S.rffsRed || []).find(y => y.level === 5 && y.cause === 'staff'); o.reg = !!x;
+      o.varsle = !!x && myTasks().some(t => t.id === 'rffs-ntf:' + x.id); o.vist = /Redusert nå: kategori 5/.test(document.getElementById('view').textContent);
+      if (x) { x.notified = today(); x.restored = today(); }
+      o.ferdig = !!x && !myTasks().some(t => String(t.id).startsWith('rffs-on:') || String(t.id).startsWith('rffs-ntf:'));
+    } finally { window.toast = t0; }
+    S.rffs = før.p; S.rffsRed = før.r; if (før.p === undefined) delete S.rffs; if (før.r === undefined) delete S.rffsRed; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(rft.fane && rft.avvist && rft.lagret && rft.aip && rft.niva && rft.reg && rft.varsle && rft.vist && rft.ferdig, 'EASA (1.48.0): beredskapsnivå for brann og redning, perioder uten brann og redning til AIP, og logg over redusert nivå med varsling ' + JSON.stringify(rft));
   // Midlertidig kjøretillatelse (1.47.0, ADR.OPS.B.024(d))
   const tdt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), før = S.tempDrive;
     UI.orgTab = 'akt'; LPP_go('organisasjon'); await vent(400); const f = document.getElementById('tdForm'); if (!f) return {skjema:false};

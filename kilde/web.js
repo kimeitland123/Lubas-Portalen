@@ -1007,7 +1007,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.47.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.48.0 (testfase)', date: '13.12.2026', items: [
+  'Brann og redning på EASA-plass: kategori og beredskapsnivå, planlagt redusert nivå, perioder uten brann og redning, og en logg over midlertidig redusert nivå med varsling til lufttrafikktjenesten og AIS.'] },
+{ v: 'LuBaS 1.47.0 (testfase)', date: '13.12.2026', items: [
   'Kompetanse: utløpsdatoen regnes ut på nytt når kompetansen fornyes. Gjentaksopplæring tatt de siste tre kalendermånedene før utløpet gir nytt intervall fra utløpsdatoen. Midlertidige kjøretillatelser registreres med periode, områder og følge.'] },
 { v: 'LuBaS 1.46.0 (testfase)', date: '13.12.2026', items: [
   'Organisasjoner på plassen: flyoperatører, bakketjenester og andre registreres med grensesnitt mot SMS, sikkerhetsprosedyrer, komiteer og neste revisjon. Mangler vises. På EASA-plass registreres den årlige vurderingen av sikkerhetsprogrammene.'] },
