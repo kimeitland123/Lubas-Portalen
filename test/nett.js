@@ -365,20 +365,25 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     window.toast = m => msg.push(m); const ny = async (navn, fyll) => { document.querySelector('[data-vehnew]').click(); await vent(300); document.getElementById('f-vhName').value = navn; fyll(id => document.getElementById('f-' + id)); document.querySelector('#vehForm button.btn-primary').click(); await vent(600); };
     try {
       UI.sikTab = 'kjoretoy'; LPP_go('sikring'); await vent(400);
-      await ny('Feiebil A', f => { f('vaIssued').value = today(); f('vaAreas').value = 'Rullebane 07/25'; f('vaMan').checked = true; f('vaMark').checked = true; f('vaCs').value = 'Feie 1'; });
+      await ny('Feiebil A', f => { f('vaIssued').value = today(); f('vaAreas').value = 'Rullebane 07/25'; f('vaMan').checked = true; f('vaMark').checked = true; f('vaMk').value = 'col'; f('vaLt').value = 'yellow'; f('vaCs').value = 'Feie 1'; });
       o.radio = msg.some(m => /har radio på manøvreringsområdet/.test(m)) && !vehAll().some(v => v.name === 'Feiebil A'); closeModal(); await vent(200);
-      await ny('Feiebil A', f => { f('vaIssued').value = today(); f('vaAreas').value = 'Rullebane 07/25'; f('vaMan').checked = true; f('vaMark').checked = true; f('vaRadio').checked = true; f('vaCs').value = 'Feie 1'; });
+      await ny('Feiebil A', f => { f('vaIssued').value = today(); f('vaAreas').value = 'Rullebane 07/25'; f('vaMan').checked = true; f('vaMark').checked = true; f('vaMk').value = 'col'; f('vaLt').value = 'yellow'; f('vaRadio').checked = true; f('vaCs').value = 'Feie 1'; });
       const a = vehAll().find(v => v.name === 'Feiebil A'); o.gitt = !!a && vehAuthOk(a) && a.auth.cs === 'Feie 1';
       o.samordne = !!a && myTasks().some(t => t.id === 'veh-cs:' + a.id);
-      await ny('Feiebil B', f => { f('vaIssued').value = today(); f('vaAreas').value = 'Oppstillingsplass'; f('vaMark').checked = true; f('vaRadio').checked = true; f('vaCs').value = ' feie  1 '; });
+      await ny('Feiebil B', f => { f('vaIssued').value = today(); f('vaAreas').value = 'Oppstillingsplass'; f('vaMark').checked = true; f('vaMk').value = 'col'; f('vaLt').value = 'yellow'; f('vaRadio').checked = true; f('vaCs').value = ' feie  1 '; });
       o.likt = msg.some(m => /Kallesignalet er i bruk/.test(m)) && !vehAll().some(v => v.name === 'Feiebil B'); closeModal(); await vent(200);
       vehicleForm(a.id); await vent(300); document.getElementById('f-vaState').value = 'susp'; document.querySelector('#vehForm button.btn-primary').click(); await vent(300);
       o.grunn = msg.some(m => /hvorfor tillatelsen er suspendert/.test(m)); document.getElementById('f-vaWhy').value = 'Kjørt uten klarering'; document.querySelector('#vehForm button.btn-primary').click(); await vent(600);
       o.susp = vehAuthState(vehAll().find(v => v.name === 'Feiebil A'))[1] === 'Suspendert' && /Suspendert/.test(document.getElementById('view').textContent);
+      await ny('Brannbil L', f => { f('vhKind').value = 'rffs'; f('vaIssued').value = today(); f('vaAreas').value = 'Hele plassen'; f('vaMan').checked = true; f('vaMark').checked = true; f('vaMk').value = 'col'; f('vaLt').value = 'yellow'; f('vaRadio').checked = true; f('vaCs').value = 'Brann L'; });
+      o.blatt = msg.some(m => /blått blinkende lys/.test(m)) && !vehAll().some(v => v.name === 'Brannbil L'); closeModal(); await vent(200);
+      await ny('Trapp T', f => { f('vaIssued').value = today(); f('vaAreas').value = 'Rullebane'; f('vaMan').checked = true; f('vaMark').checked = true; f('vaMk').value = 'apron'; f('vaLt').value = 'apron'; f('vaRadio').checked = true; f('vaCs').value = 'Trapp T'; });
+      o.unntak = msg.some(m => /Unntaket gjelder bare/.test(m)) && !vehAll().some(v => v.name === 'Trapp T'); closeModal(); await vent(200);
+      o.lagretLys = !!a && (vehAll().find(v => v.name === 'Feiebil A').auth || {}).lt === 'yellow';
       const y = vehAll().find(v => v.name === 'Feiebil A'); if (y) { y.active = false; await save('test'); }
     } finally { window.toast = t0; }
     UI.sikTab = 'kontroller'; return o; }) : {};
-  ok(vat.radio && vat.gitt && vat.samordne && vat.likt && vat.grunn && vat.susp, 'EASA (1.52.0): kjøretøytillatelse med vilkår, områder, kallesignal som ikke kan forveksles, samordning og suspensjon ' + JSON.stringify(vat));
+  ok(vat.radio && vat.gitt && vat.samordne && vat.likt && vat.grunn && vat.susp && vat.blatt && vat.unntak && vat.lagretLys, 'EASA (1.52.0, 1.70.0): kjøretøytillatelse med vilkår, merking og lys, områder, kallesignal som ikke kan forveksles, samordning og suspensjon ' + JSON.stringify(vat));
   // Stengte baner og taksebaner (1.53.0, ADR.OPS.B.071)
   const b71 = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.opStatus, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);
@@ -500,16 +505,51 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     S.movements = før || []; S.overload = fo; if (fo === undefined) delete S.overload; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
   ok(mvt.lagret && mvt.dobbel && mvt.vist && mvt.overlast, 'EASA (1.69.0): flybevegelser per måned og flytype, uten dobbeltregistrering, brukt i rater og overlast ' + JSON.stringify(mvt));
+  // Lysstatus (1.71.0, ADR.OPS.C.015)
+  const lyt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.lightCfg, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      UI.sikTab = 'lys'; LPP_go('sikring'); await vent(400); document.querySelector('[data-lightcfg]').click(); await vent(300);
+      const f = document.getElementById('lightCfgForm'); f.querySelector('[name="rn:0"]').value = '07/25'; f.querySelector('[name="ro:0:cat1"]').checked = true;
+      f.querySelector('[name="re:0:edge"]').value = '40'; f.querySelector('[name="re:0:end"]').value = '8'; f.querySelector('button.btn-primary').click(); await vent(600);
+      const rw = lightCfg().rwys[0]; o.oppsett = !!rw && rw.ops.includes('cat1') && rw.els.length === 2 && lightReq(rw, 'edge') === 85;
+      const edge = rw.els.find(e => e.type === 'edge');
+      document.querySelector('[data-lightchk]').click(); await vent(300); const g = document.getElementById('lightChkForm'); g.querySelector(`[name="us:${edge.id}"]`).value = '8'; g.querySelector('button.btn-primary').click(); await vent(600);
+      o.avvik = msg.some(m => /oppfyller ikke kravet: Kantlys rullebane: 80 % virker, kravet er 85 %/.test(m)) && myTasks().some(t => /^light-fail:/.test(t.id));
+      document.querySelector('[data-lightchk]').click(); await vent(300); const h = document.getElementById('lightChkForm'); h.querySelector(`[name="us:${edge.id}"]`).value = '2'; h.querySelector(`[name="adj:${edge.id}"]`).checked = true; h.querySelector('button.btn-primary').click(); await vent(600);
+      o.nabo = lightFails(lightLast(rw.id)).some(t => /ved siden av hverandre/.test(t));
+      document.querySelector('[data-lightchk]').click(); await vent(300); document.querySelector('#lightChkForm button.btn-primary').click(); await vent(600);
+      o.ok = !myTasks().some(t => /^light-fail:/.test(t.id)) && /Oppfyller kravet/.test(document.getElementById('view').textContent);
+    } finally { window.toast = t0; }
+    S.lightCfg = før; if (før === undefined) delete S.lightCfg; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(lyt.oppsett && lyt.avvik && lyt.nabo && lyt.ok, 'EASA (1.71.0): lysstatus per bane med krav etter operasjonene, avvik, lys ved siden av hverandre og oppgave ' + JSON.stringify(lyt));
+  // Drivstoffkvalitet (1.72.0, ADR.OPS.B.055)
+  const fut = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.actors, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      UI.orgTab = 'akt'; LPP_go('organisasjon'); await vent(400); document.querySelector('[data-actnew]').click(); await vent(300);
+      const s = (id, val) => { document.getElementById('f-' + id).value = val; }, btn = () => document.querySelector('#actForm button.btn-primary').click();
+      o.skjult = document.getElementById('actFuel').hidden; s('actN', 'Testdrivstoff AS'); s('actK', 'fuel'); document.getElementById('f-actK').dispatchEvent(new Event('change'));
+      o.vist = !document.getElementById('actFuel').hidden; btn(); await vent(600);
+      const x = actAll().find(y => y.name === 'Testdrivstoff AS'); o.oppg = !!x && myTasks().some(t => t.id === 'act-fuel:' + x.id);
+      actorForm(x); await vent(300); document.querySelectorAll('#actForm [name^="fu:"]').forEach(i => { i.checked = true; }); s('actFd', today()); btn(); await vent(300);
+      o.hvordan = msg.some(m => /hvordan drivstoffkvaliteten er verifisert/.test(m)); s('actFh', 'audit'); btn(); await vent(600);
+      o.ferdig = !myTasks().some(t => t.id === 'act-fuel:' + x.id) && x.fuel && x.fuel.how === 'audit';
+    } finally { window.toast = t0; }
+    S.actors = før || []; await save('test'); UI.orgTab = 'oversikt'; return o; }) : {};
+  ok(fut.skjult && fut.vist && fut.oppg && fut.hvordan && fut.ferdig, 'EASA (1.72.0): drivstoffkvaliteten verifiseres for drivstoffleverandører, med oppgave til det er gjort ' + JSON.stringify(fut));
   // Prosedyrer for slep av fly og kontroll av fotgjengere (1.55.0, ADR.OPS.B.028 og B.033)
   const prt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.procChecks;
     UI.sikTab = 'prosedyrer'; LPP_go('sikring'); await vent(400);
-    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005', 'b020', 'b016', 'b027', 'b031', 'b003', 'a057', 'a005', 'a015', 'd027', 'd035'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
+    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005', 'b020', 'b016', 'b027', 'b031', 'b003', 'a057', 'a005', 'a015', 'd027', 'd035', 'b036', 'c005', 'c010', 'c015'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
     const f = document.querySelector('[data-procform="b028"]'); o.punkter = f.querySelectorAll('[name^="ok:"]').length === 11;
     f.querySelector('[name="ok:a"]').checked = true; f.querySelector('[name="ref:a"]').value = 'E 8.1'; f.querySelector('button.btn-primary').click(); await vent(600);
     const p = (S.procChecks || {}).b028 || {}; o.lagret = !!(p.items && p.items.a.ok && p.items.a.ref === 'E 8.1');
     o.mangler = myTasks().some(t => t.id === 'proc-miss:b028' && /mangler 10 av 11/.test(t.text));
+    const g = document.querySelector('[data-procform="b036"]'); g.querySelector('[name="ok:na"]').checked = true; g.querySelector('button.btn-primary').click(); await vent(600);
+    o.ikkeAktuelt = !myTasks().some(t => /^proc-(new|miss):b036$/.test(t.id)) && /Gjelder ikke plassen/.test(document.querySelector('[data-procform="b036"]').textContent);
     S.procChecks = før; if (før === undefined) delete S.procChecks; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
-  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler, 'EASA (1.55.0–1.69.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly, beredskapsplanen, viltprogrammet, FOD-programmet, kjøring, kommunikasjon, overlevering, NOTAM, flyplassdata, rapportering til AIS, sikkerhetsprogrammene og registrene kontrolleres mot regelverket ' + JSON.stringify(prt));
+  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler && prt.ikkeAktuelt, 'EASA (1.55.0–1.71.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly, beredskapsplanen, viltprogrammet, FOD-programmet, kjøring, kommunikasjon, overlevering, NOTAM, flyplassdata, rapportering til AIS, sikkerhetsprogrammene, registrene, vinterbaner og vedlikeholdet kontrolleres mot regelverket ' + JSON.stringify(prt));
   // Nye utgaver av sertifiseringsspesifikasjonene (1.57.0, ADR.OR.B.050)
   const cst = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.csReviews, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);
