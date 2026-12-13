@@ -4424,9 +4424,9 @@ function showRisk(id) {
 /* ================= 04 Sikkerhetssikring ================= */
 const recLabel = r => r.result === 'Utført' ? 'Utført uten avvik' : 'Utført med avvik';
 function viewAssurance() {
-  if (!['kontroller', 'arkiv', 'fod', 'vilt', 'vinter', 'lvp', 'rffs', 'kjoretoy', 'overlast', 'baneforhold', 'notam', 'prosedyrer'].includes(UI.sikTab)) UI.sikTab = 'kontroller';
+  if (!['kontroller', 'arkiv', 'fod', 'vilt', 'vinter', 'lvp', 'rffs', 'kjoretoy', 'overlast', 'baneforhold', 'notam', 'prosedyrer', 'bevegelser'].includes(UI.sikTab)) UI.sikTab = 'kontroller';
   return pageHead(isEasa() ? 'ADR.OPS' : 'Faste kontroller', 'Kontroller og øvelser', ((P.adm || P.sm || P.op || P.lps || P.dlead) && CTX.canEdit ? '<button class="btn" data-new="check">Lag egen kontroll eller øvelse</button>' : '') + (P.lead ? '<button type="button" class="btn" data-tpl="check" title="Word-skjema for personell uten tilgang til portalen. Sendes bare på samme lukkede nett.">Kontrollmal (e-post)</button>' : ''),
-    'Faste kontroller, tester og øvelser. Påkrevde er alltid i bruk; valgfrie tas i bruk av landingsplassen. Hver gjennomføring går til arkivet; avvik ved kontroll registreres som sak.') + tabs('sikTab', [['kontroller', 'Kontroller'], ['arkiv', 'Arkiv og statistikk'], ['fod', 'FOD-funn'], ['vilt', 'Fugl og vilt'], ['kjoretoy', 'Kjøretøy'], ...(isEasa() ? [['rffs', 'Brann og redning'], ['baneforhold', 'Baneforhold'], ['vinter', 'Snøplan'], ['lvp', 'Lavsikt'], ['overlast', 'Overlast'], ['notam', 'NOTAM'], ['prosedyrer', 'Prosedyrer']] : [])]) + (UI.sikTab === 'arkiv' ? viewCheckArchive() : UI.sikTab === 'fod' ? viewFod() : UI.sikTab === 'vilt' ? viewWild() : UI.sikTab === 'kjoretoy' ? viewVehicles() : UI.sikTab === 'vinter' && isEasa() ? viewSnow() : UI.sikTab === 'lvp' && isEasa() ? viewLvp() : UI.sikTab === 'rffs' && isEasa() ? viewRffs() : UI.sikTab === 'overlast' && isEasa() ? viewOverload() : UI.sikTab === 'baneforhold' && isEasa() ? viewRcr() : UI.sikTab === 'notam' && isEasa() ? viewNotam() : UI.sikTab === 'prosedyrer' && isEasa() ? viewProcs() : viewChecks());
+    'Faste kontroller, tester og øvelser. Påkrevde er alltid i bruk; valgfrie tas i bruk av landingsplassen. Hver gjennomføring går til arkivet; avvik ved kontroll registreres som sak.') + tabs('sikTab', [['kontroller', 'Kontroller'], ['arkiv', 'Arkiv og statistikk'], ['fod', 'FOD-funn'], ['vilt', 'Fugl og vilt'], ['kjoretoy', 'Kjøretøy'], ['bevegelser', 'Flybevegelser'], ...(isEasa() ? [['rffs', 'Brann og redning'], ['baneforhold', 'Baneforhold'], ['vinter', 'Snøplan'], ['lvp', 'Lavsikt'], ['overlast', 'Overlast'], ['notam', 'NOTAM'], ['prosedyrer', 'Prosedyrer']] : [])]) + (UI.sikTab === 'arkiv' ? viewCheckArchive() : UI.sikTab === 'fod' ? viewFod() : UI.sikTab === 'vilt' ? viewWild() : UI.sikTab === 'kjoretoy' ? viewVehicles() : UI.sikTab === 'bevegelser' ? viewMoves() : UI.sikTab === 'vinter' && isEasa() ? viewSnow() : UI.sikTab === 'lvp' && isEasa() ? viewLvp() : UI.sikTab === 'rffs' && isEasa() ? viewRffs() : UI.sikTab === 'overlast' && isEasa() ? viewOverload() : UI.sikTab === 'baneforhold' && isEasa() ? viewRcr() : UI.sikTab === 'notam' && isEasa() ? viewNotam() : UI.sikTab === 'prosedyrer' && isEasa() ? viewProcs() : viewChecks());
 }
 /* 1.43.0: FOD-funn (ADR.OPS.B.016(b)(3) og (b)(4), AMC1 ADR.OPS.B.016(c), GM1 ADR.OPS.B.016(c)). Alle funn registreres med sted, type og kilde.
    Fordelingen per type og område sammenlignes med året før, så kilder og trender kan følges opp. Flydeler gir oppgave om å varsle flyoperatøren. */
@@ -4519,6 +4519,48 @@ function wildForm() {
     }});
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-wildlog]')) return wildForm(); });
+/* 1.69.0: flybevegelser per måned (AMC2 ADR.OR.D.035): antall per flytype, type bevegelse og antall passasjerer. Tallene brukes til rater for
+   sakene (per 10 000 bevegelser) og til andelen overlast. Ledelsen registrerer, for eksempel fra statistikken til lufttrafikktjenesten.
+   Henvisningene til regelverket vises bare på EASA-plasser. */
+const MOV_KIND = [['cat', 'Kommersiell passasjertransport'], ['cargo', 'Frakt'], ['ga', 'Allmennflyging'], ['mil', 'Militær'], ['train', 'Skole og trening'], ['other', 'Annen']];
+const movAll = () => ((S && S.movements) || []).filter(x => x && x.id);
+const movMonths = n => [...Array(n)].map((_, i) => addMonths(today().slice(0, 7) + '-01', -n + i).slice(0, 7));
+const movYear = () => { const ms = movMonths(12); return movAll().filter(x => ms.includes(x.month)).reduce((t, x) => t + (+x.n || 0), 0); };
+function viewMoves() {
+  const L = movAll().slice().sort((a, b) => String(b.month).localeCompare(String(a.month)) || String(a.ac).localeCompare(String(b.ac))), ed = canAct(), ms = movMonths(24), E = isEasa();
+  const sum = m => L.filter(x => x.month === m).reduce((t, x) => t + (+x.n || 0), 0), y = movYear(), y12 = movMonths(12);
+  const rep = (S.reports || []).filter(r => !isProp(r) && r.date && y12.includes(String(r.date).slice(0, 7))).length;
+  const types = [...new Set(L.filter(x => y12.includes(x.month)).map(x => x.ac))].map(ac => [ac, L.filter(x => x.ac === ac && y12.includes(x.month)).reduce((t, x) => t + (+x.n || 0), 0)]).sort((a, b) => b[1] - a[1]);
+  return `<div class="flex flex-wrap gap-2 items-center mb-4">${pill(`${y.toLocaleString('nb')} bevegelser siste 12 hele måneder`, 'accent')}${y ? pill(`${(Math.round(rep / y * 10000 * 10) / 10).toLocaleString('nb')} saker per 10 000 bevegelser`, 'muted') : ''}<span class="flex-1"></span>${ed ? '<button type="button" class="btn btn-primary" data-movnew="1">Registrer flybevegelser</button>' : ''}</div>
+    <p class="text-sm muted mb-4">Registrer antall bevegelser per måned, flytype og type bevegelse, med antall passasjerer${E ? ' (AMC2 ADR.OR.D.035)' : ''}. Tallene gir rater for sakene og andelen overlast. ${ed ? '' : 'Ledelsen registrerer.'}</p>
+    <section class="panel mb-4"><div class="panel-head"><h2>Per måned</h2><span class="text-xs muted">Siste 24 hele måneder</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr>${ms.map(m => `<th class="mono text-xs">${m.slice(5)}.${m.slice(2, 4)}</th>`).join('')}</tr></thead><tbody><tr>${ms.map(m => `<td class="tabnum">${sum(m) || ''}</td>`).join('')}</tr></tbody></table></div></section>
+    <section class="panel mb-4"><div class="panel-head"><h2>Per flytype</h2><span class="text-xs muted">Siste 12 hele måneder</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Flytype</th><th class="tabnum">Bevegelser</th></tr></thead><tbody>${types.map(([a, n]) => `<tr><td class="mono text-sm">${esc(a)}</td><td class="tabnum">${n}</td></tr>`).join('') || '<tr><td colspan="2" class="muted">Ingen bevegelser registrert.</td></tr>'}</tbody></table></div></section>
+    <section class="panel"><div class="panel-head"><h2>Registreringer (${L.length})</h2></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Måned</th><th>Flytype</th><th>Type</th><th class="tabnum">Bevegelser</th><th class="tabnum">Passasjerer</th><th>Registrert av</th></tr></thead><tbody>
+    ${L.slice(0, 400).map(x => `<tr><td class="mono text-xs">${ed ? `<button type="button" class="link" data-mov="${esc(x.id)}">${esc(x.month)}</button>` : esc(x.month)}</td><td class="mono text-sm">${esc(x.ac)}</td><td class="text-sm">${esc(drvLbl(MOV_KIND, x.kind))}</td><td class="tabnum">${esc(String(x.n))}</td><td class="tabnum">${esc(String(x.pax ?? ''))}</td><td class="text-sm">${esc(x.by || '')}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Ingen bevegelser registrert.</td></tr>'}</tbody></table></div></section>`;
+}
+function movForm(id) {
+  if (!canAct()) return; const x0 = id ? movAll().find(x => x.id === id) : null; if (id && !x0) return toast('Registreringen finnes ikke.');
+  const d = x0 || {month:movMonths(1)[0], ac:'', kind:'cat', n:'', pax:''};
+  MODAL_OK = true;
+  openModal(x0 ? 'Flybevegelser ' + d.month : 'Registrer flybevegelser', `<form id="movForm" class="grid gap-3">
+    <div class="grid gap-3 sm:grid-cols-2">${fld('Måned', inp('mvM', d.month, 'month', 'required'))}${fld('Flytype', inp('mvAc', d.ac, 'text', 'required maxlength="10" placeholder="ICAO-kode, f.eks. B738"'))}</div>
+    <div class="grid gap-3 sm:grid-cols-3">${fld('Type bevegelse', sel('mvK', MOV_KIND, d.kind, 'required'))}${fld('Bevegelser', inp('mvN', d.n, 'number', 'required min="0" max="1000000" step="1"'))}${fld('Passasjerer', inp('mvP', d.pax, 'number', 'min="0" max="100000000" step="1"'))}</div>
+    <p class="text-xs muted">Én registrering per måned, flytype og type bevegelse. En landing og en avgang er to bevegelser.</p>
+    <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Lagre flybevegelser</button></div></form>`, {onMount: b => {
+      $('#movForm', b).addEventListener('submit', e => { e.preventDefault(); const v = k => String(($('#f-' + k, b) || {}).value || '').trim();
+        const x = {month:v('mvM'), ac:v('mvAc').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10), kind:v('mvK'), n:Math.round(+v('mvN')), pax:v('mvP') === '' ? '' : Math.round(+v('mvP'))};
+        if (!/^\d{4}-\d{2}$/.test(x.month) || x.month > today().slice(0, 7)) return toast('Velg en måned som ikke er frem i tid.');
+        if (!x.ac) return toast('Skriv flytypen.');
+        if (!MOV_KIND.some(([k]) => k === x.kind) || !(x.n >= 0 && x.n <= 1e6) || (x.pax !== '' && !(x.pax >= 0))) return toast('Skriv antall bevegelser og passasjerer som hele tall.');
+        if (movAll().some(y => y.id !== (x0 || {}).id && y.month === x.month && y.ac === x.ac && y.kind === x.kind)) return toast('Det finnes allerede en registrering for denne måneden, flytypen og typen. Åpne den i stedet.');
+        if (x0) Object.assign(x0, x, {editBy:MY_NAME, editAt:today()}); else (S.movements = S.movements || []).push({id:'MOV-' + uid(), ...x, by:MY_NAME, at:today()});
+        closeModal(); save('Flybevegelser registrert', x.month + ' ' + x.ac); render(); });
+    }});
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-movnew]')) return movForm();
+  const x = e.target.closest('[data-mov]'); if (x) return movForm(x.dataset.mov);
+});
 /* 1.44.0: snøplanen (ADR.OPS.B.035 med AMC1 og AMC2 ADR.OPS.B.035(a)). Ledelsen krysser av for at hvert punkt er dekket, med henvisning til
    avsnittet i snøplanen, og registrerer gjennomgang før vintersesongen. Oppgave 30 dager før neste gjennomgang. Bare EASA-plasser. */
 const SNOW_ITEMS = [['a', 'Snøkomiteen, den som leder vinterdriften, og kommandolinjen med fordeling av oppgaver'], ['b', 'Kommunikasjon mellom flyplassdriften, lufttrafikktjenesten og meteorologitjenesten'],
@@ -4770,7 +4812,7 @@ const ovlOps = () => ((S && S.overloadOps) || []).filter(x => x && x.id);
 const ovlLim = p => ((OVL_PAVE.find(([k]) => k === (p || {}).pave) || [, , 5])[2]);
 const ovlPct = (acn, pcn) => +pcn > 0 && +acn > 0 ? Math.round((+acn / +pcn - 1) * 1000) / 10 : null;
 const ovlYear = () => ovlOps().filter(x => x.date > addDays(today(), -365));
-const ovlShare = () => { const m = +ovlP().moves; return m > 0 ? Math.round(ovlYear().reduce((s, x) => s + (+x.count || 1), 0) / m * 1000) / 10 : null; };
+const ovlShare = () => { const m = movYear() || +ovlP().moves; return m > 0 ? Math.round(ovlYear().reduce((s, x) => s + (+x.count || 1), 0) / m * 1000) / 10 : null; };
 function ovlTasks() {
   const p = ovlP(); if (!isEasa() || !p.on || !(P.sm || P.op || P.lps)) return []; const out = [];
   if (!p.pcn || !p.pave) out.push({id:'ovl-crit', kind:'Overlast', owner:'f:smgr', text:'Registrer PCN og type dekke, så kriteriene for overlast kan brukes (ADR.OPS.C.011).', due:'', ref:'OVL', open:'ovl:'});
@@ -4966,7 +5008,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-notamnew]')) return notamForm();
   const x = e.target.closest('[data-notam]'); if (x) return notamForm(x.dataset.notam);
 });
-/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031). 1.65.0: overlevering (ADR.OPS.B.003). 1.66.0: NOTAM (ADR.OPS.A.057). 1.67.0: flyplassdata (ADR.OPS.A.005) og rapportering til AIS (ADR.OPS.A.015). 1.68.0: sikkerhetsprogrammer (ADR.OR.D.027).
+/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031). 1.65.0: overlevering (ADR.OPS.B.003). 1.66.0: NOTAM (ADR.OPS.A.057). 1.67.0: flyplassdata (ADR.OPS.A.005) og rapportering til AIS (ADR.OPS.A.015). 1.68.0: sikkerhetsprogrammer (ADR.OR.D.027). 1.69.0: registre (ADR.OR.D.035).
    For hvert punkt: dekket eller ikke, og hvor i prosedyren det står. Samme mønster som snøplanen (1.44.0). Bare EASA-plasser. */
 const PROC_DEFS = [
   {key:'b028', title:'Slep av fly', ref:'ADR.OPS.B.028', amc:'AMC1 ADR.OPS.B.028', items:[
@@ -5122,7 +5164,17 @@ const PROC_DEFS = [
     ['t4', 'Råd før endringer på bevegelsesområdet og nye prosedyrer (AMC1 (d)(1);(d)(2)(e))'],
     ['k', 'Komiteen for manøvreringsområdet og oppstillingsplassen vurderer rapporter og statistikk og gir råd, for eksempel om FOD, kjøreregler, snø og is og arbeid (AMC2 (d)(1);(d)(2))'],
     ['d3', 'Behovet for kampanjer og felles opplæring for personellet i alle organisasjonene er vurdert (ADR.OR.D.027(d)(3))'],
-    ['e', 'Prosedyre som sikrer (a)–(d), og vurdering av hvor godt programmene virker minst én gang i året (ADR.OR.D.027(a) og (e))']]}];
+    ['e', 'Prosedyre som sikrer (a)–(d), og vurdering av hvor godt programmene virker minst én gang i året (ADR.OR.D.027(a) og (e))']]},
+  /* 1.69.0: registre (ADR.OR.D.035 med AMC1 og AMC2). LuBaS sletter ingen data. Journal, logg, kompetansehistorikk, vedlikeholdslogg, viltlogg,
+     rapporter om baneforhold, brudd på kjøreregler og NOTAM kan ikke endres eller slettes. Flybevegelser føres under Flybevegelser. */
+  {key:'d035', title:'Registre og oppbevaring', ref:'ADR.OR.D.035', amc:'AMC1 og AMC2 ADR.OR.D.035', items:[
+    ['a', 'Systemet for registre dekker all virksomhet etter regelverket, med sporbarhet og tilgang (ADR.OR.D.035(a), AMC1 (a))'],
+    ['b', 'Formatet på registrene står i flyplasshåndboken (ADR.OR.D.035(b))'],
+    ['c', 'Registrene er beskyttet mot skade, endring og tyveri, med sikkerhetskopi innen 24 timer på et annet sted (ADR.OR.D.035(c), AMC1 (c) og (d))'],
+    ['d', 'Oppbevaring minst fem år, og lenger for sertifiseringsgrunnlag, avtaler, utstyrshåndbøker, sikkerhetsvurderinger og fareregister (ADR.OR.D.035(d)(1)–(6))'],
+    ['dp', 'Opplæring, kvalifikasjoner, kjøretillatelser, språkferdighet og kjøretøytillatelser oppbevares minst fire år etter at ansettelsen, tillatelsen eller bruken er avsluttet (ADR.OR.D.035(d)(5), (7) og (8))'],
+    ['e', 'Registrene følger personvernreglene (ADR.OR.D.035(e))'],
+    ['mv', 'Flybevegelser registreres per flytype, type bevegelse, dato og antall passasjerer. LuBaS fører tall per måned. Datoen for hver bevegelse ligger i systemet tallene kommer fra (AMC2)']]}];
 const procP = k => ((S && S.procChecks) || {})[k] || {};
 function procTasks() {
   if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];

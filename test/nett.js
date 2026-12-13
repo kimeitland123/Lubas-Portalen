@@ -485,16 +485,31 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     UI.sikTab = 'kontroller'; return o; }) : {};
   ok(ntt.slutt && ntt.lagret && ntt.gjennomga && ntt.informer && ntt.ferdig && ntt.kansellert, 'EASA (1.66.0): NOTAM-register med anslått slutt, nummer, gjennomgang og informasjon, og kansellering ' + JSON.stringify(ntt));
+  // Flybevegelser (1.69.0, AMC2 ADR.OR.D.035)
+  const mvt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.movements, fo = S.overload, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      UI.sikTab = 'bevegelser'; LPP_go('sikring'); await vent(400); document.querySelector('[data-movnew]').click(); await vent(300);
+      const s = (id, val) => { document.getElementById('f-' + id).value = val; }, m = movMonths(1)[0], btn = () => document.querySelector('#movForm button.btn-primary').click();
+      s('mvM', m); s('mvAc', 'b738'); s('mvN', '200'); s('mvP', '15000'); btn(); await vent(600);
+      const x = movAll().find(y => y.month === m && y.ac === 'B738'); o.lagret = !!x && x.n === 200 && x.pax === 15000 && movYear() >= 200;
+      movForm(); await vent(300); s('mvM', m); s('mvAc', 'B738'); s('mvN', '5'); btn(); await vent(300);
+      o.dobbel = msg.some(t => /finnes allerede en registrering/.test(t)); closeModal(); await vent(200);
+      o.vist = /bevegelser siste 12 hele måneder/.test(document.getElementById('view').textContent);
+      S.overload = {on:true, moves:100000}; S.overloadOps = S.overloadOps || []; o.overlast = movYear() > 0 && ovlShare() !== null && ovlShare() === Math.round(ovlYear().reduce((t, y) => t + (+y.count || 1), 0) / movYear() * 1000) / 10;
+    } finally { window.toast = t0; }
+    S.movements = før || []; S.overload = fo; if (fo === undefined) delete S.overload; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(mvt.lagret && mvt.dobbel && mvt.vist && mvt.overlast, 'EASA (1.69.0): flybevegelser per måned og flytype, uten dobbeltregistrering, brukt i rater og overlast ' + JSON.stringify(mvt));
   // Prosedyrer for slep av fly og kontroll av fotgjengere (1.55.0, ADR.OPS.B.028 og B.033)
   const prt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.procChecks;
     UI.sikTab = 'prosedyrer'; LPP_go('sikring'); await vent(400);
-    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005', 'b020', 'b016', 'b027', 'b031', 'b003', 'a057', 'a005', 'a015', 'd027'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
+    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005', 'b020', 'b016', 'b027', 'b031', 'b003', 'a057', 'a005', 'a015', 'd027', 'd035'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
     const f = document.querySelector('[data-procform="b028"]'); o.punkter = f.querySelectorAll('[name^="ok:"]').length === 11;
     f.querySelector('[name="ok:a"]').checked = true; f.querySelector('[name="ref:a"]').value = 'E 8.1'; f.querySelector('button.btn-primary').click(); await vent(600);
     const p = (S.procChecks || {}).b028 || {}; o.lagret = !!(p.items && p.items.a.ok && p.items.a.ref === 'E 8.1');
     o.mangler = myTasks().some(t => t.id === 'proc-miss:b028' && /mangler 10 av 11/.test(t.text));
     S.procChecks = før; if (før === undefined) delete S.procChecks; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
-  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler, 'EASA (1.55.0–1.68.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly, beredskapsplanen, viltprogrammet, FOD-programmet, kjøring, kommunikasjon, overlevering, NOTAM, flyplassdata, rapportering til AIS og sikkerhetsprogrammene kontrolleres mot regelverket ' + JSON.stringify(prt));
+  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler, 'EASA (1.55.0–1.69.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly, beredskapsplanen, viltprogrammet, FOD-programmet, kjøring, kommunikasjon, overlevering, NOTAM, flyplassdata, rapportering til AIS, sikkerhetsprogrammene og registrene kontrolleres mot regelverket ' + JSON.stringify(prt));
   // Nye utgaver av sertifiseringsspesifikasjonene (1.57.0, ADR.OR.B.050)
   const cst = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.csReviews, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);
