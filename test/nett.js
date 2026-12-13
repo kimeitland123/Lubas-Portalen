@@ -324,6 +324,14 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     o.vist = /1 av 14 punkter dekket/.test(document.getElementById('view').textContent);
     S.snowPlan = før; if (før === undefined) delete S.snowPlan; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
   ok(snw.punkter === 14 && snw.lagret && snw.oppg && snw.vist, 'EASA (1.44.0): snøplanen har punktene fra AMC1 og AMC2 ADR.OPS.B.035(a), og gjennomgang før sesongen gir oppgave ' + JSON.stringify(snw));
+  // Lavsiktsprosedyrer (1.45.0, ADR.OPS.B.045)
+  const lvt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.lvp;
+    UI.sikTab = 'lvp'; LPP_go('sikring'); await vent(400); const f = document.getElementById('lvpForm');
+    f.querySelector('[name="op:app"]').checked = true; f.querySelector('#f-lvpInit').value = 'RVR under 550 m'; f.querySelector('button.btn-primary').click(); await vent(600);
+    o.lagret = !!S.lvp && S.lvp.ops.app && S.lvp.init === 'RVR under 550 m'; o.oppg = myTasks().some(t => t.id === 'lvp-appr');
+    statusForm({state:'limited'}); await vent(300); o.status = !!document.querySelector('#opForm [name="lv:lvp"]'); closeModal();
+    S.lvp = før; if (før === undefined) delete S.lvp; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(lvt.lagret && lvt.oppg && lvt.status, 'EASA (1.45.0): lavsiktsprosedyrer med kriterier, oppgave om godkjenning, og spørsmål om informasjon til lufttrafikktjenesten og AIS ved statusendring ' + JSON.stringify(lvt));
   const f5 = df ? await df.evaluate(() => { const o = {}; S.modsOff = ['arbeid']; renderNav(); o.off = !VIEWS.arbeid; o.grp = /Daglig/.test($('#nav').textContent) && /Styring/.test($('#nav').textContent); S.modsOff = []; renderNav(); o.on = !!VIEWS.arbeid; o.gjor = /id="gjorNa"/.test(viewMine()) && /Venter på deg/.test(viewMine()) && /Meld fra/.test(viewMine()) && !/<h2>Varsler/.test(viewMine()); return o; }) : {};
   ok(f5.off && f5.on && f5.grp, 'Moduler kan slås av og på, og menyen er delt i Daglig og Styring');
   ok(f5.gjor, 'Min oversikt har «Venter på deg» og «Meld fra»');

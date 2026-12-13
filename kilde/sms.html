@@ -1309,6 +1309,7 @@ function LPP_open(ref) {
     if ((S.reports || []).some(r => r.fraSamsvar === f.id)) return toast('Funnet er allerede en sak.');
     return reportForm({__new:true, __keep:true, type:'Farlig forhold/avvik', title:String(f.title || '').slice(0, 140), desc:`Funn fra samsvarsovervåkingen${f.punkt ? ' (' + f.punkt + ')' : ''}: ${f.title || ''}${f.note ? '\n\n' + f.note : ''}`, fraSamsvar:f.id, krav:f.krav || '', area:'other', severity:'D'}); }
   /* 1.31.0: «Lag tilsynsmappe» i samsvarsovervåkingen åpner Rapporter og lager mappen. */
+  if (kind === 'lvp') { UI.sikTab = 'lvp'; return LPP_go('sikring'); }
   if (kind === 'snow') { UI.sikTab = 'vinter'; return LPP_go('sikring'); }
   if (kind === 'fod') { UI.sikTab = 'fod'; LPP_go('sikring'); return fodForm(id); }
   if (kind === 'supplier') { const x = supAll().find(y => y.id === id); if (!x) return toast('Leverandøren finnes ikke.'); return supplierForm(x); }
@@ -2183,7 +2184,7 @@ function myTasks() {
   if (P.sm) { const f = frister();
     S.reports.forEach(r => { if (r.date >= FB_FRA && !(r.feedback || {}).date && (r.reporter || r.reporterId)) out.push({id:'fb:' + r.id, kind:'Gi tilbakemelding til den som meldte', owner:'f:smgr', text:r.title, due:addDays(r.date, f.feedback), ref:r.id, open:`report:${r.id}`});
       (r.capa || []).forEach(c => { if (c.status === 'Fullført' && c.doneAt && c.doneAt >= FB_FRA) out.push({id:'eff:' + c.id, kind:'Vurder om tiltaket virket', owner:'f:smgr', text:c.action, due:addDays(c.doneAt, f.effect), ref:r.id, open:`report:${r.id}`, set:() => { c.status = 'Verifisert'; c.verifiedBy = MY_NAME || ME(); c.verifiedAt = today(); }}); }); }); }
-  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks(), ...supTasks(), ...authTasks(), ...fodTasks(), ...snowTasks());
+  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks(), ...supTasks(), ...authTasks(), ...fodTasks(), ...snowTasks(), ...lvpTasks());
   /* risiko – bekreft ny plassering etter verifiserte tiltak, og revurdering som har forfalt. */
   (S.risks || []).forEach(k => { if (k.temp || ['Avsluttet', 'Avvist'].includes(k.status)) return; const mine = (k.owner && isMineOwner(k.owner)) || (!k.owner && P.sm);
     if (k.movePend && (mine || P.sm)) out.push({id:'rmove:' + k.id, kind:'Risiko: bekreft ny plassering', owner:k.owner || 'f:smgr', text:`Tiltakene i ${k.movePend.from} er verifisert. Vurder om ${k.id} skal flyttes i matrisen.`, due:k.movePend.at, ref:k.id, open:`risk:${k.id}`, set:() => { revise(k, `Ingen endring i plassering etter tiltakene i ${k.movePend.from}`); delete k.movePend; }});
@@ -4248,9 +4249,9 @@ function showRisk(id) {
 /* ================= 04 Sikkerhetssikring ================= */
 const recLabel = r => r.result === 'Utført' ? 'Utført uten avvik' : 'Utført med avvik';
 function viewAssurance() {
-  if (!['kontroller', 'arkiv', 'fod', 'vilt', 'vinter'].includes(UI.sikTab)) UI.sikTab = 'kontroller';
+  if (!['kontroller', 'arkiv', 'fod', 'vilt', 'vinter', 'lvp'].includes(UI.sikTab)) UI.sikTab = 'kontroller';
   return pageHead(isEasa() ? 'ADR.OPS' : 'Faste kontroller', 'Kontroller og øvelser', ((P.adm || P.sm || P.op || P.lps || P.dlead) && CTX.canEdit ? '<button class="btn" data-new="check">Lag egen kontroll eller øvelse</button>' : '') + (P.lead ? '<button type="button" class="btn" data-tpl="check" title="Word-skjema for personell uten tilgang til portalen. Sendes bare på samme lukkede nett.">Kontrollmal (e-post)</button>' : ''),
-    'Faste kontroller, tester og øvelser. Påkrevde er alltid i bruk; valgfrie tas i bruk av landingsplassen. Hver gjennomføring går til arkivet; avvik ved kontroll registreres som sak.') + tabs('sikTab', [['kontroller', 'Kontroller'], ['arkiv', 'Arkiv og statistikk'], ['fod', 'FOD-funn'], ['vilt', 'Fugl og vilt'], ...(isEasa() ? [['vinter', 'Snøplan']] : [])]) + (UI.sikTab === 'arkiv' ? viewCheckArchive() : UI.sikTab === 'fod' ? viewFod() : UI.sikTab === 'vilt' ? viewWild() : UI.sikTab === 'vinter' && isEasa() ? viewSnow() : viewChecks());
+    'Faste kontroller, tester og øvelser. Påkrevde er alltid i bruk; valgfrie tas i bruk av landingsplassen. Hver gjennomføring går til arkivet; avvik ved kontroll registreres som sak.') + tabs('sikTab', [['kontroller', 'Kontroller'], ['arkiv', 'Arkiv og statistikk'], ['fod', 'FOD-funn'], ['vilt', 'Fugl og vilt'], ...(isEasa() ? [['vinter', 'Snøplan'], ['lvp', 'Lavsikt']] : [])]) + (UI.sikTab === 'arkiv' ? viewCheckArchive() : UI.sikTab === 'fod' ? viewFod() : UI.sikTab === 'vilt' ? viewWild() : UI.sikTab === 'vinter' && isEasa() ? viewSnow() : UI.sikTab === 'lvp' && isEasa() ? viewLvp() : viewChecks());
 }
 /* 1.43.0: FOD-funn (ADR.OPS.B.016(b)(3) og (b)(4), AMC1 ADR.OPS.B.016(c), GM1 ADR.OPS.B.016(c)). Alle funn registreres med sted, type og kilde.
    Fordelingen per type og område sammenlignes med året før, så kilder og trender kan følges opp. Flydeler gir oppgave om å varsle flyoperatøren. */
@@ -4320,6 +4321,37 @@ document.addEventListener('submit', e => {
   const rev = String(fd.get('snowRev') || ''); if (rev > today()) return toast('Datoen for gjennomgang kan ikke være frem i tid.');
   S.snowPlan = {doc:String(fd.get('snowDoc') || '').trim().slice(0, 160), items, reviewed:rev, next:String(fd.get('snowNext') || ''), by:MY_NAME, at:today()};
   save('Snøplan oppdatert'); render();
+});
+/* 1.45.0: lavsiktsprosedyrer (ADR.OPS.B.045). Hvilke operasjoner plassen skal brukes til (a), kriteriene for forberedelse, iverksetting og avslutting
+   basert på RVR og skydekke (b), samordning med lufttrafikktjenesten (b), informasjon til AIP (d) og forhåndsgodkjenning fra myndigheten (e).
+   Når LVP er i bruk, spør statusskjemaet om lufttrafikktjenesten og AIS er informert om utstyr som påvirker lavsiktsdrift (c). Bare EASA-plasser. */
+const LVP_OPS = [['lvto', 'Avgang i lav sikt (LVTO)'], ['app', 'Innflyging og landing med RVR under 550 m eller DH under 200 ft'], ['credit', 'Operasjoner med operasjonelle fordeler når RVR er under 550 m']];
+const lvpP = () => (S && S.lvp) || {ops:{}};
+const lvpOn = () => isEasa() && LVP_OPS.some(([k]) => (lvpP().ops || {})[k]);
+function lvpTasks() {
+  if (!lvpOn() || !(P.sm || P.op || P.lps)) return []; const p = lvpP(), out = [];
+  if (!p.approved) out.push({id:'lvp-appr', kind:'Lavsikt', owner:'f:smgr', text:'Lavsiktsprosedyrene krever forhåndsgodkjenning fra myndigheten. Registrer godkjenningen (ADR.OPS.B.045(e)).', due:'', ref:'LVP', open:'lvp:'});
+  if (p.next && p.next <= addDays(today(), 30)) out.push({id:'lvp-rev', kind:'Lavsikt', owner:'f:smgr', text:'Gå gjennom lavsiktsprosedyrene med lufttrafikktjenesten.', due:p.next, ref:'LVP', open:'lvp:'});
+  return out;
+}
+function viewLvp() {
+  const p = lvpP(), ed = canSnow(), dis = ed ? '' : 'disabled';
+  return `<div class="flex flex-wrap gap-2 items-center mb-4">${lvpOn() ? pill('Plassen bruker lavsiktsprosedyrer', 'accent') : pill('Ingen lavsiktsoperasjoner valgt', 'muted')}${lvpOn() ? (p.approved ? pill('Godkjent av myndigheten ' + fmtD(p.approved), 'ok') : pill('Ikke registrert som godkjent', 'crit')) : ''}</div>
+    <p class="text-sm muted mb-4">Lavsiktsprosedyrer kreves når plassen skal brukes til operasjonene under (ADR.OPS.B.045(a)). De lages sammen med lufttrafikktjenesten, og de og alle endringer krever forhåndsgodkjenning fra myndigheten (e). En endring av prosedyrene registreres også som endring.</p>
+    <form id="lvpForm" class="panel"><div class="panel-head"><h2>Lavsiktsprosedyrer</h2></div><div class="p-4 grid gap-3">
+      <fieldset class="fld"><legend class="fld-l">Plassen skal brukes til</legend><div class="flex flex-col gap-1">${LVP_OPS.map(([k, l]) => `<label class="check"><input type="checkbox" name="op:${k}" ${(p.ops || {})[k] ? 'checked' : ''} ${dis}><span>${esc(l)}</span></label>`).join('')}</div></fieldset>
+      ${fld('Prosedyrene', inp('lvpDoc', p.doc || '', 'text', `maxlength="160" placeholder="F.eks. Flyplasshåndboken del E, kapittel 5" ${dis}`))}
+      <div class="grid gap-3 sm:grid-cols-3">${fld('Forberedelse', inp('lvpPrep', p.prep || '', 'text', `maxlength="120" placeholder="F.eks. RVR under 800 m eller skydekke under 300 ft" ${dis}`))}${fld('Iverksetting', inp('lvpInit', p.init || '', 'text', `maxlength="120" placeholder="F.eks. RVR under 550 m eller skydekke under 200 ft" ${dis}`))}${fld('Avslutting', inp('lvpTerm', p.term || '', 'text', `maxlength="120" placeholder="F.eks. RVR over 800 m og skydekke over 300 ft" ${dis}`))}</div>
+      <span class="fld-h">Kriteriene skal bygge på RVR og skydekke (ADR.OPS.B.045(b)).</span>
+      <div class="grid gap-3 sm:grid-cols-2">${fld('Samordnet med lufttrafikktjenesten', inp('lvpAts', p.ats || '', 'date', dis))}${fld('Sendt til AIP', inp('lvpAip', p.aip || '', 'date', dis), 'ADR.OPS.B.045(d)')}${fld('Godkjent av myndigheten', inp('lvpAppr', p.approved || '', 'date', dis), 'ADR.OPS.B.045(e)')}${fld('Neste gjennomgang', inp('lvpNext', p.next || '', 'date', dis))}</div>
+      ${ed ? '<div class="flex justify-end"><button class="btn btn-primary">Lagre lavsiktsprosedyrer</button></div>' : ''}</div></form>`;
+}
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'lvpForm') return; e.preventDefault(); if (!canSnow()) return;
+  const fd = new FormData(e.target), v = k => String(fd.get(k) || '').trim().slice(0, 160), ops = {}; LVP_OPS.forEach(([k]) => { if (fd.get('op:' + k) === 'on') ops[k] = true; });
+  if ([v('lvpAts'), v('lvpAip'), v('lvpAppr')].some(d => d && d > today())) return toast('Datoene for samordning, AIP og godkjenning kan ikke være frem i tid.');
+  S.lvp = {ops, doc:v('lvpDoc'), prep:v('lvpPrep'), init:v('lvpInit'), term:v('lvpTerm'), ats:v('lvpAts'), aip:v('lvpAip'), approved:v('lvpAppr'), next:v('lvpNext'), by:MY_NAME, at:today()};
+  save('Lavsiktsprosedyrer oppdatert'); render();
 });
 function fodForm(id) {
   const f0 = id ? fodAll().find(x => x.id === id) : null; if (id && !f0) return;
@@ -4997,6 +5029,7 @@ function statusBar() {
 /* 1.42.0: stenging og gjenåpning på EASA-plass (ADR.OPS.B.100). Ved stenging: lufttrafikktjenesten og NOTAM (b)(1) og (b)(4).
    Før banen tas i bruk igjen: tiltakene i AMC1 ADR.OPS.B.100(b)(5) punkt (a)–(f). Avkryssingen lagres i statusen og i journalen. */
 const OPS_CLOSE = [['ats', 'Lufttrafikktjenesten er varslet, og roller og ansvar er avklart'], ['notam', 'NOTAM er publisert, eller stengingen er ventet å bli kortvarig']];
+const OPS_LVP = [['lvp', 'Lufttrafikktjenesten og AIS er informert om utstyr som påvirker lavsiktsdrift (ADR.OPS.B.045(c))']];
 const OPS_REOPEN = [['works', 'Utbedringen er ferdig (for eksempel FOD og viltrester fjernet, lys reparert, fly fjernet)'], ['vacated', 'Alle kjøretøy og personer har forlatt banen og meldt fra til lufttrafikktjenesten'],
   ['insp', 'Baneinspeksjon er gjennomført etter klarering fra lufttrafikktjenesten'], ['confirm', 'Lufttrafikktjenesten har fått bekreftet at banen er tilgjengelig'],
   ['notam', 'NOTAM er kansellert, hvis det var publisert'], ['atis', 'Lufttrafikktjenesten kunngjør at banen er tilgjengelig (ATIS og radio)']];
@@ -5009,7 +5042,7 @@ function statusForm(pre = {}) {
     <p class="text-sm">Nå: ${pill(OPS[cur][0], OPS[cur][1])}${pre.src ? ` · fra ${chipOpen(pre.src.kind, pre.src.id)}` : ''}</p>
     ${fld('Ny status', sel('opState', Object.entries(OPS).map(([k, v]) => [k, v[0]]), to0))}
     <div id="opClose" class="grid gap-4">${fld('Årsak', txt('opReason', pre.reason || '', 2), 'Hvilke restriksjoner, eller hvorfor den er stengt. Vises øverst på alle sider og i journalen.')}</div>
-    ${isEasa() ? `<div id="opCloseE">${opChecks(OPS_CLOSE, 'oc', false)}</div>` : ''}
+    ${isEasa() ? `<div id="opCloseE">${opChecks(OPS_CLOSE, 'oc', false)}</div>` : ''}${lvpOn() ? `<div id="opLvp"><label class="check"><input type="checkbox" name="lv:lvp"><span>${esc(OPS_LVP[0][1])}</span></label></div>` : ''}
     <div id="opOpen" class="grid gap-4">${fld('Undersøkelse', txt('opInv', '', 2), 'Hva er undersøkt før landingsplassen settes i drift igjen?')}${fld('Tiltak', txt('opAct', '', 2), 'Hvilke tiltak er gjort?')}${isEasa() && cur === 'closed' ? opChecks(OPS_REOPEN, 'or', true) : ''}</div>
     <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Lagre status</button></div></form>`, {narrow:true, onMount: b => {
       const mode = () => { const op = $('#f-opState', b).value === 'open', fromBad = cur !== 'open';
@@ -5021,11 +5054,12 @@ function statusForm(pre = {}) {
         const reopen = isEasa() && fd.opState === 'open' && cur === 'closed', checks = {};
         if (reopen) { const miss = OPS_REOPEN.filter(([k]) => fd['or:' + k] !== 'on'); if (miss.length) return toast(`Kryss av for alle tiltakene før banen tas i bruk igjen. Mangler: ${miss[0][1]}.`); OPS_REOPEN.forEach(([k]) => { checks[k] = true; }); }
         if (isEasa() && fd.opState === 'closed') OPS_CLOSE.forEach(([k]) => { if (fd['oc:' + k] === 'on') checks[k] = true; });
+        if (fd['lv:lvp'] === 'on') checks.lvp = true;
         setOpStatus(fd.opState, {reason:(fd.opReason || '').trim(), inv:(fd.opInv || '').trim(), act:(fd.opAct || '').trim(), src:fd.opState === 'open' ? null : (pre.src || null), checks}); closeModal(); render(); });
     }});
 }
 function setOpStatus(state, {reason = '', inv = '', act = '', src = null, checks = {}} = {}) {
-  const prev = opSt().state, ck = Object.keys(checks || {}), L = state === 'open' ? OPS_REOPEN : OPS_CLOSE, ckTxt = ck.length ? ' Bekreftet: ' + L.filter(([k]) => checks[k]).map(([, l]) => l.toLowerCase()).join('; ') + '.' : '';
+  const prev = opSt().state, ck = Object.keys(checks || {}), L = state === 'open' ? OPS_REOPEN : OPS_CLOSE, ckTxt = ck.length ? ' Bekreftet: ' + [...L, ...OPS_LVP].filter(([k]) => checks[k]).map(([, l]) => l.toLowerCase()).join('; ') + '.' : '';
   S.opStatus = {state, reason:state === 'open' ? '' : reason, since:new Date().toISOString(), by:MY_NAME, src, ...(state === 'open' && prev !== 'open' ? {inv, act} : {}), ...(ck.length ? {checks} : {})};
   jAdd('status', (state === 'open' ? `I drift${prev !== 'open' ? `. Undersøkelse: ${inv}. Tiltak: ${act}` : ''}` : `${OPS[state][0]}: ${reason}`) + ckTxt, src ? src.id : '');
   save('Status for landingsplassen: ' + OPS[state][0], src ? src.id : '');
