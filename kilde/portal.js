@@ -456,7 +456,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.96.0 (testfase)';
+const VER = 'LuBaS 1.97.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -2259,6 +2259,8 @@ const GateForms = {
   async run(form, fn) { const b = form.querySelector('[type=submit]'); if (b) { if (b.disabled) return; b.disabled = true; b.textContent = 'Vent …'; } try { await fn(); } catch (e) { WebGate.login(dbMsg(e)); } },
 };
 document.addEventListener('keydown', e => {
+  /* 1.97.0: Ctrl+K (Cmd+K) åpner hurtigsøket i SMS også når markøren står i portalen rundt. */
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key).toLowerCase() === 'k' && S.view === 'sms') { const w = SmsHost.win(); if (w && w.LPP_search) { e.preventDefault(); w.focus(); w.LPP_search(); return; } }
   if (e.key === 'Escape') { const b = document.querySelector('.info-btn[aria-expanded="true"]'); if (b) { infoClose(); b.focus(); return; } }
   if (e.key === 'Escape' && S.ui.modal) { S.ui.modal = null; renderModal(); }
 });

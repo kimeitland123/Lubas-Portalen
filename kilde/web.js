@@ -1022,7 +1022,10 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.96.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.97.0 (testfase)', date: '13.12.2026', items: [
+  'Venter på deg på Min oversikt er nå en arbeidsliste. Alt som venter på deg, også fra de andre modulene, er gruppert etter frist: over frist, neste 7 dager, neste 30 dager, senere og uten frist. Du kan vise ett område om gangen, for eksempel saker, risiko eller dokumenter, og eksportere listen som regneark.',
+  'Nytt hurtigsøk: trykk Ctrl+K (Cmd+K på Mac) eller knappen Søk i SMS på alle sider. Søket finner også farer, tiltak i risikovurderinger og oppgaver. Alle ordene må finnes, i hvilken som helst rekkefølge, og treff på nummer kommer først. Piltastene velger, Enter åpner.'] },
+{ v: 'LuBaS 1.96.0 (testfase)', date: '13.12.2026', items: [
   'Ny fane Sporbarhet under Risiko: én rad per fare i aktive risikovurderinger. Den viser risiko før og etter, tiltak med implementering og verifisering, saker, aksept og krav i samsvarsovervåkingen. Mangler i kjeden markeres, og du kan vise bare farene med mangler.',
   'Ny sporbarhetsrapport under Rapporter. Den kan skrives ut eller lagres i dokumentasjonen. Sporbarheten kan også eksporteres som regneark.'] },
 { v: 'LuBaS 1.95.0 (testfase)', date: '13.12.2026', items: [
