@@ -1007,7 +1007,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.50.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.51.0 (testfase)', date: '13.12.2026', items: [
+  'Overlast på EASA-plass: kriterier med PCN og type dekke, registrering av overlast med prosent over PCN, kontroll av dekket før overlast, og andel av de årlige bevegelsene.'] },
+{ v: 'LuBaS 1.50.0 (testfase)', date: '13.12.2026', items: [
   'Flyplasshåndboken på EASA-plass: signeres av ansvarlig leder. En ny versjon registreres med om endringen krever forhåndsgodkjenning eller bare varsling, og når den er sendt til myndigheten. En endring som krever forhåndsgodkjenning, tas ikke i bruk før myndigheten har godkjent den, med unntak for endringer av hensyn til sikkerheten.'] },
 { v: 'LuBaS 1.49.0 (testfase)', date: '13.12.2026', items: [
   'Kjøretøy: register med vedlikeholdsprogram, daglig kontroll, neste vedlikehold og vedlikeholdsregistreringer som ikke kan endres. Kjøretøy ute av drift merkes og meldes til neste skift. Brannbil ute av drift gir oppgave om å vurdere beredskapsnivået.'] },

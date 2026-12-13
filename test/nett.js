@@ -383,6 +383,25 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   const fht = await ds.evaluate(async () => { await Ads.load(S.airportId, true); const d = {type:'Flyplasshåndbok'};
     return {am:Ads.approverF(d), navn:Ads.approverName(d), sm:Ads.canApproveRaw(d), ann:Ads.approverF({type:'Prosedyre'}), vent:adsAuthWait({auth:'forhand'}) && !adsAuthWait({auth:'forhand', urgent:true}) && !adsAuthWait({auth:'varsel'}) && !adsAuthWait({auth:'forhand', authAppr:'2026-12-01'}), tekst:/forhåndsgodkjenning, sendt til myndigheten/.test(adsAuthTxt({auth:'forhand', authSent:'2026-12-01'}))}; });
   ok(fht.am === 'am' && fht.navn === 'Ansvarlig leder' && fht.sm === false && fht.ann === 'any' && fht.vent && fht.tekst, 'EASA (1.50.0): flyplasshåndboken signeres av ansvarlig leder, og en endring som krever forhåndsgodkjenning venter på myndigheten ' + JSON.stringify(fht));
+  // Overlastoperasjoner (1.51.0, ADR.OPS.C.011)
+  const ovt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = {p:S.overload, l:S.overloadOps}, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      UI.sikTab = 'overlast'; LPP_go('sikring'); await vent(400); const f = document.getElementById('ovlForm');
+      f.querySelector('[name="on"]').checked = true; f.querySelector('#f-ovlPcn').value = '40/F/B/X/T'; f.querySelector('#f-ovlPave').value = 'flex'; f.querySelector('#f-ovlMoves').value = '20'; f.querySelector('button.btn-primary').click(); await vent(600);
+      o.lagret = !!S.overload && S.overload.on && S.overload.pave === 'flex' && S.overload.moves === 20;
+      document.querySelector('[data-ovlnew]').click(); await vent(300);
+      document.getElementById('f-ooAc').value = 'B737-800'; document.getElementById('f-ooAcn').value = '43'; document.getElementById('f-ooAcn').dispatchEvent(new Event('input'));
+      o.vist = /7,5 % over PCN\. Innenfor grensen på 10 %/.test(document.getElementById('ooPct').textContent);
+      document.querySelector('#ovlOpForm button.btn-primary').click(); await vent(300); o.sjekk = msg.some(m => /Bekreft begge punktene/.test(m)) && !(S.overloadOps || []).length;
+      document.querySelectorAll('#ovlOpForm [name^="ck:"]').forEach(c => { c.checked = true; }); document.getElementById('f-ooAcn').value = '48';
+      document.querySelector('#ovlOpForm button.btn-primary').click(); await vent(300); o.analyse = msg.some(m => /detaljert analyse/.test(m)) && !(S.overloadOps || []).length;
+      document.getElementById('f-ooAcn').value = '43'; document.getElementById('f-ooCount').value = '2'; document.querySelector('#ovlOpForm button.btn-primary').click(); await vent(600);
+      const x = (S.overloadOps || [])[0]; o.reg = !!x && x.pct === 7.5 && x.count === 2;
+      o.andel = myTasks().some(t => t.id === 'ovl-share');
+    } finally { window.toast = t0; }
+    S.overload = før.p; S.overloadOps = før.l; if (før.p === undefined) delete S.overload; if (før.l === undefined) delete S.overloadOps; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(ovt.lagret && ovt.vist && ovt.sjekk && ovt.analyse && ovt.reg && ovt.andel, 'EASA (1.51.0): kriterier for overlast med grense etter type dekke, kontroll av dekket og andel av bevegelsene ' + JSON.stringify(ovt));
   // Midlertidig kjøretillatelse (1.47.0, ADR.OPS.B.024(d))
   const tdt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), før = S.tempDrive;
     UI.orgTab = 'akt'; LPP_go('organisasjon'); await vent(400); const f = document.getElementById('tdForm'); if (!f) return {skjema:false};
