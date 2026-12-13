@@ -316,6 +316,14 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     o.apen = S.opStatus.state === 'open' && Object.keys(S.opStatus.checks || {}).length === 6 && /Bekreftet: /.test((S.journal || [])[0].text);
     S.opStatus = før; await save('test'); return o; }) : {};
   ok(b100.sjekker === 6 && b100.stopp && b100.apen, 'EASA (1.42.0): banen tas ikke i bruk igjen før tiltakene i AMC1 ADR.OPS.B.100(b)(5) er krysset av ' + JSON.stringify(b100));
+  // Snøplan (1.44.0, ADR.OPS.B.035 og AMC1/AMC2): punktene krysses av, og gjennomgang før sesongen gir oppgave
+  const snw = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.snowPlan;
+    UI.sikTab = 'vinter'; LPP_go('sikring'); await vent(400); const f = document.getElementById('snowForm'); o.punkter = f ? f.querySelectorAll('[name^="ok:"]').length : 0;
+    f.querySelector('[name="ok:a"]').checked = true; f.querySelector('[name="ref:a"]').value = '3.1'; f.querySelector('#f-snowNext').value = addDays(today(), 10); f.querySelector('button.btn-primary').click(); await vent(600);
+    o.lagret = !!S.snowPlan && S.snowPlan.items.a.ok && S.snowPlan.items.a.ref === '3.1'; o.oppg = myTasks().some(t => t.id === 'snow-rev');
+    o.vist = /1 av 14 punkter dekket/.test(document.getElementById('view').textContent);
+    S.snowPlan = før; if (før === undefined) delete S.snowPlan; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(snw.punkter === 14 && snw.lagret && snw.oppg && snw.vist, 'EASA (1.44.0): snøplanen har punktene fra AMC1 og AMC2 ADR.OPS.B.035(a), og gjennomgang før sesongen gir oppgave ' + JSON.stringify(snw));
   const f5 = df ? await df.evaluate(() => { const o = {}; S.modsOff = ['arbeid']; renderNav(); o.off = !VIEWS.arbeid; o.grp = /Daglig/.test($('#nav').textContent) && /Styring/.test($('#nav').textContent); S.modsOff = []; renderNav(); o.on = !!VIEWS.arbeid; o.gjor = /id="gjorNa"/.test(viewMine()) && /Venter på deg/.test(viewMine()) && /Meld fra/.test(viewMine()) && !/<h2>Varsler/.test(viewMine()); return o; }) : {};
   ok(f5.off && f5.on && f5.grp, 'Moduler kan slås av og på, og menyen er delt i Daglig og Styring');
   ok(f5.gjor, 'Min oversikt har «Venter på deg» og «Meld fra»');
