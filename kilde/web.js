@@ -1007,7 +1007,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.85.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.86.0 (testfase)', date: '13.12.2026', items: [
+  'Status på plass med nasjonal godkjenning (BSL): når en bane eller et område stenges, bekreftes kryss, lys og merking etter BSL E 4-2 § 17–§ 19. Ved permanent stenging må merkingen være fjernet eller skjult.'] },
+{ v: 'LuBaS 1.85.0 (testfase)', date: '13.12.2026', items: [
   'Kontroller på EASA-plass: den daglige inspeksjonen av bevegelsesområdet har fått åtte sjekkpunkter og den ukentlige inspeksjonen ni, etter AMC1 og GM1 ADR.OPS.B.015.',
   'Kontroller: avvikene fra forrige gjennomføring vises før en ny gjennomføring.'] },
 { v: 'LuBaS 1.84.0 (testfase)', date: '13.12.2026', items: [

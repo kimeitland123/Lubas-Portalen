@@ -6734,7 +6734,7 @@
    "tittel": "Rullebane stengt over 24 timer, eller kortere når fartøysjefene ikke kan varsles på annen måte: hvite kryss (røde eller gule på snø) i hver ende, høyst 300 m mellom. Plasstjenesten har materiell til minst to kryss. Taksebane som er permanent stengt, eller kortere når fartøysjefene ikke kan varsles: gule kryss i hver ende. Lys på stengte deler er av, unntatt under vedlikehold. Permanent stengt: merking fjernes eller skjules. Krysses den stengte delen av en bane som brukes i mørke, merkes adkomsten med lys som for ubrukbare områder.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller og status",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -6751,7 +6751,7 @@
    "tittel": "Ubrukbare områder merkes tydelig i rødt og hvitt eller oransje og hvitt. I mørke: fast rødt lys på minst 10 candela.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],

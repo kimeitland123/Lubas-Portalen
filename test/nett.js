@@ -1027,6 +1027,20 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     return o; }) : {};
   ok(fPt.punkter && fPt.egne && fPt.kreverAlle && fPt.settAvvik && fPt.lagret && fPt.sak, 'Kontroller (1.84.0): sjekkpunkter fra BSL E 4-2 og egne punkter, avvik på et punkt gir avvik og sak ' + JSON.stringify(fPt));
+  // Stengt bane og ubrukbare områder på BSL-plass (1.86.0, BSL E 4-2 § 17–§ 19)
+  const fSt = ff2 ? await ff2.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.opStatus, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      statusForm({state:'limited'}); await vent(300); const f = document.getElementById('opForm'), c = k => { f.querySelector(`[name="cb:${k}"]`).checked = true; };
+      o.vist = !!document.getElementById('opB071') && /BSL E 4-2 § 17/.test(document.getElementById('opB071').textContent) && !/ADR\./.test(f.textContent);
+      f.querySelector('#f-opReason').value = 'FATO 1 stengt'; f.querySelector('#f-opPart').checked = true; f.querySelector('#f-opPart').dispatchEvent(new Event('change'));
+      f.querySelector('button.btn-primary').click(); await vent(300); o.stopp = msg.some(m => /Kryss er lagt ut/.test(m));
+      c('bx'); c('bl'); c('bperm'); msg.length = 0; f.querySelector('button.btn-primary').click(); await vent(300); o.perm = msg.some(m => /fjernet eller skjult/.test(m));
+      c('brem'); f.querySelector('button.btn-primary').click(); await vent(600);
+      o.lagret = !!(S.opStatus && S.opStatus.checks && S.opStatus.checks.bx && S.opStatus.checks.brem && !S.opStatus.checks.bu);
+    } finally { window.toast = t0; }
+    S.opStatus = før; if (før === undefined) delete S.opStatus; await save('test'); render(); return o; }) : {};
+  ok(fSt.vist && fSt.stopp && fSt.perm && fSt.lagret, 'BSL-plass (1.86.0): stengt bane krever kryss og lys av, og permanent stenging krever at merkingen er fjernet (BSL E 4-2 § 17–§ 19) ' + JSON.stringify(fSt));
   ok(fLys.fane && fLys.ops && fLys.krav && fLys.avvik && fLys.tekst, 'BSL-plass (1.81.0): lysstatus med kravene i BSL E 4-3 vedlegg 1, uten EASA-henvisninger ' + JSON.stringify(fLys));
   // Min kalender: en bruker med to plasser
   pw.kal = await mk('kal@test.no', 'Kari Kalender', 'mgmt', [fox.id, echo.id], ['smgr']);
