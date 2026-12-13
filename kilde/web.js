@@ -1007,7 +1007,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.67.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.68.0 (testfase)', date: '13.12.2026', items: [
+  'Prosedyrer på EASA-plass: sikkerhetsprogrammene og sikkerhetskomiteene kontrolleres mot regelverket, med sammensetning av rullebaneteamet og komiteen for manøvreringsområdet og oppstillingsplassen, oppgaver, tiltaksplan og årlig vurdering.'] },
+{ v: 'LuBaS 1.67.0 (testfase)', date: '13.12.2026', items: [
   'Prosedyrer på EASA-plass: flyplassdataene kontrolleres mot regelverket, med referansepunkt, høyder, distanser, bæreevne, hinder- og terrengdata og avtaler om data utenfor plassen.',
   'Prosedyrer på EASA-plass: rapporteringen til AIS kontrolleres mot regelverket, med hva som rapporteres, endret kategori for brann og redning og AIRAC-datoer.'] },
 { v: 'LuBaS 1.66.0 (testfase)', date: '13.12.2026', items: [

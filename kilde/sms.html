@@ -4966,7 +4966,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-notamnew]')) return notamForm();
   const x = e.target.closest('[data-notam]'); if (x) return notamForm(x.dataset.notam);
 });
-/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031). 1.65.0: overlevering (ADR.OPS.B.003). 1.66.0: NOTAM (ADR.OPS.A.057). 1.67.0: flyplassdata (ADR.OPS.A.005) og rapportering til AIS (ADR.OPS.A.015).
+/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031). 1.65.0: overlevering (ADR.OPS.B.003). 1.66.0: NOTAM (ADR.OPS.A.057). 1.67.0: flyplassdata (ADR.OPS.A.005) og rapportering til AIS (ADR.OPS.A.015). 1.68.0: sikkerhetsprogrammer (ADR.OR.D.027).
    For hvert punkt: dekket eller ikke, og hvor i prosedyren det står. Samme mønster som snøplanen (1.44.0). Bare EASA-plasser. */
 const PROC_DEFS = [
   {key:'b028', title:'Slep av fly', ref:'ADR.OPS.B.028', amc:'AMC1 ADR.OPS.B.028', items:[
@@ -5106,7 +5106,23 @@ const PROC_DEFS = [
     ['a2', 'Driftsstatus for anlegg, tjenester og navigasjonshjelpemidler (ADR.OPS.A.015(a)(2))'], ['a3', 'Annen informasjon av operativ betydning (ADR.OPS.A.015(a)(3))'],
     ['m', 'Hva som rapporteres: arbeid, skadet dekke, snø og is, vann, brøytekanter, kjemikalier, midlertidige farer, feil på visuelle hjelpemidler og strømforsyning (AMC1 (a)(1)–(9))'],
     ['r', 'Endret kategori for brann og redning rapporteres som ny kategori, og lufttrafikktjenesten og AIS varsles når den er rettet (AMC1 (b))'],
-    ['ai', 'AIRAC-datoer og 14 dagers postgang følges for data som påvirker kart og navigasjonssystemer (ADR.OPS.A.015(b), AMC1 (c))']]}];
+    ['ai', 'AIRAC-datoer og 14 dagers postgang følges for data som påvirker kart og navigasjonssystemer (ADR.OPS.A.015(b), AMC1 (c))']]},
+  /* 1.68.0: sikkerhetsprogrammer og sikkerhetskomiteer (ADR.OR.D.027 med AMC1 og AMC2 (a);(b)(2), AMC1 og AMC2 (d)(1);(d)(2)). Komiteene og
+     møtene føres under Møter, og organisasjonene under Organisasjoner. */
+  {key:'d027', title:'Sikkerhetsprogrammer og sikkerhetskomiteer', ref:'ADR.OR.D.027', amc:'AMC1 og AMC2 ADR.OR.D.027(a);(b)(2) og (d)(1);(d)(2)', items:[
+    ['a', 'Sikkerhetsprogrammer, også for rullebanesikkerhet, og utveksling av sikkerhetsinformasjon med organisasjonene på plassen (ADR.OR.D.027(a))'],
+    ['r1', 'Det lokale rullebanesikkerhetsteamet har drift, teknisk og vedlikehold, lufttrafikktjenesten, flyoperatører, brann og redning, viltforvaltning og oppstillingsplasstjenesten (AMC1 (a);(b)(2))'],
+    ['r2', 'Sikkerhetskomité for manøvreringsområdet og oppstillingsplassen med flyoperatører, bakketjenester, brann og redning, drift, vilt, vedlikehold, lufttrafikktjenesten og oppstillingsplasstjenesten (AMC2 (a);(b)(2))'],
+    ['b2', 'Organisasjonene er bedt om å delta med utpekte representanter med operativ kompetanse (ADR.OR.D.027(b)(2))'],
+    ['c1', 'Møtehyppigheten er satt ut fra trafikk, utforming, type operasjoner og hendelser (ADR.OR.D.027(c)(1))'],
+    ['c2', 'Forslag og tiltak føres i en tiltaksplan og følges opp (ADR.OR.D.027(c)(2))'],
+    ['t1', 'Rullebaneteamet arbeider med inntrenging, utforkjøring, forveksling av bane, stans og stenging, og droner uten tillatelse (AMC1 (d)(1);(d)(2)(a))'],
+    ['t2', 'Hot spots og AIP, overvåking av hendelser, formidling av sikkerhetsanbefalinger og god praksis (AMC1 (d)(1);(d)(2)(b) og (c))'],
+    ['t3', 'Kommunikasjon mellom lufttrafikktjenesten, flygere og førere, og visuelle hjelpemidler ved alle innkjøringer til banen i ulikt vær og lys (AMC1 (d)(1);(d)(2)(d))'],
+    ['t4', 'Råd før endringer på bevegelsesområdet og nye prosedyrer (AMC1 (d)(1);(d)(2)(e))'],
+    ['k', 'Komiteen for manøvreringsområdet og oppstillingsplassen vurderer rapporter og statistikk og gir råd, for eksempel om FOD, kjøreregler, snø og is og arbeid (AMC2 (d)(1);(d)(2))'],
+    ['d3', 'Behovet for kampanjer og felles opplæring for personellet i alle organisasjonene er vurdert (ADR.OR.D.027(d)(3))'],
+    ['e', 'Prosedyre som sikrer (a)–(d), og vurdering av hvor godt programmene virker minst én gang i året (ADR.OR.D.027(a) og (e))']]}];
 const procP = k => ((S && S.procChecks) || {})[k] || {};
 function procTasks() {
   if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];
