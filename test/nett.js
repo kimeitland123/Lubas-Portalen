@@ -332,6 +332,16 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     statusForm({state:'limited'}); await vent(300); o.status = !!document.querySelector('#opForm [name="lv:lvp"]'); closeModal();
     S.lvp = før; if (før === undefined) delete S.lvp; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
   ok(lvt.lagret && lvt.oppg && lvt.status, 'EASA (1.45.0): lavsiktsprosedyrer med kriterier, oppgave om godkjenning, og spørsmål om informasjon til lufttrafikktjenesten og AIS ved statusendring ' + JSON.stringify(lvt));
+  // Organisasjoner på plassen og sikkerhetsprogrammer (1.46.0, ADR.OR.D.025 og D.027)
+  const akt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = {a:S.actors, p:S.progReview};
+    UI.orgTab = 'akt'; LPP_go('organisasjon'); await vent(400); document.querySelector('[data-actnew]').click(); await vent(300);
+    document.getElementById('f-actN').value = 'Bakkeservice AS'; document.getElementById('f-actK').value = 'gh'; document.getElementById('f-actA').value = addDays(today(), 5);
+    document.querySelector('#actForm button.btn-primary').click(); await vent(600);
+    const x = actAll().find(y => y.name === 'Bakkeservice AS'), txt = document.getElementById('view').textContent;
+    o.lagret = !!x; o.mangler = /Sikkerhetsprosedyrene er ikke bekreftet/.test(txt) && /Ikke med i en sikkerhetskomité/.test(txt);
+    o.oppg = myTasks().some(t => t.id === 'act-aud:' + (x && x.id)) && myTasks().some(t => t.id === 'prog-rev');
+    S.actors = før.a; S.progReview = før.p; if (før.a === undefined) delete S.actors; if (før.p === undefined) delete S.progReview; await save('test'); UI.orgTab = 'oversikt'; return o; }) : {};
+  ok(akt.lagret && akt.mangler && akt.oppg, 'EASA (1.46.0): organisasjoner på plassen med mangler, oppgave om revisjon og årlig vurdering av sikkerhetsprogrammene ' + JSON.stringify(akt));
   const f5 = df ? await df.evaluate(() => { const o = {}; S.modsOff = ['arbeid']; renderNav(); o.off = !VIEWS.arbeid; o.grp = /Daglig/.test($('#nav').textContent) && /Styring/.test($('#nav').textContent); S.modsOff = []; renderNav(); o.on = !!VIEWS.arbeid; o.gjor = /id="gjorNa"/.test(viewMine()) && /Venter på deg/.test(viewMine()) && /Meld fra/.test(viewMine()) && !/<h2>Varsler/.test(viewMine()); return o; }) : {};
   ok(f5.off && f5.on && f5.grp, 'Moduler kan slås av og på, og menyen er delt i Daglig og Styring');
   ok(f5.gjor, 'Min oversikt har «Venter på deg» og «Meld fra»');
