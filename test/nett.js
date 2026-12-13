@@ -476,6 +476,17 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     closeModal(); return { utenFrist, lagret: !!r.mlaDue && r.mlaPlan === today(), passert, vis };
   }) : {};
   ok(tf.utenFrist && tf.lagret && tf.passert && tf.vis, 'Avvik fra tilsyn: frist avtalt med myndigheten, tiltaksplan og oppgave før fristen ' + JSON.stringify(tf));
+  // FOD-funn og kollisjoner med fugl og vilt (1.43.0, ADR.OPS.B.016 og B.020)
+  const fodt = sf ? await sf.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {};
+    UI.sikTab = 'fod'; LPP_go('sikring'); await vent(400); document.querySelector('[data-fodnew]').click(); await vent(300);
+    const f = document.getElementById('fodForm'); f.querySelector('#f-fodCat').value = 'part'; f.querySelector('#f-fodCat').dispatchEvent(new Event('change'));
+    f.querySelector('#f-fodWhere').value = 'Rullebane 07, 300 m'; f.querySelector('#f-fodDesc').value = 'Tanklokk'; f.querySelector('button.btn-primary').click(); await vent(800);
+    const x = (S.fod || []).find(y => y.desc === 'Tanklokk'); o.lagret = !!x && x.area === 'rwy' && x.by;
+    o.oppg = myTasks().some(t => t.id === 'fod-part:' + (x && x.id)); o.vist = /Tanklokk/.test(document.getElementById('view').textContent) && /Per type/.test(document.getElementById('view').textContent);
+    const id = nextId('RAP'); S.reports.push({id, type:'Hendelse', title:'Fuglekollisjon test', desc:'', area:'wild', icao:'BIRD', date:today(), time:'10:00', status:'Tiltak', capa:[], flow:[], riskIds:[], inv:{}, feedback:{}, jc:{cls:'', note:'', q:{}}});
+    UI.sikTab = 'vilt'; LPP_go('sikring'); await vent(400); o.vilt = /Fuglekollisjon test/.test(document.getElementById('view').textContent) && !!document.querySelector('[data-wildnew]');
+    S.reports = S.reports.filter(r => r.id !== id); S.fod = S.fod.filter(y => y !== x); await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(fodt.lagret && fodt.oppg && fodt.vist && fodt.vilt, 'FOD-funn registreres med oversikt og oppgave for deler fra fly, og kollisjoner med fugl og vilt vises per måned ' + JSON.stringify(fodt));
   // Måling av sikkerhetskultur (1.33.0): ledelsen starter, alle svarer anonymt fra Min oversikt
   const kul = sf ? await sf.evaluate(async () => {
     const vent = ms => new Promise(r => setTimeout(r, ms));
