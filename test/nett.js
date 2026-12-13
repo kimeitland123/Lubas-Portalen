@@ -604,6 +604,19 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     S.rffs = før; if (før === undefined) delete S.rffs; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
   ok(rtt.oppg && rtt.avvik && rtt.overMal && rtt.ikkeForfalt && rtt.lagret, 'EASA (1.78.0): responstidsprøver med krav på tre minutter, mål på to, skum og neste kjøretøy, og hyppighet satt lokalt ' + JSON.stringify(rtt));
+  // Sjekkpunkter for inspeksjonene på EASA-plass (1.85.0, ADR.OPS.B.015 med AMC1, GM1, GM2, GM4 og GM5)
+  const ept = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      const c = S.checks.find(x => x.id === 'k-pt2'), w = S.checks.find(x => x.id === 'k-e-ins7'); o.punkter = !!c && ckPoints(c).length === 8 && !!w && ckPoints(w).length === 9;
+      recordForm(c); await vent(300); o.ingenForrige = !document.getElementById('rcPrev');
+      document.querySelectorAll('#rcPts select').forEach(x => { x.value = 'ok'; }); document.querySelector('#rcPts select[name="pt:dekke"]').value = 'avvik';
+      document.querySelector('#rcForm button.btn-primary').click(); await vent(800); closeModal(); await vent(200);
+      recordForm(c); await vent(300); const p = document.getElementById('rcPrev'); o.forrige = !!p && /Skader på dekket/.test(p.textContent);
+      closeModal();
+    } finally { window.toast = t0; }
+    return o; }) : {};
+  ok(ept.punkter && ept.ingenForrige && ept.forrige, 'EASA (1.85.0): sjekkpunkter for daglig og ukentlig inspeksjon etter AMC1 og GM1 ADR.OPS.B.015, og avvikene fra forrige gjennomføring vises ' + JSON.stringify(ept));
   // Prosedyrer for slep av fly og kontroll av fotgjengere (1.55.0, ADR.OPS.B.028 og B.033)
   const prt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.procChecks;
     UI.sikTab = 'prosedyrer'; LPP_go('sikring'); await vent(400);

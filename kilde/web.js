@@ -1007,7 +1007,10 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.84.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.85.0 (testfase)', date: '13.12.2026', items: [
+  'Kontroller på EASA-plass: den daglige inspeksjonen av bevegelsesområdet har fått åtte sjekkpunkter og den ukentlige inspeksjonen ni, etter AMC1 og GM1 ADR.OPS.B.015.',
+  'Kontroller: avvikene fra forrige gjennomføring vises før en ny gjennomføring.'] },
+{ v: 'LuBaS 1.84.0 (testfase)', date: '13.12.2026', items: [
   'Kontroller: sjekkpunkter. En kontroll kan ha punkter som vurderes hver for seg ved gjennomføringen: i orden, avvik eller ikke aktuelt. Avvik på et punkt gir avvik på kontrollen og en sak med punktene i merknaden. Landingsplassen kan legge til egne punkter.',
   'Inspeksjonen av ferdselsområdet på BSL-plass har fått ti sentrale sjekkpunkter etter BSL E 4-2 § 6–§ 13.'] },
 { v: 'LuBaS 1.83.0 (testfase)', date: '13.12.2026', items: [

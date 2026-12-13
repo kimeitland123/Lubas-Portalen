@@ -5772,7 +5772,8 @@ function checkForm(c) {
     }});
 }
 /* 1.84.0: sjekkpunkter i kontroller. Sentrale punkter kommer fra innholdet for regelverket (points), og plassen kan legge til egne (localPts).
-   Hvert punkt vurderes ved gjennomføringen. Avvik på et punkt gir avvik på kontrollen og en sak, med punktene i merknaden. */
+   Hvert punkt vurderes ved gjennomføringen. Avvik på et punkt gir avvik på kontrollen og en sak, med punktene i merknaden.
+   1.85.0: avvikene fra forrige gjennomføring vises før en ny, så den som kontrollerer ser hva som var feil sist (GM5 ADR.OPS.B.015(b)). */
 const CK_PT = [['', 'Velg'], ['ok', 'I orden'], ['avvik', 'Avvik'], ['na', 'Ikke aktuelt']];
 const ckPoints = c => [...((c && c.points) || []), ...((c && c.localPts) || [])].filter(p => Array.isArray(p) && p[0] && p[1]);
 function recordForm(c) {
@@ -5781,6 +5782,7 @@ function recordForm(c) {
     <form id="rcForm" class="grid gap-4 sm:grid-cols-2">
       ${fld('Dato', inp('date', today(), 'date', 'required'))}${fld('Utført av', `<input class="inp" value="${esc(MY_NAME || ME())}" disabled aria-label="Utført av"><input type="hidden" name="by" value="${esc(MY_NAME || ME())}">`, 'Den som er logget inn')}
       ${manualBlock('k', 'gjennomføringen')}
+      ${(() => { const L = [...(c.records || [])].filter(r => r.pts).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0], bad = L ? ckPoints(c).filter(([k]) => L.pts[k] === 'avvik').map(([, l]) => l) : []; return bad.length ? `<div class="notice warn sm:col-span-2" id="rcPrev">Forrige gjennomføring ${fmtD(L.date)} hadde avvik på: ${esc(bad.join('; '))}. Se om det er rettet.</div>` : ''; })()}
       ${ckPoints(c).length ? `<fieldset class="fld sm:col-span-2" id="rcPts"><legend class="fld-l">Sjekkpunkter</legend><div class="grid gap-2">${ckPoints(c).map(([k, l]) => `<div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px] items-center"><span class="text-sm">${esc(l)}</span><select class="inp" name="pt:${esc(k)}" required aria-label="Vurdering: ${esc(l)}">${CK_PT.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>`).join('')}</div></fieldset>` : ''}
       ${fld('Resultat', sel('result', [['Utført', 'Utført uten avvik'], ['Avvik', 'Utført med avvik']], 'Utført'), ckPoints(c).length ? 'Settes til avvik når et sjekkpunkt har avvik.' : '', 'sm:col-span-2')}
       ${fld('Merknad', txt('note', '', 2), '', 'sm:col-span-2')}
