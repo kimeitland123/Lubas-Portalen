@@ -4910,6 +4910,9 @@ const VEH_REC = [['prev', 'Forebyggende'], ['corr', 'Korrigerende']];
 const vehAll = () => ((S && S.vehicles) || []).filter(x => x && x.id);
 const vehLbl = (L, k) => (L.find(([x]) => x === k) || [, k || ''])[1];
 const vehRef = s => isEasa() ? ' (' + s + ')' : '';
+/* 1.91.0: BSL E 4-1 § 6 (8). Lykt på kjøretøy på manøvreringsområdet (b). Radio med toveis forbindelse der det er lufttrafikktjeneste, hvis ikke annet er avtalt (a). */
+const vehBsl = () => isBsl() && !isEasa();
+const vehBslRef = s => vehBsl() ? ' (BSL E 4-1 § 6 (8) ' + s + ')' : '';
 /* 1.70.0: merking og lys på kjøretøy (ADR.OPS.B.080 med AMC1 (a)). Brann og redning har blått blinkende lys. Unntak for kjøretøy som bare brukes på oppstillingsplassen (b). */
 const VEH_MARK = [['', 'Velg'], ['col', 'Iøynefallende farge (rød eller gulgrønn for utrykning, gul for service)'], ['flag', 'Flagg med rutemønster, minst 0,9 m'], ['apron', 'Unntatt: bare på oppstillingsplassen']];
 const VEH_LIGHT = [['', 'Velg'], ['blue', 'Blått blinkende, type C (utrykning og sikring)'], ['yellow', 'Gult blinkende, type C (andre kjøretøy)'], ['d', 'Type D (follow-me)'], ['red', 'Fast rødt (objekt med begrenset bevegelse)'], ['day', 'Ingen: brukes ikke om natten eller i dårlig sikt'], ['apron', 'Unntatt: bare på oppstillingsplassen']];
@@ -4926,6 +4929,7 @@ function vehTasks() {
     if (v.next && v.next <= t30) out.push({id:'veh-next:' + v.id, kind:'Kjøretøy', owner:'f:smgr', text:`${v.name}: vedlikehold ${v.next < today() ? 'er forfalt' : 'forfaller snart'}.`, due:v.next, ref:v.id, open:'veh:' + v.id});
     if (v.us && !v.placard) out.push({id:'veh-us:' + v.id, kind:'Kjøretøy', owner:'f:smgr', text:`${v.name} er ute av drift. Merk kjøretøyet og informer neste skift${vehRef('GM1 ADR.OPS.C.007(d)')}.`, due:v.usSince || '', ref:v.id, open:'veh:' + v.id});
     const a = vehAuth(v); if (a.issued && !a.revoked && a.man && a.cs && !a.csAts) out.push({id:'veh-cs:' + v.id, kind:'Kjøretøy', owner:'f:smgr', text:`${v.name}: samordne kallesignalet ${a.cs} med lufttrafikktjenesten, og gjør det kjent for organisasjonene på plassen${vehRef('ADR.OPS.B.026(d)(3)')}.`, due:a.issued, ref:v.id, open:'veh:' + v.id});
+    if (vehBsl() && a.issued && !a.revoked && !a.suspended && a.man && v.active !== false && !a.lamp) out.push({id:'veh-lamp:' + v.id, kind:'Kjøretøy', owner:'f:smgr', text:`${v.name}: bekreft at kjøretøyet har batteridrevet lykt eller annen lysanordning (BSL E 4-1 § 6 (8) b).`, due:a.issued, ref:v.id, open:'veh:' + v.id});
     if (v.us && v.kind === 'rffs' && isEasa() && !rffsOpen().length) out.push({id:'veh-rffs:' + v.id, kind:'Kjøretøy', owner:'f:smgr', text:`${v.name} er ute av drift. Vurder om beredskapsnivået for brann og redning er redusert, og registrer det under Brann og redning.`, due:v.usSince || '', ref:v.id, open:'rffs:'});
   });
   return out;
@@ -4956,6 +4960,7 @@ function vehicleForm(id) {
       <label class="check sm:col-span-2"><input type="checkbox" id="f-vaMark" ${au.mark ? 'checked' : ''} ${dis}><span>Merket og lyssatt${vehRef('ADR.OPS.B.080')}</span></label>
       ${fld('Merking', sel('vaMk', VEH_MARK, au.mk || '', dis), vehRef('ADR.OPS.B.080(a)(1), AMC1 ADR.OPS.B.080(a)(a)').trim())}${fld('Lys', sel('vaLt', VEH_LIGHT, au.lt || '', dis), vehRef('ADR.OPS.B.080(a)(2), AMC1 ADR.OPS.B.080(a)(b)').trim())}
       <label class="check sm:col-span-2"><input type="checkbox" id="f-vaRadio" ${au.radio ? 'checked' : ''} ${dis}><span>Radio med toveis samband på frekvensen til lufttrafikktjenesten${vehRef('ADR.OPS.B.026(a)(3)')}</span></label>
+      ${vehBsl() ? `<label class="check sm:col-span-2"><input type="checkbox" id="f-vaLamp" ${au.lamp ? 'checked' : ''} ${dis}><span>Batteridrevet lykt eller annen lysanordning hvis kjøretøyets lys svikter${vehBslRef('b')}</span></label>${bslP().ats ? `<label class="check sm:col-span-2"><input type="checkbox" id="f-vaNoRadio" ${au.noRadio ? 'checked' : ''} ${dis}><span>Annet er avtalt med lufttrafikktjenesten i stedet for radio${vehBslRef('a')}</span></label>` : ''}` : ''}
       <label class="check sm:col-span-2"><input type="checkbox" id="f-vaTx" ${au.tx ? 'checked' : ''} ${dis}><span>Transponder eller annet utstyr for overvåking, når plassens SMGCS krever det${vehRef('ADR.OPS.B.026(a)(4)')}</span></label>
       <div id="vaCsW" class="sm:col-span-2">${fld('Kallesignalet samordnet med lufttrafikktjenesten', inp('vaCsAts', au.csAts || '', 'date', dis), vehRef('ADR.OPS.B.026(d)(3)').trim())}</div>
       ${v0 && au.issued ? `${fld('Tillatelsen', sel('vaState', [['ok', 'Gjelder'], ['susp', 'Suspendert'], ['rev', 'Trukket tilbake']], au.revoked ? 'rev' : au.suspended ? 'susp' : 'ok', dis), vehRef('ADR.OPS.B.026(f)(1)(iii)').trim())}${fld('Grunn', inp('vaWhy', au.why || '', 'text', 'maxlength="200" ' + dis))}` : ''}</div></fieldset>
@@ -4985,12 +4990,16 @@ function vehicleForm(id) {
           if (c('vaMark') && (!v('vaMk') || !v('vaLt'))) return toast('Velg merking og lys' + vehRef('ADR.OPS.B.080') + '.');
           if (c('vaMark') && v('vhKind') === 'rffs' && !['blue', 'day'].includes(v('vaLt'))) return toast('Brann og redning skal ha blått blinkende lys' + vehRef('ADR.OPS.B.080(a)(2)(i)') + '.');
           if (c('vaMark') && (v('vaMk') === 'apron' || v('vaLt') === 'apron') && c('vaMan')) return toast('Unntaket gjelder bare kjøretøy som brukes på oppstillingsplassen' + vehRef('ADR.OPS.B.080(b)') + '.');
-          if (issued && st === 'ok' && (!c('vaMark') || (c('vaMan') && !c('vaRadio')))) return toast('Tillatelsen kan bare gis når kjøretøyet er merket og lyssatt, og har radio på manøvreringsområdet' + vehRef('ADR.OPS.B.026(a)') + '.');
+          if (vehBsl()) {
+            if (issued && st === 'ok' && !c('vaMark')) return toast('Tillatelsen kan bare gis når kjøretøyet er merket og lyssatt.');
+            if (issued && st === 'ok' && c('vaMan') && !c('vaLamp')) return toast('Kjøretøy på manøvreringsområdet skal ha batteridrevet lykt eller annen lysanordning (BSL E 4-1 § 6 (8) b).');
+            if (issued && st === 'ok' && c('vaMan') && bslP().ats && !c('vaRadio') && !c('vaNoRadio')) return toast('Kjøretøy på manøvreringsområdet skal ha radio med toveis forbindelse med lufttrafikktjenesten, hvis ikke annet er avtalt (BSL E 4-1 § 6 (8) a).');
+          } else if (issued && st === 'ok' && (!c('vaMark') || (c('vaMan') && !c('vaRadio')))) return toast('Tillatelsen kan bare gis når kjøretøyet er merket og lyssatt, og har radio på manøvreringsområdet' + vehRef('ADR.OPS.B.026(a)') + '.');
           if (issued && !v('vaAreas')) return toast('Skriv hvor kjøretøyet kan kjøres' + vehRef('ADR.OPS.B.026(c)(1)') + '.');
           if (issued && c('vaRadio') && !v('vaCs')) return toast('Gi kjøretøyet et kallesignal' + vehRef('ADR.OPS.B.026(d)') + '.');
           const cs = vehCs(v('vaCs')); if (cs && vehAll().some(o => o !== v0 && o.active !== false && vehCs(vehAuth(o).cs) === cs && !vehAuth(o).revoked)) return toast('Kallesignalet er i bruk på et annet kjøretøy. Velg et som ikke kan forveksles.');
           if (st !== 'ok' && !v('vaWhy')) return toast('Skriv hvorfor tillatelsen er suspendert eller trukket tilbake.');
-          if (issued || v('vaCs') || (v0 && v0.auth)) auth = {issued, cs:v('vaCs').slice(0, 40), areas:v('vaAreas').slice(0, 160), man:c('vaMan'), mark:c('vaMark'), mk:c('vaMark') ? v('vaMk') : '', lt:c('vaMark') ? v('vaLt') : '', radio:c('vaRadio'), tx:c('vaTx'), csAts:c('vaMan') ? v('vaCsAts') : '', suspended:st === 'susp', revoked:st === 'rev', why:st === 'ok' ? '' : v('vaWhy').slice(0, 200), by:MY_NAME, at:t};
+          if (issued || v('vaCs') || (v0 && v0.auth)) auth = {issued, cs:v('vaCs').slice(0, 40), areas:v('vaAreas').slice(0, 160), man:c('vaMan'), mark:c('vaMark'), mk:c('vaMark') ? v('vaMk') : '', lt:c('vaMark') ? v('vaLt') : '', radio:c('vaRadio'), tx:c('vaTx'), ...(vehBsl() ? {lamp:c('vaLamp'), noRadio:!!bslP().ats && c('vaMan') && !c('vaRadio') && c('vaNoRadio')} : {}), csAts:c('vaMan') ? v('vaCsAts') : '', suspended:st === 'susp', revoked:st === 'rev', why:st === 'ok' ? '' : v('vaWhy').slice(0, 200), by:MY_NAME, at:t};
         }
         const drift = {us:c('vhUs'), usSince:c('vhUs') ? v('vhUsSince') : '', usNote:c('vhUs') ? v('vhUsNote').slice(0, 200) : '', placard:c('vhUs') && c('vhPlacard')};
         const fullD = {name:v('vhName').slice(0, 80), kind:v('vhKind'), org:v('vhKind') === 'other' ? v('vhOrg').slice(0, 120) : '', prog:v('vhProg').slice(0, 160), daily:c('vhDaily'), active:v0 ? v('vhActive') !== '0' : true, ...(auth ? {auth} : {})};

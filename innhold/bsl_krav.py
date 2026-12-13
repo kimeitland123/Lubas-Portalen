@@ -113,6 +113,13 @@ def bsl_innhold(innhold):
                 ['forsyn', 'Elektrisitetsforsyningen med rom, kummer, arealer og føringsveier er under tilsyn, og feil under utvikling avdekkes (§ 7 (2))'],
                 ['res', 'Omkobling og alternativ forsyning, også anleggene for egen reservekraft (§ 7 (3))'],
                 ['deler', 'Stor flyplass: reservedeler nok til å holde lysanleggene operative (§ 12)']]))
+    # 1.91.0: forankring av luftfartøy etter BSL E 4-1 § 6 (7). Ordrett tekst i BSL-kilder/.
+    E41 = 'BSL E 4-1 (FOR-2003-06-27-935)'
+    innhold['checks'].append(dict(pbase, id='k-b-fort', kilde=E41, title='Kontroll av fortøyningsmateriell, bremseklosser og forankringsblokker', intervalDays=None, freq='Settes lokalt',
+        ref='BSL E 4-1 § 6 (7)', henvisning='BSL E 4-1 § 6 (7)', owner='Flyplassjef',
+        note='Antall og utførelse tilpasses luftfartøyene som trafikkerer plassen. Se flytypene i plassprofilen.',
+        points=[['ant', 'Fortøyningsmateriell og bremseklosser finnes i antall og utførelse tilpasset luftfartøyene som trafikkerer plassen (§ 6 (7) a)'],
+                ['blokk', 'Forankringsblokkene er så lave som mulig og har klaring til propeller, motorer og lignende (§ 6 (7) b)']]))
     innhold['checks'].append(dict(cbase, id='k-b-ovp', title='Praktisk øvelse for brann- og redningspersonellet', intervalDays=None, freq='Regelmessig (settes lokalt)',
         ref='BSL E 4-4 § 16 (1)', henvisning='BSL E 4-4 § 16 (1)', owner='Leder brann og redning', debrief=True,
         note='Øvelsene tilpasses luftfartøyene som bruker plassen og utstyret plassen har, og skal blant annet omfatte brann i drivstoff under trykk.'))
