@@ -575,10 +575,27 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     UI.sikTab = 'kontroller'; return o; }) : {};
   ok(sgt.oppg && sgt.tiltak && sgt.myndighet && sgt.lukket, 'EASA (1.75.0): hindre og aktivitet i omgivelsene med varsling av myndigheten og tiltak før lukking ' + JSON.stringify(sgt));
+  // Responstidsprøver (1.78.0, AMC5 ADR.OPS.B.010(a)(2))
+  const rtt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.rffs, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      S.rffs = Object.assign({}, før || {}, {cat:'5', prov:'5', rtMonths:6}); UI.sikTab = 'rffs'; LPP_go('sikring'); await vent(400);
+      o.oppg = myTasks().some(t => t.id === 'rffs-rt') || rtAll().length > 0;
+      const reg = async (sec, next, foam) => { document.querySelector('[data-rtnew]').click(); await vent(300); const s = (id, val) => { document.getElementById('f-' + id).value = val; };
+        s('rtTo', 'Bane 25, terskel 07'); s('rtSec', String(sec)); s('rtNext', next); document.getElementById('f-rtFoam').checked = foam; document.querySelector('#rtForm button.btn-primary').click(); await vent(600); };
+      await reg(200, '90', false);
+      o.avvik = msg.some(m => /over tre minutter/.test(m) && /halvparten av raten/.test(m) && /mer enn ett minutt/.test(m)) && myTasks().some(t => /^rffs-rtf:/.test(t.id));
+      await reg(150, '', true);
+      o.overMal = !myTasks().some(t => /^rffs-rtf:/.test(t.id)) && /Innenfor kravet, over målet/.test(document.getElementById('rtPanel').textContent);
+      o.ikkeForfalt = !myTasks().some(t => t.id === 'rffs-rt');
+      o.lagret = rtSorted()[0].sec === 150 && rtSorted()[0].next === '' && rtSorted()[0].foam === true;
+    } finally { window.toast = t0; }
+    S.rffs = før; if (før === undefined) delete S.rffs; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(rtt.oppg && rtt.avvik && rtt.overMal && rtt.ikkeForfalt && rtt.lagret, 'EASA (1.78.0): responstidsprøver med krav på tre minutter, mål på to, skum og neste kjøretøy, og hyppighet satt lokalt ' + JSON.stringify(rtt));
   // Prosedyrer for slep av fly og kontroll av fotgjengere (1.55.0, ADR.OPS.B.028 og B.033)
   const prt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.procChecks;
     UI.sikTab = 'prosedyrer'; LPP_go('sikring'); await vent(400);
-    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005', 'b020', 'b016', 'b027', 'b031', 'b003', 'a057', 'a005', 'a015', 'd027', 'd035', 'b036', 'c005', 'c010', 'c015', 'b040', 'b075', 'b100'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
+    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005', 'b020', 'b016', 'b027', 'b031', 'b003', 'a057', 'a005', 'a015', 'd027', 'd035', 'b036', 'c005', 'c010', 'c015', 'b040', 'b075', 'b100', 'b045', 'b010'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
     const f = document.querySelector('[data-procform="b028"]'); o.punkter = f.querySelectorAll('[name^="ok:"]').length === 11;
     f.querySelector('[name="ok:a"]').checked = true; f.querySelector('[name="ref:a"]').value = 'E 8.1'; f.querySelector('button.btn-primary').click(); await vent(600);
     const p = (S.procChecks || {}).b028 || {}; o.lagret = !!(p.items && p.items.a.ok && p.items.a.ref === 'E 8.1');
@@ -586,7 +603,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     const g = document.querySelector('[data-procform="b036"]'); g.querySelector('[name="ok:na"]').checked = true; g.querySelector('button.btn-primary').click(); await vent(600);
     o.ikkeAktuelt = !myTasks().some(t => /^proc-(new|miss):b036$/.test(t.id)) && /Gjelder ikke plassen/.test(document.querySelector('[data-procform="b036"]').textContent);
     S.procChecks = før; if (før === undefined) delete S.procChecks; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
-  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler && prt.ikkeAktuelt, 'EASA (1.55.0–1.76.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly, beredskapsplanen, viltprogrammet, FOD-programmet, kjøring, kommunikasjon, overlevering, NOTAM, flyplassdata, rapportering til AIS, sikkerhetsprogrammene, registrene, vinterbaner, vedlikeholdet, nattoperasjoner, vern av omgivelsene og stenging av rullebanen kontrolleres mot regelverket ' + JSON.stringify(prt));
+  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler && prt.ikkeAktuelt, 'EASA (1.55.0–1.78.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly, beredskapsplanen, viltprogrammet, FOD-programmet, kjøring, kommunikasjon, overlevering, NOTAM, flyplassdata, rapportering til AIS, sikkerhetsprogrammene, registrene, vinterbaner, vedlikeholdet, nattoperasjoner, vern av omgivelsene stenging av rullebanen , lavsiktsprosedyrene og brann og redning kontrolleres mot regelverket ' + JSON.stringify(prt));
   // Nye utgaver av sertifiseringsspesifikasjonene (1.57.0, ADR.OR.B.050)
   const cst = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.csReviews, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);

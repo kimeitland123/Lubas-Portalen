@@ -4662,7 +4662,7 @@ function rffsTasks() {
   if (P.sm || P.op || P.lps || CTX.canEdit) rffsOpen().forEach(x => out.push(x.notified
     ? {id:'rffs-on:' + x.id, kind:'Brann og redning', owner:'f:smgr', text:`Beredskapsnivået er redusert til kategori ${x.level} fra ${fmtD(x.from)}. Registrer når nivået er gjenopprettet.`, due:'', ref:x.id, open:'rffs:' + x.id}
     : {id:'rffs-ntf:' + x.id, kind:'Brann og redning', owner:'f:smgr', text:`Varsle lufttrafikktjenesten og AIS om redusert beredskapsnivå, kategori ${x.level} (GM1 ADR.OPS.A.005).`, due:x.from, ref:x.id, open:'rffs:' + x.id}));
-  return out;
+  return out.concat(rtTasks());
 }
 function viewRffs() {
   const p = rffsP(), ed = canSnow(), dis = ed ? '' : 'disabled', open = rffsOpen(), L = rffsLog().slice().sort((a, b) => String(b.from).localeCompare(String(a.from)));
@@ -4671,6 +4671,7 @@ function viewRffs() {
     <p class="text-sm muted mb-4">Beredskapsnivået uttrykkes som kategorien for brann og redning (AMC2 ADR.OPS.B.010(a)(2)). Midlertidig redusert nivå på grunn av uforutsette forhold krever ikke forhåndsgodkjenning fra myndigheten (ADR.OPS.B.010(e)). Endringen varsles til lufttrafikktjenesten og AIS, og de varsles igjen når nivået er gjenopprettet (GM1 ADR.OPS.A.005). Opplæring, ferdighetssjekk hver 12. måned og medisinsk skikkethet følges under Kompetanse.</p>
     <section class="panel mb-4"><div class="panel-head"><h2>Redusert nivå (${L.length})</h2><span class="text-xs muted">Nyeste først</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Fra</th><th>Til</th><th>Kategori</th><th>Årsak</th><th>Varslet</th><th>Registrert av</th></tr></thead><tbody>
     ${L.slice(0, 300).map(x => `<tr><td class="mono text-xs"><button type="button" class="link" data-rffs="${esc(x.id)}">${fmtD(x.from)}</button></td><td class="mono text-xs">${x.restored ? fmtD(x.restored) : pill('Pågår', 'crit', 'nodot')}</td><td class="tabnum">${esc(String(x.level || ''))}</td><td class="text-sm">${esc(rffsLbl(RFFS_CAUSE, x.cause))}${x.desc ? '<div class="text-xs muted">' + esc(x.desc) + '</div>' : ''}</td><td class="text-sm">${x.notified ? pill('Ved reduksjon', 'ok', 'nodot') : pill('Ikke varslet', 'crit', 'nodot')}${x.restored ? ' ' + (x.notifiedBack ? pill('Ved gjenoppretting', 'ok', 'nodot') : pill('Ikke varslet om gjenoppretting', 'warn', 'nodot')) : ''}</td><td class="text-sm">${esc(x.by || '')}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Ingen perioder med redusert nivå registrert.</td></tr>'}</tbody></table></div></section>
+    ${viewRt()}
     <form id="rffsForm" class="panel"><div class="panel-head"><h2>Beredskapsnivå</h2></div><div class="p-4 grid gap-3">
       <div class="grid gap-3 sm:grid-cols-2">${fld('Kategori for plassen', sel('rffsCat', [['', 'Velg kategori'], ...RFFS_CAT], p.cat || '', dis), 'Etter lengste fly og skrogbredde (AMC2 ADR.OPS.B.010(a)(2), tabell 1)')}${fld('Nivå plassen normalt har', sel('rffsProv', [['', 'Velg kategori'], ...RFFS_CAT], p.prov || '', dis), 'Kan være én kategori lavere ved under 700 bevegelser de travleste tre månedene (AMC2 (a)(3))')}</div>
       ${fld('Slokkemidler, kjøretøy og personell', txt('rffsRes', p.res || '', 2, `maxlength="500" placeholder="F.eks. 2 kjøretøy, 9000 l vann, 540 kg pulver, 5 på vakt" ${dis}`), 'Typer og mengder slokkemidler plassen normalt har (AMC2 (a)(1))')}
@@ -4678,6 +4679,7 @@ function viewRffs() {
       ${fld('Publisert i AIP eller NOTAM', inp('rffsPlanPub', p.plannedPub || '', 'date', dis), 'AMC2 (b)(2)')}
       ${fld('Perioder uten brann og redning', txt('rffsNone', p.noRffs || '', 2, `maxlength="500" placeholder="F.eks. 22–06 alle dager" ${dis}`), 'Bare ikke-kommersielle og spesialiserte operasjoner i disse periodene (AMC1 ADR.OPS.B.010(a)(a)).')}
       ${fld('Sendt til AIS for AIP', inp('rffsNoneAip', p.noRffsAip || '', 'date', dis), 'AMC1 ADR.OPS.B.010(a)(b)')}
+      ${fld('Responstidsprøve hver', sel('rffsRt', [['', 'Settes lokalt'], ...RT_MON], String(p.rtMonths || ''), dis), 'Hyppigheten står ikke i AMC og settes lokalt.')}
       <span class="fld-h">Kategorien vurderes minst årlig mot prognosen for flytrafikken (AMC2 (d)). Vurderingen ligger som fast kontroll under Kontroller.</span>
       ${ed ? '<div class="flex justify-end"><button class="btn btn-primary">Lagre beredskapsnivå</button></div>' : ''}</div></form>`;
 }
@@ -4687,7 +4689,7 @@ document.addEventListener('submit', e => {
   if ([v('rffsPlanPub'), v('rffsNoneAip')].some(d => d && d > today())) return toast('Datoene for publisering kan ikke være frem i tid.');
   const cat = v('rffsCat'), prov = v('rffsProv');
   if (cat && prov && (+prov > +cat || +prov < +cat - 1)) return toast('Nivået plassen normalt har kan være lik kategorien, eller én kategori lavere (AMC2 ADR.OPS.B.010(a)(2)(a)(3)).');
-  S.rffs = {cat, prov, res:v('rffsRes'), planned:v('rffsPlan'), plannedPub:v('rffsPlan') ? v('rffsPlanPub') : '', noRffs:v('rffsNone'), noRffsAip:v('rffsNone') ? v('rffsNoneAip') : '', by:MY_NAME, at:today()};
+  S.rffs = {cat, prov, res:v('rffsRes'), planned:v('rffsPlan'), plannedPub:v('rffsPlan') ? v('rffsPlanPub') : '', noRffs:v('rffsNone'), noRffsAip:v('rffsNone') ? v('rffsNoneAip') : '', rtMonths:RT_MON.some(([k]) => k === v('rffsRt')) ? +v('rffsRt') : 0, by:MY_NAME, at:today()};
   save('Beredskapsnivå oppdatert'); render();
 });
 function rffsForm(id) {
@@ -4722,6 +4724,57 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-rffsnew]')) return rffsForm();
   const x = e.target.closest('[data-rffs]'); if (x) return rffsForm(x.dataset.rffs);
 });
+/* 1.78.0: responstidsprøver (AMC5 ADR.OPS.B.010(a)(2)). Responstiden til ethvert punkt på hver bane i bruk skal ikke overstige tre minutter,
+   med to minutter som operativt mål, regnet fra første alarm, i beste sikt og føre, og første kjøretøy skal kunne legge på skum med minst halvparten
+   av raten i AMC4 (a). Andre kjøretøy som trengs for kontinuerlig påføring, skal komme innen ett minutt etter det første (c). En registrert prøve kan ikke
+   endres eller slettes (serveren). Hyppigheten står ikke i AMC og settes lokalt. */
+const RT_MON = [['3', '3. måned'], ['6', '6. måned'], ['12', '12. måned'], ['24', '24. måned']];
+const rtAll = () => ((S && S.rffsTime) || []).filter(x => x && x.id);
+const rtSorted = () => rtAll().slice().sort((a, b) => String(b.at).localeCompare(String(a.at)) || String(b.saved || '').localeCompare(String(a.saved || '')));
+function rtEval(x) {
+  const f = []; if (+x.sec > 180) f.push('Første kjøretøy brukte over tre minutter (AMC5 (a))');
+  if (!x.foam) f.push('Første kjøretøy kunne ikke legge på skum med minst halvparten av raten (AMC5 (a))');
+  if (x.next !== '' && x.next != null && +x.next > 60) f.push('Neste kjøretøy kom mer enn ett minutt etter det første (AMC5 (c))');
+  return {fails:f, goal:+x.sec <= 120};
+}
+function rtTasks() {
+  if (!isEasa() || !(P.sm || P.op || P.lps || CTX.canEdit)) return []; const p = rffsP(), L = rtSorted(), last = L[0], out = [];
+  if (last && rtEval(last).fails.length) out.push({id:'rffs-rtf:' + last.id, kind:'Brann og redning', owner:'f:smgr', text:`Responstidsprøven ${fmtD(last.at)} oppfylte ikke kravet. Opprett sak, sett inn tiltak og registrer en ny prøve.`, due:'', ref:last.id, open:'rffs:'});
+  if (p.rtMonths) { const due = last ? addMonths(last.at, +p.rtMonths) : today();
+    if (due <= addDays(today(), 30)) out.push({id:'rffs-rt', kind:'Brann og redning', owner:'f:smgr', text:'Gjennomfør responstidsprøve til ytterste punkt på banene (AMC5 ADR.OPS.B.010(a)(2)).', due, ref:'RFFS', open:'rffs:'}); }
+  return out;
+}
+function viewRt() {
+  const L = rtSorted(), last = L[0], ev = last ? rtEval(last) : null, p = rffsP();
+  const res = x => { const e = rtEval(x); return e.fails.length ? pill('Oppfyller ikke kravet', 'crit', 'nodot') : e.goal ? pill('Innenfor målet', 'ok', 'nodot') : pill('Innenfor kravet, over målet', 'warn', 'nodot'); };
+  return `<section class="panel mb-4" id="rtPanel"><div class="panel-head"><h2>Responstidsprøver (${L.length})</h2><span class="flex-1"></span>${last ? res(last) : pill('Ingen prøve registrert', 'muted')}${p.rtMonths ? ' ' + pill('Hver ' + p.rtMonths + '. måned', 'muted', 'nodot') : ''}${canRffs() ? ' <button type="button" class="btn btn-primary" data-rtnew="1">Registrer responstidsprøve</button>' : ''}</div>
+    <p class="text-sm muted px-4 pt-3">Kravet er høyst tre minutter til ethvert punkt på hver bane i bruk, med to minutter som mål, regnet fra første alarm i beste sikt og føre. Første kjøretøy skal kunne legge på skum med minst halvparten av raten i tabell 1 i AMC4, og neste kjøretøy skal komme innen ett minutt (AMC5 ADR.OPS.B.010(a)(2)). Responstider til resten av bevegelsesområdet står i beredskapsplanen (AMC5 (b)).</p>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dato</th><th>Til</th><th>Første kjøretøy</th><th>Neste kjøretøy</th><th>Resultat</th><th>Registrert av</th></tr></thead><tbody>
+    ${L.slice(0, 200).map(x => `<tr data-rtrow="${esc(x.id)}"><td class="mono text-xs">${fmtD(x.at)}</td><td class="text-sm">${esc(x.to)}${x.cond ? '<div class="text-xs muted">' + esc(x.cond) + '</div>' : ''}</td><td class="tabnum">${esc(String(x.sec))} s${x.foam ? '' : ' ' + pill('Ikke skum', 'crit', 'nodot')}</td><td class="tabnum">${x.next === '' || x.next == null ? '<span class="muted">Ikke brukt</span>' : esc(String(x.next)) + ' s'}</td><td>${res(x)}${x.note ? '<div class="text-xs muted">' + esc(x.note) + '</div>' : ''}</td><td class="text-sm">${esc(x.by || '')}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Ingen prøver registrert.</td></tr>'}
+    </tbody></table></div>${ev && ev.fails.length ? `<p class="text-sm px-4 pb-3" style="color:var(--crit)">${esc(ev.fails.join('. '))}.</p>` : ''}</section>`;
+}
+function rtForm() {
+  if (!canRffs()) return; MODAL_OK = true;
+  openModal('Registrer responstidsprøve', `<form id="rtForm" class="grid gap-3 sm:grid-cols-2">
+    ${fld('Dato', inp('rtAt', today(), 'date', 'required'))}${fld('Til', inp('rtTo', '', 'text', 'required maxlength="120" placeholder="F.eks. bane 25, ytterste punkt ved terskel 07"'))}
+    ${fld('Første kjøretøy, sekunder', inp('rtSec', '', 'number', 'required min="1" max="3600" step="1"'), 'Fra første alarm til kjøretøyet er i posisjon')}${fld('Neste kjøretøy, sekunder etter det første', inp('rtNext', '', 'number', 'min="0" max="3600" step="1"'), 'La stå tom når ett kjøretøy er nok')}
+    <label class="check sm:col-span-2"><input type="checkbox" name="rtFoam" id="f-rtFoam"><span>Første kjøretøy kunne legge på skum med minst halvparten av raten i tabell 1 i AMC4</span></label>
+    ${fld('Forhold', inp('rtCond', '', 'text', 'maxlength="160" placeholder="F.eks. god sikt, bar og tørr bane"'), '', 'sm:col-span-2')}
+    ${fld('Merknad', txt('rtNote', '', 2, 'maxlength="300"'), '', 'sm:col-span-2')}
+    <p class="text-xs muted sm:col-span-2">En registrert prøve kan ikke endres. Registrer en ny prøve etter tiltak.</p>
+    <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Lagre responstidsprøve</button></div></form>`, {onMount: b => {
+      $('#rtForm', b).addEventListener('submit', e => { e.preventDefault(); const fd = new FormData(e.target), v = k => String(fd.get(k) || '').trim();
+        const at = v('rtAt'), sec = Math.round(+v('rtSec')), nx = v('rtNext');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(at) || at > today()) return toast('Datoen kan ikke være frem i tid.');
+        if (!(sec >= 1 && sec <= 3600)) return toast('Oppgi tiden for første kjøretøy i sekunder.');
+        if (nx !== '' && !(+nx >= 0 && +nx <= 3600)) return toast('Oppgi tiden for neste kjøretøy i sekunder.');
+        const x = {id:'RT-' + uid(), at, to:v('rtTo').slice(0, 120), sec, next:nx === '' ? '' : Math.round(+nx), foam:fd.get('rtFoam') === 'on', cond:v('rtCond').slice(0, 160), note:v('rtNote').slice(0, 300), by:MY_NAME, createdBy:U.id || '', saved:new Date().toISOString()};
+        (S.rffsTime = S.rffsTime || []).push(x); const f = rtEval(x).fails;
+        closeModal(); save(f.length ? 'Responstidsprøve registrert med avvik' : 'Responstidsprøve registrert'); render();
+        if (f.length) toast(f.join('. ') + '. Opprett sak, og vurder om beredskapsnivået må reduseres.'); });
+    }});
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-rtnew]')) return rtForm(); });
 /* 1.49.0: kjøretøy og vedlikehold (ADR.OPS.C.007). Et register over kjøretøy på manøvreringsområdet og andre operative områder:
    eget vedlikeholdsprogram for hvert kjøretøy (AMC1 ADR.OPS.C.007(a)), daglig kontroll før bruk (AMC1 (a)(1)), neste vedlikehold,
    vedlikeholdsregistreringer med type, hva som er kontrollert eller reparert, datoer og hvem som gjorde det (AMC1 (b)(3)), og kjøretøy ute av drift
@@ -5199,7 +5252,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-sgnew]')) return sgForm();
   const x = e.target.closest('[data-sg]'); if (x) return sgForm(x.dataset.sg);
 });
-/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031). 1.65.0: overlevering (ADR.OPS.B.003). 1.66.0: NOTAM (ADR.OPS.A.057). 1.67.0: flyplassdata (ADR.OPS.A.005) og rapportering til AIS (ADR.OPS.A.015). 1.68.0: sikkerhetsprogrammer (ADR.OR.D.027). 1.69.0: registre (ADR.OR.D.035). 1.70.0: vinterbaner (ADR.OPS.B.036). 1.71.0: vedlikehold (ADR.OPS.C.005, C.010 og C.015). 1.74.0: nattoperasjoner (ADR.OPS.B.040). 1.75.0: vern av omgivelsene (ADR.OPS.B.075). 1.76.0: stans og stenging (ADR.OPS.B.100).
+/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031). 1.65.0: overlevering (ADR.OPS.B.003). 1.66.0: NOTAM (ADR.OPS.A.057). 1.67.0: flyplassdata (ADR.OPS.A.005) og rapportering til AIS (ADR.OPS.A.015). 1.68.0: sikkerhetsprogrammer (ADR.OR.D.027). 1.69.0: registre (ADR.OR.D.035). 1.70.0: vinterbaner (ADR.OPS.B.036). 1.71.0: vedlikehold (ADR.OPS.C.005, C.010 og C.015). 1.74.0: nattoperasjoner (ADR.OPS.B.040). 1.75.0: vern av omgivelsene (ADR.OPS.B.075). 1.76.0: stans og stenging (ADR.OPS.B.100). 1.77.0: lavsiktsprosedyrer (ADR.OPS.B.045). 1.78.0: brann og redning (ADR.OPS.B.010).
    For hvert punkt: dekket eller ikke, og hvor i prosedyren det står. Samme mønster som snøplanen (1.44.0). Bare EASA-plasser. */
 const PROC_DEFS = [
   {key:'b028', title:'Slep av fly', ref:'ADR.OPS.B.028', amc:'AMC1 ADR.OPS.B.028', items:[
@@ -5418,7 +5471,33 @@ const PROC_DEFS = [
     ['b2', 'Adgang for personell til den stengte banen (ADR.OPS.B.100(b)(2))'],
     ['b3', 'Sikkerhetstiltak etter ADR.OPS.B.070 og ADR.OPS.B.071 (ADR.OPS.B.100(b)(3))'],
     ['b4', 'NOTAM etter ADR.OPS.A.057, utenom når stansen er ventet å bli kort (ADR.OPS.B.100(b)(4))'],
-    ['b5', 'Tiltak før banen tas i bruk igjen (ADR.OPS.B.100(b)(5), AMC1 (b)(5))']]}];
+    ['b5', 'Tiltak før banen tas i bruk igjen (ADR.OPS.B.100(b)(5), AMC1 (b)(5))']]},
+  /* 1.78.0: brann og redning (ADR.OPS.B.010(a) med AMC1, AMC3, AMC4, AMC5 og AMC6 (a)(2)). Kategori og nivå føres under Brann og redning,
+     responstidsprøver der, og opplæring, ferdighetssjekk og medisinsk skikkethet under Kompetanse. */
+  {key:'b010', title:'Brann og redning', ref:'ADR.OPS.B.010', amc:'ADR.OPS.B.010(a) og AMC1, AMC3, AMC4, AMC5 og AMC6 ADR.OPS.B.010(a)(2)', items:[
+    ['c', 'Eget sambandssystem mellom brannstasjon, tårn og kjøretøy, alarmsystem, samband med flybesetningen og innkalling av personell som ikke er på vakt (AMC1 (a)(2)(a)–(d))'],
+    ['r', 'Samband med kjøretøyene på stedet og mellom mannskapene, og samband under nødsituasjoner tas opp (AMC1 (a)(2)(e)–(g))'],
+    ['v', 'Antall kjøretøy passer kategorien, og redningsutstyret passer operasjonene (AMC3 (a)(2)(a))'],
+    ['w', 'Redningsutstyr og tjenester er samordnet for vann, myr eller annet vanskelig terreng i nærheten (AMC3 (a)(2)(b))'],
+    ['g', 'Hovedslokkemiddel og supplerende slokkemiddel finnes i mengdene og med ratene for kategorien (AMC4 (a)(2)(a)–(d))'],
+    ['b', 'Responstider til resten av bevegelsesområdet er beregnet og står i beredskapsplanen (AMC5 (a)(2)(b))'],
+    ['d', 'Veiledning, utstyr og prosedyrer for å nå målet i dårlig sikt, særlig ved lavsiktsoperasjoner (AMC5 (a)(2)(d))'],
+    ['p', 'Nok opplært personell under flygingen og minst 15 minutter etter siste avgang, med verneklær og åndedrettsvern (AMC6 (a)(2)(a)–(c))'],
+    ['o', 'Andre oppgaver svekker ikke responsen eller sikkerheten til mannskapene (AMC6 (a)(2)(d))']]},
+  /* 1.77.0: lavsiktsprosedyrer (ADR.OPS.B.045 med AMC1 (a)(1), (a)(2), (a)(3), AMC1 og AMC2 (b) og AMC1 (c)). Operasjoner, kriterier,
+     samordning, AIP og godkjenning registreres under Lavsikt (1.45.0). */
+  {key:'b045', title:'Lavsiktsprosedyrer', ref:'ADR.OPS.B.045', amc:'ADR.OPS.B.045, AMC1 (a)(1)–(a)(3), AMC1 og AMC2 (b) og AMC1 (c)', items:[
+    ['na', 'Plassen brukes ikke til lavsiktsoperasjoner. Kryss bare av her, og la resten stå, hvis det er tilfellet'],
+    ['a', 'Utstyret og anleggene passer for operasjonene plassen skal brukes til (ADR.OPS.B.045(a))'],
+    ['m', 'Prosedyrene samordner bevegelser av fly og kjøretøy, og begrenser eller forbyr aktivitet på bevegelsesområdet (ADR.OPS.B.045(a))'],
+    ['p', 'Personer og kjøretøy på bevegelsesområdet begrenses til det som er nødvendig (AMC1 (b)(a)(1))'],
+    ['s', 'Kritiske og følsomme områder for ILS, MLS og GLS vernes (AMC1 (b)(a)(2))'],
+    ['t', 'Takseruter for lav sikt er fastsatt sammen med lufttrafikktjenesten (AMC1 (b)(b))'],
+    ['k', 'Kriteriene for forberedelse tar hensyn til utformingen av plassen, plasseringen av tårnet, utstyret og trafikktettheten (AMC2 (b))'],
+    ['l', 'Ved LVTO med RVR under 125 m: ILS-sender for kategori III med reservesender, og vern av det følsomme området (AMC1 (a)(1))'],
+    ['c', 'Omkoblingstidene for lys på baner for SA CAT I og II følger tabellen (AMC1 (a)(2)(e) og (f))'],
+    ['e', 'Vilkårene for EFVS-operasjoner er oppfylt der slike operasjoner skal brukes (AMC1 (a)(3))'],
+    ['f', 'Feil på utstyret i tabellen meldes til AIS og lufttrafikktjenesten (ADR.OPS.B.045(c), AMC1 (c))']]}];
 const procP = k => ((S && S.procChecks) || {})[k] || {};
 function procTasks() {
   if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];

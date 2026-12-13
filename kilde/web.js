@@ -1007,7 +1007,12 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.76.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.78.0 (testfase)', date: '13.12.2026', items: [
+  'Brann og redning på EASA-plass: responstidsprøver registreres med tid for første og neste kjøretøy og skum. LuBaS viser om kravet på tre minutter og målet på to minutter er nådd, og gir oppgave når en prøve ikke oppfyller kravet eller neste prøve nærmer seg. Hyppigheten settes lokalt.',
+  'Prosedyrer på EASA-plass: samband, kjøretøy, slokkemidler, responstider og personell for brann og redning kontrolleres mot regelverket.'] },
+{ v: 'LuBaS 1.77.0 (testfase)', date: '13.12.2026', items: [
+  'Prosedyrer på EASA-plass: lavsiktsprosedyrene kontrolleres mot regelverket, med vern av ILS-områdene, takseruter for lav sikt, omkoblingstider for lys og melding om feil på utstyret.'] },
+{ v: 'LuBaS 1.76.0 (testfase)', date: '13.12.2026', items: [
   'Prosedyrer på EASA-plass: prosedyrene for stans og stenging av rullebanen kontrolleres mot regelverket.'] },
 { v: 'LuBaS 1.75.0 (testfase)', date: '13.12.2026', items: [
   'Sikring på EASA-plass: ny fane for omgivelser. Hindre, merking og lys på hindre, blending, farlige lys, forstyrrelser og annen aktivitet rundt plassen registreres med tiltak. LuBaS gir oppgave om å varsle myndigheten når en hinderflate gjennomtrenges.',

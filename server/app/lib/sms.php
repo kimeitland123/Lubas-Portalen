@@ -168,6 +168,10 @@ final class Sms {
       $forK = []; foreach ((array)felt($gammel, 'drvAuth', []) as $x) if (er_obj($x)) foreach ((array)felt($x, 'viol', []) as $v) if (er_obj($v) && is_string(felt($v, 'id'))) $forK[felt($x, 'id') . '|' . $v->id] = J($v);
       $etterK = []; foreach ((array)felt($resultat, 'drvAuth', []) as $x) if (er_obj($x)) foreach ((array)felt($x, 'viol', []) as $v) if (er_obj($v) && is_string(felt($v, 'id'))) $etterK[felt($x, 'id') . '|' . $v->id] = J($v);
       foreach ($forK as $id => $t) if (!isset($etterK[$id]) || $etterK[$id] !== $t) feil('drvAuth', 'Registrerte brudd på kjørereglene kan ikke endres eller fjernes.', 409);
+      /* Responstidsprøver (1.78.0, AMC5 ADR.OPS.B.010(a)(2)): en registrert prøve kan ikke endres eller slettes. */
+      $forR = []; foreach ((array)felt($gammel, 'rffsTime', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forR[$x->id] = J($x);
+      $etterR = []; foreach ((array)felt($resultat, 'rffsTime', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterR[$x->id] = J($x);
+      foreach ($forR as $id => $t) if (!isset($etterR[$id]) || $etterR[$id] !== $t) feil('rffsTime', 'Registrerte responstidsprøver kan ikke endres eller slettes. Registrer en ny prøve.', 409);
       /* Lyskontroller (1.71.0, ADR.OPS.C.015(g)): en registrert kontroll kan ikke endres eller slettes. */
       $forL = []; foreach ((array)felt($gammel, 'lightChk', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forL[$x->id] = J($x);
       $etterL = []; foreach ((array)felt($resultat, 'lightChk', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterL[$x->id] = J($x);
