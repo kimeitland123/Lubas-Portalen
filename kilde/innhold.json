@@ -2865,6 +2865,94 @@
   },
   {
    "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "source": "sentral",
+   "regelverk": [
+    "bsl"
+   ],
+   "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
+   "klarert": "ja",
+   "service": "Elektro",
+   "owner": "Leder elektrotjeneste",
+   "id": "k-b-lys",
+   "title": "Inspeksjon av lysanleggene",
+   "intervalDays": null,
+   "freq": "Så ofte at lysene alltid fungerer. Alltid før første flyging i mørke. Minst én gang i døgnet med lufttrafikktjeneste og luftrutetrafikk",
+   "ref": "BSL E 4-3 § 6 (1)–(3)",
+   "henvisning": "BSL E 4-3 § 6 (1)–(3)",
+   "note": "Gjelder plasser med lysanlegg. Antall lys som virker, føres under Sikring → Lysstatus. Opplysningene fartøysjefen trenger, rapporteres til lufttrafikktjenesten eller flyplassjefen (§ 9).",
+   "points": [
+    [
+     "enh",
+     "Lysene fungerer som forutsatt: enhetene lyser normalt, er i posisjon og er uten synlige skader (§ 6 (1) a)"
+    ],
+    [
+     "bilde",
+     "Lysbildet er korrekt (§ 6 (1) b)"
+    ],
+    [
+     "feil",
+     "Feil er rapportert og satt til utbedring (§ 6 (1) c og § 9)"
+    ],
+    [
+     "drift",
+     "Anlegg som kan mistolkes, skape tvil eller ikke gir full informasjon, er satt ut av drift (§ 8 (1))"
+    ],
+    [
+     "omg",
+     "Lys i omgivelsene som kan være farlige, og markante lys som er endret eller borte (§ 6 (4))"
+    ]
+   ],
+   "bsl": {
+    "krav": "IR",
+    "kravRef": "BSL E 4-3 § 6 (1)–(3)"
+   }
+  },
+  {
+   "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "source": "sentral",
+   "regelverk": [
+    "bsl"
+   ],
+   "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
+   "klarert": "ja",
+   "service": "Elektro",
+   "owner": "Leder elektrotjeneste",
+   "id": "k-b-lyst",
+   "title": "Kontroll og tilsyn med lysanleggene og elektrisitetsforsyningen",
+   "intervalDays": null,
+   "freq": "Settes lokalt",
+   "ref": "BSL E 4-3 § 7",
+   "henvisning": "BSL E 4-3 § 7",
+   "note": "Gjelder plasser med lysanlegg.",
+   "points": [
+    [
+     "krav",
+     "Lysanleggene og lysenhetene holder kravene i godkjenningsvilkårene, med kontrollflyging når innstillingen ikke kan sikres på annen måte (§ 7 (1))"
+    ],
+    [
+     "forsyn",
+     "Elektrisitetsforsyningen med rom, kummer, arealer og føringsveier er under tilsyn, og feil under utvikling avdekkes (§ 7 (2))"
+    ],
+    [
+     "res",
+     "Omkobling og alternativ forsyning, også anleggene for egen reservekraft (§ 7 (3))"
+    ],
+    [
+     "deler",
+     "Stor flyplass: reservedeler nok til å holde lysanleggene operative (§ 12)"
+    ]
+   ],
+   "bsl": {
+    "krav": "IR",
+    "kravRef": "BSL E 4-3 § 7"
+   }
+  },
+  {
+   "docWhere": "",
    "debrief": true,
    "records": [],
    "source": "sentral",
@@ -6915,7 +7003,7 @@
    "tittel": "Plass med lufttrafikktjeneste: lysanleggene inspiseres minst én gang i døgnet på dager med luftrutetrafikk.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "lys",
@@ -6953,7 +7041,7 @@
    "tittel": "Kontroll og tilsyn med lysanlegg og lysenheter etter godkjenningsvilkårene, med kontrollflyging når innstillingen ikke kan sikres på annen måte. Tilsyn med strømforsyning, fordeling, rom, kummer, føringsveier, omkopling og reservekraft.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "lys"
@@ -7043,7 +7131,7 @@
    "tittel": "Stor flyplass: reservedeler nok til å holde lysanleggene operative.",
    "kilde": "BSL E 4-3 (FOR-2004-08-26-1245)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "lys",

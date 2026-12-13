@@ -1007,7 +1007,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.87.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.88.0 (testfase)', date: '13.12.2026', items: [
+  'Kontroller på plass med nasjonal godkjenning (BSL): to nye kontroller for lysanleggene etter BSL E 4-3. Inspeksjonen av lysanleggene har fem sjekkpunkter, og kontroll og tilsyn med lysanleggene og elektrisitetsforsyningen har fire. Hyppigheten settes lokalt.'] },
+{ v: 'LuBaS 1.87.0 (testfase)', date: '13.12.2026', items: [
   'Kontroller på plass med nasjonal godkjenning (BSL): inspeksjonen som grunnlag for vedlikehold av ferdselsområdet har fått ni sjekkpunkter etter BSL E 4-2. Punktene gjelder friksjon og vannavrenning, overflatetekstur, sikkerhetsområdene, hinderfrihet, installasjoner, skilt og merking, flyttet terskel og snødekte områder.'] },
 { v: 'LuBaS 1.86.0 (testfase)', date: '13.12.2026', items: [
   'Status på plass med nasjonal godkjenning (BSL): når en bane eller et område stenges, bekreftes kryss, lys og merking etter BSL E 4-2 § 17–§ 19. Ved permanent stenging må merkingen være fjernet eller skjult.'] },
