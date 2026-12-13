@@ -3230,7 +3230,7 @@ function reportsFiltered() {
 }
 /* Sakene som regneark: én rad per sak, tiltakene samlet i én celle. Semikolon som skilletegn, så Excel på norsk åpner filen rett. */
 function reportsCsv(list) {
-  const cell = v => { const t = String(v ?? '').replace(/"/g, '""'); return /[";\n\r]/.test(t) ? `"${t}"` : t; };
+  const cell = v => { let t = String(v ?? ''); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(t)) t = "'" + t; t = t.replace(/"/g, '""'); return /[";\n\r]/.test(t) ? `"${t}"` : t; };
   const head = ['Saksnr', 'Type', 'Tittel', 'Fagområde', 'Dato', 'Klokkeslett', 'Sted', 'Rapportør', 'Alvorlighet', 'Avdeling', 'Status', 'Årsak', 'Årsaksgruppe', 'Tiltak (ansvarlig, frist, status)', 'Restrisiko', 'Lukket', 'Lukket av', 'Merknad ved lukking', 'Betydelig', 'Hendelseskategori (ICAO)'];
   const rows = list.map(r => [r.id, r.type, r.title, AREA(r.area), r.date, r.time, r.location || (r.pos ? `Kart (${Math.round(r.pos.x * 100)} %, ${Math.round(r.pos.y * 100)} %)` : ''), repName(r), r.severity, deptName(r.dept) || (isProp(r) ? '' : 'Safety Manager'), r.status, r.cause, causeGroupTxt(r),
     (r.capa || []).map(c => `${c.action} (${whoName(c.owner)}, ${fmtD(c.due)}, ${c.status})`).join(' | '), resLevel(r) ? `${clsName(resLevel(r))} (${r.res.p}${r.res.s})` : '', r.status === 'Lukket' ? closedAt(r) : '', r.closedBy || '', r.closeNote || '', r.significant ? 'Ja' : '', r.icao || '']);
@@ -4553,7 +4553,7 @@ function viewWildAss() {
     ${A.length > 1 ? `<p class="text-xs muted p-3">Tidligere vurderinger: ${A.slice(1, 20).map(y => fmtD(y.date) + ' (' + esc(y.by) + ')').join(', ')}</p>` : ''}</section>`;
 }
 function wildCsv() {
-  const cell = v => { const t = String(v ?? '').replace(/"/g, '""'); return /[";\n\r]/.test(t) ? `"${t}"` : t; }, A = wildAts();
+  const cell = v => { let t = String(v ?? ''); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(t)) t = "'" + t; t = t.replace(/"/g, '""'); return /[";\n\r]/.test(t) ? `"${t}"` : t; }, A = wildAts();
   const head = ['Type', 'Dato', 'Klokkeslett', 'Art', 'Antall', 'Sted', 'Tiltak', 'Beskrivelse av tiltaket', 'Resultat', ...(A ? ['Lufttrafikktjenesten underrettet'] : []), 'Merknad', 'Sak', 'Registrert av'];
   const obs = wildLog().map(x => ['Observasjon', String(x.at).slice(0, 10), String(x.at).slice(11, 16), x.species, x.count, x.loc || '', wildLbl(WILD_ACT, x.act), x.actTxt || '', x.res ? wildLbl(WILD_RES, x.res) : '', ...(A ? [x.atsInf ? 'Ja' : 'Nei'] : []), x.note || '', '', x.by || '']);
   const col = (S.reports || []).filter(isStrike).map(r => ['Kollisjon', r.date || '', r.time || '', r.species || '', '', r.location || '', '', '', '', ...(A ? [''] : []), r.title || '', r.id, repName(r)]);

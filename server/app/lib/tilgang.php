@@ -10,17 +10,22 @@ final class Brukere {
   const FUNCS = ['smgr' => 'Safety Manager', 'lpsjef' => 'Landingsplassjef', 'am' => 'Ansvarlig leder (Accountable Manager)', 'cmm' => 'Leder for samsvarsovervåking (Compliance Monitoring Manager)', 'opadm' => 'Administrator'];
   private static array $cache = [];
 
-  private static function fyll(?array $r): ?array {
+  /* $tilgang og $roller er lest på forhånd av alle(), så listen over brukere ikke gir to spørringer per bruker (gjennomgang 13.12.2026). */
+  private static function fyll(?array $r, ?array $tilgang = null, ?array $roller = null): ?array {
     if (!$r) return null;
     $r['funcs'] = JD($r['funcs']) ?: []; $r['full_meny'] = JD($r['full_meny']);
     foreach (['must_change', 'disabled', 'owner'] as $k) $r[$k] = (bool)$r[$k];
-    $r['airportIds'] = array_column(Db::rader('SELECT landingsplass_id FROM tilgang WHERE bruker_id=? ORDER BY landingsplass_id', [$r['id']]), 'landingsplass_id');
-    $r['funcsAt'] = Roller::perPlass($r);
+    $r['airportIds'] = $tilgang !== null ? ($tilgang[$r['id']] ?? []) : array_column(Db::rader('SELECT landingsplass_id FROM tilgang WHERE bruker_id=? ORDER BY landingsplass_id', [$r['id']]), 'landingsplass_id');
+    $r['funcsAt'] = Roller::perPlass($r, $roller !== null ? ($roller[$r['id']] ?? []) : null);
     return $r;
   }
   public static function hent(string $id): ?array { return self::fyll(Db::rad('SELECT * FROM brukere WHERE id=?', [$id])); }
   public static function hentEpost(string $e): ?array { return self::fyll(Db::rad('SELECT * FROM brukere WHERE epost=?', [mb_strtolower(trim($e))])); }
-  public static function alle(): array { $out = []; foreach (Db::rader('SELECT * FROM brukere') as $r) { $u = self::fyll($r); $out[$u['id']] = $u; } return $out; }
+  public static function alle(): array {
+    $tilgang = []; foreach (Db::rader('SELECT bruker_id, landingsplass_id FROM tilgang ORDER BY bruker_id, landingsplass_id') as $t) $tilgang[$t['bruker_id']][] = $t['landingsplass_id'];
+    $roller = null; if (Roller::tabell()) { $roller = []; foreach (Db::rader('SELECT bruker_id, landingsplass_id, funksjon, fra, til FROM roller ORDER BY bruker_id, landingsplass_id, funksjon') as $t) $roller[$t['bruker_id']][] = $t; }
+    $out = []; foreach (Db::rader('SELECT * FROM brukere') as $r) { $u = self::fyll($r, $tilgang, $roller); $out[$u['id']] = $u; } return $out;
+  }
   public static function rensFuncs(string $rolle, $f): array { if ($rolle !== 'mgmt' || !is_array($f)) return []; return array_values(array_unique(array_filter($f, fn($x) => is_string($x) && isset(self::FUNCS[$x])))); }
   /* Det nettleseren får vite om en bruker. Aldri passord-hash eller tofaktornøkkel. */
   public static function pub(array $u): array {
@@ -43,11 +48,12 @@ final class Roller {
     return self::$finnes;
   }
   /* Rollene som gjelder i dag: [plass => [funksjoner]]. Bare ledelsen (mgmt) har roller. */
-  public static function perPlass(array $u): array {
+  /* $rader: personens rader i roller, når de er lest på forhånd (Brukere::alle). */
+  public static function perPlass(array $u, ?array $rader = null): array {
     if ($u['rolle'] !== 'mgmt') return [];
     if (!self::tabell()) { $f = Brukere::rensFuncs('mgmt', $u['funcs']); $o = []; foreach ($u['airportIds'] ?? [] as $a) $o[$a] = $f; return $o; }
     $t = idag(); $o = [];
-    foreach (Db::rader('SELECT landingsplass_id, funksjon, fra, til FROM roller WHERE bruker_id=? ORDER BY landingsplass_id, funksjon', [$u['id']]) as $r) {
+    foreach ($rader ?? Db::rader('SELECT landingsplass_id, funksjon, fra, til FROM roller WHERE bruker_id=? ORDER BY landingsplass_id, funksjon', [$u['id']]) as $r) {
       if (!in_array($r['landingsplass_id'], $u['airportIds'] ?? [], true) || !isset(Brukere::FUNCS[$r['funksjon']])) continue;
       if (($r['fra'] ?? '') !== '' && $r['fra'] > $t) continue;
       if (($r['til'] ?? '') !== '' && $r['til'] < $t) continue;

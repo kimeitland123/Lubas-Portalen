@@ -21,6 +21,8 @@ final class Klient {
     if (is_object($j) && isset($j->r) && is_object($j->r) && isset($j->r->csrf)) $this->csrf = $j->r->csrf;
     return [$kode, $j, $svar];
   }
+  public function csrf(): string { return $this->csrf; }
+  public function jar(): string { return $this->jar; }
   public function kall(string $f, $a = null) { [$k, $j, $s] = $this->raa($f, $a); if (!$j || empty($j->ok)) throw new RuntimeException("{$this->navn} $f: HTTP $k " . substr($s, 0, 300)); return $j->r; }
   public function status(): void { $this->raa('status', null, false); }
   /* Neste ubrukte tidssteg, slik at flere innlogginger i samme test ikke gjenbruker en kode.
