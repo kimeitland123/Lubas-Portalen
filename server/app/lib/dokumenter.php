@@ -3,6 +3,7 @@
    - Safety Manager (også som stedfortreder) og Full SMS-meny endrer alle dokumenter.
    - Avdelingsleder (eller stedfortreder) lager og endrer dokumenter i egen avdeling.
    - Landingsplassjef eller Safety Manager godkjenner eller avviser versjoner (flyplasshåndbok, AIP, SOF, sikkerhetspolicy og beredskapsplan: landingsplassjef).
+     Flyplasshåndboken på EASA-plass: ansvarlig leder, når plassen har en (1.50.0, ADR.OR.E.005(j)(1)).
      Den som lastet opp en versjon, godkjenner den ikke selv når noen andre kan.
    - Alle andre kan lese og registrere at de selv har lest gjeldende versjon.
    - Versjoner som ikke er godkjent (til godkjenning, avvist, erstattet), og filene i dem, sendes bare til dem som kan endre eller godkjenne dokumentet. */
@@ -36,8 +37,20 @@ final class Dokumenttilgang {
     return array_keys($ut);
   }
   private static function godkjennerF(array &$k, $doc): array {
+    /* 1.50.0: flyplasshåndboken på EASA-plass signeres av ansvarlig leder (ADR.OR.E.005(j)(1)), når plassen har en. */
+    if ((string)felt($doc, 'type', '') === 'Flyplasshåndbok' && self::easa($k) && self::innehavere($k, ['am'], false)) return ['am'];
     if (in_array((string)felt($doc, 'type', ''), self::LPS_TYPER, true)) return self::innehavere($k, ['lpsjef'], false) ? ['lpsjef'] : ['smgr'];
     return ['lpsjef', 'smgr'];
+  }
+  private static function easa(array &$k): bool {
+    if (!array_key_exists('easa', $k)) { $a = Landingsplasser::hent($k['aid']); $k['easa'] = $a ? Landingsplasser::profil($a)['easa'] : false; }
+    return $k['easa'];
+  }
+  /* 1.50.0: en endring i flyplasshåndboken på EASA-plass som krever forhåndsgodkjenning, gjelder ikke før myndigheten har godkjent den (ADR.OR.E.005(e)(1)).
+     Unntak: endringer av hensyn til sikkerheten, når godkjenning er søkt (f). */
+  private static function myndighetOk($v): bool {
+    if ((string)felt($v, 'auth', '') !== 'forhand' || felt($v, 'urgent') === true) return true;
+    return preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)felt($v, 'authAppr', '')) === 1;
   }
   public static function kanEndre(array $k, $doc): bool {
     if (!$k['skriv']) return false;
@@ -152,6 +165,7 @@ final class Dokumenttilgang {
         if (!$endre) self::stopp($id, 'laste opp versjoner i dokumenter som ikke er dine');
         $s = felt($v, 'status');
         if ($s === 'Til godkjenning') continue;
+        if ($s === 'Godkjent' && !self::myndighetOk($v)) self::stopp($id, 'ta i bruk en endring i flyplasshåndboken før myndigheten har godkjent den');
         if ($s === 'Godkjent' && felt(felt($v, 'approved'), 'self') === true && felt(felt($v, 'approved'), 'by') === $k['uid'] && self::kanGodkjenneRaa($k, $ny) && !self::andreGodkjennere($k, $ny)) continue;
         self::stopp($id, 'laste opp en versjon som allerede er godkjent');
       }
@@ -163,7 +177,8 @@ final class Dokumenttilgang {
         if (felt($o, 'by') === $k['uid'] && self::andreGodkjennere($k, $gml)) self::stopp($id, 'godkjenne din egen versjon når andre kan godkjenne den');
         $stempel = $til === 'Godkjent' ? 'approved' : 'rejected';
         if (felt(felt($v, $stempel), 'by') !== $k['uid']) self::stopp($id, 'godkjenne i en annens navn');
-        if (self::lik(self::uten($o, ['status', 'approved', 'rejected', 'review']), self::uten($v, ['status', 'approved', 'rejected', 'review']))) continue;
+        if ($til === 'Godkjent' && !self::myndighetOk($v)) self::stopp($id, 'ta i bruk en endring i flyplasshåndboken før myndigheten har godkjent den');
+        if (self::lik(self::uten($o, ['status', 'approved', 'rejected', 'review', 'authAppr']), self::uten($v, ['status', 'approved', 'rejected', 'review', 'authAppr']))) continue;
       }
       self::stopp($id, 'endre en versjon som er lastet opp');
     }

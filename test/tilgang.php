@@ -687,6 +687,30 @@ $e4 = $o2($dok($uA2, 'doc-t2')); $e4->versions = [$e4->versions[1]];
 $lagreDok($uA2, $e4, 'avdelingslederen kan ikke slette eldre versjoner', false);
 T::sjekk(count($docs($smA)) === 2, 'begge dokumentene er der');
 
+echo "== Flyplasshåndboken på EASA-plass (1.50.0)\n";
+$docsB = fn($k) => $k->kall('modGet', ['mod' => 'adm', 'aid' => 'lp-b'])->data->docs ?? [];
+$dokB = function ($k, string $id) use ($docsB) { foreach ($docsB($k) as $d) if ($d->id === $id) return $d; return null; };
+$lagreB = fn($k, $d, string $hva, bool $ok = true) => $ok
+  ? T::tillatt($k, 'modPatch', ['mod' => 'adm', 'aid' => 'lp-b', 'patch' => $patch(['docs' => ['t' => 'arr', 'id' => 'id', 'up' => [$d], 'rm' => [], 'nw' => [], 'order' => array_values(array_unique(array_merge(array_map(fn($x) => $x->id, $docsB($k)), [$d->id])))]])], $hva)
+  : T::nektet($k, 'modPatch', ['mod' => 'adm', 'aid' => 'lp-b', 'patch' => $patch(['docs' => ['t' => 'arr', 'id' => 'id', 'up' => [$d], 'rm' => [], 'nw' => [], 'order' => array_values(array_unique(array_merge(array_map(fn($x) => $x->id, $docsB($k)), [$d->id])))]])], $hva);
+$smBid = $smB->user['id']; $amBid = $amB->user['id'];
+$fh = $o2(['id' => 'doc-fh', 'title' => 'Flyplasshåndbok', 'type' => 'Flyplasshåndbok', 'dept' => '', 'owner' => 'smgr', 'review' => idag(300), 'readReq' => true, 'readDepts' => [], 'reads' => new stdClass(),
+  'versions' => [['id' => 'v-fh1', 'v' => '1.0', 'date' => idag(), 'note' => '', 'by' => $smBid, 'byName' => 'Safety Bravo', 'text' => 'Håndbok 1.0', 'status' => 'Godkjent', 'approved' => ['by' => $smBid, 'byName' => 'Safety Bravo', 'at' => naa(), 'self' => true]]]]);
+$lagreB($smB, $fh, 'Safety Manager kan ikke godkjenne flyplasshåndboken selv når plassen har ansvarlig leder (ADR.OR.E.005(j)(1))', false);
+$fh->versions[0]->status = 'Til godkjenning'; unset($fh->versions[0]->approved);
+$lagreB($smB, $fh, 'Safety Manager sender flyplasshåndboken til godkjenning');
+$g = $o2($dokB($smB, 'doc-fh')); $g->versions[0]->status = 'Godkjent'; $g->versions[0]->approved = ['by' => $smBid, 'byName' => 'Safety Bravo', 'at' => naa()];
+$lagreB($smB, $g, 'Safety Manager godkjenner ikke flyplasshåndboken', false);
+$g = $o2($dokB($amB, 'doc-fh')); $g->versions[0]->status = 'Godkjent'; $g->versions[0]->approved = ['by' => $amBid, 'byName' => 'Arne Bravo', 'at' => naa()];
+$lagreB($amB, $g, 'ansvarlig leder signerer flyplasshåndboken');
+$n = $o2($dokB($smB, 'doc-fh')); $n->versions[] = $o2(['id' => 'v-fh2', 'v' => '1.1', 'date' => idag(), 'note' => 'Ny taksebane', 'by' => $smBid, 'byName' => 'Safety Bravo', 'text' => 'Håndbok 1.1', 'status' => 'Til godkjenning', 'auth' => 'forhand', 'authSent' => idag(), 'urgent' => false]);
+$lagreB($smB, $n, 'Safety Manager sender en endring som krever forhåndsgodkjenning');
+$g = $o2($dokB($amB, 'doc-fh')); $g->versions[1]->status = 'Godkjent'; $g->versions[1]->approved = ['by' => $amBid, 'byName' => 'Arne Bravo', 'at' => naa()];
+$lagreB($amB, $g, 'endringen kan ikke tas i bruk før myndigheten har godkjent den (ADR.OR.E.005(e)(1))', false);
+$g->versions[1]->authAppr = idag();
+$lagreB($amB, $g, 'ansvarlig leder tar endringen i bruk med datoen myndigheten godkjente den');
+T::sjekk(($dokB($smB, 'doc-fh')->versions[1]->authAppr ?? '') === idag(), 'datoen for myndighetens godkjenning er lagret på versjonen');
+
 echo "== Kopi utenfor webhotellet (1.18.0)\n";
 require_once __DIR__ . '/../server/app/lib/sikkerhet.php';
 $kdir = (getenv('LPP_DATA_DIR') ?: '/tmp/lpp-data') . '/sikkerhetskopi';

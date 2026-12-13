@@ -379,6 +379,10 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     S.rffs = før.p; S.rffsRed = før.r; if (før.p === undefined) delete S.rffs; if (før.r === undefined) delete S.rffsRed; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
   ok(rft.fane && rft.avvist && rft.lagret && rft.aip && rft.niva && rft.reg && rft.varsle && rft.vist && rft.ferdig, 'EASA (1.48.0): beredskapsnivå for brann og redning, perioder uten brann og redning til AIP, og logg over redusert nivå med varsling ' + JSON.stringify(rft));
+  // Flyplasshåndboken på EASA-plass (1.50.0, ADR.OR.E.005)
+  const fht = await ds.evaluate(async () => { await Ads.load(S.airportId, true); const d = {type:'Flyplasshåndbok'};
+    return {am:Ads.approverF(d), navn:Ads.approverName(d), sm:Ads.canApproveRaw(d), ann:Ads.approverF({type:'Prosedyre'}), vent:adsAuthWait({auth:'forhand'}) && !adsAuthWait({auth:'forhand', urgent:true}) && !adsAuthWait({auth:'varsel'}) && !adsAuthWait({auth:'forhand', authAppr:'2026-12-01'}), tekst:/forhåndsgodkjenning, sendt til myndigheten/.test(adsAuthTxt({auth:'forhand', authSent:'2026-12-01'}))}; });
+  ok(fht.am === 'am' && fht.navn === 'Ansvarlig leder' && fht.sm === false && fht.ann === 'any' && fht.vent && fht.tekst, 'EASA (1.50.0): flyplasshåndboken signeres av ansvarlig leder, og en endring som krever forhåndsgodkjenning venter på myndigheten ' + JSON.stringify(fht));
   // Midlertidig kjøretillatelse (1.47.0, ADR.OPS.B.024(d))
   const tdt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), før = S.tempDrive;
     UI.orgTab = 'akt'; LPP_go('organisasjon'); await vent(400); const f = document.getElementById('tdForm'); if (!f) return {skjema:false};
