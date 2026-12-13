@@ -410,6 +410,16 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     UI.sikTab = 'kontroller'; return o; }) : {};
   ok(rct.ingenFriksjon && rct.ais && rct.notam && rct.lagret && rct.vist, 'EASA (1.54.0): rapport om baneforhold per tredjedel, sendt til AIS når banen er forurenset, NOTAM ved SLIPPERY WET ' + JSON.stringify(rct));
+  // Prosedyrer for slep av fly og kontroll av fotgjengere (1.55.0, ADR.OPS.B.028 og B.033)
+  const prt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.procChecks;
+    UI.sikTab = 'prosedyrer'; LPP_go('sikring'); await vent(400);
+    o.oppg = myTasks().some(t => t.id === 'proc-new:b028') && myTasks().some(t => t.id === 'proc-new:b033');
+    const f = document.querySelector('[data-procform="b028"]'); o.punkter = f.querySelectorAll('[name^="ok:"]').length === 11;
+    f.querySelector('[name="ok:a"]').checked = true; f.querySelector('[name="ref:a"]').value = 'E 8.1'; f.querySelector('button.btn-primary').click(); await vent(600);
+    const p = (S.procChecks || {}).b028 || {}; o.lagret = !!(p.items && p.items.a.ok && p.items.a.ref === 'E 8.1');
+    o.mangler = myTasks().some(t => t.id === 'proc-miss:b028' && /mangler 10 av 11/.test(t.text));
+    S.procChecks = før; if (før === undefined) delete S.procChecks; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler, 'EASA (1.55.0): prosedyrene for slep av fly og kontroll av fotgjengere kontrolleres mot AMC ' + JSON.stringify(prt));
   // Brann og redning (1.48.0, ADR.OPS.B.010)
   const rft = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = {p:S.rffs, r:S.rffsRed}, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);
