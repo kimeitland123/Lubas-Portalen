@@ -285,6 +285,10 @@ T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['lightChk' => $arr(array_merge($lk, ['rows' => [['el' => 'LE-1', 'us' => 0, 'adj' => false, 'bar' => false]]]), $lk)])], 'en registrert lyskontroll kan ikke endres', 409);
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['lightChk' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['LK-T1'], 'nw' => [], 'order' => []]])], 'en registrert lyskontroll kan ikke slettes', 409);
 
+echo "== Hot spots (1.73.0)\n";
+T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['hotspots' => $arr(['id' => 'HS-T1', 'code' => 'HS1', 'place' => 'B', 'desc' => 'x', 'since' => '2026-12-01', 'meas' => [], 'aip' => '', 'removed' => '', 'riskId' => ''])])], 'bruker sender et hot spot');
+T::sjekk(!property_exists($smsRaa('lp-a'), 'hotspots'), 'vanlig bruker kan ikke registrere hot spots (ignorert)');
+
 echo "== Journal\n";
 $j1 = ['id' => 'j1', 'at' => '2026-12-10T10:00:00Z', 'by' => 'Bjørn Alfa', 'kind' => 'post', 'text' => 'Vaktskifte', 'ref' => ''];
 T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['journal' => ['t' => 'arr', 'id' => 'id', 'up' => [$j1], 'rm' => [], 'nw' => ['j1'], 'order' => ['j1']]])], 'ny post i journalen');

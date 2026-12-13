@@ -538,6 +538,20 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     S.actors = før || []; await save('test'); UI.orgTab = 'oversikt'; return o; }) : {};
   ok(fut.skjult && fut.vist && fut.oppg && fut.hvordan && fut.ferdig, 'EASA (1.72.0): drivstoffkvaliteten verifiseres for drivstoffleverandører, med oppgave til det er gjort ' + JSON.stringify(fut));
+  // Hot spots (1.73.0, ADR.OPS.B.095)
+  const hst = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.hotspots, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      UI.sikTab = 'hotspot'; LPP_go('sikring'); await vent(400); document.querySelector('[data-hsnew]').click(); await vent(300);
+      const s = (id, val) => { document.getElementById('f-' + id).value = val; }, btn = () => document.querySelector('#hsForm button.btn-primary').click();
+      s('hsP', 'Kryssing ved taksebane B'); s('hsD', 'Tidligere inntrenginger'); document.querySelector('#hsForm [name="hm:vis"]').checked = true; btn(); await vent(600);
+      const x = hsAll().find(y => y.place === 'Kryssing ved taksebane B'); o.lagret = !!x && x.meas.includes('vis') && /^HS\d+$/.test(x.code); o.oppg = !!x && myTasks().some(t => t.id === 'hs-aip:' + x.id);
+      hsForm(x.id); await vent(300); s('hsA', today()); btn(); await vent(600);
+      o.aip = x.meas.includes('aip') && !myTasks().some(t => t.id === 'hs-aip:' + x.id);
+      hsForm(); await vent(300); s('hsC', x.code); s('hsP', 'Annet'); s('hsD', 'Annet'); btn(); await vent(300); o.kode = msg.some(m => /Koden er i bruk/.test(m)); closeModal();
+    } finally { window.toast = t0; }
+    S.hotspots = før || []; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(hst.lagret && hst.oppg && hst.aip && hst.kode, 'EASA (1.73.0): hot spots med tiltak, oppgave til faren er fjernet eller sendt til AIS, og unik kode ' + JSON.stringify(hst));
   // Prosedyrer for slep av fly og kontroll av fotgjengere (1.55.0, ADR.OPS.B.028 og B.033)
   const prt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.procChecks;
     UI.sikTab = 'prosedyrer'; LPP_go('sikring'); await vent(400);
