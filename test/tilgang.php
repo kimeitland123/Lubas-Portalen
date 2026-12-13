@@ -289,6 +289,10 @@ echo "== Hot spots (1.73.0)\n";
 T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['hotspots' => $arr(['id' => 'HS-T1', 'code' => 'HS1', 'place' => 'B', 'desc' => 'x', 'since' => '2026-12-01', 'meas' => [], 'aip' => '', 'removed' => '', 'riskId' => ''])])], 'bruker sender et hot spot');
 T::sjekk(!property_exists($smsRaa('lp-a'), 'hotspots'), 'vanlig bruker kan ikke registrere hot spots (ignorert)');
 
+echo "== Omgivelser (1.75.0)\n";
+T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['safeguard' => $arr(['id' => 'OMG-T1', 'found' => '2026-12-12', 'kind' => 'obst', 'place' => 'Kran', 'desc' => '', 'pen' => true, 'surf' => '', 'auth' => '', 'meas' => '', 'rep' => '', 'closed' => '', 'by' => 'Bjørn', 'createdBy' => $uA->user['id'], 'at' => '2026-12-12'])])], 'bruker registrerer et hinder');
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['safeguard' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['OMG-T1'], 'nw' => [], 'order' => []]])], 'en registrering om omgivelsene kan ikke slettes', 409);
+
 echo "== Journal\n";
 $j1 = ['id' => 'j1', 'at' => '2026-12-10T10:00:00Z', 'by' => 'Bjørn Alfa', 'kind' => 'post', 'text' => 'Vaktskifte', 'ref' => ''];
 T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['journal' => ['t' => 'arr', 'id' => 'id', 'up' => [$j1], 'rm' => [], 'nw' => ['j1'], 'order' => ['j1']]])], 'ny post i journalen');

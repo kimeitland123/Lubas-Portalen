@@ -1316,6 +1316,7 @@ function LPP_open(ref) {
   if (kind === 'proc') { UI.sikTab = 'prosedyrer'; return LPP_go('sikring'); }
   if (kind === 'rcr') { UI.sikTab = 'baneforhold'; return LPP_go('sikring'); }
   if (kind === 'lys') { UI.sikTab = 'lys'; return LPP_go('sikring'); }
+  if (kind === 'sg') { UI.sikTab = 'omgivelser'; LPP_go('sikring'); return id ? sgForm(id) : undefined; }
   if (kind === 'hs') { UI.sikTab = 'hotspot'; LPP_go('sikring'); return id ? hsForm(id) : undefined; }
   if (kind === 'notam') { UI.sikTab = 'notam'; LPP_go('sikring'); return id ? notamForm(id) : undefined; }
   if (kind === 'ovl') { UI.sikTab = 'overlast'; LPP_go('sikring'); return id ? overloadForm(id) : undefined; }
@@ -2370,7 +2371,7 @@ function myTasks() {
   if (P.sm) { const f = frister();
     S.reports.forEach(r => { if (r.date >= FB_FRA && !(r.feedback || {}).date && (r.reporter || r.reporterId)) out.push({id:'fb:' + r.id, kind:'Gi tilbakemelding til den som meldte', owner:'f:smgr', text:r.title, due:addDays(r.date, f.feedback), ref:r.id, open:`report:${r.id}`});
       (r.capa || []).forEach(c => { if (c.status === 'Fullført' && c.doneAt && c.doneAt >= FB_FRA) out.push({id:'eff:' + c.id, kind:'Vurder om tiltaket virket', owner:'f:smgr', text:c.action, due:addDays(c.doneAt, f.effect), ref:r.id, open:`report:${r.id}`, set:() => { c.status = 'Verifisert'; c.verifiedBy = MY_NAME || ME(); c.verifiedAt = today(); }}); }); }); }
-  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks(), ...supTasks(), ...authTasks(), ...fodTasks(), ...snowTasks(), ...lvpTasks(), ...rffsTasks(), ...vehTasks(), ...ovlTasks(), ...rcrTasks(), ...notamTasks(), ...lightTasks(), ...hsTasks(), ...procTasks(), ...csTasks(), ...drvTasks(), ...actTasks());
+  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks(), ...supTasks(), ...authTasks(), ...fodTasks(), ...snowTasks(), ...lvpTasks(), ...rffsTasks(), ...vehTasks(), ...ovlTasks(), ...rcrTasks(), ...notamTasks(), ...lightTasks(), ...hsTasks(), ...sgTasks(), ...procTasks(), ...csTasks(), ...drvTasks(), ...actTasks());
   /* risiko – bekreft ny plassering etter verifiserte tiltak, og revurdering som har forfalt. */
   (S.risks || []).forEach(k => { if (k.temp || ['Avsluttet', 'Avvist'].includes(k.status)) return; const mine = (k.owner && isMineOwner(k.owner)) || (!k.owner && P.sm);
     if (k.movePend && (mine || P.sm)) out.push({id:'rmove:' + k.id, kind:'Risiko: bekreft ny plassering', owner:k.owner || 'f:smgr', text:`Tiltakene i ${k.movePend.from} er verifisert. Vurder om ${k.id} skal flyttes i matrisen.`, due:k.movePend.at, ref:k.id, open:`risk:${k.id}`, set:() => { revise(k, `Ingen endring i plassering etter tiltakene i ${k.movePend.from}`); delete k.movePend; }});
@@ -4439,9 +4440,9 @@ function showRisk(id) {
 /* ================= 04 Sikkerhetssikring ================= */
 const recLabel = r => r.result === 'Utført' ? 'Utført uten avvik' : 'Utført med avvik';
 function viewAssurance() {
-  if (!['kontroller', 'arkiv', 'fod', 'vilt', 'vinter', 'lvp', 'rffs', 'kjoretoy', 'overlast', 'baneforhold', 'notam', 'hotspot', 'lys', 'prosedyrer', 'bevegelser'].includes(UI.sikTab)) UI.sikTab = 'kontroller';
+  if (!['kontroller', 'arkiv', 'fod', 'vilt', 'vinter', 'lvp', 'rffs', 'kjoretoy', 'overlast', 'baneforhold', 'notam', 'hotspot', 'omgivelser', 'lys', 'prosedyrer', 'bevegelser'].includes(UI.sikTab)) UI.sikTab = 'kontroller';
   return pageHead(isEasa() ? 'ADR.OPS' : 'Faste kontroller', 'Kontroller og øvelser', ((P.adm || P.sm || P.op || P.lps || P.dlead) && CTX.canEdit ? '<button class="btn" data-new="check">Lag egen kontroll eller øvelse</button>' : '') + (P.lead ? '<button type="button" class="btn" data-tpl="check" title="Word-skjema for personell uten tilgang til portalen. Sendes bare på samme lukkede nett.">Kontrollmal (e-post)</button>' : ''),
-    'Faste kontroller, tester og øvelser. Påkrevde er alltid i bruk; valgfrie tas i bruk av landingsplassen. Hver gjennomføring går til arkivet; avvik ved kontroll registreres som sak.') + tabs('sikTab', [['kontroller', 'Kontroller'], ['arkiv', 'Arkiv og statistikk'], ['fod', 'FOD-funn'], ['vilt', 'Fugl og vilt'], ['kjoretoy', 'Kjøretøy'], ['bevegelser', 'Flybevegelser'], ...(isEasa() ? [['rffs', 'Brann og redning'], ['baneforhold', 'Baneforhold'], ['vinter', 'Snøplan'], ['lvp', 'Lavsikt'], ['overlast', 'Overlast'], ['notam', 'NOTAM'], ['hotspot', 'Hot spots'], ['lys', 'Lysstatus'], ['prosedyrer', 'Prosedyrer']] : [])]) + (UI.sikTab === 'arkiv' ? viewCheckArchive() : UI.sikTab === 'fod' ? viewFod() : UI.sikTab === 'vilt' ? viewWild() : UI.sikTab === 'kjoretoy' ? viewVehicles() : UI.sikTab === 'bevegelser' ? viewMoves() : UI.sikTab === 'vinter' && isEasa() ? viewSnow() : UI.sikTab === 'lvp' && isEasa() ? viewLvp() : UI.sikTab === 'rffs' && isEasa() ? viewRffs() : UI.sikTab === 'overlast' && isEasa() ? viewOverload() : UI.sikTab === 'baneforhold' && isEasa() ? viewRcr() : UI.sikTab === 'notam' && isEasa() ? viewNotam() : UI.sikTab === 'lys' && isEasa() ? viewLights() : UI.sikTab === 'hotspot' && isEasa() ? viewHotspots() : UI.sikTab === 'prosedyrer' && isEasa() ? viewProcs() : viewChecks());
+    'Faste kontroller, tester og øvelser. Påkrevde er alltid i bruk; valgfrie tas i bruk av landingsplassen. Hver gjennomføring går til arkivet; avvik ved kontroll registreres som sak.') + tabs('sikTab', [['kontroller', 'Kontroller'], ['arkiv', 'Arkiv og statistikk'], ['fod', 'FOD-funn'], ['vilt', 'Fugl og vilt'], ['kjoretoy', 'Kjøretøy'], ['bevegelser', 'Flybevegelser'], ...(isEasa() ? [['rffs', 'Brann og redning'], ['baneforhold', 'Baneforhold'], ['vinter', 'Snøplan'], ['lvp', 'Lavsikt'], ['overlast', 'Overlast'], ['notam', 'NOTAM'], ['hotspot', 'Hot spots'], ['omgivelser', 'Omgivelser'], ['lys', 'Lysstatus'], ['prosedyrer', 'Prosedyrer']] : [])]) + (UI.sikTab === 'arkiv' ? viewCheckArchive() : UI.sikTab === 'fod' ? viewFod() : UI.sikTab === 'vilt' ? viewWild() : UI.sikTab === 'kjoretoy' ? viewVehicles() : UI.sikTab === 'bevegelser' ? viewMoves() : UI.sikTab === 'vinter' && isEasa() ? viewSnow() : UI.sikTab === 'lvp' && isEasa() ? viewLvp() : UI.sikTab === 'rffs' && isEasa() ? viewRffs() : UI.sikTab === 'overlast' && isEasa() ? viewOverload() : UI.sikTab === 'baneforhold' && isEasa() ? viewRcr() : UI.sikTab === 'notam' && isEasa() ? viewNotam() : UI.sikTab === 'lys' && isEasa() ? viewLights() : UI.sikTab === 'hotspot' && isEasa() ? viewHotspots() : UI.sikTab === 'omgivelser' && isEasa() ? viewSafeguard() : UI.sikTab === 'prosedyrer' && isEasa() ? viewProcs() : viewChecks());
 }
 /* 1.43.0: FOD-funn (ADR.OPS.B.016(b)(3) og (b)(4), AMC1 ADR.OPS.B.016(c), GM1 ADR.OPS.B.016(c)). Alle funn registreres med sted, type og kilde.
    Fordelingen per type og område sammenlignes med året før, så kilder og trender kan følges opp. Flydeler gir oppgave om å varsle flyoperatøren. */
@@ -5149,7 +5150,56 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-hsnew]')) return hsForm();
   const x = e.target.closest('[data-hs]'); if (x) return hsForm(x.dataset.hs);
 });
-/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031). 1.65.0: overlevering (ADR.OPS.B.003). 1.66.0: NOTAM (ADR.OPS.A.057). 1.67.0: flyplassdata (ADR.OPS.A.005) og rapportering til AIS (ADR.OPS.A.015). 1.68.0: sikkerhetsprogrammer (ADR.OR.D.027). 1.69.0: registre (ADR.OR.D.035). 1.70.0: vinterbaner (ADR.OPS.B.036). 1.71.0: vedlikehold (ADR.OPS.C.005, C.010 og C.015). 1.74.0: nattoperasjoner (ADR.OPS.B.040).
+/* 1.75.0: vern av omgivelsene (ADR.OPS.B.075 med AMC1). Hindre, merking og lys på hindre, og menneskelig aktivitet og arealbruk på og rundt plassen
+   registreres med type etter AMC1 (d), om hinderflatene gjennomtrenges, varsling av myndigheten og tiltak (b). En registrering kan ikke slettes. Bare EASA-plasser. */
+const SG_KIND = [['obst', 'Hinder, også mulig turbulens (AMC1 (d)(1))'], ['mark', 'Merking eller lys på hinder mangler eller er feil ((a)(2))'], ['light', 'Farlige, forvirrende eller villedende lys (AMC1 (d)(2))'],
+  ['glare', 'Blending fra store, reflekterende flater (AMC1 (d)(3))'], ['cns', 'Forstyrrelse av samband, navigasjon eller overvåking (AMC1 (d)(4))'], ['ground', 'Bakkelys som kan være farlig (AMC1 (d)(5))'], ['land', 'Annen aktivitet eller arealbruk ((a)(3))']];
+const sgAll = () => ((S && S.safeguard) || []).filter(x => x && x.id);
+const sgOpen = x => !x.closed;
+function sgTasks() {
+  if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];
+  sgAll().filter(sgOpen).forEach(x => {
+    if (x.pen && !x.auth) out.push({id:'sg-auth:' + x.id, kind:'Omgivelser', owner:'f:smgr', text:`${x.place}: hinderflaten gjennomtrenges. Varsle myndigheten, og vurder NOTAM (ADR.OPS.B.075(a)(1)).`, due:x.found, ref:x.id, open:'sg:' + x.id});
+    if (!x.meas) out.push({id:'sg-meas:' + x.id, kind:'Omgivelser', owner:'f:smgr', text:`${x.place}: beskriv hvordan risikoen reduseres (ADR.OPS.B.075(b), AMC1 (c)).`, due:x.found, ref:x.id, open:'sg:' + x.id});
+  });
+  return out;
+}
+function viewSafeguard() {
+  const L = sgAll().slice().sort((a, b) => (sgOpen(b) - sgOpen(a)) || String(b.found).localeCompare(String(a.found)));
+  return `<div class="flex flex-wrap gap-2 items-center mb-4">${pill(`${L.filter(sgOpen).length} åpne`, L.filter(sgOpen).length ? 'warn' : 'ok')}${pill(`${L.filter(x => sgOpen(x) && x.pen).length} gjennomtrenger hinderflatene`, L.some(x => sgOpen(x) && x.pen) ? 'crit' : 'muted')}<span class="flex-1"></span>${CTX.canEdit ? '<button type="button" class="btn btn-primary" data-sgnew="1">Registrer hinder eller aktivitet</button>' : ''}</div>
+    <p class="text-sm muted mb-4">Hindre, merking og lys på hindre, og aktivitet og arealbruk på og rundt plassen som kan påvirke flyoperasjonene (ADR.OPS.B.075(a)). Området som overvåkes, er avtalt med myndigheten (AMC1 (b)). En registrering kan ikke slettes.</p>
+    <section class="panel"><div class="panel-head"><h2>Registreringer (${L.length})</h2></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Funnet</th><th>Sted og type</th><th>Hinderflate</th><th>Tiltak</th><th>Status</th></tr></thead><tbody>
+    ${L.slice(0, 300).map(x => `<tr class="${sgOpen(x) ? '' : 'is-muted'}"><td class="mono text-xs"><button type="button" class="link" data-sg="${esc(x.id)}">${fmtD(x.found)}</button></td><td class="text-sm">${esc(x.place)}<div class="text-xs muted">${esc(drvLbl(SG_KIND, x.kind))}${x.desc ? ': ' + esc(x.desc) : ''}</div></td><td class="text-sm">${x.pen ? pill('Gjennomtrenges', 'crit', 'nodot') + (x.surf ? ' ' + esc(x.surf) : '') : ''}${x.auth ? `<div class="text-xs muted">Myndigheten varslet ${fmtD(x.auth)}</div>` : ''}</td><td class="text-sm">${esc(x.meas || '')}</td><td>${sgOpen(x) ? pill('Åpen', 'warn') : pill('Lukket ' + fmtD(x.closed), 'muted')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Ingen registreringer.</td></tr>'}</tbody></table></div></section>`;
+}
+function sgForm(id) {
+  const x0 = id ? sgAll().find(x => x.id === id) : null; if (id && !x0) return toast('Registreringen finnes ikke.');
+  const ed = !!CTX.canEdit, dis = ed ? '' : 'disabled', d = x0 || {found:today(), kind:'obst', place:'', desc:'', height:'', pen:false, surf:'', auth:'', meas:'', closed:'', rep:''};
+  MODAL_OK = true;
+  openModal(x0 ? 'Omgivelser: ' + d.place : 'Registrer hinder eller aktivitet', `<form id="sgForm" class="grid gap-3">
+    <div class="grid gap-3 sm:grid-cols-2">${fld('Funnet', inp('sgF', d.found, 'date', 'required ' + dis))}${fld('Type', sel('sgK', SG_KIND, d.kind, dis))}</div>
+    ${fld('Sted', inp('sgP', d.place, 'text', 'required maxlength="120" placeholder="F.eks. byggekran 1,2 km nord for terskel 25" ' + dis))}
+    ${fld('Beskrivelse', txt('sgD', d.desc, 2, 'maxlength="400" placeholder="F.eks. høyde, merking og lys, hvem som eier eller driver" ' + dis))}
+    <label class="check"><input type="checkbox" id="f-sgPen" ${d.pen ? 'checked' : ''} ${dis}><span>Gjennomtrenger en hinderflate eller beskyttelsesflate (ADR.OPS.B.075(a)(1))</span></label>
+    <div class="grid gap-3 sm:grid-cols-2">${fld('Hvilken flate', inp('sgS', d.surf || '', 'text', 'maxlength="80" placeholder="F.eks. innflygingsflaten for 25" ' + dis))}${fld('Myndigheten varslet', inp('sgA', d.auth || '', 'date', dis))}</div>
+    ${fld('Tiltak for å redusere risikoen', txt('sgM', d.meas || '', 2, 'maxlength="500" placeholder="F.eks. krav om hinderlys, NOTAM, kontakt med kommunen eller eieren" ' + dis), 'ADR.OPS.B.075(b), AMC1 (c)')}
+    <div class="grid gap-3 sm:grid-cols-2">${fld('Sak', inp('sgR', d.rep || '', 'text', 'maxlength="40" placeholder="F.eks. RAP-0042" ' + dis))}${x0 ? fld('Lukket', inp('sgX', d.closed || '', 'date', dis), 'Når hinderet er fjernet, eller risikoen er håndtert') : ''}</div>
+    <p class="text-xs muted">En registrering kan ikke slettes. Lukk den når hinderet er fjernet eller risikoen er håndtert.</p>
+    <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>${ed ? 'Avbryt' : 'Lukk'}</button>${ed ? '<button class="btn btn-primary">Lagre registrering</button>' : ''}</div></form>`, {onMount: b => {
+      $('#sgForm', b).addEventListener('submit', e => { e.preventDefault(); if (!ed) return; const v = k => String(($('#f-' + k, b) || {}).value || '').trim();
+        const x = {found:v('sgF'), kind:v('sgK'), place:v('sgP').slice(0, 120), desc:v('sgD').slice(0, 400), pen:!!$('#f-sgPen', b).checked, surf:v('sgS').slice(0, 80), auth:v('sgA'), meas:v('sgM').slice(0, 500), rep:v('sgR').slice(0, 40), closed:x0 ? v('sgX') : ''};
+        if (!SG_KIND.some(([k]) => k === x.kind) || !x.place) return toast('Skriv sted og velg type.');
+        if ([x.found, x.auth, x.closed].some(t => t && t > today())) return toast('Datoene kan ikke være frem i tid.');
+        if (x.closed && !x.meas) return toast('Beskriv tiltaket før registreringen lukkes (ADR.OPS.B.075(b)).');
+        if (x.closed && x.pen && !x.auth) return toast('Hinderflaten gjennomtrenges. Registrer når myndigheten ble varslet før registreringen lukkes.');
+        if (x0) Object.assign(x0, x, {editBy:MY_NAME, editAt:today()}); else (S.safeguard = S.safeguard || []).push({id:'OMG-' + uid(), ...x, by:MY_NAME, createdBy:U.id || '', at:today()});
+        closeModal(); save('Omgivelser: registrering lagret', x.place); render(); });
+    }});
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-sgnew]')) return sgForm();
+  const x = e.target.closest('[data-sg]'); if (x) return sgForm(x.dataset.sg);
+});
+/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031). 1.65.0: overlevering (ADR.OPS.B.003). 1.66.0: NOTAM (ADR.OPS.A.057). 1.67.0: flyplassdata (ADR.OPS.A.005) og rapportering til AIS (ADR.OPS.A.015). 1.68.0: sikkerhetsprogrammer (ADR.OR.D.027). 1.69.0: registre (ADR.OR.D.035). 1.70.0: vinterbaner (ADR.OPS.B.036). 1.71.0: vedlikehold (ADR.OPS.C.005, C.010 og C.015). 1.74.0: nattoperasjoner (ADR.OPS.B.040). 1.75.0: vern av omgivelsene (ADR.OPS.B.075).
    For hvert punkt: dekket eller ikke, og hvor i prosedyren det står. Samme mønster som snøplanen (1.44.0). Bare EASA-plasser. */
 const PROC_DEFS = [
   {key:'b028', title:'Slep av fly', ref:'ADR.OPS.B.028', amc:'AMC1 ADR.OPS.B.028', items:[
@@ -5352,7 +5402,14 @@ const PROC_DEFS = [
   {key:'b040', title:'Nattoperasjoner', ref:'ADR.OPS.B.040', amc:'ADR.OPS.B.040 og AMC1', items:[
     ['na', 'Plassen brukes ikke om natten. Kryss bare av her, og la resten stå, hvis det er tilfellet'],
     ['a', 'Midler og prosedyrer gir trygge forhold for drift om natten (ADR.OPS.B.040)'],
-    ['v', 'Visuelle hjelpemidler er installert, brukes og vedlikeholdes i samarbeid med lufttrafikktjenesten (AMC1)']]}];
+    ['v', 'Visuelle hjelpemidler er installert, brukes og vedlikeholdes i samarbeid med lufttrafikktjenesten (AMC1)']]},
+  /* 1.75.0: vern av omgivelsene (ADR.OPS.B.075 med AMC1, GM1 og GM2 (a)(1)). Funnene føres under Omgivelser. */
+  {key:'b075', title:'Vern av omgivelsene', ref:'ADR.OPS.B.075', amc:'AMC1, GM1 og GM2 ADR.OPS.B.075', items:[
+    ['a', 'Prosedyrer for å overvåke hinderflater og andre flater, merking og lys på hindre, og aktivitet og arealbruk (ADR.OPS.B.075(a), AMC1 (a))'],
+    ['b', 'Området som overvåkes, er avtalt med myndigheten og omfatter det som kan ses under inspeksjonene av manøvreringsområdet (AMC1 (b))'],
+    ['c', 'Prosedyrer for å redusere risikoen, med omfang, oppgaver og ansvar (ADR.OPS.B.075(b), AMC1 (c))'],
+    ['d', 'Hindre og turbulens, farlige lys, blending, forstyrrelse av samband, navigasjon og overvåking, og bakkelys vurderes (AMC1 (d))'],
+    ['s', 'Flater etter PANS-OPS og vern av samband, navigasjon og overvåking er med (GM1 og GM2 (a)(1))']]}];
 const procP = k => ((S && S.procChecks) || {})[k] || {};
 function procTasks() {
   if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];

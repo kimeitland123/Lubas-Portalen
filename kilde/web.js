@@ -1007,7 +1007,10 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.74.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.75.0 (testfase)', date: '13.12.2026', items: [
+  'Sikring på EASA-plass: ny fane for omgivelser. Hindre, merking og lys på hindre, blending, farlige lys, forstyrrelser og annen aktivitet rundt plassen registreres med tiltak. LuBaS gir oppgave om å varsle myndigheten når en hinderflate gjennomtrenges.',
+  'Prosedyrer på EASA-plass: vernet av omgivelsene kontrolleres mot regelverket.'] },
+{ v: 'LuBaS 1.74.0 (testfase)', date: '13.12.2026', items: [
   'Endringer på EASA-plass: når en endring gjelder fly som er større enn det plassen er sertifisert for, vises de 18 egenskapene som skal vurderes. Endringen kan ikke sendes til godkjenning før alle er vurdert.',
   'Prosedyrer på EASA-plass: nattoperasjoner kontrolleres mot regelverket.'] },
 { v: 'LuBaS 1.73.0 (testfase)', date: '13.12.2026', items: [

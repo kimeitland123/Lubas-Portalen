@@ -561,10 +561,24 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     o.stopp = !chEasaOk(c) && b090Miss(c).length === 18; c.b090 = Object.fromEntries(B090_CHR.map(([k]) => [k, true])); o.ok = chEasaOk(c);
     return o; }) : {};
   ok(b90.skjult && b90.vist && b90.stopp && b90.ok, 'EASA (1.74.0): endring for fly som overskrider plassens egenskaper krever vurdering av alle 18 egenskapene ' + JSON.stringify(b90));
+  // Omgivelser (1.75.0, ADR.OPS.B.075)
+  const sgt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      UI.sikTab = 'omgivelser'; LPP_go('sikring'); await vent(400); document.querySelector('[data-sgnew]').click(); await vent(300);
+      const s = (id, val) => { document.getElementById('f-' + id).value = val; }, btn = () => document.querySelector('#sgForm button.btn-primary').click();
+      s('sgP', 'Testkran nord'); document.getElementById('f-sgPen').checked = true; btn(); await vent(600);
+      const x = sgAll().find(y => y.place === 'Testkran nord'); o.oppg = !!x && myTasks().some(t => t.id === 'sg-auth:' + x.id) && myTasks().some(t => t.id === 'sg-meas:' + x.id);
+      sgForm(x.id); await vent(300); s('sgX', today()); btn(); await vent(300); o.tiltak = msg.some(m => /Beskriv tiltaket/.test(m));
+      s('sgM', 'Hinderlys og NOTAM'); btn(); await vent(300); o.myndighet = msg.some(m => /når myndigheten ble varslet/.test(m));
+      s('sgA', today()); btn(); await vent(600); o.lukket = !sgOpen(x) && !myTasks().some(t => /^sg-/.test(t.id) && t.ref === x.id);
+    } finally { window.toast = t0; }
+    UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(sgt.oppg && sgt.tiltak && sgt.myndighet && sgt.lukket, 'EASA (1.75.0): hindre og aktivitet i omgivelsene med varsling av myndigheten og tiltak før lukking ' + JSON.stringify(sgt));
   // Prosedyrer for slep av fly og kontroll av fotgjengere (1.55.0, ADR.OPS.B.028 og B.033)
   const prt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.procChecks;
     UI.sikTab = 'prosedyrer'; LPP_go('sikring'); await vent(400);
-    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005', 'b020', 'b016', 'b027', 'b031', 'b003', 'a057', 'a005', 'a015', 'd027', 'd035', 'b036', 'c005', 'c010', 'c015', 'b040'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
+    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005', 'b020', 'b016', 'b027', 'b031', 'b003', 'a057', 'a005', 'a015', 'd027', 'd035', 'b036', 'c005', 'c010', 'c015', 'b040', 'b075'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
     const f = document.querySelector('[data-procform="b028"]'); o.punkter = f.querySelectorAll('[name^="ok:"]').length === 11;
     f.querySelector('[name="ok:a"]').checked = true; f.querySelector('[name="ref:a"]').value = 'E 8.1'; f.querySelector('button.btn-primary').click(); await vent(600);
     const p = (S.procChecks || {}).b028 || {}; o.lagret = !!(p.items && p.items.a.ok && p.items.a.ref === 'E 8.1');
@@ -572,7 +586,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     const g = document.querySelector('[data-procform="b036"]'); g.querySelector('[name="ok:na"]').checked = true; g.querySelector('button.btn-primary').click(); await vent(600);
     o.ikkeAktuelt = !myTasks().some(t => /^proc-(new|miss):b036$/.test(t.id)) && /Gjelder ikke plassen/.test(document.querySelector('[data-procform="b036"]').textContent);
     S.procChecks = før; if (før === undefined) delete S.procChecks; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
-  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler && prt.ikkeAktuelt, 'EASA (1.55.0–1.74.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly, beredskapsplanen, viltprogrammet, FOD-programmet, kjøring, kommunikasjon, overlevering, NOTAM, flyplassdata, rapportering til AIS, sikkerhetsprogrammene, registrene, vinterbaner, vedlikeholdet og nattoperasjoner kontrolleres mot regelverket ' + JSON.stringify(prt));
+  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler && prt.ikkeAktuelt, 'EASA (1.55.0–1.75.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly, beredskapsplanen, viltprogrammet, FOD-programmet, kjøring, kommunikasjon, overlevering, NOTAM, flyplassdata, rapportering til AIS, sikkerhetsprogrammene, registrene, vinterbaner, vedlikeholdet, nattoperasjoner og vern av omgivelsene kontrolleres mot regelverket ' + JSON.stringify(prt));
   // Nye utgaver av sertifiseringsspesifikasjonene (1.57.0, ADR.OR.B.050)
   const cst = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.csReviews, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);

@@ -172,6 +172,9 @@ final class Sms {
       $forL = []; foreach ((array)felt($gammel, 'lightChk', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forL[$x->id] = J($x);
       $etterL = []; foreach ((array)felt($resultat, 'lightChk', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterL[$x->id] = J($x);
       foreach ($forL as $id => $t) if (!isset($etterL[$id]) || $etterL[$id] !== $t) feil('lightChk', 'Registrerte lyskontroller kan ikke endres eller slettes. Registrer en ny kontroll.', 409);
+      /* Omgivelser (1.75.0, ADR.OPS.B.075): en registrering kan ikke slettes. */
+      $etterO = []; foreach ((array)felt($resultat, 'safeguard', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterO[$x->id] = true;
+      foreach ((array)felt($gammel, 'safeguard', []) as $x) if (er_obj($x) && is_string(felt($x, 'id')) && !isset($etterO[$x->id])) feil('safeguard', 'En registrering om omgivelsene kan ikke slettes. Lukk den i stedet.', 409);
       /* NOTAM (1.66.0, ADR.OPS.A.057(f)): en registrert NOTAM kan ikke slettes. */
       $etterN = []; foreach ((array)felt($resultat, 'notams', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterN[$x->id] = true;
       foreach ((array)felt($gammel, 'notams', []) as $x) if (er_obj($x) && is_string(felt($x, 'id')) && !isset($etterN[$x->id])) feil('notams', 'En registrert NOTAM kan ikke slettes. Send en ny NOTAM som erstatter eller kansellerer den.', 409);
