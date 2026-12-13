@@ -4738,7 +4738,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-rcrnew]')) return rcrForm();
   const x = e.target.closest('[data-rcr]'); if (x) return rcrForm(x.dataset.rcr);
 });
-/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)).
+/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030).
    For hvert punkt: dekket eller ikke, og hvor i prosedyren det står. Samme mønster som snøplanen (1.44.0). Bare EASA-plasser. */
 const PROC_DEFS = [
   {key:'b028', title:'Slep av fly', ref:'ADR.OPS.B.028', amc:'AMC1 ADR.OPS.B.028', items:[
@@ -4755,7 +4755,17 @@ const PROC_DEFS = [
     ['m3', 'Tider og laveste sikt for adgang. Ikke adgang når lavsiktsprosedyrer gjelder (ADR.OPS.B.033(b)(2)(iii), AMC1 (b)(3))'],
     ['m4', 'Tillatelse fra lufttrafikktjenesten før og kontakt etter. Egen tillatelse for rullebane og banens sikkerhetsområde (ADR.OPS.B.033(b)(2)(ii), AMC1 (b)(4))'],
     ['m5', 'Kommunikasjon med egen enhet hos operatøren (AMC1 (b)(5))'], ['m6', 'Tiltak ved bortfall av radiosamband (AMC1 (b)(6))'], ['m7', 'Vikeplikt mellom kjøretøy, fotgjengere og fly (AMC1 (b)(7))'],
-    ['eq', 'Utstyr: synlighetsklær, kart, radio på frekvensen til lufttrafikktjenesten (ADR.OPS.B.033(b)(2)(i), AMC1 ADR.OPS.B.033(b)(a))'], ['co', 'Prosedyrene er samordnet med lufttrafikktjenesten (AMC1 ADR.OPS.B.033(b)(c))']]}];
+    ['eq', 'Utstyr: synlighetsklær, kart, radio på frekvensen til lufttrafikktjenesten (ADR.OPS.B.033(b)(2)(i), AMC1 ADR.OPS.B.033(b)(a))'], ['co', 'Prosedyrene er samordnet med lufttrafikktjenesten (AMC1 ADR.OPS.B.033(b)(c))']]},
+  /* 1.56.0: SMGCS (ADR.OPS.B.030 med AMC1 (a), (a)(3), (b) og (c)). */
+  {key:'b030', title:'SMGCS', ref:'ADR.OPS.B.030', amc:'ADR.OPS.B.030 og AMC1', items:[
+    ['a1', 'Systemet tar hensyn til trafikktetthet, sikt, orientering for piloter, kjøretøy og fotgjengere, utformingen av plassen og kjøretøytrafikk (ADR.OPS.B.030(a)(1), AMC1 (a))'],
+    ['a2', 'Systemet skal bidra til å hindre inntrenging på aktiv rullebane og kollisjoner på bevegelsesområdet (ADR.OPS.B.030(a)(2))'],
+    ['a3', 'Hjelpemidler og prosedyrer er på plass, også styring av stoppbarer og senterlinjelys der det brukes (ADR.OPS.B.030(a)(3), AMC1 (a)(3))'],
+    ['b', 'Behovet for standard takseruter er vurdert sammen med lufttrafikktjenesten (ADR.OPS.B.030(b))'],
+    ['b1', 'Standard takseruter er direkte og enkle, har egne betegnelser og passer for det største flyet. Gjelder når de finnes (AMC1 (b)(a))'],
+    ['b2', 'Standard takseruter er sendt til AIS for AIP og vist på kart, med overgangspunkter mellom ansvarsområder. Gjelder når de finnes (ADR.OPS.B.030(b)(2), AMC1 (b)(b))'],
+    ['c', 'Bruk av transponder er samordnet og sendt til AIP, med faser, områder og tiltak mot falske ACAS-varsler. Gjelder når SMGCS krever transponder (ADR.OPS.B.030(c), AMC1 (c))'],
+    ['d', 'Prosedyrene for SMGCS er utviklet sammen med lufttrafikktjenesten (ADR.OPS.B.030(d))']]}];
 const procP = k => ((S && S.procChecks) || {})[k] || {};
 function procTasks() {
   if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];
