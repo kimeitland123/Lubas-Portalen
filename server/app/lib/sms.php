@@ -190,6 +190,10 @@ final class Sms {
       $forS = []; foreach ((array)felt($gammel, 'wildSent', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forS[$x->id] = J($x);
       $etterS = []; foreach ((array)felt($resultat, 'wildSent', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterS[$x->id] = J($x);
       foreach ($forS as $id => $t) if (!isset($etterS[$id]) || $etterS[$id] !== $t) feil('wildSent', 'En registrert oversendelse av viltdata kan ikke endres eller slettes. Registrer en ny.', 409);
+      /* Vurdering av viltfaren (1.93.0, ADR.OPS.B.020(a) og GM1): en vurdering kan ikke endres eller slettes. */
+      $forA = []; foreach ((array)felt($gammel, 'wildAssess', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forA[$x->id] = J($x);
+      $etterA = []; foreach ((array)felt($resultat, 'wildAssess', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterA[$x->id] = J($x);
+      foreach ($forA as $id => $t) if (!isset($etterA[$id]) || $etterA[$id] !== $t) feil('wildAssess', 'En vurdering av viltfaren kan ikke endres eller slettes. Gjør en ny vurdering.', 409);
       /* Rollekombinasjoner (EASA): stoppes før noe lagres. */
       if (!$admin) Rollekombinasjoner::sjekkRegister($u, $aid, $gammel, $resultat);
       /* Aksept, godkjenning og lukking: rollen sjekkes, og navn og tid settes her (K1, K4). */

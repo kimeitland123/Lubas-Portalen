@@ -447,6 +447,25 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     UI.sikTab = 'kontroller'; return o; }) : {};
   ok(vlt.antall && vlt.lagret && vlt.analyse && vlt.vist && vlt.artFelt && vlt.artSkjult, 'EASA (1.61.0): viltlogg med art, antall, sted, tiltak og resultat, og analyse per art med kollisjoner ' + JSON.stringify(vlt));
+  // Vurdering av viltfaren og rapport til myndigheten (1.93.0, ADR.OPS.B.020(a) og (c), AMC1 (b) og (c), GM1)
+  const vva = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      o.oppg = myTasks().some(t => t.id === 'wild-ass'); UI.sikTab = 'vilt'; LPP_go('sikring'); await vent(400);
+      document.querySelector('[data-wildass]').click(); await vent(300); const f = document.getElementById('wildAssForm');
+      o.forfylt = /Testmåke/.test(f.textContent); f.elements.waComp.value = 'Viltkontrollør med kurs'; f.elements.waConc.value = 'Måker ved sørenden er største fare.';
+      const tom = [...f.querySelectorAll('input[name^="wn"]')].find(x => x.type !== 'hidden'); tom.value = 'Testgås'; const i = tom.name.slice(2);
+      f.querySelectorAll('select[name^="wp"]').forEach(x => { if (f.elements['wn' + x.name.slice(2)].value) x.value = '1'; }); f.querySelectorAll('select[name^="ws"]').forEach(x => { if (f.elements['wn' + x.name.slice(2)].value) x.value = 'E'; });
+      f.elements['wp' + i].value = '5'; f.elements['ws' + i].value = 'A'; f.dispatchEvent(new Event('change')); document.getElementById('f-waProb').checked = true;
+      f.querySelector('button.btn-primary').click(); await vent(300); o.tiltak = msg.some(m => /Skriv tiltak for Testgås/.test(m)) && !wildAss().length;
+      f.elements['wt' + i].value = 'Skremming og jakt'; f.querySelector('button.btn-primary').click(); await vent(600);
+      const x = wildAss()[0]; o.lagret = !!x && x.species.some(y => y.name === 'Testgås' && y.lvl === 'Intolerabel' && y.act) && x.problem && /Viltproblem/.test(document.getElementById('wildAssPanel').textContent);
+      o.varsel = myTasks().some(t => t.id === 'wild-notify') && !myTasks().some(t => t.id === 'wild-ass');
+      document.querySelector('[data-wildsent]').click(); await vent(300); document.getElementById('f-wsType').value = 'varsel'; document.getElementById('f-wsRcpt').value = 'Myndigheten'; document.getElementById('f-wsWhat').value = 'Varsel om måker'; document.querySelector('#wildSentForm button.btn-primary').click(); await vent(600);
+      o.sendt = wildSent().some(y => y.type === 'varsel') && !myTasks().some(t => t.id === 'wild-notify') && /Rapportert til myndigheten/.test(document.getElementById('view').textContent);
+    } finally { window.toast = t0; }
+    UI.sikTab = 'kontroller'; return o; }) : {}; /* Vurderinger og rapporter kan ikke slettes, så testdataene blir liggende. */
+  ok(vva.oppg && vva.forfylt && vva.tiltak && vva.lagret && vva.varsel && vva.sendt, 'EASA (1.93.0): vurdering av viltfaren per art med risikomatrisen, tiltak for høy risiko, varsel til myndigheten ved viltproblem ' + JSON.stringify(vva));
   // Kjøretillatelser for førere (1.63.0, ADR.OPS.B.024)
   const dvt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.drvAuth, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);
