@@ -552,10 +552,19 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     S.hotspots = før || []; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
   ok(hst.lagret && hst.oppg && hst.aip && hst.kode, 'EASA (1.73.0): hot spots med tiltak, oppgave til faren er fjernet eller sendt til AIS, og unik kode ' + JSON.stringify(hst));
+  // Fly som overskrider plassens egenskaper (1.74.0, ADR.OPS.B.090)
+  const b90 = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {};
+    LPP_go('endringer'); await vent(400); chForm(null, {title:'Test B090'}); await vent(400);
+    const ov = document.querySelector('#chEdit [name="gm1:over"]'); o.skjult = document.getElementById('chB090').hidden; ov.checked = true; ov.dispatchEvent(new Event('change'));
+    o.vist = !document.getElementById('chB090').hidden && document.querySelectorAll('#chB090 [name^="b090:"]').length === 18; closeModal();
+    const c = {easaCat:'forhand', gm1:{over:true}, parties:'x', compliance:'y', affected:'z', b090:{}};
+    o.stopp = !chEasaOk(c) && b090Miss(c).length === 18; c.b090 = Object.fromEntries(B090_CHR.map(([k]) => [k, true])); o.ok = chEasaOk(c);
+    return o; }) : {};
+  ok(b90.skjult && b90.vist && b90.stopp && b90.ok, 'EASA (1.74.0): endring for fly som overskrider plassens egenskaper krever vurdering av alle 18 egenskapene ' + JSON.stringify(b90));
   // Prosedyrer for slep av fly og kontroll av fotgjengere (1.55.0, ADR.OPS.B.028 og B.033)
   const prt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.procChecks;
     UI.sikTab = 'prosedyrer'; LPP_go('sikring'); await vent(400);
-    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005', 'b020', 'b016', 'b027', 'b031', 'b003', 'a057', 'a005', 'a015', 'd027', 'd035', 'b036', 'c005', 'c010', 'c015'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
+    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005', 'b020', 'b016', 'b027', 'b031', 'b003', 'a057', 'a005', 'a015', 'd027', 'd035', 'b036', 'c005', 'c010', 'c015', 'b040'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
     const f = document.querySelector('[data-procform="b028"]'); o.punkter = f.querySelectorAll('[name^="ok:"]').length === 11;
     f.querySelector('[name="ok:a"]').checked = true; f.querySelector('[name="ref:a"]').value = 'E 8.1'; f.querySelector('button.btn-primary').click(); await vent(600);
     const p = (S.procChecks || {}).b028 || {}; o.lagret = !!(p.items && p.items.a.ok && p.items.a.ref === 'E 8.1');
@@ -563,7 +572,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     const g = document.querySelector('[data-procform="b036"]'); g.querySelector('[name="ok:na"]').checked = true; g.querySelector('button.btn-primary').click(); await vent(600);
     o.ikkeAktuelt = !myTasks().some(t => /^proc-(new|miss):b036$/.test(t.id)) && /Gjelder ikke plassen/.test(document.querySelector('[data-procform="b036"]').textContent);
     S.procChecks = før; if (før === undefined) delete S.procChecks; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
-  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler && prt.ikkeAktuelt, 'EASA (1.55.0–1.71.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly, beredskapsplanen, viltprogrammet, FOD-programmet, kjøring, kommunikasjon, overlevering, NOTAM, flyplassdata, rapportering til AIS, sikkerhetsprogrammene, registrene, vinterbaner og vedlikeholdet kontrolleres mot regelverket ' + JSON.stringify(prt));
+  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler && prt.ikkeAktuelt, 'EASA (1.55.0–1.74.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly, beredskapsplanen, viltprogrammet, FOD-programmet, kjøring, kommunikasjon, overlevering, NOTAM, flyplassdata, rapportering til AIS, sikkerhetsprogrammene, registrene, vinterbaner, vedlikeholdet og nattoperasjoner kontrolleres mot regelverket ' + JSON.stringify(prt));
   // Nye utgaver av sertifiseringsspesifikasjonene (1.57.0, ADR.OR.B.050)
   const cst = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.csReviews, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);
