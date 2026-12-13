@@ -456,7 +456,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.93.0 (testfase)';
+const VER = 'LuBaS 1.94.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -1096,6 +1096,8 @@ const regsOfDraft = d => ['mil', 'easa', 'bsl'].filter(r => d[r]);
 const apProfileLabel = a => apProf(a).regs.map(r => REG_LABEL[r]).join(' · ');
 /* Nasjonal godkjenning (BSL) vises når Master Admin har slått den på, eller når plassen alt har BSL. */
 const bslOn = () => !!(S.data.meta && S.data.meta.bsl && S.data.meta.bsl.paa);
+/* 1.94.0: sertifikatet på EASA-plass (ADR.OR.B.005, B.030 og B.035). */
+const CERT_ST = [['gyldig', 'Gyldig'], ['overgitt', 'Overgitt'], ['tilbakekalt', 'Tilbakekalt']];
 function apBslForm(d) {
   const b = bslInfo(d), typer = d.flytyper || [], heli = d.plasstype === 'heli';
   const sel = (k, opts, lab, id) => `<div><label class="label" for="${id}">${lab}</label><select id="${id}" class="select" data-bind="ui.airports.draft.${k}" data-change="apProfile">${opts.map(([v, l]) => `<option value="${v}" ${(d[k] || '') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
@@ -1133,7 +1135,13 @@ function apProfileForm(d, isNew) {
     ${visBsl ? `<label class="check"><input type="checkbox" data-bind="ui.airports.draft.bsl" data-change="apProfile" ${d.bsl ? 'checked' : ''} ${d.easa ? 'disabled' : ''}><span><b>Nasjonal godkjenning (BSL)</b>: nasjonale forskrifter. Myndighet: Luftfartstilsynet. Kan ikke kombineres med EASA.</span></label>${d.bsl ? apBslForm(d) : ''}` : ''}
     ${d.easa ? `<div class="grid gap-3 sm:grid-cols-3 mt-1">
       <div><label class="label" for="apCert">Sertifikatnummer</label><input id="apCert" class="input font-mono" maxlength="60" data-bind="ui.airports.draft.certNo" value="${esc(d.certNo || '')}"></div>
+      <div><label class="label" for="apCertFra">Sertifikatet utstedt</label><input id="apCertFra" class="input" type="date" data-bind="ui.airports.draft.certIssued" value="${esc(d.certIssued || '')}"></div>
+      <div><label class="label" for="apCertSt">Sertifikatet</label><select id="apCertSt" class="select" data-bind="ui.airports.draft.certStatus" data-change="apProfile">${CERT_ST.map(([v, l]) => `<option value="${v}" ${(d.certStatus || 'gyldig') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
     </div>
+    <div><label class="label" for="apCertTerms">Vilkår og rettigheter i sertifikatet (ADR.OR.B.030)</label><textarea id="apCertTerms" class="input" rows="3" maxlength="1000" data-bind="ui.airports.draft.certTerms" placeholder="F.eks. drift, kodenummer og -bokstav, instrumentinnflyging, unntak og vilkår">${esc(d.certTerms || '')}</textarea></div>
+    ${(d.certStatus || 'gyldig') !== 'gyldig' ? `<div class="grid gap-3 sm:grid-cols-3"><div><label class="label" for="apCertSlutt">${d.certStatus === 'overgitt' ? 'Overgitt' : 'Tilbakekalt'} dato</label><input id="apCertSlutt" class="input" type="date" data-bind="ui.airports.draft.certEnd" value="${esc(d.certEnd || '')}"></div>
+      <div><label class="label" for="apCertRet">Returnert til myndigheten</label><input id="apCertRet" class="input" type="date" data-bind="ui.airports.draft.certReturned" value="${esc(d.certReturned || '')}"></div></div>
+      <p class="text-xs text-muted">Sertifikatet skal returneres til myndigheten uten opphold (ADR.OR.B.035(b)).</p>` : ''}
     <label class="check"><input type="checkbox" data-bind="ui.airports.draft.lessComplex" data-change="apProfile" ${d.lessComplex ? 'checked' : ''}><span><b>Mindre kompleks organisasjon</b>: settes etter avklaring med Luftfartstilsynet. Styrer hvilke roller én person kan ha samtidig.</span></label>
     ${d.lessComplex ? `<div><label class="label" for="apLcRef">Hvor avklaringen er dokumentert</label><input id="apLcRef" class="input" maxlength="300" data-bind="ui.airports.draft.lessComplexRef" value="${esc(d.lessComplexRef || '')}" placeholder="F.eks. brev fra Luftfartstilsynet, dato og referanse"></div>` : ''}
     ${!isNew && !was ? '<p class="text-xs text-muted">Landingsplassen er i drift. Når EASA krysses av nå, kommer EASA-innholdet som forslag. Safety Manager tar det i bruk.</p>' : ''}` : ''}
@@ -1940,11 +1948,11 @@ const Actions = {
     try { const j = await UserSvc.update(id, body); await refreshStaff(); u.list = u.list.map(x => x.id === id ? j.user : x); delete u.drafts[id]; Toast.ok(`${j.user.name || j.user.email} er oppdatert.`); renderMain(); }
     catch (e) { Toast.err(dbMsg(e)); }
   },
-  apNew() { S.ui.airports.editing = 'new'; S.ui.airports.draft = { name: '', icao: '', mil: true, easa: false, certNo: '', codeNumber: '', lessComplex: false, lessComplexRef: '', kunde: (((S.ui.kunder || {}).list || [])[0] || { id: 'k1' }).id, bestAv: '', bestRef: '', keyPeople: {}, newUsers: {} }; if (!S.ui.users.list && !S.ui.users.loading) loadUsers().then(() => S.view === 'flyplasser' && renderMain()); renderMain(); const n = $('#apName'); n && n.focus(); },
+  apNew() { S.ui.airports.editing = 'new'; S.ui.airports.draft = { name: '', icao: '', mil: true, easa: false, certNo: '', certIssued: '', certTerms: '', certStatus: 'gyldig', certEnd: '', certReturned: '', codeNumber: '', lessComplex: false, lessComplexRef: '', kunde: (((S.ui.kunder || {}).list || [])[0] || { id: 'k1' }).id, bestAv: '', bestRef: '', keyPeople: {}, newUsers: {} }; if (!S.ui.users.list && !S.ui.users.loading) loadUsers().then(() => S.view === 'flyplasser' && renderMain()); renderMain(); const n = $('#apName'); n && n.focus(); },
   apEdit(el) { if (el.dataset.go && S.view !== 'flyplasser') { location.hash = 'flyplasser'; } const a = S.data.airports[el.dataset.id]; S.ui.airports.editing = a.id; const ap = apProf(a), pr = { mil: ap.mil, easa: ap.easa, bsl: ap.bsl, ...clone(Object.fromEntries([...PROFIL_FELT, ...EASA_PROFIL, ...MIL_PROFIL, ...BSL_FELT].filter(k => a[k] !== undefined && a[k] !== null).map(k => [k, a[k]]))) };
     /* Plass fra før 1.4.0: lavsikt, vinterbane og forplasstjeneste står på til noen tar dem av. Da vises alle kravene som før. */
     if (ap.easa) ['lavsikt', 'vinterbane', 'ams'].forEach(k => { if (a[k] === undefined) pr[k] = true; });
-    S.ui.airports.draft = { name: a.name, icao: a.icao || '', ...pr, certNo: a.certNo || '', codeNumber: a.codeNumber ? String(a.codeNumber) : '', lessComplex: !!a.lessComplex, lessComplexRef: a.lessComplexRef || '', kunde: a.kunde || 'k1', bestAv: '', bestRef: '' }; renderMain(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+    S.ui.airports.draft = { name: a.name, icao: a.icao || '', ...pr, certNo: a.certNo || '', certIssued: a.certIssued || '', certTerms: a.certTerms || '', certStatus: a.certStatus || 'gyldig', certEnd: a.certEnd || '', certReturned: a.certReturned || '', codeNumber: a.codeNumber ? String(a.codeNumber) : '', lessComplex: !!a.lessComplex, lessComplexRef: a.lessComplexRef || '', kunde: a.kunde || 'k1', bestAv: '', bestRef: '' }; renderMain(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   kundeNew() { S.ui.kunder.form = { navn: '', militaer: false }; renderMain(); const n = $('#kuNavn'); n && n.focus(); },
   kundeEdit(el) { const x = (S.ui.kunder.list || []).find(k => k.id === el.dataset.id); if (!x) return; S.ui.kunder.form = clone(x); renderMain(); const n = $('#kuNavn'); n && n.focus(); },
   kundeCancel() { S.ui.kunder.form = null; renderMain(); },
@@ -1986,11 +1994,16 @@ const Actions = {
     if (!d.mil && !d.easa && !d.bsl) return Toast.warn('Kryss av for minst ett regelverk.');
     if (d.bsl && d.easa) return Toast.warn('En plass kan ikke være både EASA-sertifisert og ha nasjonal godkjenning (BSL).');
     if (d.easa && d.lessComplex && !String(d.lessComplexRef || '').trim()) return Toast.warn('Før opp hvor avklaringen med Luftfartstilsynet er dokumentert.');
+    if (d.easa && (d.certStatus || 'gyldig') !== 'gyldig' && !d.certEnd) return Toast.warn('Skriv datoen sertifikatet ble overgitt eller tilbakekalt.');
+    if (d.easa && [d.certIssued, d.certEnd, d.certReturned].some(x => x && x > lppDay())) return Toast.warn('Datoene for sertifikatet kan ikke være frem i tid.');
+    if (d.easa && d.certReturned && d.certEnd && d.certReturned < d.certEnd) return Toast.warn('Sertifikatet kan ikke være returnert før det ble overgitt eller tilbakekalt.');
     const why = apOrderWhy(d, u.editing === 'new');
     if (why.length && (!String(d.bestAv || '').trim() || !String(d.bestRef || '').trim())) return Toast.warn('Skriv hvem hos kunden som ba om dette, og henvis til bestillingen.');
     const id = u.editing === 'new' ? uid('a') : u.editing; const prev = S.data.airports[id] || {};
     const a = { ...prev, id, name: d.name.trim(), icao: d.icao.trim().toUpperCase(), regelverk: regsOfDraft(d), mil: !!d.mil, easa: !!d.easa, updatedAt: nowIso(), createdAt: prev.createdAt || nowIso() };
-    if (d.easa) Object.assign(a, { certNo: String(d.certNo || '').trim(), lessComplex: !!d.lessComplex, lessComplexRef: d.lessComplex ? String(d.lessComplexRef || '').trim() : '' }); else { delete a.certNo; delete a.lessComplex; delete a.lessComplexRef; }
+    if (d.easa) { const st = CERT_ST.some(([v]) => v === d.certStatus) ? d.certStatus : 'gyldig';
+      Object.assign(a, { certNo: String(d.certNo || '').trim(), certIssued: d.certIssued || '', certTerms: String(d.certTerms || '').trim().slice(0, 1000), certStatus: st, certEnd: st === 'gyldig' ? '' : d.certEnd || '', certReturned: st === 'gyldig' ? '' : d.certReturned || '', lessComplex: !!d.lessComplex, lessComplexRef: d.lessComplex ? String(d.lessComplexRef || '').trim() : '' }); }
+    else { delete a.certNo; delete a.lessComplex; delete a.lessComplexRef; } /* Sertifikatfeltene blir liggende når EASA tas bort (ingen data slettes). */
     /* Felles plassprofil (ICAO). Tomme felt lagres ikke. */
     PROFIL_FELT.forEach(k => delete a[k]);
     PROFIL_FELT.forEach(k => { if (d[k] !== undefined && d[k] !== null && d[k] !== '') a[k] = clone(d[k]); });
