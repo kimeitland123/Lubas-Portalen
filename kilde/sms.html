@@ -5199,7 +5199,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-sgnew]')) return sgForm();
   const x = e.target.closest('[data-sg]'); if (x) return sgForm(x.dataset.sg);
 });
-/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031). 1.65.0: overlevering (ADR.OPS.B.003). 1.66.0: NOTAM (ADR.OPS.A.057). 1.67.0: flyplassdata (ADR.OPS.A.005) og rapportering til AIS (ADR.OPS.A.015). 1.68.0: sikkerhetsprogrammer (ADR.OR.D.027). 1.69.0: registre (ADR.OR.D.035). 1.70.0: vinterbaner (ADR.OPS.B.036). 1.71.0: vedlikehold (ADR.OPS.C.005, C.010 og C.015). 1.74.0: nattoperasjoner (ADR.OPS.B.040). 1.75.0: vern av omgivelsene (ADR.OPS.B.075).
+/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031). 1.65.0: overlevering (ADR.OPS.B.003). 1.66.0: NOTAM (ADR.OPS.A.057). 1.67.0: flyplassdata (ADR.OPS.A.005) og rapportering til AIS (ADR.OPS.A.015). 1.68.0: sikkerhetsprogrammer (ADR.OR.D.027). 1.69.0: registre (ADR.OR.D.035). 1.70.0: vinterbaner (ADR.OPS.B.036). 1.71.0: vedlikehold (ADR.OPS.C.005, C.010 og C.015). 1.74.0: nattoperasjoner (ADR.OPS.B.040). 1.75.0: vern av omgivelsene (ADR.OPS.B.075). 1.76.0: stans og stenging (ADR.OPS.B.100).
    For hvert punkt: dekket eller ikke, og hvor i prosedyren det står. Samme mønster som snøplanen (1.44.0). Bare EASA-plasser. */
 const PROC_DEFS = [
   {key:'b028', title:'Slep av fly', ref:'ADR.OPS.B.028', amc:'AMC1 ADR.OPS.B.028', items:[
@@ -5409,7 +5409,16 @@ const PROC_DEFS = [
     ['b', 'Området som overvåkes, er avtalt med myndigheten og omfatter det som kan ses under inspeksjonene av manøvreringsområdet (AMC1 (b))'],
     ['c', 'Prosedyrer for å redusere risikoen, med omfang, oppgaver og ansvar (ADR.OPS.B.075(b), AMC1 (c))'],
     ['d', 'Hindre og turbulens, farlige lys, blending, forstyrrelse av samband, navigasjon og overvåking, og bakkelys vurderes (AMC1 (d))'],
-    ['s', 'Flater etter PANS-OPS og vern av samband, navigasjon og overvåking er med (GM1 og GM2 (a)(1))']]}];
+    ['s', 'Flater etter PANS-OPS og vern av samband, navigasjon og overvåking er med (GM1 og GM2 (a)(1))']]},
+  /* 1.76.0: stans og stenging av rullebanen (ADR.OPS.B.100 (a) og (b) med GM1 (a)). Selve stengingen og gjenåpningen føres i status (1.42.0). */
+  {key:'b100', title:'Stans og stenging av rullebanen', ref:'ADR.OPS.B.100', amc:'ADR.OPS.B.100 (a) og (b), GM1 (a) og AMC1 (b)(5)', items:[
+    ['a', 'Prosedyrene for midlertidig stans og planlagt stenging er laget i samarbeid med lufttrafikktjenesten (ADR.OPS.B.100(a))'],
+    ['g', 'Prosedyrene dekker de vanlige grunnene til uplanlagt stans, som havarert fly, FOD, vilt, droner, lysfeil, snørydding og hendelser med fly (GM1 (a)(b))'],
+    ['b1', 'Roller og ansvar for plassen, lufttrafikktjenesten og andre organisasjoner (ADR.OPS.B.100(b)(1))'],
+    ['b2', 'Adgang for personell til den stengte banen (ADR.OPS.B.100(b)(2))'],
+    ['b3', 'Sikkerhetstiltak etter ADR.OPS.B.070 og ADR.OPS.B.071 (ADR.OPS.B.100(b)(3))'],
+    ['b4', 'NOTAM etter ADR.OPS.A.057, utenom når stansen er ventet å bli kort (ADR.OPS.B.100(b)(4))'],
+    ['b5', 'Tiltak før banen tas i bruk igjen (ADR.OPS.B.100(b)(5), AMC1 (b)(5))']]}];
 const procP = k => ((S && S.procChecks) || {})[k] || {};
 function procTasks() {
   if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];
