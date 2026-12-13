@@ -1007,7 +1007,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.53.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.54.0 (testfase)', date: '13.12.2026', items: [
+  'Baneforhold på EASA-plass: logg over sendte rapporter om baneforhold (RCR) per tredjedel, med RWYCC slik den er vurdert, dekning, dybde og beskrivelse. Forurenset bane krever at rapporten er sendt til AIS, og SLIPPERY WET krever NOTAM. LuBaS regner ikke ut RWYCC, og friksjon føres ikke. Rapportene kan ikke endres eller slettes.'] },
+{ v: 'LuBaS 1.53.0 (testfase)', date: '13.12.2026', items: [
   'Status på EASA-plass: når en bane, taksebane eller del av dem stenges, bekreftes stengt-merking og at lysene er slått av. Lys for utilgjengelig område bekreftes der det trengs. Bekreftelsene står i journalen.'] },
 { v: 'LuBaS 1.52.0 (testfase)', date: '13.12.2026', items: [
   'Kjøretøytillatelse i kjøretøyregisteret: gis når kjøretøyet er merket og lyssatt og har radio på manøvreringsområdet, med områder og kallesignal. Like kallesignaler stoppes. Kallesignal på manøvreringsområdet samordnes med lufttrafikktjenesten. Tillatelsen kan suspenderes eller trekkes tilbake, og gjelder ikke mens kjøretøyet er ute av drift.'] },

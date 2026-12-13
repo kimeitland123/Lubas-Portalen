@@ -240,6 +240,12 @@ T::nektet($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch([
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['vehicles' => $arr(array_merge($vhU, ['recs' => [array_merge($vr1, ['items' => 'Endret']), $vr2]]), $vhU)])], 'vedlikeholdsregistreringer kan ikke endres, heller ikke av Safety Manager', 409);
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['vehicles' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['VEH-T1'], 'nw' => [], 'order' => []]])], 'kjøretøy med vedlikeholdsregistreringer kan ikke slettes', 409);
 
+echo "== Rapporter om baneforhold (1.54.0)\n";
+$rc = ['id' => 'RCR-T1', 'at' => '2026-12-12T06:10', 'rwy' => '07', 'width' => '', 'thirds' => [['code' => 5, 'cov' => 100, 'depth' => 3, 'desc' => 'WET SNOW']], 'remarks' => '', 'ats' => true, 'ais' => true, 'notam' => false, 'by' => 'Bjørn', 'createdBy' => $uA->user['id'], 'saved' => naa()];
+T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['rcr' => $arr($rc)])], 'bruker registrerer en rapport om baneforhold');
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['rcr' => $arr(array_merge($rc, ['rwy' => '25']), $rc)])], 'en sendt rapport kan ikke endres, heller ikke av Safety Manager', 409);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['rcr' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['RCR-T1'], 'nw' => [], 'order' => []]])], 'en sendt rapport kan ikke slettes', 409);
+
 echo "== Journal\n";
 $j1 = ['id' => 'j1', 'at' => '2026-12-10T10:00:00Z', 'by' => 'Bjørn Alfa', 'kind' => 'post', 'text' => 'Vaktskifte', 'ref' => ''];
 T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['journal' => ['t' => 'arr', 'id' => 'id', 'up' => [$j1], 'rm' => [], 'nw' => ['j1'], 'order' => ['j1']]])], 'ny post i journalen');
