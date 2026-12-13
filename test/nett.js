@@ -410,6 +410,32 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     UI.sikTab = 'kontroller'; return o; }) : {};
   ok(rct.ingenFriksjon && rct.ais && rct.notam && rct.lagret && rct.vist, 'EASA (1.54.0): rapport om baneforhold per tredjedel, sendt til AIS når banen er forurenset, NOTAM ved SLIPPERY WET ' + JSON.stringify(rct));
+  // Prosedyrer for slep av fly og kontroll av fotgjengere (1.55.0, ADR.OPS.B.028 og B.033)
+  const prt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.procChecks;
+    UI.sikTab = 'prosedyrer'; LPP_go('sikring'); await vent(400);
+    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
+    const f = document.querySelector('[data-procform="b028"]'); o.punkter = f.querySelectorAll('[name^="ok:"]').length === 11;
+    f.querySelector('[name="ok:a"]').checked = true; f.querySelector('[name="ref:a"]').value = 'E 8.1'; f.querySelector('button.btn-primary').click(); await vent(600);
+    const p = (S.procChecks || {}).b028 || {}; o.lagret = !!(p.items && p.items.a.ok && p.items.a.ref === 'E 8.1');
+    o.mangler = myTasks().some(t => t.id === 'proc-miss:b028' && /mangler 10 av 11/.test(t.text));
+    S.procChecks = før; if (før === undefined) delete S.procChecks; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler, 'EASA (1.55.0–1.59.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata og fjerning av havarert fly kontrolleres mot regelverket ' + JSON.stringify(prt));
+  // Nye utgaver av sertifiseringsspesifikasjonene (1.57.0, ADR.OR.B.050)
+  const cst = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.csReviews, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      LPP_go('endringer'); await vent(400); document.querySelector('[data-csnew]').click(); await vent(300);
+      document.getElementById('f-csIssue').value = 'CS-ADR-DSN utgave 7'; document.querySelector('#csForm button.btn-primary').click(); await vent(600);
+      const x = csAll().find(y => y.issue === 'CS-ADR-DSN utgave 7'); o.reg = !!x; o.oppg = !!x && myTasks().some(t => t.id === 'cs-rev:' + x.id);
+      csForm(x.id); await vent(300); document.getElementById('f-csRev').value = today(); document.getElementById('f-csOut').value = 'change'; document.querySelector('#csForm button.btn-primary').click(); await vent(300);
+      o.krav = msg.some(m => /hvilke spesifikasjoner som gjelder/.test(m));
+      document.getElementById('f-csApp').value = 'CS ADR-DSN.D.260'; document.querySelector('#csForm button.btn-primary').click(); await vent(600);
+      o.vurdert = x.outcome === 'change' && !myTasks().some(t => t.id === 'cs-rev:' + x.id);
+      csForm(x.id); await vent(300); document.getElementById('csMkChg').click(); await vent(800);
+      o.endring = (document.querySelector('#chEdit [name="title"]') || {}).value === 'Tilpasning til CS-ADR-DSN utgave 7'; closeModal();
+    } finally { window.toast = t0; }
+    S.csReviews = før; if (før === undefined) delete S.csReviews; await save('test'); return o; }) : {};
+  ok(cst.reg && cst.oppg && cst.krav && cst.vurdert && cst.endring, 'EASA (1.57.0): ny utgave av sertifiseringsspesifikasjonene gir gjennomgang og kan starte en endring ' + JSON.stringify(cst));
   // Brann og redning (1.48.0, ADR.OPS.B.010)
   const rft = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = {p:S.rffs, r:S.rffsRed}, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);

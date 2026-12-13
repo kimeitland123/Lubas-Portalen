@@ -1007,7 +1007,17 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.54.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.59.0 (testfase)', date: '13.12.2026', items: [
+  'Prosedyrer på EASA-plass: planen for fjerning av havarert fly kontrolleres mot regelverket, med koordinator, ansvar, utstyr og avtaler med andre flyplasser.'] },
+{ v: 'LuBaS 1.58.0 (testfase)', date: '13.12.2026', items: [
+  'Prosedyrer på EASA-plass: kvalitetsstyring og sikring av luftfartsdata og luftfartsinformasjon kontrolleres mot regelverket.'] },
+{ v: 'LuBaS 1.57.0 (testfase)', date: '13.12.2026', items: [
+  'Endringer på EASA-plass: nye utgaver av sertifiseringsspesifikasjonene registreres. Hver utgave gir oppgave om gjennomgang, med hvilke spesifikasjoner som gjelder plassen, og kan starte en endring.'] },
+{ v: 'LuBaS 1.56.0 (testfase)', date: '13.12.2026', items: [
+  'Prosedyrer på EASA-plass: SMGCS kontrolleres mot regelverket, med standard takseruter, transponder og samordning med lufttrafikktjenesten.'] },
+{ v: 'LuBaS 1.55.0 (testfase)', date: '13.12.2026', items: [
+  'Prosedyrer på EASA-plass: prosedyrene for slep av fly og kontroll av fotgjengere kontrolleres mot punktene i AMC, med hvor hvert punkt står og neste gjennomgang. Manglende punkter gir oppgave.'] },
+{ v: 'LuBaS 1.54.0 (testfase)', date: '13.12.2026', items: [
   'Baneforhold på EASA-plass: logg over sendte rapporter om baneforhold (RCR) per tredjedel, med RWYCC slik den er vurdert, dekning, dybde og beskrivelse. Forurenset bane krever at rapporten er sendt til AIS, og SLIPPERY WET krever NOTAM. LuBaS regner ikke ut RWYCC, og friksjon føres ikke. Rapportene kan ikke endres eller slettes.'] },
 { v: 'LuBaS 1.53.0 (testfase)', date: '13.12.2026', items: [
   'Status på EASA-plass: når en bane, taksebane eller del av dem stenges, bekreftes stengt-merking og at lysene er slått av. Lys for utilgjengelig område bekreftes der det trengs. Bekreftelsene står i journalen.'] },

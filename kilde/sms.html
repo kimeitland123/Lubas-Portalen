@@ -1311,6 +1311,8 @@ function LPP_open(ref) {
   /* 1.31.0: «Lag tilsynsmappe» i samsvarsovervåkingen åpner Rapporter og lager mappen. */
   if (kind === 'actor') { UI.orgTab = 'akt'; LPP_go('organisasjon'); const x = actAll().find(y => y.id === id); return x ? actorForm(x) : undefined; }
   if (kind === 'lvp') { UI.sikTab = 'lvp'; return LPP_go('sikring'); }
+  if (kind === 'cs') { LPP_go('endringer'); return csForm(id); }
+  if (kind === 'proc') { UI.sikTab = 'prosedyrer'; return LPP_go('sikring'); }
   if (kind === 'rcr') { UI.sikTab = 'baneforhold'; return LPP_go('sikring'); }
   if (kind === 'ovl') { UI.sikTab = 'overlast'; LPP_go('sikring'); return id ? overloadForm(id) : undefined; }
   if (kind === 'veh') { UI.sikTab = 'kjoretoy'; LPP_go('sikring'); return vehicleForm(id); }
@@ -2267,7 +2269,7 @@ function myTasks() {
   if (P.sm) { const f = frister();
     S.reports.forEach(r => { if (r.date >= FB_FRA && !(r.feedback || {}).date && (r.reporter || r.reporterId)) out.push({id:'fb:' + r.id, kind:'Gi tilbakemelding til den som meldte', owner:'f:smgr', text:r.title, due:addDays(r.date, f.feedback), ref:r.id, open:`report:${r.id}`});
       (r.capa || []).forEach(c => { if (c.status === 'Fullført' && c.doneAt && c.doneAt >= FB_FRA) out.push({id:'eff:' + c.id, kind:'Vurder om tiltaket virket', owner:'f:smgr', text:c.action, due:addDays(c.doneAt, f.effect), ref:r.id, open:`report:${r.id}`, set:() => { c.status = 'Verifisert'; c.verifiedBy = MY_NAME || ME(); c.verifiedAt = today(); }}); }); }); }
-  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks(), ...supTasks(), ...authTasks(), ...fodTasks(), ...snowTasks(), ...lvpTasks(), ...rffsTasks(), ...vehTasks(), ...ovlTasks(), ...rcrTasks(), ...actTasks());
+  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks(), ...supTasks(), ...authTasks(), ...fodTasks(), ...snowTasks(), ...lvpTasks(), ...rffsTasks(), ...vehTasks(), ...ovlTasks(), ...rcrTasks(), ...procTasks(), ...csTasks(), ...actTasks());
   /* risiko – bekreft ny plassering etter verifiserte tiltak, og revurdering som har forfalt. */
   (S.risks || []).forEach(k => { if (k.temp || ['Avsluttet', 'Avvist'].includes(k.status)) return; const mine = (k.owner && isMineOwner(k.owner)) || (!k.owner && P.sm);
     if (k.movePend && (mine || P.sm)) out.push({id:'rmove:' + k.id, kind:'Risiko: bekreft ny plassering', owner:k.owner || 'f:smgr', text:`Tiltakene i ${k.movePend.from} er verifisert. Vurder om ${k.id} skal flyttes i matrisen.`, due:k.movePend.at, ref:k.id, open:`risk:${k.id}`, set:() => { revise(k, `Ingen endring i plassering etter tiltakene i ${k.movePend.from}`); delete k.movePend; }});
@@ -4332,9 +4334,9 @@ function showRisk(id) {
 /* ================= 04 Sikkerhetssikring ================= */
 const recLabel = r => r.result === 'Utført' ? 'Utført uten avvik' : 'Utført med avvik';
 function viewAssurance() {
-  if (!['kontroller', 'arkiv', 'fod', 'vilt', 'vinter', 'lvp', 'rffs', 'kjoretoy', 'overlast', 'baneforhold'].includes(UI.sikTab)) UI.sikTab = 'kontroller';
+  if (!['kontroller', 'arkiv', 'fod', 'vilt', 'vinter', 'lvp', 'rffs', 'kjoretoy', 'overlast', 'baneforhold', 'prosedyrer'].includes(UI.sikTab)) UI.sikTab = 'kontroller';
   return pageHead(isEasa() ? 'ADR.OPS' : 'Faste kontroller', 'Kontroller og øvelser', ((P.adm || P.sm || P.op || P.lps || P.dlead) && CTX.canEdit ? '<button class="btn" data-new="check">Lag egen kontroll eller øvelse</button>' : '') + (P.lead ? '<button type="button" class="btn" data-tpl="check" title="Word-skjema for personell uten tilgang til portalen. Sendes bare på samme lukkede nett.">Kontrollmal (e-post)</button>' : ''),
-    'Faste kontroller, tester og øvelser. Påkrevde er alltid i bruk; valgfrie tas i bruk av landingsplassen. Hver gjennomføring går til arkivet; avvik ved kontroll registreres som sak.') + tabs('sikTab', [['kontroller', 'Kontroller'], ['arkiv', 'Arkiv og statistikk'], ['fod', 'FOD-funn'], ['vilt', 'Fugl og vilt'], ['kjoretoy', 'Kjøretøy'], ...(isEasa() ? [['rffs', 'Brann og redning'], ['baneforhold', 'Baneforhold'], ['vinter', 'Snøplan'], ['lvp', 'Lavsikt'], ['overlast', 'Overlast']] : [])]) + (UI.sikTab === 'arkiv' ? viewCheckArchive() : UI.sikTab === 'fod' ? viewFod() : UI.sikTab === 'vilt' ? viewWild() : UI.sikTab === 'kjoretoy' ? viewVehicles() : UI.sikTab === 'vinter' && isEasa() ? viewSnow() : UI.sikTab === 'lvp' && isEasa() ? viewLvp() : UI.sikTab === 'rffs' && isEasa() ? viewRffs() : UI.sikTab === 'overlast' && isEasa() ? viewOverload() : UI.sikTab === 'baneforhold' && isEasa() ? viewRcr() : viewChecks());
+    'Faste kontroller, tester og øvelser. Påkrevde er alltid i bruk; valgfrie tas i bruk av landingsplassen. Hver gjennomføring går til arkivet; avvik ved kontroll registreres som sak.') + tabs('sikTab', [['kontroller', 'Kontroller'], ['arkiv', 'Arkiv og statistikk'], ['fod', 'FOD-funn'], ['vilt', 'Fugl og vilt'], ['kjoretoy', 'Kjøretøy'], ...(isEasa() ? [['rffs', 'Brann og redning'], ['baneforhold', 'Baneforhold'], ['vinter', 'Snøplan'], ['lvp', 'Lavsikt'], ['overlast', 'Overlast'], ['prosedyrer', 'Prosedyrer']] : [])]) + (UI.sikTab === 'arkiv' ? viewCheckArchive() : UI.sikTab === 'fod' ? viewFod() : UI.sikTab === 'vilt' ? viewWild() : UI.sikTab === 'kjoretoy' ? viewVehicles() : UI.sikTab === 'vinter' && isEasa() ? viewSnow() : UI.sikTab === 'lvp' && isEasa() ? viewLvp() : UI.sikTab === 'rffs' && isEasa() ? viewRffs() : UI.sikTab === 'overlast' && isEasa() ? viewOverload() : UI.sikTab === 'baneforhold' && isEasa() ? viewRcr() : UI.sikTab === 'prosedyrer' && isEasa() ? viewProcs() : viewChecks());
 }
 /* 1.43.0: FOD-funn (ADR.OPS.B.016(b)(3) og (b)(4), AMC1 ADR.OPS.B.016(c), GM1 ADR.OPS.B.016(c)). Alle funn registreres med sted, type og kilde.
    Fordelingen per type og område sammenlignes med året før, så kilder og trender kan følges opp. Flydeler gir oppgave om å varsle flyoperatøren. */
@@ -4736,6 +4738,120 @@ function rcrForm(id) {
 document.addEventListener('click', e => {
   if (e.target.closest('[data-rcrnew]')) return rcrForm();
   const x = e.target.closest('[data-rcr]'); if (x) return rcrForm(x.dataset.rcr);
+});
+/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011).
+   For hvert punkt: dekket eller ikke, og hvor i prosedyren det står. Samme mønster som snøplanen (1.44.0). Bare EASA-plasser. */
+const PROC_DEFS = [
+  {key:'b028', title:'Slep av fly', ref:'ADR.OPS.B.028', amc:'AMC1 ADR.OPS.B.028', items:[
+    ['a', 'Ruter for slep er utpekt, tilpasset flyets egenskaper og plassens utforming (AMC1 (a))'],
+    ['b1', 'Anmodning om og tillatelse til slep (AMC1 (b)(1))'], ['b2', 'Manøvrering, også svingretning ut fra standplass, og begrensninger for flytyper (AMC1 (b)(2))'],
+    ['b3', 'Kontroll av annen trafikk på oppstillingsplassen under slepet (AMC1 (b)(3))'], ['b4', 'Samordning med lufttrafikktjenesten og oppstillingsplasstjenesten (AMC1 (b)(4))'],
+    ['b5', 'Kommunikasjon under slepet (AMC1 (b)(5))'], ['b6', 'Flyet som slepes, viser lys etter SERA.3215 (AMC1 (b)(6))'],
+    ['b7', 'Når det trengs veiledning, for eksempel marshaller eller vingevakt (AMC1 (b)(7))'], ['b8', 'Kryssing av rullebane, hvis aktuelt (AMC1 (b)(8))'],
+    ['b9', 'Når det kreves «follow-me» (AMC1 (b)(9))'], ['b10', 'Tiltak ved dårlig vær og sikt, og når slep begrenses eller ikke tillates (AMC1 (b)(10))']]},
+  {key:'b033', title:'Kontroll av fotgjengere', ref:'ADR.OPS.B.033', amc:'AMC1 ADR.OPS.B.033', items:[
+    ['a1', 'Adgang bare for dem som trenger det, samordnet med myndigheten for sikring (ADR.OPS.B.033(a)(1), AMC1 (a))'], ['a2', 'Adgang uten følge bare etter opplæring og vist kompetanse (ADR.OPS.B.033(a)(2))'],
+    ['a3', 'Passasjerer på oppstillingsplassen følges, holder seg unna fly, kjøretøy og utstyr, går faste ruter og beskyttes mot jetstrøm og propeller (ADR.OPS.B.033(a)(3), AMC1 (b))'],
+    ['m1', 'Hvem som kan gå inn på manøvreringsområdet, og hvorfor (AMC1 (b)(1))'], ['m2', 'Punktene der de kan gå inn (AMC1 (b)(2))'],
+    ['m3', 'Tider og laveste sikt for adgang. Ikke adgang når lavsiktsprosedyrer gjelder (ADR.OPS.B.033(b)(2)(iii), AMC1 (b)(3))'],
+    ['m4', 'Tillatelse fra lufttrafikktjenesten før og kontakt etter. Egen tillatelse for rullebane og banens sikkerhetsområde (ADR.OPS.B.033(b)(2)(ii), AMC1 (b)(4))'],
+    ['m5', 'Kommunikasjon med egen enhet hos operatøren (AMC1 (b)(5))'], ['m6', 'Tiltak ved bortfall av radiosamband (AMC1 (b)(6))'], ['m7', 'Vikeplikt mellom kjøretøy, fotgjengere og fly (AMC1 (b)(7))'],
+    ['eq', 'Utstyr: synlighetsklær, kart, radio på frekvensen til lufttrafikktjenesten (ADR.OPS.B.033(b)(2)(i), AMC1 ADR.OPS.B.033(b)(a))'], ['co', 'Prosedyrene er samordnet med lufttrafikktjenesten (AMC1 ADR.OPS.B.033(b)(c))']]},
+  /* 1.56.0: SMGCS (ADR.OPS.B.030 med AMC1 (a), (a)(3), (b) og (c)). */
+  {key:'b030', title:'SMGCS', ref:'ADR.OPS.B.030', amc:'ADR.OPS.B.030 og AMC1', items:[
+    ['a1', 'Systemet tar hensyn til trafikktetthet, sikt, orientering for piloter, kjøretøy og fotgjengere, utformingen av plassen og kjøretøytrafikk (ADR.OPS.B.030(a)(1), AMC1 (a))'],
+    ['a2', 'Systemet skal bidra til å hindre inntrenging på aktiv rullebane og kollisjoner på bevegelsesområdet (ADR.OPS.B.030(a)(2))'],
+    ['a3', 'Hjelpemidler og prosedyrer er på plass, også styring av stoppbarer og senterlinjelys der det brukes (ADR.OPS.B.030(a)(3), AMC1 (a)(3))'],
+    ['b', 'Behovet for standard takseruter er vurdert sammen med lufttrafikktjenesten (ADR.OPS.B.030(b))'],
+    ['b1', 'Standard takseruter er direkte og enkle, har egne betegnelser og passer for det største flyet. Gjelder når de finnes (AMC1 (b)(a))'],
+    ['b2', 'Standard takseruter er sendt til AIS for AIP og vist på kart, med overgangspunkter mellom ansvarsområder. Gjelder når de finnes (ADR.OPS.B.030(b)(2), AMC1 (b)(b))'],
+    ['c', 'Bruk av transponder er samordnet og sendt til AIP, med faser, områder og tiltak mot falske ACAS-varsler. Gjelder når SMGCS krever transponder (ADR.OPS.B.030(c), AMC1 (c))'],
+    ['d', 'Prosedyrene for SMGCS er utviklet sammen med lufttrafikktjenesten (ADR.OPS.B.030(d))']]},
+  /* 1.58.0: luftfartsdata og luftfartsinformasjon (ADR.OR.D.007). Samsvarsovervåkingen kan brukes til kvalitetsstyringen (GM1 ADR.OR.D.007(a)). */
+  {key:'d007', title:'Luftfartsdata og luftfartsinformasjon', ref:'ADR.OR.D.007', amc:'ADR.OR.D.007', items:[
+    ['a1', 'Kvalitetsstyringen dekker arbeidet med luftfartsdata. Samsvarsovervåkingen kan brukes (ADR.OR.D.007(a)(1), GM1 (a))'],
+    ['a2', 'Kvalitetsstyringen dekker formidlingen av luftfartsinformasjon (ADR.OR.D.007(a)(2))'],
+    ['b', 'Sikring av operative data: bare de som har tillatelse, får tilgang (ADR.OR.D.007(b), AMC1 (b))'],
+    ['c1', 'Prosedyrer for risikovurdering og tiltak, overvåking og forbedring, gjennomganger og deling av erfaringer om datasikkerhet (ADR.OR.D.007(c)(1))'],
+    ['c2', 'Hvordan brudd på sikkerheten oppdages, og hvordan personellet varsles (ADR.OR.D.007(c)(2))'],
+    ['c3', 'Hvordan virkningene av brudd begrenses, hvordan det gjenopprettes, og tiltak mot gjentakelse (ADR.OR.D.007(c)(3))'],
+    ['d', 'Personellet er sikkerhetsklarert for luftfartsdata (ADR.OR.D.007(d))']]},
+  /* 1.59.0: plan for fjerning av fly som ikke kan bevege seg (ADR.OPS.B.011 med GM2). */
+  {key:'b011', title:'Fjerning av havarert fly', ref:'ADR.OPS.B.011', amc:'ADR.OPS.B.011 og GM2', items:[
+    ['a', 'Planen finnes, og en koordinator er utpekt til å sette den i verk (ADR.OPS.B.011(a))'],
+    ['b1', 'Kontaktinformasjon til koordinatoren (ADR.OPS.B.011(b)(1))'], ['b2', 'Ansvar, oppgaver og kommunikasjonslinjer for hver organisasjon (ADR.OPS.B.011(b)(2))'],
+    ['b3', 'Liste over utstyr og personell på eller nær plassen (ADR.OPS.B.011(b)(3))'], ['b4', 'Avtaler om rask tilgang til bergingsutstyr fra andre flyplasser, når det er aktuelt (ADR.OPS.B.011(b)(4))'],
+    ['r', 'Hvem som fjerner flyet, varsler havarikommisjonen og sikrer fly, last, post og dokumenter (GM2 (a))'],
+    ['o1', 'NOTAM, samordning med lufttrafikktjenesten og vurdering av hindre og stenging (GM2 (b)(1)(i)–(iii))'],
+    ['o2', 'Sikring av stedet og samordning med havarikommisjonen før fjerning (GM2 (b)(1)(iv))'],
+    ['o3', 'Inspeksjon av områdene før normal drift, gjennomgang etterpå og oppdatering av planen (GM2 (b)(1)(vii)–(ix))']]}];
+const procP = k => ((S && S.procChecks) || {})[k] || {};
+function procTasks() {
+  if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];
+  PROC_DEFS.forEach(d => { const p = procP(d.key), it = p.items || {}, miss = d.items.filter(([k]) => !(it[k] || {}).ok).length;
+    if (!p.at) out.push({id:'proc-new:' + d.key, kind:'Prosedyre', owner:'f:smgr', text:`Kontroller at prosedyren for ${d.title.toLowerCase()} dekker punktene i ${d.amc}.`, due:'', ref:d.ref, open:'proc:' + d.key});
+    else if (miss) out.push({id:'proc-miss:' + d.key, kind:'Prosedyre', owner:'f:smgr', text:`Prosedyren for ${d.title.toLowerCase()} mangler ${miss} av ${d.items.length} punkter i ${d.amc}.`, due:'', ref:d.ref, open:'proc:' + d.key});
+    if (p.next && p.next <= addDays(today(), 30)) out.push({id:'proc-rev:' + d.key, kind:'Prosedyre', owner:'f:smgr', text:`Gå gjennom prosedyren for ${d.title.toLowerCase()} (${d.ref}).`, due:p.next, ref:d.ref, open:'proc:' + d.key}); });
+  return out;
+}
+function viewProcs() {
+  const ed = canSnow(), dis = ed ? '' : 'disabled';
+  return `<p class="text-sm muted mb-4">Prosedyrene skal dekke punktene i AMC. Kryss av for hvert punkt som er dekket, og skriv hvor det står. ${ed ? '' : 'Ledelsen endrer.'}</p>` + PROC_DEFS.map(d => { const p = procP(d.key), it = p.items || {}, ok = d.items.filter(([k]) => (it[k] || {}).ok).length;
+    return `<form class="panel mb-4" data-procform="${d.key}"><div class="panel-head"><h2>${esc(d.title)} (${esc(d.ref)})</h2>${pill(`${ok} av ${d.items.length} punkter dekket`, ok === d.items.length ? 'ok' : 'warn', 'nodot')}</div><div class="p-4 grid gap-3">
+      ${fld('Prosedyren', inp('pr-' + d.key + '-doc', p.doc || '', 'text', `maxlength="160" placeholder="F.eks. Flyplasshåndboken del E, kapittel 8" ${dis}`))}
+      ${d.items.map(([k, l]) => `<div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px] items-center" style="border-bottom:1px dashed var(--line);padding-bottom:6px"><label class="check"><input type="checkbox" name="ok:${k}" ${(it[k] || {}).ok ? 'checked' : ''} ${dis}><span>${esc(l)}</span></label><input class="inp" name="ref:${k}" value="${esc((it[k] || {}).ref || '')}" maxlength="80" placeholder="Avsnitt" aria-label="Avsnitt: ${esc(l)}" ${dis}></div>`).join('')}
+      <div class="grid gap-3 sm:grid-cols-2">${fld('Sist gjennomgått', inp('pr-' + d.key + '-rev', p.reviewed || '', 'date', dis))}${fld('Neste gjennomgang', inp('pr-' + d.key + '-next', p.next || '', 'date', dis), 'Gir oppgave 30 dager før.')}</div>
+      ${ed ? `<div class="flex justify-end"><button class="btn btn-primary">Lagre ${esc(d.title.toLowerCase())}</button></div>` : ''}</div></form>`; }).join('');
+}
+document.addEventListener('submit', e => {
+  const f = e.target.closest('[data-procform]'); if (!f) return; e.preventDefault(); if (!canSnow()) return;
+  const d = PROC_DEFS.find(x => x.key === f.dataset.procform); if (!d) return;
+  const fd = new FormData(f), v = k => String(fd.get(k) || '').trim(), items = {}; d.items.forEach(([k]) => { items[k] = {ok:fd.get('ok:' + k) === 'on', ref:v('ref:' + k).slice(0, 80)}; });
+  if (v('pr-' + d.key + '-rev') > today()) return toast('Datoen for gjennomgang kan ikke være frem i tid.');
+  S.procChecks = {...(S.procChecks || {}), [d.key]:{doc:v('pr-' + d.key + '-doc').slice(0, 160), items, reviewed:v('pr-' + d.key + '-rev'), next:v('pr-' + d.key + '-next'), by:MY_NAME, at:today()}};
+  save(d.title + ': prosedyren er kontrollert'); render();
+});
+/* 1.57.0: nye utgaver av sertifiseringsspesifikasjonene (ADR.OR.B.050). Etter en ny utgave skal operatøren gå gjennom hvilke spesifikasjoner som gjelder plassen (a),
+   og ved behov starte en endring etter ADR.OR.B.040 (b). Bare EASA-plasser. Ledelsen registrerer. */
+const CS_OUT = [['', 'Ikke vurdert'], ['none', 'Ingen endring trengs'], ['change', 'Endring startet etter ADR.OR.B.040']];
+const csAll = () => ((S && S.csReviews) || []).filter(x => x && x.id);
+const csOpen = x => !x.reviewed || !x.outcome;
+function csTasks() {
+  if (!isEasa() || !(P.sm || P.op || P.lps)) return [];
+  return csAll().filter(csOpen).map(x => ({id:'cs-rev:' + x.id, kind:'Sertifiseringsspesifikasjoner', owner:'f:smgr', text:`${x.issue}: gå gjennom hvilke spesifikasjoner som gjelder plassen, og start en endring hvis det trengs (ADR.OR.B.050).`, due:x.due || '', ref:x.id, open:'cs:' + x.id}));
+}
+function csPanel() {
+  if (!isEasa()) return ''; const L = csAll().slice().sort((a, b) => String(b.pub).localeCompare(String(a.pub))), ed = canSnow();
+  return `<section class="panel mb-4"><div class="panel-head"><h2>Nye utgaver av sertifiseringsspesifikasjonene</h2>${ed ? '<button type="button" class="btn btn-sm" data-csnew="1">Registrer ny utgave</button>' : ''}</div>
+    <p class="panel-body text-sm muted">Etter en ny utgave av CS-ADR-DSN eller andre sertifiseringsspesifikasjoner: gå gjennom hvilke spesifikasjoner som gjelder plassen, og start en endring etter ADR.OR.B.040 hvis det trengs (ADR.OR.B.050).</p>
+    ${L.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Utgave</th><th>Publisert</th><th>Vurdert</th><th>Resultat</th></tr></thead><tbody>${L.map(x => `<tr><td class="text-sm"><button type="button" class="link" data-cs="${esc(x.id)}">${esc(x.issue)}</button>${x.applicable ? '<div class="text-xs muted">' + esc(x.applicable) + '</div>' : ''}</td><td class="mono text-xs">${fmtD(x.pub) || '—'}</td><td class="mono text-xs">${fmtD(x.reviewed) || '—'}</td><td>${x.outcome ? pill((CS_OUT.find(([k]) => k === x.outcome) || [, ''])[1], x.outcome === 'none' ? 'ok' : 'accent', 'nodot') + (x.chg ? ' <span class="mono text-xs">' + esc(x.chg) + '</span>' : '') : pill('Ikke vurdert', 'warn', 'nodot')}</td></tr>`).join('')}</tbody></table></div>` : '<p class="panel-body muted text-sm">Ingen utgaver registrert.</p>'}</section>`;
+}
+function csForm(id) {
+  const x0 = id ? csAll().find(x => x.id === id) : null; if (id && !x0) return toast('Utgaven finnes ikke.');
+  const ed = canSnow(), dis = ed ? '' : 'disabled', d = x0 || {issue:'', pub:'', due:'', reviewed:'', applicable:'', outcome:'', chg:'', note:''};
+  MODAL_OK = true;
+  openModal(x0 ? x0.issue : 'Registrer ny utgave', `<form id="csForm" class="grid gap-4 sm:grid-cols-2">
+    ${fld('Utgave', inp('csIssue', d.issue, 'text', 'required maxlength="120" placeholder="F.eks. CS-ADR-DSN utgave 7" ' + dis), '', 'sm:col-span-2')}
+    ${fld('Publisert', inp('csPub', d.pub || '', 'date', dis))}${fld('Frist for gjennomgang', inp('csDue', d.due || '', 'date', dis))}
+    ${fld('Spesifikasjoner som gjelder plassen', txt('csApp', d.applicable || '', 2, 'maxlength="500" placeholder="F.eks. CS ADR-DSN.D.260 og M.710. Ingen andre gjelder plassen." ' + dis), 'ADR.OR.B.050(a)', 'sm:col-span-2')}
+    ${fld('Vurdert', inp('csRev', d.reviewed || '', 'date', dis))}${fld('Resultat', sel('csOut', CS_OUT, d.outcome || '', dis), 'ADR.OR.B.050(b)')}
+    <div id="csChgW" class="sm:col-span-2">${fld('Endring', sel('csChg', [['', 'Velg endring'], ...(S.changes || []).map(c => [c.id, c.id + ' ' + (c.title || '')])], d.chg || '', dis), ed ? 'Finnes den ikke ennå: lagre, og trykk Opprett endring.' : '')}</div>
+    <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-close>${ed ? 'Avbryt' : 'Lukk'}</button>${ed && x0 && x0.outcome === 'change' && !x0.chg ? '<button type="button" class="btn" id="csMkChg">Opprett endring</button>' : ''}${ed ? '<button class="btn btn-primary">Lagre utgave</button>' : ''}</div></form>`, {onMount: b => {
+      const show = () => { $('#csChgW', b).style.display = $('#f-csOut', b).value === 'change' ? '' : 'none'; }; $('#f-csOut', b).addEventListener('change', show); show();
+      $('#csMkChg', b)?.addEventListener('click', () => { closeModal(); chForm(null, {title:'Tilpasning til ' + x0.issue, desc:`Ny utgave: ${x0.issue}. Spesifikasjoner som gjelder plassen: ${x0.applicable || ''} (ADR.OR.B.050).`}); });
+      $('#csForm', b).addEventListener('submit', e => { e.preventDefault(); if (!ed) return; const v = k => String(($('#f-' + k, b) || {}).value || '').trim();
+        if ([v('csPub'), v('csRev')].some(x => x && x > today())) return toast('Datoene for publisering og vurdering kan ikke være frem i tid.');
+        if (v('csRev') && !v('csOut')) return toast('Velg resultatet av vurderingen.');
+        if (v('csOut') && !v('csRev')) return toast('Skriv når utgaven er vurdert.');
+        if (v('csOut') && !v('csApp')) return toast('Skriv hvilke spesifikasjoner som gjelder plassen (ADR.OR.B.050(a)).');
+        const data = {issue:v('csIssue').slice(0, 120), pub:v('csPub'), due:v('csDue'), applicable:v('csApp').slice(0, 500), reviewed:v('csRev'), outcome:v('csOut'), chg:v('csOut') === 'change' ? v('csChg') : ''};
+        if (x0) Object.assign(x0, data, {editBy:MY_NAME, editAt:today()}); else (S.csReviews = S.csReviews || []).push({id:'CS-' + uid(), ...data, by:MY_NAME, at:today()});
+        closeModal(); save(x0 ? 'Utgave av sertifiseringsspesifikasjoner oppdatert' : 'Ny utgave av sertifiseringsspesifikasjoner registrert'); render(); });
+    }});
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-csnew]')) return csForm();
+  const x = e.target.closest('[data-cs]'); if (x) return csForm(x.dataset.cs);
 });
 function fodForm(id) {
   const f0 = id ? fodAll().find(x => x.id === id) : null; if (id && !f0) return;
@@ -5692,7 +5808,7 @@ function viewChanges() {
   return pageHead('Sikkerhetsstyring · ' + esc(S.site), 'Endringer', CTX.canEdit ? '<button class="btn btn-primary" data-new="chg">Registrer endring</button>' : '',
     'Alle endringer i utforming, organisering, hinderfrihet, tjenester og flytyper: fra de registreres til de er risikovurdert, godkjent, meldt myndigheten, innført og evaluert.' + (isMil() ? ' Endringsrapportene til myndigheten (forskriften § 16) ligger også her.' : '') + (isEasa() ? ' På EASA-sertifisert plass følger flyten ADR.OR.B.040: endringer som krever forhåndsgodkjenning fra Luftfartstilsynet, innføres først når godkjenningen er mottatt.' : '')) +
   `<div class="ch-steps mb-4">${CH_STEPS.map(s => `<span class="ch-step"><b>${n(s)}</b><span>${s}</span></span>`).join('<span class="ch-arrow">›</span>')}</div>` +
-  tabs('chf', [['aktive', 'Pågår'], ['arkiv', 'Evaluert og avvist'], ['alle', 'Alle']]) +
+  csPanel() + tabs('chf', [['aktive', 'Pågår'], ['arkiv', 'Evaluert og avvist'], ['alle', 'Alle']]) +
   `<section class="panel" id="chList">${list.length ? list.map(chRow).join('') : '<p class="panel-body muted">Ingen endringer her.</p>'}</section>`;
 }
 function chRow(c) {
@@ -5810,9 +5926,9 @@ function chMakeOrm(c) {
     hazards:[{phase:'Hele aktiviteten', hazard:c.title, cause:'Endring', consequence:'', affected:'', existing:'', np:3, ns:'C', controls:[], rp:3, rs:'C', alarp:''}], fromChange:c.id};
   S.risks.push(k); revise(k, 'Opprettet fra endring ' + c.id); c.ormId = k.id; chFlow(c, 'Risikovurdering ' + k.id + ' laget'); save('Risikovurdering laget for endringen', k.id); showRisk(k.id); render();
 }
-async function chForm(c) {
+async function chForm(c, pre = {}) {
   if (!CTX.canEdit) return toast('Du har bare lesetilgang i SMS.');
-  MODAL_OK = true; const isNew = !c, d = c || {title:'', desc:'', kinds:{}, owner:'', plannedDate:'', mlaNeeded:true, ormId:'', workIds:[], docs:[]};
+  MODAL_OK = true; const isNew = !c, d = c || {title:'', desc:'', kinds:{}, owner:'', plannedDate:'', mlaNeeded:true, ormId:'', workIds:[], docs:[], ...pre};
   let adm = []; try { adm = BR && BR.docList ? await BR.docList() : []; } catch { adm = []; }
   const hasDoc = id => (d.docs || []).some(x => x.id === id);
   openModal(isNew ? 'Ny endring' : 'Rediger ' + c.id, `<form id="chEdit" class="grid gap-4 sm:grid-cols-2">
