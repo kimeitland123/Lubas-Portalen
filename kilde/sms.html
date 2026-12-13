@@ -4360,7 +4360,7 @@ function viewFod() {
   const tab = (key, defs, title) => { const rows = defs.map(([k, l]) => [l, now.filter(f => f[key] === k).length, før.filter(f => f[key] === k).length]).filter(r => r[1] || r[2]).sort((a, b) => b[1] - a[1]);
     return `<section class="panel min-w-0"><div class="panel-head"><h2>${title}</h2><span class="text-xs muted">Siste 12 mnd mot året før</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>${key === 'cat' ? 'Type' : 'Område'}</th><th>Siste 12 mnd</th><th>Året før</th></tr></thead><tbody>${rows.map(([l, a, b]) => `<tr><td class="text-sm">${esc(l)}</td><td class="tabnum">${a}${a > b ? ' ' + pill('Økning', 'warn', 'nodot') : ''}</td><td class="tabnum">${b}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Ingen funn ennå.</td></tr>'}</tbody></table></div></section>`; };
   return `<div class="flex flex-wrap gap-2 items-center mb-4">${pill(`${now.length} funn siste 12 mnd`, 'accent')}${pill(`${før.length} året før`, 'muted')}${fodAll().filter(f => f.cat === 'part' && !f.notified).length ? pill('Del fra fly: flyoperatøren er ikke varslet', 'crit') : ''}<span class="flex-1"></span>${CTX.canEdit ? '<button type="button" class="btn btn-primary" data-fodnew="1">Registrer FOD-funn</button>' : ''}</div>
-    <p class="text-sm muted mb-4">Alle funn registreres med sted, type og mulig kilde${isEasa() ? ' (AMC1 og GM1 ADR.OPS.B.016(c))' : ''}. Bruk oversikten til å finne kilder og trender, og sett inn tiltak. Gå gjennom FOD-programmet med jevne mellomrom.</p>
+    <p class="text-sm muted mb-4">Alle funn registreres med sted, type og mulig kilde${isEasa() ? ' (AMC1 og GM1 ADR.OPS.B.016(c))' : ''}. Bruk oversikten til å finne kilder og trender, og sett inn tiltak. Gå gjennom FOD-programmet med jevne mellomrom.${isEasa() ? ' FOD-programmet kontrolleres under Prosedyrer.' : ''}</p>
     <div class="grid gap-4 lg:grid-cols-2 mb-4">${tab('cat', FOD_CAT, 'Per type')}${tab('area', FOD_AREA, 'Per område')}</div>
     <section class="panel"><div class="panel-head"><h2>Funn (${L.length})</h2><span class="text-xs muted">Nyeste først</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dato</th><th>Område og sted</th><th>Type</th><th>Beskrivelse og kilde</th><th>Registrert av</th></tr></thead><tbody>
     ${L.slice(0, 300).map(f => `<tr><td class="mono text-xs"><button type="button" class="link" data-fod="${esc(f.id)}">${fmtD(f.date)}</button></td><td class="text-sm">${esc(fodLbl(FOD_AREA, f.area))}${f.where ? '<div class="text-xs muted">' + esc(f.where) + '</div>' : ''}</td><td class="text-sm">${esc(fodLbl(FOD_CAT, f.cat))}${f.cat === 'part' ? '<div>' + (f.notified ? pill('Flyoperatør varslet ' + fmtD(f.notified), 'ok', 'nodot') : pill('Ikke varslet', 'crit', 'nodot')) + '</div>' : ''}</td><td class="text-sm">${esc(f.desc || '')}${f.source ? '<div class="text-xs muted">Kilde: ' + esc(f.source) + '</div>' : ''}</td><td class="text-sm">${esc(f.by || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Ingen funn registrert.</td></tr>'}</tbody></table></div></section>`;
@@ -4798,7 +4798,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-rcrnew]')) return rcrForm();
   const x = e.target.closest('[data-rcr]'); if (x) return rcrForm(x.dataset.rcr);
 });
-/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005).
+/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016).
    For hvert punkt: dekket eller ikke, og hvor i prosedyren det står. Samme mønster som snøplanen (1.44.0). Bare EASA-plasser. */
 const PROC_DEFS = [
   {key:'b028', title:'Slep av fly', ref:'ADR.OPS.B.028', amc:'AMC1 ADR.OPS.B.028', items:[
@@ -4864,7 +4864,23 @@ const PROC_DEFS = [
     ['p3', 'Opplært personell som oppdager, registrerer, vurderer og skremmer bort vilt (GM2 (a)(3))'], ['pb', 'Prosess for å rapportere, samle og registrere data om vilt som er truffet eller sett (GM2 (b))'],
     ['pc', 'Prosess for å analysere dataene og vurdere faren, med metode for risikovurdering (GM2 (c))'], ['pd', 'Prosess for habitat- og arealforvaltning på og rundt plassen. Programmet kan dekke om lag 13 km fra plassens referansepunkt (GM2, GM2 (d))'],
     ['pe', 'Prosess for å fjerne farlig vilt (GM2 (e))'], ['pf', 'Prosess for kontakt med etater og grunneiere utenfor plassen om forhold som kan trekke til seg vilt (GM2 (f))'],
-    ['t', 'Viltkontrollørene har formell opplæring før de starter, opplæringen dokumenteres, og kompetansen holdes ved like (GM3)']]}];
+    ['t', 'Viltkontrollørene har formell opplæring før de starter, opplæringen dokumenteres, og kompetansen holdes ved like (GM3)']]},
+  /* 1.62.0: FOD-programmet (ADR.OPS.B.016 med AMC1 (a), (b)(1), (b)(2), (b)(3) og (c)). Funnene føres som før under FOD-funn. */
+  {key:'b016', title:'FOD-program', ref:'ADR.OPS.B.016', amc:'AMC1 ADR.OPS.B.016(a), (b)(1), (b)(2), (b)(3) og (c)', items:[
+    ['a', 'Programmet er etablert, og organisasjonene på plassen er pålagt å delta (ADR.OPS.B.016(a))'],
+    ['am', 'Ledelsen i alle organisasjonene støtter programmet, og én person er utpekt til å lede det (AMC1 (a))'],
+    ['b1', 'Personellet kjenner programmet, har gjennomført opplæring og vist kompetanse. Teori etterfølges av vurdering og praktisk opplæring (ADR.OPS.B.016(b)(1), AMC1 (b)(1))'],
+    ['b2', 'Aktiviteter som kan gi FOD, er kartlagt med forebyggende tiltak, og analysen er dokumentert (ADR.OPS.B.016(b)(2), AMC1 (b)(2))'],
+    ['d1', 'Prosedyrene står i flyplasshåndboken, og FOD-søk er del av inspeksjonsplanen for bevegelsesområdet, også inspeksjon til fots (AMC1 (b)(3)(a)(1)(i))'],
+    ['d2', 'Ekstra inspeksjon ved byggearbeid, etter ulykker og hendelser, etter søl og under og etter ekstremvær (ADR.OPS.B.016(b)(3)(i), AMC1 (b)(3)(a)(1)(ii))'],
+    ['d3', 'Oppstillingsplassen inspiseres før fly kommer og før de går (AMC1 (b)(3)(a)(2))'], ['d4', 'Kabinavfall sikres og fjernes, og avfall fra vedlikehold fjernes når arbeidet er ferdig (AMC1 (b)(3)(a)(3))'],
+    ['d5', 'Søket finner kilden og stedet. Personell varsles for fjerning fra manøvreringsområdet, og det står hvordan lufttrafikktjenesten varsles (AMC1 (b)(3)(a)(4) og (5))'],
+    ['d6', 'Når operasjoner på rullebane eller taksebane stanses, og samordningen med lufttrafikktjenesten (AMC1 (b)(3)(a)(6))'],
+    ['d7', 'FOD fjernes så snart som mulig, og fjerning er en oppgave for alt personell (ADR.OPS.B.016(b)(3)(ii), AMC1 (b)(3)(a)(7))'],
+    ['d8', 'Flyoperatører varsles om deler fra fly (ADR.OPS.B.016(b)(3)(iii), AMC1 (b)(3)(a)(8))'],
+    ['cn', 'FOD-beholdere er synlige, godt merket, lette å nå, sikret og tømmes ofte (AMC1 (b)(3)(b))'],
+    ['an', 'Alle funn registreres og analyseres med rutekart, kilde og trender, og det settes inn tiltak (ADR.OPS.B.016(b)(4), AMC1 (c)(a))'],
+    ['rv', 'Programmet gjennomgås jevnlig og oppdateres etter tilbakemeldinger, analyser og trender (AMC1 (c)(b))']]}];
 const procP = k => ((S && S.procChecks) || {})[k] || {};
 function procTasks() {
   if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];
