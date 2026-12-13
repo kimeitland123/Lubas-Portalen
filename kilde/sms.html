@@ -1641,11 +1641,32 @@ function viewActors() {
   return orgHead('akt', act) + `${isEasa() ? `<section class="panel mb-4"><div class="panel-head"><h2>Sikkerhetsprogrammer</h2>${pr ? pill('Vurdert ' + fmtD(pr.date), pr.date < addDays(today(), -365) ? 'crit' : 'ok') : pill('Ikke vurdert', 'warn')}</div>
       <div class="p-4 flex flex-col gap-2"><p class="text-sm">Plassen leder sikkerhetsprogrammene, med lokalt rullebanesikkerhetsteam og andre sikkerhetskomiteer, og vurderer minst én gang i året hvor godt de virker (ADR.OR.D.027(a)). Forslag og tiltak fra komiteene føres som oppgaver i møtene (c)(2).</p>${pr && pr.note ? `<p class="text-sm muted">${esc(pr.note)}</p>` : ''}
       ${ed ? '<form id="progForm" class="flex flex-wrap gap-2 items-end"><label class="fld"><span class="fld-l">Vurdert</span><input class="inp" type="date" id="f-progDate" required></label><label class="fld" style="flex:1;min-width:220px"><span class="fld-l">Konklusjon</span><input class="inp" id="f-progNote" maxlength="300" placeholder="Hva virker, og hva endres"></label><button class="btn">Lagre vurdering</button></form>' : ''}</div></section>` : ''}
+    ${tempDrivePanel()}
     <section class="panel"><div class="panel-head"><h2>Organisasjoner som opererer eller yter tjenester på plassen</h2><span class="text-xs muted">${L.filter(x => x.active !== false).length} aktive</span></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Organisasjon</th><th>Type</th><th>Komiteer</th><th>Neste revisjon</th><th>Mangler</th></tr></thead><tbody>
     ${L.map(x => { const iss = x.active === false ? [] : actIssues(x); return `<tr class="${x.active === false ? 'is-muted' : ''}"><td><button type="button" class="link" data-actor="${esc(x.id)}">${esc(x.name)}</button>${x.contact ? `<div class="text-xs muted">${esc(x.contact)}</div>` : ''}</td><td class="text-sm">${esc((ACT_KIND.find(k => k[0] === x.kind) || ['', ''])[1])}</td><td class="text-sm">${(x.boards || []).map(c => esc(boardBy(c).name || c)).join(', ') || '—'}</td><td class="mono text-xs">${x.nextAudit ? fmtD(x.nextAudit) : '—'}</td><td class="text-xs">${iss.length ? iss.map(i => `<div class="crit-t">${esc(i)}</div>`).join('') : x.active === false ? 'Avsluttet' : pill('I orden', 'ok', 'nodot')}</td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">Ingen organisasjoner registrert.</td></tr>'}
     </tbody></table></div></section>`;
 }
+/* 1.47.0: midlertidig tillatelse til å kjøre på bevegelsesområdet (ADR.OPS.B.024(d), AMC1 og GM1 ADR.OPS.B.024(d)). Perioden og områdene settes,
+   og kjøretøyet følges alltid av plassen selv eller en organisasjon plassen har avtale med. */
+const tdAll = () => S.tempDrive || [];
+const tdActive = x => x.from <= today() && (!x.to || x.to >= today());
+function tempDrivePanel() {
+  const L = tdAll().slice().sort((a, b) => String(b.from).localeCompare(String(a.from))), ed = canAct();
+  return `<section class="panel mb-4"><div class="panel-head"><h2>Midlertidige kjøretillatelser</h2><span class="text-xs muted">${L.filter(tdActive).length} gyldige i dag</span></div>
+    <div class="p-4 flex flex-col gap-3"><p class="text-sm">For førere som bare skal kjøre på plassen en kort periode, for eksempel en entreprenør. Perioden og områdene settes, og kjøretøyet følges alltid (AMC1 ADR.OPS.B.024(d)).</p>
+    ${ed ? `<form id="tdForm" class="grid gap-2 sm:grid-cols-3 items-end">${fld('Fører', inp('tdN', '', 'text', 'required maxlength="120"'))}${fld('Organisasjon og kjøretøy', inp('tdO', '', 'text', 'maxlength="160" placeholder="F.eks. Asfalt AS, lastebil AB 12345"'))}${fld('Områder', inp('tdA', '', 'text', 'required maxlength="160" placeholder="F.eks. taksebane B og oppstillingsplass 2"'))}
+      ${fld('Fra', inp('tdF', today(), 'date', 'required'))}${fld('Til', inp('tdT', '', 'date', 'required'))}${fld('Følges av', inp('tdE', '', 'text', 'required maxlength="120" placeholder="Plassen eller avtalepart"'))}
+      <div class="sm:col-span-3 flex justify-end"><button class="btn btn-primary">Registrer midlertidig tillatelse</button></div></form>` : ''}
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Fører</th><th>Organisasjon og kjøretøy</th><th>Områder</th><th>Periode</th><th>Følges av</th></tr></thead><tbody>
+    ${L.slice(0, 100).map(x => `<tr class="${tdActive(x) ? '' : 'is-muted'}"><td class="text-sm">${esc(x.name)}</td><td class="text-sm">${esc(x.org || '')}</td><td class="text-sm">${esc(x.areas)}</td><td class="mono text-xs">${fmtD(x.from)}–${fmtD(x.to)}${tdActive(x) ? ' ' + pill('Gyldig', 'ok', 'nodot') : ''}</td><td class="text-sm">${esc(x.escort)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Ingen midlertidige tillatelser.</td></tr>'}</tbody></table></div></div></section>`;
+}
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'tdForm') return; e.preventDefault(); if (!canAct()) return; const v = k => String(($('#f-' + k) || {}).value || '').trim();
+  if (v('tdT') < v('tdF')) return toast('Til-datoen kan ikke være før fra-datoen.');
+  (S.tempDrive = S.tempDrive || []).push({id:'MKT-' + uid(), name:v('tdN').slice(0, 120), org:v('tdO').slice(0, 160), areas:v('tdA').slice(0, 160), from:v('tdF'), to:v('tdT'), escort:v('tdE').slice(0, 120), by:MY_NAME, at:today()});
+  save('Midlertidig kjøretillatelse registrert'); render();
+});
 function actorForm(x) {
   const isNew = !x, d = x || {name:'', kind:'ao', active:true, boards:[]}, ed = canAct(), dis = ed ? '' : 'disabled';
   openModal(isNew ? 'Registrer organisasjon' : d.name, `<form id="actForm" class="grid gap-3 sm:grid-cols-2">
@@ -1881,6 +1902,14 @@ function compHistHtml(uid, q) {
   if (!L.length) return '';
   return `<details class="sm:col-span-3 text-xs"><summary style="cursor:pointer" class="muted">Tidligere registreringer (${L.length})</summary><ul class="dash mt-1">${L.map(h => `<li>Tatt ${esc(fmtD(h.date))}${h.exp ? ', utløp ' + esc(fmtD(h.exp)) : ''}${h.level ? ', ' + esc((LANG_LVL[h.level] || [''])[0]) : ''}${h.issuer ? ', vurdert av ' + esc(h.issuer) : ''}. ${h.removed ? 'Fjernet' : 'Erstattet'} ${esc(fmtD(String(h.replacedAt).slice(0, 10)))} av ${esc(pName(h.replacedBy))}.</li>`).join('')}</ul></details>`;
 }
+/* 1.47.0: ny utløpsdato når kompetansen fornyes. Gjentaksopplæring etter ADR.OR.D.017(f)(1): tas den i løpet av de siste tre kalendermånedene
+   før utløpet, regnes det nye intervallet fra den opprinnelige utløpsdatoen. Ellers regnes det fra datoen opplæringen ble tatt. */
+const isD017Rec = q => !!q && (q.id === 'kp-rec' || /ADR\.OR\.D\.017\(f\)\(1\)/.test(q.ref || ''));
+function recExp(q, old, date, vm) {
+  const oe = old && old.date && old.date < date ? compExp(q, old) : '';
+  if (isD017Rec(q) && oe && date <= oe && date >= addMonths(oe.slice(0, 7) + '-01', -2)) return addMonths(oe, vm);
+  return addMonths(date, vm);
+}
 function compForm(id) {
   const p = (CTX.people || []).find(x => x.id === id); if (!p) return;
   MODAL_OK = true;
@@ -1907,7 +1936,7 @@ function compForm(id) {
       f.addEventListener('change', e => { const t = e.target; if (!t.name) return;
         const q = t.name.slice(2), lv = f.elements['l:' + q], ex = f.elements['e:' + q];
         if (lv && (t.name.startsWith('d:') || t.name.startsWith('l:'))) { const d = f.elements['d:' + q].value; if (ex && d && lv.value) ex.value = langExp(d, lv.value); return; }
-        if (!t.name.startsWith('d:') || !t.dataset.vm || !t.value) return; if (ex && !ex.value) ex.value = addMonths(t.value, +t.dataset.vm); });
+        if (!t.name.startsWith('d:') || !t.dataset.vm || !t.value) return; if (ex) ex.value = recExp(reqById(q), compOf(id, q), t.value, +t.dataset.vm); });
       f.addEventListener('submit', e => { e.preventDefault(); if (!ed) return;
         const fd = new FormData(f), qids = [...new Set([...fd.keys()].filter(k => k.startsWith('d:')).map(k => k.slice(2)))];
         const bad = qids.find(q => fd.get('d:' + q) && fd.get('e:' + q) && fd.get('e:' + q) < fd.get('d:' + q)); if (bad) return toast('Utløpsdatoen kan ikke være før datoen kurset eller kravet ble tatt.');

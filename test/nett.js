@@ -342,6 +342,14 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     o.oppg = myTasks().some(t => t.id === 'act-aud:' + (x && x.id)) && myTasks().some(t => t.id === 'prog-rev');
     S.actors = før.a; S.progReview = før.p; if (før.a === undefined) delete S.actors; if (før.p === undefined) delete S.progReview; await save('test'); UI.orgTab = 'oversikt'; return o; }) : {};
   ok(akt.lagret && akt.mangler && akt.oppg, 'EASA (1.46.0): organisasjoner på plassen med mangler, oppgave om revisjon og årlig vurdering av sikkerhetsprogrammene ' + JSON.stringify(akt));
+  // Midlertidig kjøretillatelse (1.47.0, ADR.OPS.B.024(d))
+  const tdt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), før = S.tempDrive;
+    UI.orgTab = 'akt'; LPP_go('organisasjon'); await vent(400); const f = document.getElementById('tdForm'); if (!f) return {skjema:false};
+    f.querySelector('#f-tdN').value = 'Ola Entreprenør'; f.querySelector('#f-tdA').value = 'Taksebane B'; f.querySelector('#f-tdT').value = addDays(today(), 3); f.querySelector('#f-tdE').value = 'Plasstjenesten';
+    f.querySelector('button.btn-primary').click(); await vent(600);
+    const x = (S.tempDrive || []).find(y => y.name === 'Ola Entreprenør'), o = {skjema:true, lagret:!!x && x.escort === 'Plasstjenesten', gyldig:!!x && tdActive(x), vist:/Ola Entreprenør/.test(document.getElementById('view').textContent)};
+    S.tempDrive = før; if (før === undefined) delete S.tempDrive; await save('test'); UI.orgTab = 'oversikt'; return o; }) : {};
+  ok(tdt.skjema && tdt.lagret && tdt.gyldig && tdt.vist, 'Midlertidig kjøretillatelse med periode, områder og følge (ADR.OPS.B.024(d)) ' + JSON.stringify(tdt));
   const f5 = df ? await df.evaluate(() => { const o = {}; S.modsOff = ['arbeid']; renderNav(); o.off = !VIEWS.arbeid; o.grp = /Daglig/.test($('#nav').textContent) && /Styring/.test($('#nav').textContent); S.modsOff = []; renderNav(); o.on = !!VIEWS.arbeid; o.gjor = /id="gjorNa"/.test(viewMine()) && /Venter på deg/.test(viewMine()) && /Meld fra/.test(viewMine()) && !/<h2>Varsler/.test(viewMine()); return o; }) : {};
   ok(f5.off && f5.on && f5.grp, 'Moduler kan slås av og på, og menyen er delt i Daglig og Styring');
   ok(f5.gjor, 'Min oversikt har «Venter på deg» og «Meld fra»');
@@ -513,6 +521,10 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     UI.sikTab = 'vilt'; LPP_go('sikring'); await vent(400); o.vilt = /Fuglekollisjon test/.test(document.getElementById('view').textContent) && !!document.querySelector('[data-wildnew]');
     S.reports = S.reports.filter(r => r.id !== id); S.fod = S.fod.filter(y => y !== x); await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
   ok(fodt.lagret && fodt.oppg && fodt.vist && fodt.vilt, 'FOD-funn registreres med oversikt og oppgave for deler fra fly, og kollisjoner med fugl og vilt vises per måned ' + JSON.stringify(fodt));
+  // Gjentaksopplæring (1.47.0, ADR.OR.D.017(f)(1)): de siste tre kalendermånedene før utløpet gir nytt intervall fra utløpsdatoen
+  const d17 = sf ? await sf.evaluate(() => { const q = {id:'kp-rec', ref:'ADR.OR.D.017(f)(1)', validMonths:24}, old = {date:'2025-06-15', exp:'2027-06-15'};
+    return { innen: recExp(q, old, '2027-04-01', 24), før: recExp(q, old, '2027-03-31', 24), etter: recExp(q, old, '2027-07-01', 24), annen: recExp({id:'x', ref:'Lokalt', validMonths:24}, old, '2027-05-01', 24) }; }) : {};
+  ok(d17.innen === '2029-06-15' && d17.før === '2029-03-31' && d17.etter === '2029-07-01' && d17.annen === '2029-05-01', 'Gjentaksopplæring: nytt intervall fra utløpsdatoen når den tas de siste tre kalendermånedene (ADR.OR.D.017(f)(1)) ' + JSON.stringify(d17));
   // Måling av sikkerhetskultur (1.33.0): ledelsen starter, alle svarer anonymt fra Min oversikt
   const kul = sf ? await sf.evaluate(async () => {
     const vent = ms => new Promise(r => setTimeout(r, ms));
