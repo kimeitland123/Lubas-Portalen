@@ -106,6 +106,27 @@ for r in (x for x in rader if x['Type'] == 'Kontroll'):
         x = {'id': r['Nøkkel'], 'service': e['service'], 'title': r['Navn'], 'intervalDays': e['intervalDays'], 'freq': r['Hyppighet'], 'ref': e['ref'], 'source': 'sentral', 'owner': e['owner'], 'docWhere': '',
              'debrief': False, 'records': [], 'regelverk': ['easa'], 'kilde': EAR, 'henvisning': e['ref'], 'klarert': 'ja', 'easa': e}
         innhold['checks'].append(x); idx['checks'][x['id']] = x
+# 1.85.0: sjekkpunkter for inspeksjonene av bevegelsesområdet etter ADR.OPS.B.015 med AMC1 (b) og (c), GM1, GM2 og GM4 (EAR-filen).
+SJEKKPUNKTER_EASA = {
+    'k-pt2': [['fod', 'FOD, særlig materiale som kan skade motorer (AMC1 (b), GM1 (a)(1))'],
+              ['vis', 'Status for visuelle hjelpemidler: lys, merking og skilt (AMC1 (b), GM1 (a)(5) og (6))'],
+              ['vilt', 'Fugler og vilt (AMC1 (b), GM1 (b)(7))'],
+              ['flate', 'Overflateforhold og forurensninger som kan svekke friksjonen (AMC1 (b), GM1 (a)(2))'],
+              ['dekke', 'Skader på dekket, fuger og kumlokk (GM1 (a)(3) og (7))'],
+              ['ender', 'Baneendene: tidlige settemerker, jetskader på innflygings- og terskellys, og RESA (GM1 (a)(8))'],
+              ['hinder', 'Godkjente hindre har riktig lys og merking, og hindre uten godkjenning meldes straks (GM2)'],
+              ['rapp', 'Funn med operativ betydning er meldt til lufttrafikktjenesten og AIS, og fulgt opp (ADR.OPS.B.015(a), GM4)']],
+    'k-e-ins7': [['lys', 'Andre lyssystemer som trengs for sikker drift (AMC1 (c))'],
+                 ['dekke', 'Dekker og tilstøtende flater (AMC1 (c), GM1 (a)(3))'],
+                 ['dren', 'Drenering og overvannssystemer, og flater som står under vann etter regn (AMC1 (c), GM1 (a)(4))'],
+                 ['gjerde', 'Gjerder og annen adgangskontroll (AMC1 (c))'],
+                 ['omg', 'Omgivelsene innenfor plassens grense, og utenfor så langt det kan ses (AMC1 (c))'],
+                 ['veg', 'Vegetasjon som skjuler lys, skilt og markører, og innsynkninger (GM1 (b)(1) og (2))'],
+                 ['spor', 'Hjulspor som ikke er meldt (GM1 (b)(3))'],
+                 ['skilt', 'Skilt og markører (GM1 (b)(4))'],
+                 ['gress', 'Bæreevne og vannmettede gressflater nær dekket (GM1 (b)(5) og (6))']]}
+for k, pts in SJEKKPUNKTER_EASA.items():
+    if k in idx['checks']: idx['checks'][k]['points'] = pts
 # Møteforum
 for r in (x for x in rader if x['Type'] == 'Møteforum'):
     iv = dager(r); e = dict(easa_del(r), name=r['Navn'], freq=r['Hyppighet'], freqMonths=round(iv / 30.44) if iv else None, mandate=[r['Innhold']] if r['Innhold'] else [], chair=rolle_tittel(r['Ansvarlig rolle']))

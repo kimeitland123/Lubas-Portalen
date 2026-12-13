@@ -1477,7 +1477,41 @@
     },
     "krav": "IR",
     "kravRef": "ADR.OPS.B.015(b)"
-   }
+   },
+   "points": [
+    [
+     "fod",
+     "FOD, særlig materiale som kan skade motorer (AMC1 (b), GM1 (a)(1))"
+    ],
+    [
+     "vis",
+     "Status for visuelle hjelpemidler: lys, merking og skilt (AMC1 (b), GM1 (a)(5) og (6))"
+    ],
+    [
+     "vilt",
+     "Fugler og vilt (AMC1 (b), GM1 (b)(7))"
+    ],
+    [
+     "flate",
+     "Overflateforhold og forurensninger som kan svekke friksjonen (AMC1 (b), GM1 (a)(2))"
+    ],
+    [
+     "dekke",
+     "Skader på dekket, fuger og kumlokk (GM1 (a)(3) og (7))"
+    ],
+    [
+     "ender",
+     "Baneendene: tidlige settemerker, jetskader på innflygings- og terskellys, og RESA (GM1 (a)(8))"
+    ],
+    [
+     "hinder",
+     "Godkjente hindre har riktig lys og merking, og hindre uten godkjenning meldes straks (GM2)"
+    ],
+    [
+     "rapp",
+     "Funn med operativ betydning er meldt til lufttrafikktjenesten og AIS, og fulgt opp (ADR.OPS.B.015(a), GM4)"
+    ]
+   ]
   },
   {
    "id": "k-pt3",
@@ -1784,7 +1818,45 @@
     "innhold": "Annen belysning, dekker og tilstøtende flater, drenering og overvannssystem, gjerder og adgangskontroll, omgivelsene innenfor og utenfor gjerdet innen synsvidde.",
     "krav": "AMC",
     "kravRef": "ADR.OPS.B.015(b)"
-   }
+   },
+   "points": [
+    [
+     "lys",
+     "Andre lyssystemer som trengs for sikker drift (AMC1 (c))"
+    ],
+    [
+     "dekke",
+     "Dekker og tilstøtende flater (AMC1 (c), GM1 (a)(3))"
+    ],
+    [
+     "dren",
+     "Drenering og overvannssystemer, og flater som står under vann etter regn (AMC1 (c), GM1 (a)(4))"
+    ],
+    [
+     "gjerde",
+     "Gjerder og annen adgangskontroll (AMC1 (c))"
+    ],
+    [
+     "omg",
+     "Omgivelsene innenfor plassens grense, og utenfor så langt det kan ses (AMC1 (c))"
+    ],
+    [
+     "veg",
+     "Vegetasjon som skjuler lys, skilt og markører, og innsynkninger (GM1 (b)(1) og (2))"
+    ],
+    [
+     "spor",
+     "Hjulspor som ikke er meldt (GM1 (b)(3))"
+    ],
+    [
+     "skilt",
+     "Skilt og markører (GM1 (b)(4))"
+    ],
+    [
+     "gress",
+     "Bæreevne og vannmettede gressflater nær dekket (GM1 (b)(5) og (6))"
+    ]
+   ]
   },
   {
    "id": "k-e-insx",
@@ -2682,6 +2754,48 @@
    "ref": "BSL E 4-2 § 6 (1)–(4)",
    "henvisning": "BSL E 4-2 § 6 (1)–(4)",
    "note": "Resultatet og tiltakene registreres og rapporteres. Registreringene oppbevares i minst to år (§ 5 (2)). Ved inspeksjon av oppstillingsplattformer vurderes særlig leskjermer, forankringsmateriell, bremseklosser, brannslokkingsapparater og løse gjenstander (veiledningen til § 6).",
+   "points": [
+    [
+     "fod",
+     "Ferdselsområdet er fritt for løse gjenstander som kan skade luftfartøy (§ 8 (1))"
+    ],
+    [
+     "flate",
+     "Jevnhet, skader og vannansamlinger på rullebane, taksebaner og plattformer (§ 8 (1)–(3))"
+    ],
+    [
+     "forur",
+     "Snø, is, slaps, olje, gummiavsetninger og andre forurensninger (§ 8 (5) og (6))"
+    ],
+    [
+     "sikomr",
+     "Sikkerhetsområdene: ujevnheter, steiner, busker og vegetasjon (§ 10)"
+    ],
+    [
+     "hinder",
+     "Hinderfrihet i de tilstøtende områdene (§ 6 og § 11)"
+    ],
+    [
+     "merk",
+     "Skilt og merking er synlige og i god stand (§ 13)"
+    ],
+    [
+     "platt",
+     "Oppstillingsplattformer: leskjermer, forankringsmateriell, bremseklosser, brannslokkingsapparater og løse gjenstander (veiledningen til § 6)"
+    ],
+    [
+     "vilt",
+     "Fugler og dyr på og ved plassen (veiledningen til § 7 (1))"
+    ],
+    [
+     "arb",
+     "Anleggs- og vedlikeholdsarbeid, stengte områder og midlertidige hindre (veiledningen til § 7 (1))"
+    ],
+    [
+     "rapp",
+     "Opplysningene fartøysjefen trenger, er rapportert til lufttrafikktjenesten eller flyplassjefen (§ 7 (1))"
+    ]
+   ],
    "bsl": {
     "krav": "IR",
     "kravRef": "BSL E 4-2 § 6 (1)–(4)"
@@ -5538,7 +5652,7 @@
    "tittel": "Brann- og redningstjenesten har slik beredskap at den uten unødig tap av tid kan settes i gang på skadestedet.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Kontroller og status",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -5945,7 +6059,7 @@
    "tittel": "Innsatstiden for utrykningsbåt og annet spesielt utstyr er slik at kravene i § 8 (3) kan oppfylles.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog",
     "stor",
@@ -5964,7 +6078,7 @@
    "tittel": "Oppstillingsplass uten eget slokkeutstyr: innsatstid høyst 60 sekunder. Det samme gjelder ved tanking med passasjerer om bord.",
    "kilde": "BSL E 4-4 (FOR-2006-05-12-545)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -6375,7 +6489,7 @@
    "tittel": "Inspeksjonsprosedyrene er grunnlag for vedlikehold og rapportering. Resultat og tiltak loggføres og rapporteres. Registreringene oppbevares i minst to år.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -6410,7 +6524,7 @@
    "tittel": "Ferdselsområdet og tilstøtende områder inspiseres rutinemessig når plassen brukes. Plass som ikke er åpen hele tiden, inspiseres før første flyging hvis forholdene kan ha endret seg. Stor flyplass: alltid før første flyging, og når forholdene har endret seg. Egne inspeksjoner er grunnlag for vedlikehold.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -6620,7 +6734,7 @@
    "tittel": "Rullebane stengt over 24 timer, eller kortere når fartøysjefene ikke kan varsles på annen måte: hvite kryss (røde eller gule på snø) i hver ende, høyst 300 m mellom. Plasstjenesten har materiell til minst to kryss. Taksebane som er permanent stengt, eller kortere når fartøysjefene ikke kan varsles: gule kryss i hver ende. Lys på stengte deler er av, unntatt under vedlikehold. Permanent stengt: merking fjernes eller skjules. Krysses den stengte delen av en bane som brukes i mørke, merkes adkomsten med lys som for ubrukbare områder.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller og status",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -6637,7 +6751,7 @@
    "tittel": "Ubrukbare områder merkes tydelig i rødt og hvitt eller oransje og hvitt. I mørke: fast rødt lys på minst 10 candela.",
    "kilde": "BSL E 4-2 (FOR-2004-04-27-670)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],

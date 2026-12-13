@@ -67,7 +67,18 @@ def bsl_innhold(innhold):
     innhold['checks'].append(dict(pbase, id='k-b-ins', title='Rutinemessig inspeksjon av ferdselsområdet og tilstøtende områder', intervalDays=1,
         freq='Når flyplassen er i bruk. Før første flyging der plassen ikke brukes hele døgnet. Minst to ganger i døgnet med lufttrafikktjeneste og luftrutetrafikk',
         ref='BSL E 4-2 § 6 (1)–(4)', henvisning='BSL E 4-2 § 6 (1)–(4)',
-        note='Resultatet og tiltakene registreres og rapporteres. Registreringene oppbevares i minst to år (§ 5 (2)). Ved inspeksjon av oppstillingsplattformer vurderes særlig leskjermer, forankringsmateriell, bremseklosser, brannslokkingsapparater og løse gjenstander (veiledningen til § 6).'))
+        note='Resultatet og tiltakene registreres og rapporteres. Registreringene oppbevares i minst to år (§ 5 (2)). Ved inspeksjon av oppstillingsplattformer vurderes særlig leskjermer, forankringsmateriell, bremseklosser, brannslokkingsapparater og løse gjenstander (veiledningen til § 6).',
+        # 1.84.0: sjekkpunkter etter BSL E 4-2 § 6–§ 13 og veiledningen til § 6 og § 7 (1).
+        points=[['fod', 'Ferdselsområdet er fritt for løse gjenstander som kan skade luftfartøy (§ 8 (1))'],
+                ['flate', 'Jevnhet, skader og vannansamlinger på rullebane, taksebaner og plattformer (§ 8 (1)–(3))'],
+                ['forur', 'Snø, is, slaps, olje, gummiavsetninger og andre forurensninger (§ 8 (5) og (6))'],
+                ['sikomr', 'Sikkerhetsområdene: ujevnheter, steiner, busker og vegetasjon (§ 10)'],
+                ['hinder', 'Hinderfrihet i de tilstøtende områdene (§ 6 og § 11)'],
+                ['merk', 'Skilt og merking er synlige og i god stand (§ 13)'],
+                ['platt', 'Oppstillingsplattformer: leskjermer, forankringsmateriell, bremseklosser, brannslokkingsapparater og løse gjenstander (veiledningen til § 6)'],
+                ['vilt', 'Fugler og dyr på og ved plassen (veiledningen til § 7 (1))'],
+                ['arb', 'Anleggs- og vedlikeholdsarbeid, stengte områder og midlertidige hindre (veiledningen til § 7 (1))'],
+                ['rapp', 'Opplysningene fartøysjefen trenger, er rapportert til lufttrafikktjenesten eller flyplassjefen (§ 7 (1))']]))
     innhold['checks'].append(dict(pbase, id='k-b-insv', title='Inspeksjon som grunnlag for vedlikehold av ferdselsområdet', intervalDays=None, freq='Settes lokalt',
         ref='BSL E 4-2 § 6 (5)', henvisning='BSL E 4-2 § 6 (5)', note='Grunnlag for vedlikehold etter §§ 8–13.'))
     innhold['checks'].append(dict(cbase, id='k-b-ovp', title='Praktisk øvelse for brann- og redningspersonellet', intervalDays=None, freq='Regelmessig (settes lokalt)',

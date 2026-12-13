@@ -470,7 +470,7 @@ function masterFor(a) {
 const bridge0 = SmsHost.bridge;
 SmsHost.bridge = function (aid, key, extraCtx) {
   const br = bridge0.call(SmsHost, aid, key, extraCtx), ctx0 = br.ctx;
-  br.ctx = () => { const c = ctx0(), a = S.data.airports[aid] || {}; return { ...c, profile: profileOf(a), content: contentFor(a), master: masterFor(a), frister: kalFrister(a, aid), krav: samKravAlle(a).map(k => ({ id: k.id, punkt: k.punkt, tittel: k.tittel || '' })) }; };
+  br.ctx = () => { const c = ctx0(), a = S.data.airports[aid] || {}; return { ...c, profile: profileOf(a), bsl: profileOf(a).bsl ? bslInfo(a) : null, content: contentFor(a), master: masterFor(a), frister: kalFrister(a, aid), krav: samKravAlle(a).map(k => ({ id: k.id, punkt: k.punkt, tittel: k.tittel || '' })) }; };
   br.weather = () => Api.call('weather', { aid });
   /* 1.25.0: loggen «Til myndigheten». SMS leser hva som er registrert for en sak, og åpner skjemaet med saken fylt inn. */
   br.authList = () => Store.b.ltList(aid);
@@ -1007,7 +1007,17 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.82.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.86.0 (testfase)', date: '13.12.2026', items: [
+  'Status på plass med nasjonal godkjenning (BSL): når en bane eller et område stenges, bekreftes kryss, lys og merking etter BSL E 4-2 § 17–§ 19. Ved permanent stenging må merkingen være fjernet eller skjult.'] },
+{ v: 'LuBaS 1.85.0 (testfase)', date: '13.12.2026', items: [
+  'Kontroller på EASA-plass: den daglige inspeksjonen av bevegelsesområdet har fått åtte sjekkpunkter og den ukentlige inspeksjonen ni, etter AMC1 og GM1 ADR.OPS.B.015.',
+  'Kontroller: avvikene fra forrige gjennomføring vises før en ny gjennomføring.'] },
+{ v: 'LuBaS 1.84.0 (testfase)', date: '13.12.2026', items: [
+  'Kontroller: sjekkpunkter. En kontroll kan ha punkter som vurderes hver for seg ved gjennomføringen: i orden, avvik eller ikke aktuelt. Avvik på et punkt gir avvik på kontrollen og en sak med punktene i merknaden. Landingsplassen kan legge til egne punkter.',
+  'Inspeksjonen av ferdselsområdet på BSL-plass har fått ti sentrale sjekkpunkter etter BSL E 4-2 § 6–§ 13.'] },
+{ v: 'LuBaS 1.83.0 (testfase)', date: '13.12.2026', items: [
+  'Brann og redning på plass med nasjonal godkjenning (BSL): ny fane under Sikring. Kategorien og størrelsen hentes fra plassprofilen. Prøver av innsatstiden registreres for ferdselsområdet, oppstillingsplass og utrykningsbåt, og LuBaS viser om kravene i BSL E 4-4 § 11 er oppfylt. Kravene i forskriften vurderes med henvisning til hvor det er dokumentert, og bare kravene som gjelder plassen, vises.'] },
+{ v: 'LuBaS 1.82.0 (testfase)', date: '13.12.2026', items: [
   'Omgivelser på plass med nasjonal godkjenning (BSL): ny fane under Sikring. Hindre og vegetasjon i hinderflatene, merking av hinder og farlige eller villedende lys registreres med tiltak. Når en hinderflate gjennomtrenges, gir LuBaS oppgave om å fjerne hinderet, og registreringen lukkes når hinderet er fjernet eller Luftfartstilsynet er kontaktet.'] },
 { v: 'LuBaS 1.81.0 (testfase)', date: '13.12.2026', items: [
   'Lysstatus på plass med nasjonal godkjenning (BSL): ny fane under Sikring. Banene settes opp med lyselementer og operasjoner etter BSL E 4-3 vedlegg 1, og hver lyskontroll viser om kravet til andel lys som virker er oppfylt. LuBaS gir oppgave når kravet ikke er oppfylt. En registrert kontroll kan ikke endres.'] },
