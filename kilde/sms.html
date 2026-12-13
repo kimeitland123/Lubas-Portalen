@@ -4739,7 +4739,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-rcrnew]')) return rcrForm();
   const x = e.target.closest('[data-rcr]'); if (x) return rcrForm(x.dataset.rcr);
 });
-/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007).
+/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011).
    For hvert punkt: dekket eller ikke, og hvor i prosedyren det står. Samme mønster som snøplanen (1.44.0). Bare EASA-plasser. */
 const PROC_DEFS = [
   {key:'b028', title:'Slep av fly', ref:'ADR.OPS.B.028', amc:'AMC1 ADR.OPS.B.028', items:[
@@ -4775,7 +4775,16 @@ const PROC_DEFS = [
     ['c1', 'Prosedyrer for risikovurdering og tiltak, overvåking og forbedring, gjennomganger og deling av erfaringer om datasikkerhet (ADR.OR.D.007(c)(1))'],
     ['c2', 'Hvordan brudd på sikkerheten oppdages, og hvordan personellet varsles (ADR.OR.D.007(c)(2))'],
     ['c3', 'Hvordan virkningene av brudd begrenses, hvordan det gjenopprettes, og tiltak mot gjentakelse (ADR.OR.D.007(c)(3))'],
-    ['d', 'Personellet er sikkerhetsklarert for luftfartsdata (ADR.OR.D.007(d))']]}];
+    ['d', 'Personellet er sikkerhetsklarert for luftfartsdata (ADR.OR.D.007(d))']]},
+  /* 1.59.0: plan for fjerning av fly som ikke kan bevege seg (ADR.OPS.B.011 med GM2). */
+  {key:'b011', title:'Fjerning av havarert fly', ref:'ADR.OPS.B.011', amc:'ADR.OPS.B.011 og GM2', items:[
+    ['a', 'Planen finnes, og en koordinator er utpekt til å sette den i verk (ADR.OPS.B.011(a))'],
+    ['b1', 'Kontaktinformasjon til koordinatoren (ADR.OPS.B.011(b)(1))'], ['b2', 'Ansvar, oppgaver og kommunikasjonslinjer for hver organisasjon (ADR.OPS.B.011(b)(2))'],
+    ['b3', 'Liste over utstyr og personell på eller nær plassen (ADR.OPS.B.011(b)(3))'], ['b4', 'Avtaler om rask tilgang til bergingsutstyr fra andre flyplasser, når det er aktuelt (ADR.OPS.B.011(b)(4))'],
+    ['r', 'Hvem som fjerner flyet, varsler havarikommisjonen og sikrer fly, last, post og dokumenter (GM2 (a))'],
+    ['o1', 'NOTAM, samordning med lufttrafikktjenesten og vurdering av hindre og stenging (GM2 (b)(1)(i)–(iii))'],
+    ['o2', 'Sikring av stedet og samordning med havarikommisjonen før fjerning (GM2 (b)(1)(iv))'],
+    ['o3', 'Inspeksjon av områdene før normal drift, gjennomgang etterpå og oppdatering av planen (GM2 (b)(1)(vii)–(ix))']]}];
 const procP = k => ((S && S.procChecks) || {})[k] || {};
 function procTasks() {
   if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];
