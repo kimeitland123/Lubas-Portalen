@@ -1637,9 +1637,15 @@ const ACT_KIND = [['ao', 'Flyoperatør'], ['ansp', 'Leverandør av flysikringstj
   ['mro', 'Vedlikeholdsorganisasjon for luftfartøy'], ['ato', 'Flyskole'], ['fuel', 'Drivstoffleverandør'], ['sec', 'Sikring'], ['other', 'Annen organisasjon']];
 const actAll = () => S.actors || [];
 const canAct = () => !!CTX.canEdit && (P.sm || P.lps || P.adm || P.op);
-const actIssues = x => [!x.procs && 'Sikkerhetsprosedyrene er ikke bekreftet (ADR.OR.D.025(b))', !x.iface && 'Grensesnittet mot SMS er ikke beskrevet (ADR.OR.D.025(a))', !(x.boards || []).length && 'Ikke med i en sikkerhetskomité (ADR.OR.D.027(b)(2))', x.nextAudit && x.nextAudit < today() && 'Revisjon eller inspeksjon har forfalt (GM2 ADR.OR.D.025)'].filter(Boolean);
+/* 1.72.0: drivstoffkvalitet (ADR.OPS.B.055 med AMC1 og GM1). For drivstoffleverandører verifiserer plassen at prosedyrene dekker (a)–(d). */
+const FUEL_CHK = [['a', 'Anlegg og utstyr for lagring og fylling holdes i stand (AMC1 (a))'], ['b', 'Anlegg og utstyr er merket etter type drivstoff (AMC1 (b))'],
+  ['c', 'Prøver tas på riktige steder under lagring og fylling, og prøvene registreres (AMC1 (c))'], ['d', 'Personellet er kvalifisert og har opplæring (AMC1 (d))']];
+const FUEL_HOW = [['', 'Velg'], ['audit', 'Revisjonsrapport fra organisasjonen'], ['nat', 'Nasjonale prosedyrer for drivstoffkvalitet'], ['own', 'Egen revisjon eller inspeksjon']];
+const fuelIssue = x => x.kind === 'fuel' && isEasa() && (!x.fuel || !x.fuel.date || FUEL_CHK.some(([k]) => !((x.fuel.ok || {})[k])));
+const actIssues = x => [fuelIssue(x) && 'Drivstoffkvaliteten er ikke verifisert mot alle punktene (ADR.OPS.B.055)', !x.procs && 'Sikkerhetsprosedyrene er ikke bekreftet (ADR.OR.D.025(b))', !x.iface && 'Grensesnittet mot SMS er ikke beskrevet (ADR.OR.D.025(a))', !(x.boards || []).length && 'Ikke med i en sikkerhetskomité (ADR.OR.D.027(b)(2))', x.nextAudit && x.nextAudit < today() && 'Revisjon eller inspeksjon har forfalt (GM2 ADR.OR.D.025)'].filter(Boolean);
 function actTasks() {
   if (!(P.sm || P.lps || P.op)) return []; const t = today(), out = [];
+  actAll().filter(x => x.active !== false && fuelIssue(x)).forEach(x => out.push({id:'act-fuel:' + x.id, kind:'Drivstoffkvalitet', owner:'f:smgr', text:`${x.name}: verifiser at prosedyrene sikrer rent drivstoff med riktig spesifikasjon (ADR.OPS.B.055, AMC1 (a)–(d)).`, due:'', ref:x.name, open:'actor:' + x.id}));
   actAll().filter(x => x.active !== false && x.nextAudit && x.nextAudit <= addDays(t, 30)).forEach(x => out.push({id:'act-aud:' + x.id, kind:'Organisasjon på plassen', owner:'f:smgr', text:`${x.name}: revider eller inspiser organisasjonen (GM2 ADR.OR.D.025).`, due:x.nextAudit, ref:x.name, open:'actor:' + x.id}));
   if (isEasa() && actAll().length && (!S.progReview || S.progReview.date < addDays(t, -365))) out.push({id:'prog-rev', kind:'Sikkerhetsprogrammer', owner:'f:smgr', text:'Vurder hvor godt sikkerhetsprogrammene virker. Det skal gjøres minst én gang i året (ADR.OR.D.027(a)).', due:S.progReview ? addDays(S.progReview.date, 365) : '', ref:'ADR.OR.D.027', open:'actor:'});
   return out;
@@ -1767,11 +1773,18 @@ function actorForm(x) {
     ${fld('Grensesnitt mot plassens SMS', txt('actI', d.iface || '', 2, `maxlength="500" placeholder="F.eks. melder hendelser i LuBaS, deltar i risikovurderinger, avtale om rapportering" ${dis}`), 'ADR.OR.D.025(a)', 'sm:col-span-2')}
     <label class="check sm:col-span-2"><input type="checkbox" id="f-actP" ${d.procs ? 'checked' : ''} ${dis}><span>Organisasjonen har sikkerhetsprosedyrer etter regelverket og flyplasshåndboken (ADR.OR.D.025(b))</span></label>
     <fieldset class="fld sm:col-span-2"><legend class="fld-l">Deltar med representant i</legend><div class="flex flex-wrap gap-x-4 gap-y-1">${activeBoards().map(b => `<label class="check"><input type="checkbox" name="actB" value="${esc(b.code)}" ${(d.boards || []).includes(b.code) ? 'checked' : ''} ${dis}><span>${esc(b.name || b.code)}</span></label>`).join('') || '<span class="muted text-sm">Ingen komiteer.</span>'}</div></fieldset>
+    <fieldset class="fld sm:col-span-2" id="actFuel" ${d.kind === 'fuel' ? '' : 'hidden'}><legend class="fld-l">Drivstoffkvalitet (ADR.OPS.B.055)</legend><div class="flex flex-col gap-1">
+      ${FUEL_CHK.map(([k, l]) => `<label class="check"><input type="checkbox" name="fu:${k}" ${((d.fuel || {}).ok || {})[k] ? 'checked' : ''} ${dis}><span>${esc(l)}</span></label>`).join('')}</div>
+      <div class="grid gap-2 sm:grid-cols-2 mt-2">${fld('Verifisert med', sel('actFh', FUEL_HOW, (d.fuel || {}).how || '', dis), 'GM1 ADR.OPS.B.055')}${fld('Verifisert', inp('actFd', (d.fuel || {}).date || '', 'date', dis))}</div></fieldset>
     ${fld('Representant', inp('actR', d.rep || '', 'text', `maxlength="160" ${dis}`), 'Med operativ kompetanse for komiteen (ADR.OR.D.027(b)(2))')}${fld('Neste revisjon eller inspeksjon', inp('actA', d.nextAudit || '', 'date', dis), 'Settes lokalt (GM2 ADR.OR.D.025)')}
     <label class="check sm:col-span-2"><input type="checkbox" id="f-actX" ${d.active === false ? 'checked' : ''} ${dis}><span>Opererer ikke lenger på plassen</span></label>
     <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-close>${ed ? 'Avbryt' : 'Lukk'}</button>${ed ? '<button class="btn btn-primary">Lagre organisasjon</button>' : ''}</div></form>`, {onMount: b => {
+      $('#f-actK', b).addEventListener('change', () => { $('#actFuel', b).hidden = $('#f-actK', b).value !== 'fuel'; });
       $('#actForm', b).addEventListener('submit', e => { e.preventDefault(); if (!ed) return; const v = k => String(($('#f-' + k, b) || {}).value || '').trim();
-        const data = {name:v('actN'), kind:v('actK'), contact:v('actC'), iface:v('actI'), procs:$('#f-actP', b).checked, boards:[...b.querySelectorAll('[name="actB"]:checked')].map(i => i.value), rep:v('actR'), nextAudit:v('actA'), active:!$('#f-actX', b).checked};
+        const fuelOk = Object.fromEntries(FUEL_CHK.map(([k]) => [k, !!(b.querySelector(`[name="fu:${k}"]`) || {}).checked])), fd = v('actFd');
+        if (fd && fd > today()) return toast('Datoen for verifisering kan ikke være frem i tid.');
+        if (v('actK') === 'fuel' && fd && !v('actFh')) return toast('Velg hvordan drivstoffkvaliteten er verifisert (GM1 ADR.OPS.B.055).');
+        const data = {name:v('actN'), kind:v('actK'), contact:v('actC'), iface:v('actI'), procs:$('#f-actP', b).checked, ...(v('actK') === 'fuel' ? {fuel:{ok:fuelOk, how:v('actFh'), date:fd, by:MY_NAME}} : {}), boards:[...b.querySelectorAll('[name="actB"]:checked')].map(i => i.value), rep:v('actR'), nextAudit:v('actA'), active:!$('#f-actX', b).checked};
         if (x) Object.assign(x, data); else (S.actors = S.actors || []).push({id:'ORG-' + uid(), ...data});
         closeModal(); save(isNew ? 'Organisasjon registrert' : 'Organisasjon endret'); render(); });
     }});

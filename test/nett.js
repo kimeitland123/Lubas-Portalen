@@ -523,6 +523,21 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     S.lightCfg = før; if (før === undefined) delete S.lightCfg; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
   ok(lyt.oppsett && lyt.avvik && lyt.nabo && lyt.ok, 'EASA (1.71.0): lysstatus per bane med krav etter operasjonene, avvik, lys ved siden av hverandre og oppgave ' + JSON.stringify(lyt));
+  // Drivstoffkvalitet (1.72.0, ADR.OPS.B.055)
+  const fut = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.actors, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      UI.orgTab = 'akt'; LPP_go('organisasjon'); await vent(400); document.querySelector('[data-actnew]').click(); await vent(300);
+      const s = (id, val) => { document.getElementById('f-' + id).value = val; }, btn = () => document.querySelector('#actForm button.btn-primary').click();
+      o.skjult = document.getElementById('actFuel').hidden; s('actN', 'Testdrivstoff AS'); s('actK', 'fuel'); document.getElementById('f-actK').dispatchEvent(new Event('change'));
+      o.vist = !document.getElementById('actFuel').hidden; btn(); await vent(600);
+      const x = actAll().find(y => y.name === 'Testdrivstoff AS'); o.oppg = !!x && myTasks().some(t => t.id === 'act-fuel:' + x.id);
+      actorForm(x); await vent(300); document.querySelectorAll('#actForm [name^="fu:"]').forEach(i => { i.checked = true; }); s('actFd', today()); btn(); await vent(300);
+      o.hvordan = msg.some(m => /hvordan drivstoffkvaliteten er verifisert/.test(m)); s('actFh', 'audit'); btn(); await vent(600);
+      o.ferdig = !myTasks().some(t => t.id === 'act-fuel:' + x.id) && x.fuel && x.fuel.how === 'audit';
+    } finally { window.toast = t0; }
+    S.actors = før || []; await save('test'); UI.orgTab = 'oversikt'; return o; }) : {};
+  ok(fut.skjult && fut.vist && fut.oppg && fut.hvordan && fut.ferdig, 'EASA (1.72.0): drivstoffkvaliteten verifiseres for drivstoffleverandører, med oppgave til det er gjort ' + JSON.stringify(fut));
   // Prosedyrer for slep av fly og kontroll av fotgjengere (1.55.0, ADR.OPS.B.028 og B.033)
   const prt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.procChecks;
     UI.sikTab = 'prosedyrer'; LPP_go('sikring'); await vent(400);
