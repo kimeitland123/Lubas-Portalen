@@ -392,6 +392,24 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     S.opStatus = før; if (før === undefined) delete S.opStatus; await save('test'); render(); return o; }) : {};
   ok(b71.vist && b71.stopp && b71.lagret, 'EASA (1.53.0): stengt bane eller taksebane krever bekreftet merking og lys ' + JSON.stringify(b71));
+  // Rapporter om baneforhold (1.54.0, ADR.OPS.A.060 og A.065)
+  const rct = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      UI.sikTab = 'baneforhold'; LPP_go('sikring'); await vent(400); document.querySelector('[data-rcrnew]').click(); await vent(300);
+      const s = (id, val) => { document.getElementById('f-' + id).value = val; };
+      o.ingenFriksjon = !document.querySelector('#rcrForm [name*="fri" i]');
+      s('rcRwy', '07'); [0, 1, 2].forEach(i => { s('rcC' + i, '3'); s('rcV' + i, '100'); s('rcS' + i, i === 1 ? 'SLIPPERY WET' : 'SLUSH'); s('rcD' + i, '6'); });
+      document.getElementById('f-rcAts').checked = true; document.querySelector('#rcrForm button.btn-primary').click(); await vent(300);
+      o.ais = msg.some(m => /sendes også til AIS/.test(m));
+      document.getElementById('f-rcAis').checked = true; document.querySelector('#rcrForm button.btn-primary').click(); await vent(300);
+      o.notam = msg.some(m => /SLIPPERY WET\. Send NOTAM/.test(m)) && !rcrAll().length;
+      document.getElementById('f-rcNotam').checked = true; document.querySelector('#rcrForm button.btn-primary').click(); await vent(600);
+      const x = rcrAll()[0]; o.lagret = !!x && x.thirds.length === 3 && x.thirds[1].desc === 'SLIPPERY WET' && /RWY 07 3\/3\/3/.test(rcrStr(x));
+      o.vist = /Siste rapport: forurenset/.test(document.getElementById('view').textContent);
+    } finally { window.toast = t0; }
+    UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(rct.ingenFriksjon && rct.ais && rct.notam && rct.lagret && rct.vist, 'EASA (1.54.0): rapport om baneforhold per tredjedel, sendt til AIS når banen er forurenset, NOTAM ved SLIPPERY WET ' + JSON.stringify(rct));
   // Brann og redning (1.48.0, ADR.OPS.B.010)
   const rft = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = {p:S.rffs, r:S.rffsRed}, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);

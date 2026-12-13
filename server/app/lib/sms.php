@@ -160,6 +160,10 @@ final class Sms {
          Historikken kan ikke endres eller slettes, slik at opplæring og kjøretillatelser kan dokumenteres i hele oppbevaringstiden. */
       self::kompetanseHistorikk($gammel, $resultat, $u);
       self::vedlikeholdslogg($gammel, $resultat);
+      /* Rapporter om baneforhold (1.54.0, ADR.OPS.A.065): en sendt rapport kan ikke endres eller slettes. */
+      $forR = []; foreach ((array)felt($gammel, 'rcr', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forR[$x->id] = J($x);
+      $etterR = []; foreach ((array)felt($resultat, 'rcr', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterR[$x->id] = J($x);
+      foreach ($forR as $id => $t) if (!isset($etterR[$id]) || $etterR[$id] !== $t) feil('rcr', 'Rapporter om baneforhold kan ikke endres eller slettes. Send en ny rapport.', 409);
       /* Rollekombinasjoner (EASA): stoppes før noe lagres. */
       if (!$admin) Rollekombinasjoner::sjekkRegister($u, $aid, $gammel, $resultat);
       /* Aksept, godkjenning og lukking: rollen sjekkes, og navn og tid settes her (K1, K4). */
