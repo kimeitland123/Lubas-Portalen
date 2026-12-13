@@ -365,20 +365,25 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     window.toast = m => msg.push(m); const ny = async (navn, fyll) => { document.querySelector('[data-vehnew]').click(); await vent(300); document.getElementById('f-vhName').value = navn; fyll(id => document.getElementById('f-' + id)); document.querySelector('#vehForm button.btn-primary').click(); await vent(600); };
     try {
       UI.sikTab = 'kjoretoy'; LPP_go('sikring'); await vent(400);
-      await ny('Feiebil A', f => { f('vaIssued').value = today(); f('vaAreas').value = 'Rullebane 07/25'; f('vaMan').checked = true; f('vaMark').checked = true; f('vaCs').value = 'Feie 1'; });
+      await ny('Feiebil A', f => { f('vaIssued').value = today(); f('vaAreas').value = 'Rullebane 07/25'; f('vaMan').checked = true; f('vaMark').checked = true; f('vaMk').value = 'col'; f('vaLt').value = 'yellow'; f('vaCs').value = 'Feie 1'; });
       o.radio = msg.some(m => /har radio på manøvreringsområdet/.test(m)) && !vehAll().some(v => v.name === 'Feiebil A'); closeModal(); await vent(200);
-      await ny('Feiebil A', f => { f('vaIssued').value = today(); f('vaAreas').value = 'Rullebane 07/25'; f('vaMan').checked = true; f('vaMark').checked = true; f('vaRadio').checked = true; f('vaCs').value = 'Feie 1'; });
+      await ny('Feiebil A', f => { f('vaIssued').value = today(); f('vaAreas').value = 'Rullebane 07/25'; f('vaMan').checked = true; f('vaMark').checked = true; f('vaMk').value = 'col'; f('vaLt').value = 'yellow'; f('vaRadio').checked = true; f('vaCs').value = 'Feie 1'; });
       const a = vehAll().find(v => v.name === 'Feiebil A'); o.gitt = !!a && vehAuthOk(a) && a.auth.cs === 'Feie 1';
       o.samordne = !!a && myTasks().some(t => t.id === 'veh-cs:' + a.id);
-      await ny('Feiebil B', f => { f('vaIssued').value = today(); f('vaAreas').value = 'Oppstillingsplass'; f('vaMark').checked = true; f('vaRadio').checked = true; f('vaCs').value = ' feie  1 '; });
+      await ny('Feiebil B', f => { f('vaIssued').value = today(); f('vaAreas').value = 'Oppstillingsplass'; f('vaMark').checked = true; f('vaMk').value = 'col'; f('vaLt').value = 'yellow'; f('vaRadio').checked = true; f('vaCs').value = ' feie  1 '; });
       o.likt = msg.some(m => /Kallesignalet er i bruk/.test(m)) && !vehAll().some(v => v.name === 'Feiebil B'); closeModal(); await vent(200);
       vehicleForm(a.id); await vent(300); document.getElementById('f-vaState').value = 'susp'; document.querySelector('#vehForm button.btn-primary').click(); await vent(300);
       o.grunn = msg.some(m => /hvorfor tillatelsen er suspendert/.test(m)); document.getElementById('f-vaWhy').value = 'Kjørt uten klarering'; document.querySelector('#vehForm button.btn-primary').click(); await vent(600);
       o.susp = vehAuthState(vehAll().find(v => v.name === 'Feiebil A'))[1] === 'Suspendert' && /Suspendert/.test(document.getElementById('view').textContent);
+      await ny('Brannbil L', f => { f('vhKind').value = 'rffs'; f('vaIssued').value = today(); f('vaAreas').value = 'Hele plassen'; f('vaMan').checked = true; f('vaMark').checked = true; f('vaMk').value = 'col'; f('vaLt').value = 'yellow'; f('vaRadio').checked = true; f('vaCs').value = 'Brann L'; });
+      o.blatt = msg.some(m => /blått blinkende lys/.test(m)) && !vehAll().some(v => v.name === 'Brannbil L'); closeModal(); await vent(200);
+      await ny('Trapp T', f => { f('vaIssued').value = today(); f('vaAreas').value = 'Rullebane'; f('vaMan').checked = true; f('vaMark').checked = true; f('vaMk').value = 'apron'; f('vaLt').value = 'apron'; f('vaRadio').checked = true; f('vaCs').value = 'Trapp T'; });
+      o.unntak = msg.some(m => /Unntaket gjelder bare/.test(m)) && !vehAll().some(v => v.name === 'Trapp T'); closeModal(); await vent(200);
+      o.lagretLys = !!a && (vehAll().find(v => v.name === 'Feiebil A').auth || {}).lt === 'yellow';
       const y = vehAll().find(v => v.name === 'Feiebil A'); if (y) { y.active = false; await save('test'); }
     } finally { window.toast = t0; }
     UI.sikTab = 'kontroller'; return o; }) : {};
-  ok(vat.radio && vat.gitt && vat.samordne && vat.likt && vat.grunn && vat.susp, 'EASA (1.52.0): kjøretøytillatelse med vilkår, områder, kallesignal som ikke kan forveksles, samordning og suspensjon ' + JSON.stringify(vat));
+  ok(vat.radio && vat.gitt && vat.samordne && vat.likt && vat.grunn && vat.susp && vat.blatt && vat.unntak && vat.lagretLys, 'EASA (1.52.0, 1.70.0): kjøretøytillatelse med vilkår, merking og lys, områder, kallesignal som ikke kan forveksles, samordning og suspensjon ' + JSON.stringify(vat));
   // Stengte baner og taksebaner (1.53.0, ADR.OPS.B.071)
   const b71 = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.opStatus, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);
@@ -503,13 +508,15 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   // Prosedyrer for slep av fly og kontroll av fotgjengere (1.55.0, ADR.OPS.B.028 og B.033)
   const prt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.procChecks;
     UI.sikTab = 'prosedyrer'; LPP_go('sikring'); await vent(400);
-    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005', 'b020', 'b016', 'b027', 'b031', 'b003', 'a057', 'a005', 'a015', 'd027', 'd035'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
+    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005', 'b020', 'b016', 'b027', 'b031', 'b003', 'a057', 'a005', 'a015', 'd027', 'd035', 'b036'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
     const f = document.querySelector('[data-procform="b028"]'); o.punkter = f.querySelectorAll('[name^="ok:"]').length === 11;
     f.querySelector('[name="ok:a"]').checked = true; f.querySelector('[name="ref:a"]').value = 'E 8.1'; f.querySelector('button.btn-primary').click(); await vent(600);
     const p = (S.procChecks || {}).b028 || {}; o.lagret = !!(p.items && p.items.a.ok && p.items.a.ref === 'E 8.1');
     o.mangler = myTasks().some(t => t.id === 'proc-miss:b028' && /mangler 10 av 11/.test(t.text));
+    const g = document.querySelector('[data-procform="b036"]'); g.querySelector('[name="ok:na"]').checked = true; g.querySelector('button.btn-primary').click(); await vent(600);
+    o.ikkeAktuelt = !myTasks().some(t => /^proc-(new|miss):b036$/.test(t.id)) && /Gjelder ikke plassen/.test(document.querySelector('[data-procform="b036"]').textContent);
     S.procChecks = før; if (før === undefined) delete S.procChecks; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
-  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler, 'EASA (1.55.0–1.69.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly, beredskapsplanen, viltprogrammet, FOD-programmet, kjøring, kommunikasjon, overlevering, NOTAM, flyplassdata, rapportering til AIS, sikkerhetsprogrammene og registrene kontrolleres mot regelverket ' + JSON.stringify(prt));
+  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler && prt.ikkeAktuelt, 'EASA (1.55.0–1.70.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly, beredskapsplanen, viltprogrammet, FOD-programmet, kjøring, kommunikasjon, overlevering, NOTAM, flyplassdata, rapportering til AIS, sikkerhetsprogrammene, registrene og vinterbaner kontrolleres mot regelverket ' + JSON.stringify(prt));
   // Nye utgaver av sertifiseringsspesifikasjonene (1.57.0, ADR.OR.B.050)
   const cst = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.csReviews, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);

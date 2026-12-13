@@ -1007,7 +1007,10 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.69.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.70.0 (testfase)', date: '13.12.2026', items: [
+  'Kjøretøy: merking og lys velges i kjøretøytillatelsen. Brann og redning skal ha blått blinkende lys, og unntaket for kjøretøy på oppstillingsplassen gjelder ikke på manøvreringsområdet.',
+  'Prosedyrer på EASA-plass: spesialpreparerte vinterbaner kontrolleres mot regelverket. En kontroll som ikke gjelder plassen, kan merkes slik og gir da ingen oppgave.'] },
+{ v: 'LuBaS 1.69.0 (testfase)', date: '13.12.2026', items: [
   'Sikring: ny fane for flybevegelser per måned, flytype og type bevegelse, med passasjerer. Tallene gir saker per 10 000 bevegelser, og brukes i andelen overlast.',
   'Prosedyrer på EASA-plass: registrene og oppbevaringen kontrolleres mot regelverket.'] },
 { v: 'LuBaS 1.68.0 (testfase)', date: '13.12.2026', items: [

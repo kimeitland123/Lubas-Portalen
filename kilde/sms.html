@@ -4715,6 +4715,9 @@ const VEH_REC = [['prev', 'Forebyggende'], ['corr', 'Korrigerende']];
 const vehAll = () => ((S && S.vehicles) || []).filter(x => x && x.id);
 const vehLbl = (L, k) => (L.find(([x]) => x === k) || [, k || ''])[1];
 const vehRef = s => isEasa() ? ' (' + s + ')' : '';
+/* 1.70.0: merking og lys på kjøretøy (ADR.OPS.B.080 med AMC1 (a)). Brann og redning har blått blinkende lys. Unntak for kjøretøy som bare brukes på oppstillingsplassen (b). */
+const VEH_MARK = [['', 'Velg'], ['col', 'Iøynefallende farge (rød eller gulgrønn for utrykning, gul for service)'], ['flag', 'Flagg med rutemønster, minst 0,9 m'], ['apron', 'Unntatt: bare på oppstillingsplassen']];
+const VEH_LIGHT = [['', 'Velg'], ['blue', 'Blått blinkende, type C (utrykning og sikring)'], ['yellow', 'Gult blinkende, type C (andre kjøretøy)'], ['d', 'Type D (follow-me)'], ['red', 'Fast rødt (objekt med begrenset bevegelse)'], ['day', 'Ingen: brukes ikke om natten eller i dårlig sikt'], ['apron', 'Unntatt: bare på oppstillingsplassen']];
 /* 1.52.0: kjøretøytillatelse (ADR.OPS.B.026). Gis når kjøretøyet er i orden, merket og lyssatt (ADR.OPS.B.080), og har radio på manøvreringsområdet (a).
    Tillatelsen sier hvor kjøretøyet kan kjøres, og gjelder så lenge kravene er oppfylt (c). Kallesignalet skal ikke kunne forveksles, og på manøvreringsområdet
    samordnes det med lufttrafikktjenesten (d). Tillatelsen kan suspenderes eller trekkes tilbake (f)(1)(iii). */
@@ -4756,6 +4759,7 @@ function vehicleForm(id) {
       ${fld('Områder', inp('vaAreas', au.areas || '', 'text', 'maxlength="160" placeholder="F.eks. hele manøvreringsområdet, eller oppstillingsplass 1–3" ' + dis), vehRef('ADR.OPS.B.026(c)(1)').trim(), 'sm:col-span-2')}
       <label class="check sm:col-span-2"><input type="checkbox" id="f-vaMan" ${au.man ? 'checked' : ''} ${dis}><span>Kjøres på manøvreringsområdet</span></label>
       <label class="check sm:col-span-2"><input type="checkbox" id="f-vaMark" ${au.mark ? 'checked' : ''} ${dis}><span>Merket og lyssatt${vehRef('ADR.OPS.B.080')}</span></label>
+      ${fld('Merking', sel('vaMk', VEH_MARK, au.mk || '', dis), vehRef('ADR.OPS.B.080(a)(1), AMC1 ADR.OPS.B.080(a)(a)').trim())}${fld('Lys', sel('vaLt', VEH_LIGHT, au.lt || '', dis), vehRef('ADR.OPS.B.080(a)(2), AMC1 ADR.OPS.B.080(a)(b)').trim())}
       <label class="check sm:col-span-2"><input type="checkbox" id="f-vaRadio" ${au.radio ? 'checked' : ''} ${dis}><span>Radio med toveis samband på frekvensen til lufttrafikktjenesten${vehRef('ADR.OPS.B.026(a)(3)')}</span></label>
       <label class="check sm:col-span-2"><input type="checkbox" id="f-vaTx" ${au.tx ? 'checked' : ''} ${dis}><span>Transponder eller annet utstyr for overvåking, når plassens SMGCS krever det${vehRef('ADR.OPS.B.026(a)(4)')}</span></label>
       <div id="vaCsW" class="sm:col-span-2">${fld('Kallesignalet samordnet med lufttrafikktjenesten', inp('vaCsAts', au.csAts || '', 'date', dis), vehRef('ADR.OPS.B.026(d)(3)').trim())}</div>
@@ -4783,12 +4787,15 @@ function vehicleForm(id) {
         if (full) {
           const st = v('vaState') || 'ok', issued = v('vaIssued');
           if ([issued, v('vaCsAts')].some(x => x && x > t)) return toast('Datoene for tillatelsen kan ikke være frem i tid.');
+          if (c('vaMark') && (!v('vaMk') || !v('vaLt'))) return toast('Velg merking og lys' + vehRef('ADR.OPS.B.080') + '.');
+          if (c('vaMark') && v('vhKind') === 'rffs' && !['blue', 'day'].includes(v('vaLt'))) return toast('Brann og redning skal ha blått blinkende lys' + vehRef('ADR.OPS.B.080(a)(2)(i)') + '.');
+          if (c('vaMark') && (v('vaMk') === 'apron' || v('vaLt') === 'apron') && c('vaMan')) return toast('Unntaket gjelder bare kjøretøy som brukes på oppstillingsplassen' + vehRef('ADR.OPS.B.080(b)') + '.');
           if (issued && st === 'ok' && (!c('vaMark') || (c('vaMan') && !c('vaRadio')))) return toast('Tillatelsen kan bare gis når kjøretøyet er merket og lyssatt, og har radio på manøvreringsområdet' + vehRef('ADR.OPS.B.026(a)') + '.');
           if (issued && !v('vaAreas')) return toast('Skriv hvor kjøretøyet kan kjøres' + vehRef('ADR.OPS.B.026(c)(1)') + '.');
           if (issued && c('vaRadio') && !v('vaCs')) return toast('Gi kjøretøyet et kallesignal' + vehRef('ADR.OPS.B.026(d)') + '.');
           const cs = vehCs(v('vaCs')); if (cs && vehAll().some(o => o !== v0 && o.active !== false && vehCs(vehAuth(o).cs) === cs && !vehAuth(o).revoked)) return toast('Kallesignalet er i bruk på et annet kjøretøy. Velg et som ikke kan forveksles.');
           if (st !== 'ok' && !v('vaWhy')) return toast('Skriv hvorfor tillatelsen er suspendert eller trukket tilbake.');
-          if (issued || v('vaCs') || (v0 && v0.auth)) auth = {issued, cs:v('vaCs').slice(0, 40), areas:v('vaAreas').slice(0, 160), man:c('vaMan'), mark:c('vaMark'), radio:c('vaRadio'), tx:c('vaTx'), csAts:c('vaMan') ? v('vaCsAts') : '', suspended:st === 'susp', revoked:st === 'rev', why:st === 'ok' ? '' : v('vaWhy').slice(0, 200), by:MY_NAME, at:t};
+          if (issued || v('vaCs') || (v0 && v0.auth)) auth = {issued, cs:v('vaCs').slice(0, 40), areas:v('vaAreas').slice(0, 160), man:c('vaMan'), mark:c('vaMark'), mk:c('vaMark') ? v('vaMk') : '', lt:c('vaMark') ? v('vaLt') : '', radio:c('vaRadio'), tx:c('vaTx'), csAts:c('vaMan') ? v('vaCsAts') : '', suspended:st === 'susp', revoked:st === 'rev', why:st === 'ok' ? '' : v('vaWhy').slice(0, 200), by:MY_NAME, at:t};
         }
         const drift = {us:c('vhUs'), usSince:c('vhUs') ? v('vhUsSince') : '', usNote:c('vhUs') ? v('vhUsNote').slice(0, 200) : '', placard:c('vhUs') && c('vhPlacard')};
         const fullD = {name:v('vhName').slice(0, 80), kind:v('vhKind'), org:v('vhKind') === 'other' ? v('vhOrg').slice(0, 120) : '', prog:v('vhProg').slice(0, 160), daily:c('vhDaily'), active:v0 ? v('vhActive') !== '0' : true, ...(auth ? {auth} : {})};
@@ -5008,7 +5015,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-notamnew]')) return notamForm();
   const x = e.target.closest('[data-notam]'); if (x) return notamForm(x.dataset.notam);
 });
-/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031). 1.65.0: overlevering (ADR.OPS.B.003). 1.66.0: NOTAM (ADR.OPS.A.057). 1.67.0: flyplassdata (ADR.OPS.A.005) og rapportering til AIS (ADR.OPS.A.015). 1.68.0: sikkerhetsprogrammer (ADR.OR.D.027). 1.69.0: registre (ADR.OR.D.035).
+/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031). 1.65.0: overlevering (ADR.OPS.B.003). 1.66.0: NOTAM (ADR.OPS.A.057). 1.67.0: flyplassdata (ADR.OPS.A.005) og rapportering til AIS (ADR.OPS.A.015). 1.68.0: sikkerhetsprogrammer (ADR.OR.D.027). 1.69.0: registre (ADR.OR.D.035). 1.70.0: vinterbaner (ADR.OPS.B.036).
    For hvert punkt: dekket eller ikke, og hvor i prosedyren det står. Samme mønster som snøplanen (1.44.0). Bare EASA-plasser. */
 const PROC_DEFS = [
   {key:'b028', title:'Slep av fly', ref:'ADR.OPS.B.028', amc:'AMC1 ADR.OPS.B.028', items:[
@@ -5174,20 +5181,30 @@ const PROC_DEFS = [
     ['d', 'Oppbevaring minst fem år, og lenger for sertifiseringsgrunnlag, avtaler, utstyrshåndbøker, sikkerhetsvurderinger og fareregister (ADR.OR.D.035(d)(1)–(6))'],
     ['dp', 'Opplæring, kvalifikasjoner, kjøretillatelser, språkferdighet og kjøretøytillatelser oppbevares minst fire år etter at ansettelsen, tillatelsen eller bruken er avsluttet (ADR.OR.D.035(d)(5), (7) og (8))'],
     ['e', 'Registrene følger personvernreglene (ADR.OR.D.035(e))'],
-    ['mv', 'Flybevegelser registreres per flytype, type bevegelse, dato og antall passasjerer. LuBaS fører tall per måned. Datoen for hver bevegelse ligger i systemet tallene kommer fra (AMC2)']]}];
+    ['mv', 'Flybevegelser registreres per flytype, type bevegelse, dato og antall passasjerer. LuBaS fører tall per måned. Datoen for hver bevegelse ligger i systemet tallene kommer fra (AMC2)']]},
+  /* 1.70.0: spesialpreparerte vinterbaner (ADR.OPS.B.036). Gjelder bare når plassen bruker eller vil bruke slike baner. */
+  {key:'b036', title:'Spesialpreparerte vinterbaner', ref:'ADR.OPS.B.036', amc:'ADR.OPS.B.036 og AMC1 (b)(1)(i)', items:[
+    ['na', 'Plassen bruker ikke spesialpreparerte vinterbaner. Kryss bare av her, og la resten stå, hvis det er tilfellet'],
+    ['a', 'Myndigheten har godkjent prosedyrene på forhånd (ADR.OPS.B.036(a))'],
+    ['b1', 'Utstyr, type, kvalitet og mengde materiale og metode, også sand og grus etter AMC1 (b)(1)(i) (ADR.OPS.B.036(b)(1)(i))'],
+    ['b2', 'Overvåking av værparametere, håndtering av løse forurensninger og vurdering av resultatet (ADR.OPS.B.036(b)(1)(ii)–(iv))'],
+    ['b3', 'Data om bremseevne fra minst én flyoperatør er innhentet og analysert opp mot RWYCC (ADR.OPS.B.036(b)(2) og (3))'],
+    ['b4', 'Vedlikeholdsprogram for utstyret, forebyggende og korrigerende (ADR.OPS.B.036(b)(4))'],
+    ['c', 'Program som sammenligner bremserapporter fra fly med rapporterte baneforhold (ADR.OPS.B.036(c))'],
+    ['d', 'Evaluering etter vinteren av behov for opplæring, nye prosedyrer og utstyr (ADR.OPS.B.036(d))']]}];
 const procP = k => ((S && S.procChecks) || {})[k] || {};
 function procTasks() {
   if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];
-  PROC_DEFS.forEach(d => { const p = procP(d.key), it = p.items || {}, miss = d.items.filter(([k]) => !(it[k] || {}).ok).length;
+  PROC_DEFS.forEach(d => { const p = procP(d.key), it = p.items || {}, miss = (it.na || {}).ok ? 0 : d.items.filter(([k]) => k !== 'na' && !(it[k] || {}).ok).length, all = d.items.filter(([k]) => k !== 'na').length;
     if (!p.at) out.push({id:'proc-new:' + d.key, kind:'Prosedyre', owner:'f:smgr', text:`Kontroller at prosedyren for ${d.title.toLowerCase()} dekker punktene i ${d.amc}.`, due:'', ref:d.ref, open:'proc:' + d.key});
-    else if (miss) out.push({id:'proc-miss:' + d.key, kind:'Prosedyre', owner:'f:smgr', text:`Prosedyren for ${d.title.toLowerCase()} mangler ${miss} av ${d.items.length} punkter i ${d.amc}.`, due:'', ref:d.ref, open:'proc:' + d.key});
+    else if (miss) out.push({id:'proc-miss:' + d.key, kind:'Prosedyre', owner:'f:smgr', text:`Prosedyren for ${d.title.toLowerCase()} mangler ${miss} av ${all} punkter i ${d.amc}.`, due:'', ref:d.ref, open:'proc:' + d.key});
     if (p.next && p.next <= addDays(today(), 30)) out.push({id:'proc-rev:' + d.key, kind:'Prosedyre', owner:'f:smgr', text:`Gå gjennom prosedyren for ${d.title.toLowerCase()} (${d.ref}).`, due:p.next, ref:d.ref, open:'proc:' + d.key}); });
   return out;
 }
 function viewProcs() {
   const ed = canSnow(), dis = ed ? '' : 'disabled';
-  return `<p class="text-sm muted mb-4">Prosedyrene skal dekke punktene i AMC. Kryss av for hvert punkt som er dekket, og skriv hvor det står. ${ed ? '' : 'Ledelsen endrer.'}</p>` + PROC_DEFS.map(d => { const p = procP(d.key), it = p.items || {}, ok = d.items.filter(([k]) => (it[k] || {}).ok).length;
-    return `<form class="panel mb-4" data-procform="${d.key}"><div class="panel-head"><h2>${esc(d.title)} (${esc(d.ref)})</h2>${pill(`${ok} av ${d.items.length} punkter dekket`, ok === d.items.length ? 'ok' : 'warn', 'nodot')}</div><div class="p-4 grid gap-3">
+  return `<p class="text-sm muted mb-4">Prosedyrene skal dekke punktene i AMC. Kryss av for hvert punkt som er dekket, og skriv hvor det står. ${ed ? '' : 'Ledelsen endrer.'}</p>` + PROC_DEFS.map(d => { const p = procP(d.key), it = p.items || {}, na = !!(it.na || {}).ok, all = d.items.filter(([k]) => k !== 'na').length, ok = d.items.filter(([k]) => k !== 'na' && (it[k] || {}).ok).length;
+    return `<form class="panel mb-4" data-procform="${d.key}"><div class="panel-head"><h2>${esc(d.title)} (${esc(d.ref)})</h2>${na ? pill('Gjelder ikke plassen', 'muted', 'nodot') : pill(`${ok} av ${all} punkter dekket`, ok === all ? 'ok' : 'warn', 'nodot')}</div><div class="p-4 grid gap-3">
       ${fld('Prosedyren', inp('pr-' + d.key + '-doc', p.doc || '', 'text', `maxlength="160" placeholder="F.eks. Flyplasshåndboken del E, kapittel 8" ${dis}`))}
       ${d.items.map(([k, l]) => `<div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px] items-center" style="border-bottom:1px dashed var(--line);padding-bottom:6px"><label class="check"><input type="checkbox" name="ok:${k}" ${(it[k] || {}).ok ? 'checked' : ''} ${dis}><span>${esc(l)}</span></label><input class="inp" name="ref:${k}" value="${esc((it[k] || {}).ref || '')}" maxlength="80" placeholder="Avsnitt" aria-label="Avsnitt: ${esc(l)}" ${dis}></div>`).join('')}
       <div class="grid gap-3 sm:grid-cols-2">${fld('Sist gjennomgått', inp('pr-' + d.key + '-rev', p.reviewed || '', 'date', dis))}${fld('Neste gjennomgang', inp('pr-' + d.key + '-next', p.next || '', 'date', dis), 'Gir oppgave 30 dager før.')}</div>
