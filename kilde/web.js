@@ -1007,7 +1007,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.42.0 (testfase)', date: '12.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.43.0 (testfase)', date: '12.12.2026', items: [
+  'FOD-funn: registreres med sted, type og kilde, med oversikt per type og område mot året før. Deler fra fly gir oppgave om å varsle flyoperatøren. Fugl og vilt: kollisjoner fra sakene vises per måned i to år.'] },
+{ v: 'LuBaS 1.42.0 (testfase)', date: '12.12.2026', items: [
   'Stenging av banen på EASA-plass: ved stenging bekreftes varsel til lufttrafikktjenesten og NOTAM. Før banen tas i bruk igjen, må de seks tiltakene i AMC1 ADR.OPS.B.100(b)(5) krysses av. Det står i journalen.'] },
 { v: 'LuBaS 1.41.0 (testfase)', date: '12.12.2026', items: [
   'Endringer på EASA-plass: listen over endringer som krever forhåndsgodkjenning vises i skjemaet. Det som berøres i sertifikat og flyplasshåndbok, og hvilke sertifiseringsspesifikasjoner som gjelder, registreres. Søknadsgrunnlaget kan skrives ut.'] },
