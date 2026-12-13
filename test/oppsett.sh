@@ -12,12 +12,14 @@ LPP_APP_DIR="$R/server/app" php -S 127.0.0.1:$PORT -t "$R/server/public" >/tmp/l
 U="http://127.0.0.1:$PORT/oppsett.php"
 curl -s $U | grep -q "Opprett tabeller og Master Admin"; ok $? "skjemaet vises når nøkkel finnes og databasen er tom"
 # Feilsøking: feil passord og feil server gir feilkode og forklaring, uten passord eller brukernavn
-sed -i "s/'db_pass'=>'lokaltest-bare-her'/'db_pass'=>'galt-passord-x'/" $LPP_CONFIG
+# PHP (OPcache) kan bruke en mellomlagret config.php i opptil 2 sekunder etter en endring. Uten pausen kan forespørselen bruke den gamle
+# filen, og da lages Master Admin med feil e-post, så resten av testene feiler. Derfor «sleep 3» etter hver endring av config.php.
+sed -i "s/'db_pass'=>'lokaltest-bare-her'/'db_pass'=>'galt-passord-x'/" $LPP_CONFIG; sleep 3
 OUT=$(curl -s --form-string nokkel="$K" --form-string epost=a@test.no --form-string navn=A $U)
 echo "$OUT" | grep -q "Feilkode 1045" && echo "$OUT" | grep -q "Feil brukernavn eller passord" && ! echo "$OUT" | grep -q "galt-passord-x" && ! echo "$OUT" | grep -q "'lpp'@"; ok $? "feil passord gir feilkode 1045 og forklaring, uten å vise passord eller bruker"
-sed -i "s/'db_pass'=>'galt-passord-x'/'db_pass'=>'lokaltest-bare-her'/; s/host=localhost/host=finnes-ikke.invalid/" $LPP_CONFIG
+sed -i "s/'db_pass'=>'galt-passord-x'/'db_pass'=>'lokaltest-bare-her'/; s/host=localhost/host=finnes-ikke.invalid/" $LPP_CONFIG; sleep 3
 curl -s --form-string nokkel="$K" --form-string epost=a@test.no --form-string navn=A $U | grep -q "Feilkode 2002"; ok $? "feil server gir feilkode 2002"
-sed -i "s/host=finnes-ikke.invalid/host=localhost/" $LPP_CONFIG
+sed -i "s/host=finnes-ikke.invalid/host=localhost/" $LPP_CONFIG; sleep 3
 curl -s --form-string nokkel=feil --form-string epost=a@test.no --form-string navn=A $U | grep -q "Feil oppsettnøkkel"; ok $? "feil nøkkel avvises"
 OUT=$(curl -s --form-string nokkel="$K" --form-string epost=eier@test.no --form-string navn="Eier Test" $U)
 echo "$OUT" | grep -q "Midlertidig passord"; ok $? "riktig nøkkel lager tabeller og Master Admin"
