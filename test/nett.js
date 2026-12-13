@@ -1009,6 +1009,24 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     S.rffs = før; if (før === undefined) delete S.rffs; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
   ok(fBr.kategori && fBr.utvalg && fBr.oppg && fBr.lagret && fBr.avvik && fBr.oppstilling && fBr.ok, 'BSL-plass (1.83.0): brann og redning med kategori fra profilen, kravene i BSL E 4-4 for stor helikopterplass og prøver av innsatstiden etter § 11 ' + JSON.stringify(fBr));
+  // Kjøretøy og forankring på BSL-plass (1.91.0, BSL E 4-1 § 6 (7) og (8))
+  const fKj = ff2 ? await ff2.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [], ats0 = CTX.bsl.ats;
+    window.toast = m => msg.push(m);
+    const ny = async (navn, fyll) => { document.querySelector('[data-vehnew]').click(); await vent(300); const f = id => document.getElementById('f-' + id); f('vhName').value = navn;
+      f('vaIssued').value = today(); f('vaAreas').value = 'Hele manøvreringsområdet'; f('vaMan').checked = true; f('vaMark').checked = true; f('vaMk').value = 'col'; f('vaLt').value = 'yellow'; fyll(f); document.querySelector('#vehForm button.btn-primary').click(); await vent(600); };
+    try {
+      const c = S.checks.find(x => x.id === 'k-b-fort'); o.fort = !!c && ckPoints(c).length === 2 && c.intervalDays == null;
+      CTX.bsl.ats = true; UI.sikTab = 'kjoretoy'; LPP_go('sikring'); await vent(400);
+      await ny('Feiebil BSL', () => {}); o.lykt = msg.some(m => /batteridrevet lykt/.test(m) && /§ 6 \(8\) b/.test(m)) && !vehAll().some(v => v.name === 'Feiebil BSL');
+      msg.length = 0; await ny('Feiebil BSL', f => { f('vaLamp').checked = true; }); o.radio = msg.some(m => /toveis forbindelse/.test(m)) && !vehAll().some(v => v.name === 'Feiebil BSL');
+      msg.length = 0; await ny('Feiebil BSL', f => { f('vaLamp').checked = true; f('vaNoRadio').checked = true; });
+      const x = vehAll().find(v => v.name === 'Feiebil BSL'); o.avtalt = !!x && x.auth.lamp === true && x.auth.noRadio === true && vehAuthOk(x) && !msg.some(m => /ADR\./.test(m));
+      x.auth.lamp = false; o.oppg = myTasks().some(t => t.id === 'veh-lamp:' + x.id); x.auth.lamp = true;
+      CTX.bsl.ats = false; render(); await vent(300); msg.length = 0; await ny('Traktor BSL', f => { f('vaLamp').checked = true; o.ingenAts = !f('vaNoRadio'); });
+      o.utenRadio = vehAll().some(v => v.name === 'Traktor BSL' && vehAuthOk(v));
+    } finally { window.toast = t0; CTX.bsl.ats = ats0; }
+    vehAll().filter(v => /BSL$/.test(v.name)).forEach(v => { v.active = false; }); await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(fKj.fort && fKj.lykt && fKj.radio && fKj.avtalt && fKj.oppg && fKj.ingenAts && fKj.utenRadio, 'BSL-plass (1.91.0): kontroll av forankring, og kjøretøytillatelse med lykt og radio eller annen avtale med lufttrafikktjenesten ' + JSON.stringify(fKj));
   // Fugl og vilt på BSL-plass (1.90.0, BSL E 4-1 § 10)
   const fVilt = ff2 ? await ff2.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, ats0 = CTX.bsl.ats;
     try {

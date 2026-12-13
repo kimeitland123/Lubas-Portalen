@@ -2957,6 +2957,40 @@
   },
   {
    "docWhere": "",
+   "debrief": false,
+   "records": [],
+   "source": "sentral",
+   "regelverk": [
+    "bsl"
+   ],
+   "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
+   "klarert": "ja",
+   "service": "Plasstjeneste",
+   "owner": "Flyplassjef",
+   "id": "k-b-fort",
+   "title": "Kontroll av fortøyningsmateriell, bremseklosser og forankringsblokker",
+   "intervalDays": null,
+   "freq": "Settes lokalt",
+   "ref": "BSL E 4-1 § 6 (7)",
+   "henvisning": "BSL E 4-1 § 6 (7)",
+   "note": "Antall og utførelse tilpasses luftfartøyene som trafikkerer plassen. Se flytypene i plassprofilen.",
+   "points": [
+    [
+     "ant",
+     "Fortøyningsmateriell og bremseklosser finnes i antall og utførelse tilpasset luftfartøyene som trafikkerer plassen (§ 6 (7) a)"
+    ],
+    [
+     "blokk",
+     "Forankringsblokkene er så lave som mulig og har klaring til propeller, motorer og lignende (§ 6 (7) b)"
+    ]
+   ],
+   "bsl": {
+    "krav": "IR",
+    "kravRef": "BSL E 4-1 § 6 (7)"
+   }
+  },
+  {
+   "docWhere": "",
    "debrief": true,
    "records": [],
    "source": "sentral",
@@ -8235,7 +8269,7 @@
    "tittel": "Fortøyningsmateriell og bremseklosser tilpasset trafikken. Lave forankringsblokker.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
@@ -8252,7 +8286,7 @@
    "tittel": "Kjøretøy på manøvreringsområdet har batteridrevet lykt eller annen lysanordning i tilfelle lysanlegget svikter. Plass med lufttrafikktjeneste: kjøretøyene har radio for toveis forbindelse med den, hvis ikke annet er avtalt.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Kontroller",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],
