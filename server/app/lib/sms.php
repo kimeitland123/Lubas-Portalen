@@ -164,6 +164,10 @@ final class Sms {
       $forR = []; foreach ((array)felt($gammel, 'rcr', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forR[$x->id] = J($x);
       $etterR = []; foreach ((array)felt($resultat, 'rcr', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterR[$x->id] = J($x);
       foreach ($forR as $id => $t) if (!isset($etterR[$id]) || $etterR[$id] !== $t) feil('rcr', 'Rapporter om baneforhold kan ikke endres eller slettes. Send en ny rapport.', 409);
+      /* Viltloggen (1.61.0, GM4 ADR.OPS.B.020): en innførsel kan ikke endres eller slettes. */
+      $forV = []; foreach ((array)felt($gammel, 'wildLog', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forV[$x->id] = J($x);
+      $etterV = []; foreach ((array)felt($resultat, 'wildLog', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterV[$x->id] = J($x);
+      foreach ($forV as $id => $t) if (!isset($etterV[$id]) || $etterV[$id] !== $t) feil('wildLog', 'Innførsler i viltloggen kan ikke endres eller slettes. Registrer en ny observasjon.', 409);
       /* Rollekombinasjoner (EASA): stoppes før noe lagres. */
       if (!$admin) Rollekombinasjoner::sjekkRegister($u, $aid, $gammel, $resultat);
       /* Aksept, godkjenning og lukking: rollen sjekkes, og navn og tid settes her (K1, K4). */

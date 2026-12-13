@@ -410,16 +410,36 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     UI.sikTab = 'kontroller'; return o; }) : {};
   ok(rct.ingenFriksjon && rct.ais && rct.notam && rct.lagret && rct.vist, 'EASA (1.54.0): rapport om baneforhold per tredjedel, sendt til AIS når banen er forurenset, NOTAM ved SLIPPERY WET ' + JSON.stringify(rct));
+  // Viltlogg og analyse per art (1.61.0, GM1 og GM4 ADR.OPS.B.020)
+  const vlt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      UI.sikTab = 'vilt'; LPP_go('sikring'); await vent(400); document.querySelector('[data-wildlog]').click(); await vent(300);
+      const s = (id, val) => { document.getElementById('f-' + id).value = val; }, n0 = wildLog().length;
+      s('wlSp', 'Testmåke'); s('wlN', '0'); s('wlLoc', 'Sørenden'); document.querySelector('#wildLogForm button.btn-primary').click(); await vent(300);
+      o.antall = !document.getElementById('wildLogForm').checkValidity() && wildLog().length === n0;
+      s('wlN', '25'); s('wlAt', today() + 'T07:15'); document.querySelector('#wildLogForm button.btn-primary').click(); await vent(600);
+      const x = wildLog().find(y => y.species === 'Testmåke'); o.lagret = !!x && x.count === 25 && x.act === 'scare' && x.res === 'gone';
+      S.reports.push({id:'RAP-VLT', area:'wild', icao:'BIRD', species:'testmåke', date:today(), status:'Tiltak', title:'Test'});
+      const sp = wildSpecies().find(y => y.name === 'Testmåke'); o.analyse = !!sp && sp.n >= 1 && sp.cnt >= 25 && sp.strikes === 1 && sp.bands[1] >= 1;
+      S.reports = S.reports.filter(r => r.id !== 'RAP-VLT'); render(); await vent(300);
+      o.vist = /Testmåke/.test(document.getElementById('wildSpecies').textContent) && /Viltlogg/.test(document.getElementById('view').textContent);
+      reportForm({__new:true, area:'wild', title:'Kollisjon med fugl eller vilt'}); await vent(300);
+      o.artFelt = document.querySelector('#rForm .r-wild').style.display !== 'none'; document.getElementById('f-area').value = 'other'; document.getElementById('f-area').dispatchEvent(new Event('change'));
+      o.artSkjult = document.querySelector('#rForm .r-wild').style.display === 'none'; closeModal();
+    } finally { window.toast = t0; }
+    UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(vlt.antall && vlt.lagret && vlt.analyse && vlt.vist && vlt.artFelt && vlt.artSkjult, 'EASA (1.61.0): viltlogg med art, antall, sted, tiltak og resultat, og analyse per art med kollisjoner ' + JSON.stringify(vlt));
   // Prosedyrer for slep av fly og kontroll av fotgjengere (1.55.0, ADR.OPS.B.028 og B.033)
   const prt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.procChecks;
     UI.sikTab = 'prosedyrer'; LPP_go('sikring'); await vent(400);
-    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
+    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005', 'b020'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
     const f = document.querySelector('[data-procform="b028"]'); o.punkter = f.querySelectorAll('[name^="ok:"]').length === 11;
     f.querySelector('[name="ok:a"]').checked = true; f.querySelector('[name="ref:a"]').value = 'E 8.1'; f.querySelector('button.btn-primary').click(); await vent(600);
     const p = (S.procChecks || {}).b028 || {}; o.lagret = !!(p.items && p.items.a.ok && p.items.a.ref === 'E 8.1');
     o.mangler = myTasks().some(t => t.id === 'proc-miss:b028' && /mangler 10 av 11/.test(t.text));
     S.procChecks = før; if (før === undefined) delete S.procChecks; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
-  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler, 'EASA (1.55.0–1.60.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly og beredskapsplanen kontrolleres mot regelverket ' + JSON.stringify(prt));
+  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler, 'EASA (1.55.0–1.60.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly, beredskapsplanen og viltprogrammet kontrolleres mot regelverket ' + JSON.stringify(prt));
   // Nye utgaver av sertifiseringsspesifikasjonene (1.57.0, ADR.OR.B.050)
   const cst = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.csReviews, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);

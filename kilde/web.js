@@ -1007,7 +1007,11 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.60.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.61.0 (testfase)', date: '13.12.2026', items: [
+  'Fugl og vilt: ny viltlogg med art, antall, sted, tiltak og resultat. Innførslene kan ikke endres eller slettes.',
+  'Fugl og vilt: analyse per art viser observasjoner, antall dyr, kollisjoner og når på døgnet og året artene er der. Saker om kollisjon med fugl eller vilt har nytt felt for art.',
+  'Prosedyrer på EASA-plass: viltprogrammet kontrolleres mot regelverket, med vurdering av viltfaren, risikovurdering per art, personell, prosesser og opplæring.'] },
+{ v: 'LuBaS 1.60.0 (testfase)', date: '13.12.2026', items: [
   'Prosedyrer på EASA-plass: beredskapsplanen kontrolleres mot regelverket, med typer nødsituasjoner, etater, ansvar, kontakter, kart, vurdering av områdene nær terskelen og øvelser.'] },
 { v: 'LuBaS 1.59.0 (testfase)', date: '13.12.2026', items: [
   'Prosedyrer på EASA-plass: planen for fjerning av havarert fly kontrolleres mot regelverket, med koordinator, ansvar, utstyr og avtaler med andre flyplasser.'] },

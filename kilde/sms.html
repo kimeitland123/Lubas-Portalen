@@ -3183,6 +3183,7 @@ function reportForm(r) {
       <div class="np sm:col-span-2 grid gap-4 sm:grid-cols-2">
         ${fld(T('Kort tittel', 'Short title'), inp('title', r.title, 'text', `maxlength="140" placeholder="${T('Hva skjedde?', 'What happened?')}"`), '', 'sm:col-span-2')}
         ${fld(T('Fagområde', 'Area'), sel('area', [['', T('Velg fagområde …', 'Choose area …')], ...atmAreas().map(a => [a[0], a[1]])], r.area), `<span id="rEx">${T('Saken går til lederen for avdelingen som har fagområdet. Velg «Annet / usikker» hvis du ikke vet.', 'The case goes to the manager of the department that owns the area. Choose «Annet / usikker» (other / unsure) if you do not know.')}</span>`, 'sm:col-span-2')}
+        <div class="r-wild sm:col-span-2">${fld(T('Art', 'Species'), inp('species', r.species || '', 'text', `maxlength="60" placeholder="${T('F.eks. måke, rådyr. Skriv «ukjent» hvis du ikke vet.', 'E.g. gull, deer. Write «unknown» if you do not know.')}"`), T('Brukes i analysen per art under Fugl og vilt.', 'Used in the analysis per species.'))}</div>
         ${fld(T('Dato', 'Date'), inp('date', r.date, 'date'))}
         ${fld(T('Klokkeslett (lokal tid)', 'Time (local)'), inp('time', r.time, 'time'), '', 'r-more')}
         ${mapHas() ? `<div class="fld sm:col-span-2 r-more"><span class="fld-l">${T('Sted', 'Place')}</span><div class="flex flex-wrap items-center gap-2"><span id="rPosTxt" class="text-sm">${r.pos ? T('Markert på kartet', 'Marked on the map') : T('Ikke markert', 'Not marked')}</span><button type="button" class="btn btn-sm${r.pos ? '' : ' btn-primary'}" id="rPosPick">${r.pos ? T('Flytt', 'Move') : T('Marker på kart', 'Mark on map')}</button></div>${r.pos ? '' : `<span class="fld-h">${T('Marker på kartet, eller skriv stedet under.', 'Mark it on the map, or write the place below.')}</span>`}</div>` : ''}
@@ -3204,6 +3205,7 @@ function reportForm(r) {
     </form>`, {onMount: b => {
       const mode = () => { const p = $('#f-type', b).value === 'Forbedringsforslag'; $$('.np', b).forEach(x => { x.style.display = p ? 'none' : ''; }); $$('.pp', b).forEach(x => { x.style.display = p ? '' : 'none'; });
         $('#f-title', b).required = !p; $('#f-area', b).required = !p; $('#f-date', b).required = !p;
+        const rw = $('.r-wild', b); if (rw) rw.style.display = !p && $('#f-area', b).value === 'wild' ? '' : 'none';
         const ex = atmAll().find(a => a[0] === $('#f-area', b).value), rx = $('#rEx', b); if (rx && ex) rx.textContent = 'Eksempler: ' + ex[2];
         const to = $('#rTo', b); if (to) { const d = deptForArea($('#f-area', b).value); to.textContent = !$('#f-area', b).value ? 'velg fagområde' : d && d.leader ? `${personName(d.leader)} (leder ${d.name})` : 'Safety Manager' + (d ? ` (${d.name} har ingen leder)` : ''); } };
       $('#f-type', b).addEventListener('change', mode); $('#f-area', b).addEventListener('change', mode); mode(); manualWire(b, 'r');
@@ -3237,6 +3239,7 @@ function reportForm(r) {
         }
         const data = prop ? {type:fd.type, title:(desc.split('\n')[0] || 'Forbedringsforslag').slice(0, 90), desc, area:'', severity:'', significant:false, anonymous:false}
           : {title:fd.title.trim(), type:fd.type, area:fd.area, date:fd.date, time:fd.time, location:fd.location.trim(), desc, immediate:fd.immediate.trim(), severity:fd.severity, anonymous:!!fd.anonymous, pos: pos || null};
+        if (!prop) data.species = fd.area === 'wild' ? String(fd.species || '').trim().slice(0, 60) : (orig || r).species || '';
         if (isNew) {
           const d = prop ? null : deptForArea(data.area);
           const nr = {id:nextId('RAP'), date:today(), time:new Date().toTimeString().slice(0, 5), location:'', immediate:'', source:'Operativt personell', ...data, status:prop ? 'Evaluering' : 'Tiltak', dept:d ? d.id : '',
@@ -3570,6 +3573,7 @@ function showReport(id) {
       <h3 class="text-2xl font-bold" style="font-family:var(--f-display)">${esc(r.title)}</h3>
       <dl class="meta">
         <div><dt>Tidspunkt</dt><dd class="num">${fmtD(r.date)} ${esc(r.time)}</dd></div>
+        ${r.species ? `<div><dt>Art</dt><dd>${esc(r.species)}</dd></div>` : ''}
         <div><dt>Sted</dt><dd>${esc(r.location) || (r.pos ? 'Markert på kartet' : '—')}${r.pos && mapHas() ? ` <button type="button" class="btn btn-sm btn-ghost" data-mapshow="${esc(r.id)}">Vis på kart</button>` : ''}</dd></div>
         <div><dt>Rapportør</dt><dd>${esc(reporterLabel(r))}</dd></div>${r.handler ? `<div><dt>Behandles av</dt><dd>${esc(r.handler)}</dd></div>` : ''}
         ${isProp(r) ? '' : r.mottak && r.mottak.sevFra !== undefined && r.mottak.sevFra !== r.severity ? `<div><dt>Rapportørens alvorlighet</dt><dd>${r.mottak.sevFra ? `${r.mottak.sevFra} – ${SL(r.mottak.sevFra)}` : '—'}</dd></div><div><dt>Alvorlighet etter mottak</dt><dd>${r.severity ? `${r.severity} – ${SL(r.severity)}` : '—'}</dd></div>` : `<div><dt>${r.mottak ? 'Alvorlighet' : 'Rapportørens alvorlighet'}</dt><dd>${r.severity ? `${r.severity} – ${SL(r.severity)}` : '—'}</dd></div>`}
@@ -4364,16 +4368,71 @@ function viewFod() {
 /* 1.43.0: kollisjoner med fugl og vilt (ADR.OPS.B.020, AMC1 ADR.OPS.B.020(b)). Hentes fra sakene: hendelseskategori BIRD eller WILD,
    eller fagområdet Fugl og vilt når kategorien ikke er satt. Per måned i to år, så trenden kan brukes i vurderingen av viltfaren. */
 const isStrike = r => !isProp(r) && (r.icao === 'BIRD' || r.icao === 'WILD' || (!r.icao && r.area === 'wild'));
+/* 1.61.0: viltlogg (GM4 ADR.OPS.B.020). Antall, art og sted for fugl og vilt som er sett, tiltak for å skremme dem bort og resultatet.
+   En innførsel kan ikke endres eller slettes (sjekkes på serveren). Analysen per art viser når på døgnet og året artene er der,
+   og antall kollisjoner med samme art fra sakene, som grunnlag for risikovurderingen per art (GM1). */
+const WILD_ACT = [['none', 'Ingen tiltak'], ['obs', 'Bare observert'], ['scare', 'Skremt bort (lyd, pyroteknikk, kjøretøy)'], ['hunt', 'Felt'], ['other', 'Annet tiltak']];
+const WILD_RES = [['', 'Ikke aktuelt'], ['gone', 'Forsvant'], ['part', 'Forsvant delvis'], ['back', 'Kom tilbake'], ['stay', 'Ingen virkning']];
+const WILD_BAND = [['00–06', 0, 6], ['06–12', 6, 12], ['12–18', 12, 18], ['18–24', 18, 24]];
+const wildLog = () => ((S && S.wildLog) || []).filter(x => x && x.id);
+const wildKey = s => String(s || '').trim().toLocaleLowerCase('nb');
+const wildLbl = (l, k) => (l.find(x => x[0] === k) || [, k || ''])[1];
+function wildSpecies(days = 365) {
+  const t0 = addDays(today(), -days), m = new Map();
+  wildLog().filter(x => String(x.at).slice(0, 10) > t0).forEach(x => {
+    const k = wildKey(x.species); if (!k) return; const o = m.get(k) || {name:String(x.species).trim(), n:0, cnt:0, bands:[0, 0, 0, 0], months:Array(12).fill(0), last:'', strikes:0};
+    const h = +String(x.at).slice(11, 13) || 0, mo = +String(x.at).slice(5, 7) - 1;
+    o.n++; o.cnt += Math.max(0, +x.count || 0); o.bands[WILD_BAND.findIndex(([, a, b]) => h >= a && h < b)]++; if (mo >= 0 && mo < 12) o.months[mo]++; if (String(x.at) > o.last) o.last = String(x.at);
+    m.set(k, o);
+  });
+  (S.reports || []).filter(isStrike).filter(r => String(r.date) > t0).forEach(r => { const k = wildKey(r.species); if (k && m.has(k)) m.get(k).strikes++; });
+  return [...m.values()].sort((a, b) => b.strikes - a.strikes || b.cnt - a.cnt || a.name.localeCompare(b.name, 'nb'));
+}
+const WILD_MON = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
 function viewWild() {
   const L = (S.reports || []).filter(isStrike).sort((a, b) => String(b.date).localeCompare(String(a.date))), t = today();
   const months = [...Array(24)].map((_, i) => addMonths(t.slice(0, 7) + '-01', -23 + i).slice(0, 7)), n = m => L.filter(r => String(r.date).slice(0, 7) === m).length;
   const a = L.filter(r => r.date > addDays(t, -365)).length, b = L.filter(r => r.date > addDays(t, -730) && r.date <= addDays(t, -365)).length;
-  return `<div class="flex flex-wrap gap-2 items-center mb-4">${pill(`${a} siste 12 mnd`, a > b ? 'warn' : 'accent')}${pill(`${b} året før`, 'muted')}<span class="flex-1"></span>${CTX.canEdit ? '<button type="button" class="btn btn-primary" data-wildnew="1">Meld fugle- eller viltkollisjon</button>' : ''}</div>
-    <p class="text-sm muted mb-4">Kollisjonene hentes fra sakene med hendelseskategori «Kollisjon med fugl» eller «Kollisjon med vilt». Bruk tallene i vurderingen av viltfaren på og rundt plassen.${isEasa() ? ' Kollisjoner registreres og rapporteres til myndigheten i samarbeid med organisasjonene på plassen (AMC1 ADR.OPS.B.020(b)). Varsle myndigheten hvis vurderingen viser at forholdene rundt plassen gir et viltproblem (ADR.OPS.B.020(c)).' : ''}</p>
-    <section class="panel mb-4"><div class="panel-head"><h2>Per måned</h2><span class="text-xs muted">Siste 24 måneder</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr>${months.map(m => `<th class="mono text-xs">${m.slice(5)}.${m.slice(2, 4)}</th>`).join('')}</tr></thead><tbody><tr>${months.map(m => `<td class="tabnum">${n(m) || ''}</td>`).join('')}</tr></tbody></table></div></section>
-    <section class="panel"><div class="panel-head"><h2>Kollisjoner (${L.length})</h2></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dato</th><th>Sak</th><th>Kategori</th><th>Status</th></tr></thead><tbody>
-    ${L.slice(0, 300).map(r => `<tr><td class="mono text-xs">${fmtD(r.date)}</td><td><button type="button" class="link" data-open="report:${esc(r.id)}">${esc(r.id)}</button> ${esc(r.title || '')}</td><td class="text-sm">${esc(icaoName(r.icao) || 'Fugl og vilt (fagområde)')}</td><td>${pill(r.status, RS_TONE[r.status] || 'muted')}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Ingen kollisjoner registrert.</td></tr>'}</tbody></table></div></section>`;
+  const W = wildLog().slice().sort((x, y) => String(y.at).localeCompare(String(x.at))), sp = wildSpecies(), w30 = W.filter(x => String(x.at).slice(0, 10) > addDays(t, -30)).length;
+  const peak = arr => { const mx = Math.max(...arr); return mx ? arr.map((v, i) => v === mx ? i : -1).filter(i => i >= 0) : []; };
+  return `<div class="flex flex-wrap gap-2 items-center mb-4">${pill(`${a} kollisjoner siste 12 mnd`, a > b ? 'warn' : 'accent')}${pill(`${b} året før`, 'muted')}${pill(`${w30} i viltloggen siste 30 dager`, 'muted')}<span class="flex-1"></span>${CTX.canEdit ? '<button type="button" class="btn" data-wildlog="1">Registrer observasjon</button><button type="button" class="btn btn-primary" data-wildnew="1">Meld fugle- eller viltkollisjon</button>' : ''}</div>
+    <p class="text-sm muted mb-4">Kollisjonene hentes fra sakene med hendelseskategori «Kollisjon med fugl» eller «Kollisjon med vilt». Viltloggen viser fugl og vilt som er sett, og hva som ble gjort. Bruk tallene i vurderingen av viltfaren på og rundt plassen.${isEasa() ? ' Kollisjoner registreres og rapporteres til myndigheten i samarbeid med organisasjonene på plassen (AMC1 ADR.OPS.B.020(b)). Varsle myndigheten hvis vurderingen viser at forholdene rundt plassen gir et viltproblem (ADR.OPS.B.020(c)). Viltprogrammet kontrolleres under Prosedyrer.' : ''}</p>
+    <section class="panel mb-4"><div class="panel-head"><h2>Kollisjoner per måned</h2><span class="text-xs muted">Siste 24 måneder</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr>${months.map(m => `<th class="mono text-xs">${m.slice(5)}.${m.slice(2, 4)}</th>`).join('')}</tr></thead><tbody><tr>${months.map(m => `<td class="tabnum">${n(m) || ''}</td>`).join('')}</tr></tbody></table></div></section>
+    <section class="panel mb-4" id="wildSpecies"><div class="panel-head"><h2>Per art</h2><span class="text-xs muted">Siste 12 måneder${isEasa() ? ' · GM1 og GM4(c) ADR.OPS.B.020' : ''}</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Art</th><th class="tabnum">Observasjoner</th><th class="tabnum">Antall dyr</th><th class="tabnum">Kollisjoner</th><th>Mest på døgnet</th><th>Mest i året</th><th>Sist sett</th></tr></thead><tbody>
+    ${sp.map(o => `<tr><td>${esc(o.name)}</td><td class="tabnum">${o.n}</td><td class="tabnum">${o.cnt}</td><td class="tabnum">${o.strikes ? pill(String(o.strikes), 'warn', 'nodot') : ''}</td><td class="text-sm">${peak(o.bands).map(i => WILD_BAND[i][0]).join(', ')}</td><td class="text-sm">${peak(o.months).map(i => WILD_MON[i]).join(', ')}</td><td class="mono text-xs">${fmtD(o.last.slice(0, 10))}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Ingen observasjoner siste 12 måneder.</td></tr>'}</tbody></table></div>
+    <p class="text-xs muted p-3">Kollisjoner telles når arten er skrevet likt i saken og i loggen.</p></section>
+    <section class="panel mb-4"><div class="panel-head"><h2>Viltlogg (${W.length})</h2><span class="text-xs muted">Nyeste først. En innførsel kan ikke endres.</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tid</th><th>Art</th><th class="tabnum">Antall</th><th>Sted</th><th>Tiltak</th><th>Resultat</th><th>Registrert av</th></tr></thead><tbody>
+    ${W.slice(0, 300).map(x => `<tr><td class="mono text-xs">${fmtD(String(x.at).slice(0, 10))} ${esc(String(x.at).slice(11, 16))}</td><td>${esc(x.species)}${x.note ? '<div class="text-xs muted">' + esc(x.note) + '</div>' : ''}</td><td class="tabnum">${esc(String(x.count))}</td><td class="text-sm">${esc(x.loc || '')}</td><td class="text-sm">${esc(wildLbl(WILD_ACT, x.act))}${x.actTxt ? ': ' + esc(x.actTxt) : ''}</td><td class="text-sm">${esc(wildLbl(WILD_RES, x.res))}</td><td class="text-sm">${esc(x.by || '')}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Ingen observasjoner registrert.</td></tr>'}</tbody></table></div></section>
+    <section class="panel"><div class="panel-head"><h2>Kollisjoner (${L.length})</h2></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dato</th><th>Sak</th><th>Art</th><th>Kategori</th><th>Status</th></tr></thead><tbody>
+    ${L.slice(0, 300).map(r => `<tr><td class="mono text-xs">${fmtD(r.date)}</td><td><button type="button" class="link" data-open="report:${esc(r.id)}">${esc(r.id)}</button> ${esc(r.title || '')}</td><td class="text-sm">${esc(r.species || '')}</td><td class="text-sm">${esc(icaoName(r.icao) || 'Fugl og vilt (fagområde)')}</td><td>${pill(r.status, RS_TONE[r.status] || 'muted')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Ingen kollisjoner registrert.</td></tr>'}</tbody></table></div></section>`;
 }
+function wildForm() {
+  if (!CTX.canEdit) return; const now = new Date(), loc = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const known = [...new Set(wildLog().map(x => String(x.species || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'nb')).slice(0, 200);
+  MODAL_OK = true;
+  openModal('Registrer observasjon i viltloggen', `<form id="wildLogForm" class="grid gap-3">
+    <p class="text-sm muted">Før art, antall og sted for fugl eller vilt som er sett, hva som ble gjort, og resultatet.${isEasa() ? ' Innholdet følger GM4 ADR.OPS.B.020(a).' : ''}</p>
+    <div class="grid gap-3 sm:grid-cols-3">${fld('Tidspunkt', inp('wlAt', loc, 'datetime-local', 'required'))}${fld('Art', inp('wlSp', '', 'text', 'required maxlength="60" list="wlSpList" placeholder="F.eks. måke, kråke, rådyr"'))}${fld('Antall', inp('wlN', '1', 'number', 'required min="1" max="100000" step="1"'))}</div>
+    <datalist id="wlSpList">${known.map(k => `<option value="${esc(k)}">`).join('')}</datalist>
+    ${fld('Sted', inp('wlLoc', '', 'text', 'required maxlength="80" placeholder="F.eks. sørenden av rullebanen, taksebane B"'))}
+    <div class="grid gap-3 sm:grid-cols-2">${fld('Tiltak', sel('wlAct', WILD_ACT, 'scare', 'required'))}${fld('Resultat', sel('wlRes', WILD_RES, 'gone'))}</div>
+    ${fld('Beskriv tiltaket', inp('wlActTxt', '', 'text', 'maxlength="120" placeholder="F.eks. pyroteknikk, to skudd"'))}
+    ${fld('Merknad', txt('wlNote', '', 2, 'maxlength="300" placeholder="F.eks. vær, sikt, adferd, hva som trakk dem til plassen"'))}
+    <p class="text-xs muted">En innførsel kan ikke endres. Registrer en ny ved feil.</p>
+    <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Lagre observasjon</button></div></form>`, {onMount: b => {
+      $('#wildLogForm', b).addEventListener('submit', e => { e.preventDefault(); const v = k => String(($('#f-' + k, b) || {}).value || '').trim();
+        const at = v('wlAt'), cnt = Math.round(+v('wlN')), act = v('wlAct'), res = v('wlRes');
+        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at)) return toast('Skriv inn tidspunktet.');
+        if (at.slice(0, 10) > today()) return toast('Tidspunktet kan ikke være frem i tid.');
+        if (!v('wlSp') || !v('wlLoc')) return toast('Skriv inn art og sted.');
+        if (!(cnt >= 1 && cnt <= 100000)) return toast('Antall må være mellom 1 og 100 000.');
+        if (!WILD_ACT.some(([k]) => k === act) || !WILD_RES.some(([k]) => k === res)) return toast('Velg tiltak og resultat.');
+        if (['scare', 'hunt', 'other'].includes(act) && !res) return toast('Velg resultatet av tiltaket.');
+        (S.wildLog = S.wildLog || []).push({id:'VL-' + uid(), at, species:v('wlSp').slice(0, 60), count:cnt, loc:v('wlLoc').slice(0, 80), act, actTxt:v('wlActTxt').slice(0, 120), res:['none', 'obs'].includes(act) ? '' : res, note:v('wlNote').slice(0, 300), by:MY_NAME, createdBy:U.id || '', saved:new Date().toISOString()});
+        closeModal(); save('Observasjon registrert i viltloggen'); render(); });
+    }});
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-wildlog]')) return wildForm(); });
 /* 1.44.0: snøplanen (ADR.OPS.B.035 med AMC1 og AMC2 ADR.OPS.B.035(a)). Ledelsen krysser av for at hvert punkt er dekket, med henvisning til
    avsnittet i snøplanen, og registrerer gjennomgang før vintersesongen. Oppgave 30 dager før neste gjennomgang. Bare EASA-plasser. */
 const SNOW_ITEMS = [['a', 'Snøkomiteen, den som leder vinterdriften, og kommandolinjen med fordeling av oppgaver'], ['b', 'Kommunikasjon mellom flyplassdriften, lufttrafikktjenesten og meteorologitjenesten'],
@@ -4793,7 +4852,19 @@ const PROC_DEFS = [
     ['k', 'Navn og telefonnumre til kontorer og personer som skal kontaktes (AMC2 (b)(d))'], ['m', 'Rutenettkart over plassen og omgivelsene, om lag 8 km fra sentrum av plassen (AMC2 (b)(e))'],
     ['w', 'Spesialiserte redningstjenester når plassen ligger nær vann eller myr under inn- og utflyging (AMC1 (b)(a))'],
     ['i', 'Vurdering av inn- og utflygingsområdene innen 1000 m fra terskelen (AMC1 (b)(b))'],
-    ['x', 'Fullskala øvelse minst hvert andre år, og delvise øvelser året imellom. Gjennomgang etter øvelser og reelle hendelser (ADR.OPS.B.005(c), AMC1 (c))']]}];
+    ['x', 'Fullskala øvelse minst hvert andre år, og delvise øvelser året imellom. Gjennomgang etter øvelser og reelle hendelser (ADR.OPS.B.005(c), AMC1 (c))']]},
+  /* 1.61.0: viltprogrammet (ADR.OPS.B.020 med AMC1, GM1, GM2 og GM3). Observasjoner føres i viltloggen under Fugl og vilt (GM4). */
+  {key:'b020', title:'Viltprogram', ref:'ADR.OPS.B.020', amc:'AMC1, GM1, GM2 og GM3 ADR.OPS.B.020', items:[
+    ['a', 'Viltfaren på og rundt plassen er vurdert (ADR.OPS.B.020(a))'], ['b', 'Midler og prosedyrer som reduserer faren for kollisjon mellom vilt og fly (ADR.OPS.B.020(b))'],
+    ['c', 'Myndigheten varsles når vurderingen viser at forholdene rundt plassen gir et viltproblem (ADR.OPS.B.020(c))'],
+    ['n', 'Plassen deltar i det nasjonale programmet for å redusere viltfaren (AMC1 (a))'], ['r', 'Kollisjoner registreres og rapporteres til myndigheten i samarbeid med organisasjonene på plassen (AMC1 (b), GM4 (d))'],
+    ['k', 'Vurderingene gjøres av kompetent personell (AMC1 (c), GM1 (b))'],
+    ['ra', 'Risikovurdering per art med kollisjonsdata, forekomst, antall og biologi, oppdatert jevnlig. Tiltak rettes mot artene som er der oftest og gjør mest skade (GM1 (a))'],
+    ['p1', 'Programmet har en som er ansvarlig for å utvikle og gjennomføre det (GM2 (a)(1))'], ['p2', 'En som følger opp viltkontrollen daglig, analyserer dataene og gjør risikovurderingene (GM2 (a)(2))'],
+    ['p3', 'Opplært personell som oppdager, registrerer, vurderer og skremmer bort vilt (GM2 (a)(3))'], ['pb', 'Prosess for å rapportere, samle og registrere data om vilt som er truffet eller sett (GM2 (b))'],
+    ['pc', 'Prosess for å analysere dataene og vurdere faren, med metode for risikovurdering (GM2 (c))'], ['pd', 'Prosess for habitat- og arealforvaltning på og rundt plassen. Programmet kan dekke om lag 13 km fra plassens referansepunkt (GM2, GM2 (d))'],
+    ['pe', 'Prosess for å fjerne farlig vilt (GM2 (e))'], ['pf', 'Prosess for kontakt med etater og grunneiere utenfor plassen om forhold som kan trekke til seg vilt (GM2 (f))'],
+    ['t', 'Viltkontrollørene har formell opplæring før de starter, opplæringen dokumenteres, og kompetansen holdes ved like (GM3)']]}];
 const procP = k => ((S && S.procChecks) || {})[k] || {};
 function procTasks() {
   if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];

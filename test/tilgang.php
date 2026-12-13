@@ -246,6 +246,13 @@ T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['rcr' => $arr(array_merge($rc, ['rwy' => '25']), $rc)])], 'en sendt rapport kan ikke endres, heller ikke av Safety Manager', 409);
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['rcr' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['RCR-T1'], 'nw' => [], 'order' => []]])], 'en sendt rapport kan ikke slettes', 409);
 
+echo "== Viltlogg (1.61.0)\n";
+$vl = ['id' => 'VL-T1', 'at' => '2026-12-12T07:30', 'species' => 'Måke', 'count' => 40, 'loc' => 'Sørenden', 'act' => 'scare', 'actTxt' => 'Pyroteknikk', 'res' => 'gone', 'note' => '', 'by' => 'Bjørn', 'createdBy' => $uA->user['id'], 'saved' => naa()];
+T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildLog' => $arr($vl)])], 'bruker registrerer en observasjon i viltloggen');
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildLog' => $arr(array_merge($vl, ['count' => 4]), $vl)])], 'en innførsel i viltloggen kan ikke endres, heller ikke av Safety Manager', 409);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildLog' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['VL-T1'], 'nw' => [], 'order' => []]])], 'en innførsel i viltloggen kan ikke slettes', 409);
+T::nektet($rA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildLog' => $arr(array_merge($vl, ['id' => 'VL-T2']))])], 'lesetilgang registrerer ikke i viltloggen');
+
 echo "== Journal\n";
 $j1 = ['id' => 'j1', 'at' => '2026-12-10T10:00:00Z', 'by' => 'Bjørn Alfa', 'kind' => 'post', 'text' => 'Vaktskifte', 'ref' => ''];
 T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['journal' => ['t' => 'arr', 'id' => 'id', 'up' => [$j1], 'rm' => [], 'nw' => ['j1'], 'order' => ['j1']]])], 'ny post i journalen');
