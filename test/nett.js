@@ -360,6 +360,25 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     /* Kjøretøy med vedlikeholdsregistreringer kan ikke slettes (serveren). Testkjøretøyet fases ut. */
     const y = vehAll().find(v => v.name === 'Brannbil T'); if (y) { y.active = false; y.us = false; await save('test'); } UI.sikTab = 'kontroller'; return o; }) : {};
   ok(vht.krav && vht.lagret && vht.ute && vht.oppg, 'Kjøretøy (1.49.0): vedlikeholdsregistrering med hvem og hva, ute av drift med oppgave om merking og om beredskapsnivået ' + JSON.stringify(vht));
+  // Kjøretøytillatelse (1.52.0, ADR.OPS.B.026)
+  const vat = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m); const ny = async (navn, fyll) => { document.querySelector('[data-vehnew]').click(); await vent(300); document.getElementById('f-vhName').value = navn; fyll(id => document.getElementById('f-' + id)); document.querySelector('#vehForm button.btn-primary').click(); await vent(600); };
+    try {
+      UI.sikTab = 'kjoretoy'; LPP_go('sikring'); await vent(400);
+      await ny('Feiebil A', f => { f('vaIssued').value = today(); f('vaAreas').value = 'Rullebane 07/25'; f('vaMan').checked = true; f('vaMark').checked = true; f('vaCs').value = 'Feie 1'; });
+      o.radio = msg.some(m => /har radio på manøvreringsområdet/.test(m)) && !vehAll().some(v => v.name === 'Feiebil A'); closeModal(); await vent(200);
+      await ny('Feiebil A', f => { f('vaIssued').value = today(); f('vaAreas').value = 'Rullebane 07/25'; f('vaMan').checked = true; f('vaMark').checked = true; f('vaRadio').checked = true; f('vaCs').value = 'Feie 1'; });
+      const a = vehAll().find(v => v.name === 'Feiebil A'); o.gitt = !!a && vehAuthOk(a) && a.auth.cs === 'Feie 1';
+      o.samordne = !!a && myTasks().some(t => t.id === 'veh-cs:' + a.id);
+      await ny('Feiebil B', f => { f('vaIssued').value = today(); f('vaAreas').value = 'Oppstillingsplass'; f('vaMark').checked = true; f('vaRadio').checked = true; f('vaCs').value = ' feie  1 '; });
+      o.likt = msg.some(m => /Kallesignalet er i bruk/.test(m)) && !vehAll().some(v => v.name === 'Feiebil B'); closeModal(); await vent(200);
+      vehicleForm(a.id); await vent(300); document.getElementById('f-vaState').value = 'susp'; document.querySelector('#vehForm button.btn-primary').click(); await vent(300);
+      o.grunn = msg.some(m => /hvorfor tillatelsen er suspendert/.test(m)); document.getElementById('f-vaWhy').value = 'Kjørt uten klarering'; document.querySelector('#vehForm button.btn-primary').click(); await vent(600);
+      o.susp = vehAuthState(vehAll().find(v => v.name === 'Feiebil A'))[1] === 'Suspendert' && /Suspendert/.test(document.getElementById('view').textContent);
+      const y = vehAll().find(v => v.name === 'Feiebil A'); if (y) { y.active = false; await save('test'); }
+    } finally { window.toast = t0; }
+    UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(vat.radio && vat.gitt && vat.samordne && vat.likt && vat.grunn && vat.susp, 'EASA (1.52.0): kjøretøytillatelse med vilkår, områder, kallesignal som ikke kan forveksles, samordning og suspensjon ' + JSON.stringify(vat));
   // Brann og redning (1.48.0, ADR.OPS.B.010)
   const rft = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = {p:S.rffs, r:S.rffsRed}, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);

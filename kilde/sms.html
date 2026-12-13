@@ -4525,34 +4525,51 @@ const VEH_REC = [['prev', 'Forebyggende'], ['corr', 'Korrigerende']];
 const vehAll = () => ((S && S.vehicles) || []).filter(x => x && x.id);
 const vehLbl = (L, k) => (L.find(([x]) => x === k) || [, k || ''])[1];
 const vehRef = s => isEasa() ? ' (' + s + ')' : '';
+/* 1.52.0: kjøretøytillatelse (ADR.OPS.B.026). Gis når kjøretøyet er i orden, merket og lyssatt (ADR.OPS.B.080), og har radio på manøvreringsområdet (a).
+   Tillatelsen sier hvor kjøretøyet kan kjøres, og gjelder så lenge kravene er oppfylt (c). Kallesignalet skal ikke kunne forveksles, og på manøvreringsområdet
+   samordnes det med lufttrafikktjenesten (d). Tillatelsen kan suspenderes eller trekkes tilbake (f)(1)(iii). */
+const vehAuth = v => (v && v.auth) || {};
+const vehAuthState = v => { const a = vehAuth(v); if (!a.issued) return ['', 'Ingen tillatelse']; if (a.revoked) return ['muted', 'Trukket tilbake']; if (a.suspended) return ['crit', 'Suspendert']; if (v.us) return ['warn', 'Gjelder ikke: ute av drift']; if (v.active === false) return ['muted', 'Utfaset']; return ['ok', 'Gyldig']; };
+const vehAuthOk = v => vehAuthState(v)[1] === 'Gyldig';
+const vehCs = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
 function vehTasks() {
   if (!(P.sm || P.op || P.lps)) return []; const out = [], t30 = addDays(today(), 30);
   vehAll().filter(v => v.active !== false).forEach(v => {
     if (v.next && v.next <= t30) out.push({id:'veh-next:' + v.id, kind:'Kjøretøy', owner:'f:smgr', text:`${v.name}: vedlikehold ${v.next < today() ? 'er forfalt' : 'forfaller snart'}.`, due:v.next, ref:v.id, open:'veh:' + v.id});
     if (v.us && !v.placard) out.push({id:'veh-us:' + v.id, kind:'Kjøretøy', owner:'f:smgr', text:`${v.name} er ute av drift. Merk kjøretøyet og informer neste skift${vehRef('GM1 ADR.OPS.C.007(d)')}.`, due:v.usSince || '', ref:v.id, open:'veh:' + v.id});
+    const a = vehAuth(v); if (a.issued && !a.revoked && a.man && a.cs && !a.csAts) out.push({id:'veh-cs:' + v.id, kind:'Kjøretøy', owner:'f:smgr', text:`${v.name}: samordne kallesignalet ${a.cs} med lufttrafikktjenesten, og gjør det kjent for organisasjonene på plassen${vehRef('ADR.OPS.B.026(d)(3)')}.`, due:a.issued, ref:v.id, open:'veh:' + v.id});
     if (v.us && v.kind === 'rffs' && isEasa() && !rffsOpen().length) out.push({id:'veh-rffs:' + v.id, kind:'Kjøretøy', owner:'f:smgr', text:`${v.name} er ute av drift. Vurder om beredskapsnivået for brann og redning er redusert, og registrer det under Brann og redning.`, due:v.usSince || '', ref:v.id, open:'rffs:'});
   });
   return out;
 }
 function viewVehicles() {
   const L = vehAll().slice().sort((a, b) => (b.us ? 1 : 0) - (a.us ? 1 : 0) || String(a.name).localeCompare(String(b.name), 'nb')), us = L.filter(v => v.us && v.active !== false), t = today();
-  return `<div class="flex flex-wrap gap-2 items-center mb-4">${pill(`${L.filter(v => v.active !== false).length} kjøretøy`, 'accent')}${us.length ? pill(`${us.length} ute av drift`, 'crit') : ''}${L.some(v => v.active !== false && v.next && v.next < t) ? pill('Vedlikehold forfalt', 'warn') : ''}<span class="flex-1"></span>${CTX.canEdit ? '<button type="button" class="btn btn-primary" data-vehnew="1">Registrer kjøretøy</button>' : ''}</div>
-    <p class="text-sm muted mb-4">Hvert kjøretøy har sitt eget vedlikeholdsprogram${vehRef('AMC1 ADR.OPS.C.007(a)')}. Kontroller kjøretøyet daglig før bruk, og meld feil til den som har vedlikeholdet. Et kjøretøy ute av drift skal ikke brukes. Merk det, og informer neste skift${vehRef('ADR.OPS.C.007(d)')}. Organisasjoner på plassen vedlikeholder sine egne kjøretøy og har egne registreringer${vehRef('ADR.OPS.C.007(c)')}.</p>
-    <section class="panel"><div class="panel-head"><h2>Kjøretøy (${L.length})</h2><span class="text-xs muted">Ute av drift først</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Kjøretøy</th><th>Type</th><th>Status</th><th>Siste vedlikehold</th><th>Neste vedlikehold</th></tr></thead><tbody>
+  return `<div class="flex flex-wrap gap-2 items-center mb-4">${pill(`${L.filter(v => v.active !== false).length} kjøretøy`, 'accent')}${pill(`${L.filter(vehAuthOk).length} med gyldig tillatelse`, 'muted')}${us.length ? pill(`${us.length} ute av drift`, 'crit') : ''}${L.some(v => v.active !== false && v.next && v.next < t) ? pill('Vedlikehold forfalt', 'warn') : ''}<span class="flex-1"></span>${CTX.canEdit ? '<button type="button" class="btn btn-primary" data-vehnew="1">Registrer kjøretøy</button>' : ''}</div>
+    <p class="text-sm muted mb-4">Hvert kjøretøy har sitt eget vedlikeholdsprogram${vehRef('AMC1 ADR.OPS.C.007(a)')}. Kontroller kjøretøyet daglig før bruk, og meld feil til den som har vedlikeholdet. Et kjøretøy ute av drift skal ikke brukes. Merk det, og informer neste skift${vehRef('ADR.OPS.C.007(d)')}. Organisasjoner på plassen vedlikeholder sine egne kjøretøy og har egne registreringer${vehRef('ADR.OPS.C.007(c)')}. Hold antallet kjøretøy med tillatelse så lavt som driften tillater${vehRef('ADR.OPS.B.026(b)')}.</p>
+    <section class="panel"><div class="panel-head"><h2>Kjøretøy (${L.length})</h2><span class="text-xs muted">Ute av drift først</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Kjøretøy</th><th>Type</th><th>Status</th><th>Tillatelse</th><th>Siste vedlikehold</th><th>Neste vedlikehold</th></tr></thead><tbody>
     ${L.map(v => { const last = (v.recs || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
-      return `<tr${v.active === false ? ' class="muted"' : ''}><td class="text-sm"><button type="button" class="link" data-veh="${esc(v.id)}">${esc(v.name)}</button>${v.org ? '<div class="text-xs muted">' + esc(v.org) + '</div>' : ''}</td><td class="text-sm">${esc(vehLbl(VEH_KIND, v.kind))}</td><td>${v.active === false ? pill('Utfaset', 'muted', 'nodot') : v.us ? pill('Ute av drift', 'crit', 'nodot') + (v.placard ? '' : ' ' + pill('Ikke merket', 'warn', 'nodot')) : pill('I drift', 'ok', 'nodot')}</td><td class="mono text-xs">${last ? fmtD(last.date) + ' · ' + esc(vehLbl(VEH_REC, last.type).toLowerCase()) : '—'}</td><td class="mono text-xs">${v.next ? fmtD(v.next) + (v.active !== false && v.next < t ? ' ' + pill('Forfalt', 'warn', 'nodot') : '') : '—'}</td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">Ingen kjøretøy registrert.</td></tr>'}</tbody></table></div></section>`;
+      return `<tr${v.active === false ? ' class="muted"' : ''}><td class="text-sm"><button type="button" class="link" data-veh="${esc(v.id)}">${esc(v.name)}</button>${v.org ? '<div class="text-xs muted">' + esc(v.org) + '</div>' : ''}</td><td class="text-sm">${esc(vehLbl(VEH_KIND, v.kind))}</td><td>${v.active === false ? pill('Utfaset', 'muted', 'nodot') : v.us ? pill('Ute av drift', 'crit', 'nodot') + (v.placard ? '' : ' ' + pill('Ikke merket', 'warn', 'nodot')) : pill('I drift', 'ok', 'nodot')}</td><td class="text-sm">${(([t, l]) => t ? pill(l, t, 'nodot') : '<span class="muted">—</span>')(vehAuthState(v))}${vehAuth(v).cs ? '<div class="text-xs muted mono">' + esc(vehAuth(v).cs) + '</div>' : ''}</td><td class="mono text-xs">${last ? fmtD(last.date) + ' · ' + esc(vehLbl(VEH_REC, last.type).toLowerCase()) : '—'}</td><td class="mono text-xs">${v.next ? fmtD(v.next) + (v.active !== false && v.next < t ? ' ' + pill('Forfalt', 'warn', 'nodot') : '') : '—'}</td></tr>`; }).join('') || '<tr><td colspan="6" class="muted">Ingen kjøretøy registrert.</td></tr>'}</tbody></table></div></section>`;
 }
 function vehicleForm(id) {
   const v0 = id ? vehAll().find(x => x.id === id) : null; if (id && !v0) return toast('Kjøretøyet finnes ikke.');
   const ed = !!CTX.canEdit, full = ed && (!v0 || v0.createdBy === U.id || P.sm || P.op || P.lps || P.adm), dis = full ? '' : 'disabled', dd = ed ? '' : 'disabled';
   const d = v0 || {name:'', kind:'own', org:'', prog:'', daily:false, next:'', us:false, usSince:'', usNote:'', placard:false, recs:[], active:true};
-  const recs = (d.recs || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const recs = (d.recs || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date))), au = vehAuth(d);
   MODAL_OK = true;
   openModal(v0 ? v0.name : 'Registrer kjøretøy', `<form id="vehForm" class="grid gap-4 sm:grid-cols-2">
     ${fld('Kjøretøy', inp('vhName', d.name, 'text', 'required maxlength="80" placeholder="F.eks. Brannbil 1, Feiebil 2" ' + dis))}${fld('Type', sel('vhKind', VEH_KIND, d.kind, dis))}
     <div id="vhOrgW" class="sm:col-span-2">${fld('Organisasjon', inp('vhOrg', d.org || '', 'text', 'maxlength="120" list="vhOrgL" ' + dis), 'Organisasjonen vedlikeholder kjøretøyet og har egne registreringer' + vehRef('ADR.OPS.C.007(c)'))}<datalist id="vhOrgL">${actAll().map(a => `<option value="${esc(a.name)}">`).join('')}</datalist></div>
     ${fld('Vedlikeholdsprogram', inp('vhProg', d.prog || '', 'text', 'maxlength="160" placeholder="F.eks. produsentens program, servicehefte, dokument VP-12" ' + dis), 'Eget program for hvert kjøretøy' + vehRef('AMC1 ADR.OPS.C.007(a)'), 'sm:col-span-2')}
     <label class="check sm:col-span-2"><input type="checkbox" id="f-vhDaily" ${d.daily ? 'checked' : ''} ${dis}><span>Punktene for daglig kontroll før bruk er fastsatt${vehRef('AMC1 ADR.OPS.C.007(a)(1)')}</span></label>
+    <fieldset class="fld sm:col-span-2"><legend class="fld-l">Kjøretøytillatelse${vehRef('ADR.OPS.B.026')}</legend><div class="grid gap-3 sm:grid-cols-2">
+      ${fld('Gitt', inp('vaIssued', au.issued || '', 'date', dis))}${fld('Kallesignal', inp('vaCs', au.cs || '', 'text', 'maxlength="40" placeholder="F.eks. Brann 1" ' + dis), 'Skal ikke kunne forveksles med fly eller andre kjøretøy' + vehRef('GM1 ADR.OPS.B.026(d)'))}
+      ${fld('Områder', inp('vaAreas', au.areas || '', 'text', 'maxlength="160" placeholder="F.eks. hele manøvreringsområdet, eller oppstillingsplass 1–3" ' + dis), vehRef('ADR.OPS.B.026(c)(1)').trim(), 'sm:col-span-2')}
+      <label class="check sm:col-span-2"><input type="checkbox" id="f-vaMan" ${au.man ? 'checked' : ''} ${dis}><span>Kjøres på manøvreringsområdet</span></label>
+      <label class="check sm:col-span-2"><input type="checkbox" id="f-vaMark" ${au.mark ? 'checked' : ''} ${dis}><span>Merket og lyssatt${vehRef('ADR.OPS.B.080')}</span></label>
+      <label class="check sm:col-span-2"><input type="checkbox" id="f-vaRadio" ${au.radio ? 'checked' : ''} ${dis}><span>Radio med toveis samband på frekvensen til lufttrafikktjenesten${vehRef('ADR.OPS.B.026(a)(3)')}</span></label>
+      <label class="check sm:col-span-2"><input type="checkbox" id="f-vaTx" ${au.tx ? 'checked' : ''} ${dis}><span>Transponder eller annet utstyr for overvåking, når plassens SMGCS krever det${vehRef('ADR.OPS.B.026(a)(4)')}</span></label>
+      <div id="vaCsW" class="sm:col-span-2">${fld('Kallesignalet samordnet med lufttrafikktjenesten', inp('vaCsAts', au.csAts || '', 'date', dis), vehRef('ADR.OPS.B.026(d)(3)').trim())}</div>
+      ${v0 && au.issued ? `${fld('Tillatelsen', sel('vaState', [['ok', 'Gjelder'], ['susp', 'Suspendert'], ['rev', 'Trukket tilbake']], au.revoked ? 'rev' : au.suspended ? 'susp' : 'ok', dis), vehRef('ADR.OPS.B.026(f)(1)(iii)').trim())}${fld('Grunn', inp('vaWhy', au.why || '', 'text', 'maxlength="200" ' + dis))}` : ''}</div></fieldset>
     ${fld('Neste vedlikehold', inp('vhNext', d.next || '', 'date', dd))}${v0 ? fld('Status', sel('vhActive', [['1', 'I bruk'], ['0', 'Utfaset']], d.active === false ? '0' : '1', dis)) : '<span></span>'}
     <fieldset class="fld sm:col-span-2"><legend class="fld-l">Ute av drift${vehRef('ADR.OPS.C.007(d)')}</legend><div class="grid gap-3 sm:grid-cols-2">
       <label class="check sm:col-span-2"><input type="checkbox" id="f-vhUs" ${d.us ? 'checked' : ''} ${dd}><span>Kjøretøyet er ute av drift og skal ikke brukes</span></label>
@@ -4563,8 +4580,8 @@ function vehicleForm(id) {
       ${fld('Inn til verksted', inp('vrDate', '', 'date'))}${fld('Ut fra verksted', inp('vrOut', '', 'date'))}${fld('Type', sel('vrType', VEH_REC, 'prev'))}${fld('Utført av', inp('vrWho', '', 'text', 'maxlength="80"'))}
       ${fld('Kontrollert eller reparert', txt('vrItems', '', 2, 'maxlength="500"'), '', 'sm:col-span-2')}</div></fieldset>` : ''}
     <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-close>${ed ? 'Avbryt' : 'Lukk'}</button>${ed ? '<button class="btn btn-primary">Lagre kjøretøy</button>' : ''}</div></form>`, {onMount: b => {
-      const show = () => { $('#vhOrgW', b).style.display = $('#f-vhKind', b).value === 'other' ? '' : 'none'; $('#vhUsW', b).style.display = $('#f-vhUs', b).checked ? '' : 'none'; };
-      $('#f-vhKind', b).addEventListener('change', show); $('#f-vhUs', b).addEventListener('change', show); show();
+      const show = () => { $('#vhOrgW', b).style.display = $('#f-vhKind', b).value === 'other' ? '' : 'none'; $('#vhUsW', b).style.display = $('#f-vhUs', b).checked ? '' : 'none'; $('#vaCsW', b).style.display = $('#f-vaMan', b).checked ? '' : 'none'; };
+      $('#f-vhKind', b).addEventListener('change', show); $('#f-vhUs', b).addEventListener('change', show); $('#f-vaMan', b).addEventListener('change', show); show();
       $('#vehForm', b).addEventListener('submit', e => { e.preventDefault(); if (!ed) return; const v = k => String(($('#f-' + k, b) || {}).value || '').trim(), c = k => !!($('#f-' + k, b) || {}).checked, t = today();
         if (!v('vhName')) return toast('Skriv navnet på kjøretøyet.');
         if ([v('vhUsSince'), v('vrDate'), v('vrOut')].some(x => x && x > t)) return toast('Datoene kan ikke være frem i tid.');
@@ -4572,8 +4589,19 @@ function vehicleForm(id) {
         const rec = v('vrDate') ? {rid:'VR-' + uid(), date:v('vrDate'), out:v('vrOut'), type:v('vrType'), items:v('vrItems').slice(0, 500), who:v('vrWho').slice(0, 80), by:MY_NAME, at:t} : null;
         if (rec && (!rec.items || !rec.who)) return toast('Skriv hva som er kontrollert eller reparert, og hvem som utførte vedlikeholdet.');
         if (!rec && (v('vrItems') || v('vrWho'))) return toast('Skriv datoen for vedlikeholdet.');
+        let auth = v0 ? v0.auth : undefined;
+        if (full) {
+          const st = v('vaState') || 'ok', issued = v('vaIssued');
+          if ([issued, v('vaCsAts')].some(x => x && x > t)) return toast('Datoene for tillatelsen kan ikke være frem i tid.');
+          if (issued && st === 'ok' && (!c('vaMark') || (c('vaMan') && !c('vaRadio')))) return toast('Tillatelsen kan bare gis når kjøretøyet er merket og lyssatt, og har radio på manøvreringsområdet' + vehRef('ADR.OPS.B.026(a)') + '.');
+          if (issued && !v('vaAreas')) return toast('Skriv hvor kjøretøyet kan kjøres' + vehRef('ADR.OPS.B.026(c)(1)') + '.');
+          if (issued && c('vaRadio') && !v('vaCs')) return toast('Gi kjøretøyet et kallesignal' + vehRef('ADR.OPS.B.026(d)') + '.');
+          const cs = vehCs(v('vaCs')); if (cs && vehAll().some(o => o !== v0 && o.active !== false && vehCs(vehAuth(o).cs) === cs && !vehAuth(o).revoked)) return toast('Kallesignalet er i bruk på et annet kjøretøy. Velg et som ikke kan forveksles.');
+          if (st !== 'ok' && !v('vaWhy')) return toast('Skriv hvorfor tillatelsen er suspendert eller trukket tilbake.');
+          if (issued || v('vaCs') || (v0 && v0.auth)) auth = {issued, cs:v('vaCs').slice(0, 40), areas:v('vaAreas').slice(0, 160), man:c('vaMan'), mark:c('vaMark'), radio:c('vaRadio'), tx:c('vaTx'), csAts:c('vaMan') ? v('vaCsAts') : '', suspended:st === 'susp', revoked:st === 'rev', why:st === 'ok' ? '' : v('vaWhy').slice(0, 200), by:MY_NAME, at:t};
+        }
         const drift = {us:c('vhUs'), usSince:c('vhUs') ? v('vhUsSince') : '', usNote:c('vhUs') ? v('vhUsNote').slice(0, 200) : '', placard:c('vhUs') && c('vhPlacard')};
-        const fullD = {name:v('vhName').slice(0, 80), kind:v('vhKind'), org:v('vhKind') === 'other' ? v('vhOrg').slice(0, 120) : '', prog:v('vhProg').slice(0, 160), daily:c('vhDaily'), active:v0 ? v('vhActive') !== '0' : true};
+        const fullD = {name:v('vhName').slice(0, 80), kind:v('vhKind'), org:v('vhKind') === 'other' ? v('vhOrg').slice(0, 120) : '', prog:v('vhProg').slice(0, 160), daily:c('vhDaily'), active:v0 ? v('vhActive') !== '0' : true, ...(auth ? {auth} : {})};
         if (v0) { if (full) Object.assign(v0, fullD, {next:v('vhNext')}); else if (v0.next !== v('vhNext')) v0.next = v('vhNext');
           Object.assign(v0, drift, {editBy:MY_NAME, editAt:t}); if (rec) v0.recs = [...(v0.recs || []), rec]; }
         else (S.vehicles = S.vehicles || []).push({id:'VEH-' + uid(), ...fullD, next:v('vhNext'), ...drift, recs:rec ? [rec] : [], by:MY_NAME, createdBy:U.id || '', at:t});
