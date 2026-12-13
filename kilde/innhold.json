@@ -8355,7 +8355,7 @@
    "tittel": "Tiltak mot fugler og dyr. Stor flyplass: data om fugler og dyr samles inn og sendes dit Luftfartstilsynet bestemmer. Der konflikt kan forekomme: tiltak mot fugler på plassen og i inn- og utflygingsområdene, og mot dyr på avsperret område. Der det er lufttrafikktjeneste: tiltakene gjøres i samarbeid med den, og den holdes underrettet.",
    "kilde": "BSL E 4-1 (FOR-2003-06-27-935)",
    "modul": "Kontroller og saker",
-   "dekning": "Delvis",
+   "dekning": "Støttet",
    "vilkar": [
     "tog"
    ],

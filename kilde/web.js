@@ -1009,7 +1009,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.89.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.90.0 (testfase)', date: '13.12.2026', items: [
+  'Fugl og vilt på plass med nasjonal godkjenning (BSL): med lufttrafikktjeneste i plassprofilen kan du krysse av for at lufttrafikktjenesten er underrettet om en observasjon. Eksporter viltdata henter observasjoner og kollisjoner som regneark. Stor flyplass kan registrere hver oversendelse av viltdata. En registrert oversendelse kan ikke endres eller slettes.'] },
+{ v: 'LuBaS 1.89.0 (testfase)', date: '13.12.2026', items: [
   'Kontroller på plass med nasjonal godkjenning (BSL): har plassprofilen lufttrafikktjeneste og luftrutetrafikk, skal ferdselsområdet inspiseres minst to ganger i døgnet og lysanleggene minst én gang i døgnet. Hyppigheten settes automatisk fra plassprofilen. Kontrollen viser hvor mange inspeksjoner som er registrert i dag.'] },
 { v: 'LuBaS 1.88.0 (testfase)', date: '13.12.2026', items: [
   'Kontroller på plass med nasjonal godkjenning (BSL): to nye kontroller for lysanleggene etter BSL E 4-3. Inspeksjonen av lysanleggene har fem sjekkpunkter, og kontroll og tilsyn med lysanleggene og elektrisitetsforsyningen har fire. Hyppigheten settes lokalt.'] },
