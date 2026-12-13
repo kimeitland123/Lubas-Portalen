@@ -448,16 +448,33 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     S.drvAuth = før || []; await save('test'); UI.orgTab = 'oversikt'; return o; }) : {};
   ok(dvt.panel && dvt.vilkar && dvt.lagret && dvt.vilkarSjekk && dvt.gjentatt && dvt.grunn, 'EASA (1.63.0): kjøretillatelse med områder og vilkår, opplæring og språk fra kompetansen, gjentatte brudd og suspensjon ' + JSON.stringify(dvt));
+  // Vaktskifte (1.65.0, ADR.OPS.B.003)
+  const hot = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      LPP_go('journal'); await vent(400); document.querySelector('[data-honew]').click(); await vent(300);
+      const s = (id, val) => { document.getElementById('f-' + id).value = val; };
+      o.status = /Status: /.test(document.getElementById('hoForm').textContent);
+      s('hoF', 'Plasstjenesten'); s('hoIn', 'Testperson Påkommende'); s('hoRwy', '07'); s('hoW', 'Lysvedlikehold TWY B ikke ferdig');
+      document.querySelector('#hoForm button.btn-primary').click(); await vent(300);
+      o.gjennomgang = msg.some(m => /hvordan overleveringen ble gjennomgått/.test(m));
+      document.getElementById('f-hoTalk').checked = true; document.querySelector('#hoForm button.btn-primary').click(); await vent(600);
+      const j = (S.journal || []).find(x => x.kind === 'vaktskifte' && x.ho && x.ho.in === 'Testperson Påkommende');
+      o.lagret = !!j && j.ho.rwy === '07' && Array.isArray(j.ho.now) && /Bane i bruk 07/.test(j.text) && /Lysvedlikehold/.test(j.text);
+      o.vist = /Vaktskifte/.test(document.getElementById('view').textContent);
+    } finally { window.toast = t0; }
+    return o; }) : {};
+  ok(hot.status && hot.gjennomgang && hot.lagret && hot.vist, 'EASA (1.65.0): vaktskifte med status nå, bane i bruk og arbeid som ikke er ferdig, ført i journalen ' + JSON.stringify(hot));
   // Prosedyrer for slep av fly og kontroll av fotgjengere (1.55.0, ADR.OPS.B.028 og B.033)
   const prt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.procChecks;
     UI.sikTab = 'prosedyrer'; LPP_go('sikring'); await vent(400);
-    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005', 'b020', 'b016', 'b027', 'b031'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
+    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005', 'b020', 'b016', 'b027', 'b031', 'b003'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
     const f = document.querySelector('[data-procform="b028"]'); o.punkter = f.querySelectorAll('[name^="ok:"]').length === 11;
     f.querySelector('[name="ok:a"]').checked = true; f.querySelector('[name="ref:a"]').value = 'E 8.1'; f.querySelector('button.btn-primary').click(); await vent(600);
     const p = (S.procChecks || {}).b028 || {}; o.lagret = !!(p.items && p.items.a.ok && p.items.a.ref === 'E 8.1');
     o.mangler = myTasks().some(t => t.id === 'proc-miss:b028' && /mangler 10 av 11/.test(t.text));
     S.procChecks = før; if (før === undefined) delete S.procChecks; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
-  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler, 'EASA (1.55.0–1.64.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly, beredskapsplanen, viltprogrammet, FOD-programmet, kjøring og kommunikasjon kontrolleres mot regelverket ' + JSON.stringify(prt));
+  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler, 'EASA (1.55.0–1.65.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly, beredskapsplanen, viltprogrammet, FOD-programmet, kjøring, kommunikasjon og overlevering kontrolleres mot regelverket ' + JSON.stringify(prt));
   // Nye utgaver av sertifiseringsspesifikasjonene (1.57.0, ADR.OR.B.050)
   const cst = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.csReviews, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);

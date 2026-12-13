@@ -4883,7 +4883,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-rcrnew]')) return rcrForm();
   const x = e.target.closest('[data-rcr]'); if (x) return rcrForm(x.dataset.rcr);
 });
-/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031).
+/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031). 1.65.0: overlevering (ADR.OPS.B.003).
    For hvert punkt: dekket eller ikke, og hvor i prosedyren det står. Samme mønster som snøplanen (1.44.0). Bare EASA-plasser. */
 const PROC_DEFS = [
   {key:'b028', title:'Slep av fly', ref:'ADR.OPS.B.028', amc:'AMC1 ADR.OPS.B.028', items:[
@@ -4989,7 +4989,15 @@ const PROC_DEFS = [
     ['b3', 'Formidling av viktig informasjon om plassen over radio (ADR.OPS.B.031(b)(3))'],
     ['b4', 'Lyssignaler og andre midler ved bortfall av radiosamband, i all sikt, med betydningen i (c) og (d) (ADR.OPS.B.031(b)(4), (c) og (d))'],
     ['v', 'Hva som gjøres når sikten gjør at lyssignalene ikke kan ses (AMC1 (b)(4)(a))'],
-    ['m', 'Andre midler avtalt med lufttrafikktjenesten, med telefonnumre og rekkefølge (AMC1 (b)(4)(b))']]}];
+    ['m', 'Andre midler avtalt med lufttrafikktjenesten, med telefonnumre og rekkefølge (AMC1 (b)(4)(b))']]},
+  /* 1.65.0: overlevering og operativ informasjon (ADR.OPS.B.003 med AMC1 (a) og GM1 (b)). Vaktskiftene føres i journalen. */
+  {key:'b003', title:'Overlevering og operativ informasjon', ref:'ADR.OPS.B.003', amc:'AMC1 ADR.OPS.B.003(a) og GM1 ADR.OPS.B.003(b)', items:[
+    ['a1', 'Prosedyren dekker vaktskifte i samme funksjon, overlevering i samme vakt og overlevering mellom funksjoner (AMC1 (a)(a)(1))'],
+    ['a2', 'Planlagt arbeid som ikke er ferdig ved vaktskiftet, og annen uregelmessig aktivitet (AMC1 (a)(a)(2))'],
+    ['a3', 'Både den som går av og den som kommer på, kan forberede seg (AMC1 (a)(a)(3))'],
+    ['b', 'Gjennomgangen er toveis, muntlig og skriftlig. Skriftlig der stillingen ikke er fast bemannet (AMC1 (a)(b))'],
+    ['c', 'Orientering til førere og andre på manøvreringsområdet: bane i bruk, arbeid, stoppskranker og lavsikt (AMC1 (a)(c))'],
+    ['o', 'Operativ informasjon gis til organisasjonene på plassen uten forsinkelse, på en måte som er avtalt med dem (ADR.OPS.B.003(b), GM1 (b))']]}];
 const procP = k => ((S && S.procChecks) || {})[k] || {};
 function procTasks() {
   if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];
@@ -5926,7 +5934,7 @@ function workDoneForm(w) {
 }
 
 /* ---- Journal ---- */
-const J_KIND = {status:'Status', arbeid:'Arbeid', endring:'Endring', kontroll:'Kontroll', post:'Post'};
+const J_KIND = {status:'Status', arbeid:'Arbeid', endring:'Endring', kontroll:'Kontroll', vaktskifte:'Vaktskifte', post:'Post'};
 UI.jf = {kind:'', days:'30'};
 function journalAll() {
   const ck = (S.checks || []).flatMap(c => (c.records || []).map(r => ({id:'ck-' + r.id, at:(r.date || '') + 'T12:00', by:r.by, kind:'kontroll', text:`${c.title}: ${r.result}${r.note ? ' – ' + r.note : ''}`, ref:'', day:true})));
@@ -5935,12 +5943,56 @@ function journalAll() {
 function viewJournal() {
   const f = UI.jf, from = f.days === 'all' ? 0 : Date.now() - (+f.days) * 864e5;
   const list = journalAll().filter(j => (!f.kind || j.kind === f.kind) && new Date(j.at).getTime() >= from);
-  return pageHead('Drift · ' + esc(S.site), 'Journal', CTX.canEdit ? '<button class="btn btn-primary" data-new="jpost">Legg til post</button>' : '',
+  return pageHead('Drift · ' + esc(S.site), 'Journal', CTX.canEdit ? '<button class="btn" data-honew="1">Registrer vaktskifte</button><button class="btn btn-primary" data-new="jpost">Legg til post</button>' : '',
     'Det som har skjedd på landingsplassen, i tidsrekkefølge: endringer i status, arbeid, gjennomførte kontroller og egne poster. Poster kan ikke endres eller slettes.') +
   `<section class="panel"><div class="panel-head" style="gap:8px;flex-wrap:wrap"><span class="flex flex-wrap gap-1">${[['', 'Alle'], ...Object.entries(J_KIND)].map(([k, l]) => `<button type="button" class="chip" aria-pressed="${f.kind === k}" data-jf="kind:${k}">${l}</button>`).join('')}</span>
     <span class="flex flex-wrap gap-1">${[['1', 'Siste døgn'], ['7', '7 dager'], ['30', '30 dager'], ['all', 'Alle']].map(([k, l]) => `<button type="button" class="chip" aria-pressed="${f.days === k}" data-jf="days:${k}">${l}</button>`).join('')}</span></div>
     <div class="tbl-wrap"><table class="tbl" id="jTbl"><thead><tr><th>Tid</th><th>Type</th><th>Hva</th><th>Av</th></tr></thead><tbody>${list.map(j => `<tr><td class="num" style="white-space:nowrap">${j.day ? fmtD(j.at.slice(0, 10)) : fmtDT(j.at)}</td><td>${pill(J_KIND[j.kind] || j.kind, {status:'warn', arbeid:'accent', endring:'accent', kontroll:'info', post:'muted'}[j.kind] || 'muted', 'nodot')}</td><td class="text-sm">${esc(j.text)}${j.ref ? ' ' + chipOpen(refKind(j.ref), j.ref) : ''}</td><td class="text-sm">${esc(j.by || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Ingen poster i perioden.</td></tr>'}</tbody></table></div></section>`;
 }
+/* 1.65.0: vaktskifte og overlevering (ADR.OPS.B.003 med AMC1 (a) og GM1 (b)). Skjemaet henter det som gjelder nå: status for plassen, arbeid som pågår,
+   lavsikt og siste rapport om baneforhold på EASA-plass, og kjøretøy ute av drift. Den som går av, fyller ut bane i bruk, stoppskranker, arbeid som ikke er ferdig,
+   og annet. Overleveringen føres i journalen og kan ikke endres. Henvisningene til regelverket vises bare på EASA-plasser. */
+const HO_KIND = [['shift', 'Vaktskifte i samme funksjon'], ['task', 'Oppgave overlevert i samme vakt'], ['func', 'Overlevering mellom funksjoner']];
+function hoNow() {
+  const st = opSt(), w = (S.works || []).filter(x => !['Ferdig', 'Avvist'].includes(x.status) && x.from && String(x.from).slice(0, 10) <= today()), out = [];
+  out.push(`Status: ${OPS[st.state] ? OPS[st.state][0] : st.state}${st.reason ? ' (' + st.reason + ')' : ''}`);
+  out.push(w.length ? 'Arbeid som pågår: ' + w.map(x => `${x.id} ${x.title}${x.place ? ', ' + x.place : ''}`).join('; ') : 'Ingen arbeid pågår');
+  if (isEasa()) {
+    if (lvpOn()) out.push(st.checks && st.checks.lvp ? 'Lavsiktsprosedyrer: informasjon om utstyr er gitt' : 'Lavsiktsprosedyrer: sjekk om de gjelder');
+    const r = rcrLast(); if (r) out.push('Siste rapport om baneforhold: ' + rcrStr(r));
+  }
+  const us = (S.vehicles || []).filter(v => v && v.active !== false && v.us); if (us.length) out.push('Kjøretøy ute av drift: ' + us.map(v => v.name || v.reg || v.id).join(', '));
+  return out;
+}
+function handoverForm() {
+  if (!CTX.canEdit) return toast('Du har bare lesetilgang i SMS.');
+  const now = hoNow(), E = isEasa(), ref = t => E ? ` (${t})` : '';
+  MODAL_OK = true;
+  openModal('Registrer vaktskifte', `<form id="hoForm" class="grid gap-3">
+    <p class="text-sm muted">Gi den som kommer på, informasjonen hen trenger for oppgavene sine${ref('ADR.OPS.B.003(a)')}. Overleveringen føres i journalen og kan ikke endres.</p>
+    <div class="grid gap-3 sm:grid-cols-2">${fld('Type', sel('hoK', HO_KIND, 'shift', 'required'))}${fld('Funksjon eller oppgave', inp('hoF', '', 'text', 'required maxlength="80" placeholder="F.eks. plasstjenesten, brann og redning"'))}
+      ${fld('Går av', inp('hoOut', MY_NAME, 'text', 'required maxlength="80"'))}${fld('Kommer på', inp('hoIn', '', 'text', 'required maxlength="80"'))}</div>
+    <fieldset class="fld"><legend class="fld-l">Slik er det nå</legend><ul class="dash text-sm">${now.map(x => `<li>${esc(x)}</li>`).join('')}</ul></fieldset>
+    <div class="grid gap-3 sm:grid-cols-2">${fld('Bane i bruk', inp('hoRwy', '', 'text', 'required maxlength="40" placeholder="F.eks. 07"'), E ? 'AMC1 ADR.OPS.B.003(a)(c)(1)' : '')}${fld('Stoppskranker som ikke virker', inp('hoSb', '', 'text', 'maxlength="120" placeholder="Tomt hvis ingen eller ikke aktuelt"'), E ? 'AMC1 ADR.OPS.B.003(a)(c)(3)' : '')}</div>
+    ${fld('Arbeid som er opprettet, fjernes eller ikke er ferdig', txt('hoW', '', 2, 'maxlength="400" placeholder="F.eks. lysvedlikehold på taksebane B ble ikke ferdig"'), E ? 'AMC1 ADR.OPS.B.003(a)(a)(2) og (c)(2)' : '')}
+    ${fld('Annet den som kommer på, må vite', txt('hoX', '', 2, 'maxlength="600"'))}
+    <fieldset class="fld"><legend class="fld-l">Gjennomgang</legend><div class="flex flex-col gap-1">
+      <label class="check"><input type="checkbox" id="f-hoTalk"><span>Gjennomgått muntlig og skriftlig, med mulighet for spørsmål${ref('AMC1 ADR.OPS.B.003(a)(b)')}</span></label>
+      <label class="check"><input type="checkbox" id="f-hoWritten"><span>Stillingen er ikke fast bemannet. Overleveringen er skriftlig, og den som går av, kan nås for spørsmål</span></label>
+      <label class="check"><input type="checkbox" id="f-hoOrg"><span>Organisasjonene på plassen er informert om endringer som berører dem${ref('ADR.OPS.B.003(b)')}</span></label></div></fieldset>
+    <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Lagre vaktskifte</button></div></form>`, {onMount: b => {
+      $('#hoForm', b).addEventListener('submit', e => { e.preventDefault(); const v = k => String(($('#f-' + k, b) || {}).value || '').trim(), c = k => !!($('#f-' + k, b) || {}).checked;
+        const k = v('hoK'); if (!HO_KIND.some(([x]) => x === k)) return;
+        if (!v('hoF') || !v('hoOut') || !v('hoIn') || !v('hoRwy')) return toast('Fyll ut funksjon, hvem som går av og kommer på, og bane i bruk.');
+        if (v('hoOut').toLocaleLowerCase('nb') === v('hoIn').toLocaleLowerCase('nb')) return toast('Den som går av og den som kommer på, kan ikke være samme person.');
+        if (!c('hoTalk') && !c('hoWritten')) return toast('Kryss av for hvordan overleveringen ble gjennomgått.');
+        const ho = {kind:k, func:v('hoF').slice(0, 80), out:v('hoOut').slice(0, 80), in:v('hoIn').slice(0, 80), rwy:v('hoRwy').slice(0, 40), sb:v('hoSb').slice(0, 120), works:v('hoW').slice(0, 400), other:v('hoX').slice(0, 600), now, talk:c('hoTalk'), written:c('hoWritten'), org:c('hoOrg')};
+        const text = `${drvLbl(HO_KIND, k)}, ${ho.func}: ${ho.out} til ${ho.in}. Bane i bruk ${ho.rwy}.${ho.sb ? ' Stoppskranker: ' + ho.sb + '.' : ''}${ho.works ? ' Arbeid: ' + ho.works + '.' : ''}${ho.other ? ' ' + ho.other : ''} ${now.join('. ')}.${ho.talk ? ' Gjennomgått muntlig og skriftlig.' : ' Skriftlig overlevering.'}${ho.org ? ' Organisasjonene er informert.' : ''}`;
+        (S.journal = S.journal || []).unshift({id:'j' + Date.now().toString(36) + uid(), at:new Date().toISOString(), by:MY_NAME, kind:'vaktskifte', text:text.slice(0, 3000), ref:'', ho});
+        closeModal(); save('Vaktskifte registrert'); render(); });
+    }});
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-honew]')) return handoverForm(); });
 function journalForm() {
   if (!CTX.canEdit) return toast('Du har bare lesetilgang i SMS.');
   openModal('Ny post i journalen', `<form id="jpForm" class="grid gap-4">${fld('Hva skjedde', txt('jpT', '', 3, 'required placeholder="F.eks. Vaktskifte plasstjenesten, brøyting av bane 03/21 startet kl. 05.30"'))}
