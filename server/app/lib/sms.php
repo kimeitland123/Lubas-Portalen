@@ -27,8 +27,22 @@ final class Sms {
     if ($hist || property_exists($resultat, 'compsHist')) $resultat->compsHist = $hist;
   }
 
+  /* Kjøretøy (1.49.0, ADR.OPS.C.007(b)(3)): vedlikeholdsregistreringene kan ikke endres eller slettes, og et kjøretøy med registreringer kan ikke fjernes. */
+  private static function vedlikeholdslogg($gammel, $resultat): void {
+    if (!er_obj($resultat)) return;
+    $etter = []; foreach ((array)felt($resultat, 'vehicles', []) as $v) if (er_obj($v) && is_string(felt($v, 'id'))) $etter[$v->id] = $v;
+    foreach ((array)felt($gammel, 'vehicles', []) as $v) {
+      if (!er_obj($v) || !is_string(felt($v, 'id'))) continue;
+      $for = []; foreach ((array)felt($v, 'recs', []) as $r) if (er_obj($r) && is_string(felt($r, 'rid'))) $for[$r->rid] = J($r);
+      if (!$for) continue;
+      if (!isset($etter[$v->id])) feil('kjoretoy', 'Et kjøretøy med vedlikeholdsregistreringer kan ikke slettes.', 409);
+      $na = []; foreach ((array)felt($etter[$v->id], 'recs', []) as $r) if (er_obj($r) && is_string(felt($r, 'rid'))) $na[$r->rid] = J($r);
+      foreach ($for as $rid => $t) if (!isset($na[$rid]) || $na[$rid] !== $t) feil('kjoretoy', 'Vedlikeholdsregistreringer kan ikke endres eller slettes.', 409);
+    }
+  }
+
   /* Innstillinger for landingsplassen. Endres bare av ledelsen (Safety Manager, landingsplassjef, ansvarlig leder og CMM) og de med Full SMS-meny. */
-  const INNSTILLINGER = ['snowPlan', 'lvp', 'actors', 'progReview', 'matrix', 'authority', 'atmLocal', 'frist', 'esk', 'indLocal', 'indCustom', 'deputies', 'deputiesP', 'seeAll', 'deptStd', 'map',
+  const INNSTILLINGER = ['snowPlan', 'lvp', 'rffs', 'overload', 'actors', 'progReview', 'tempDrive', 'matrix', 'authority', 'atmLocal', 'frist', 'esk', 'indLocal', 'indCustom', 'deputies', 'deputiesP', 'seeAll', 'deptStd', 'map',
     'roles', 'boards', 'hazLib', 'audits', 'auditUse', 'rnames', 'docTypesLocal', 'notifyDrills', 'ind', 'atm', 'site', 'version', 'annual', 'acceptCrit', 'smAccept', 'smHandovers', 'goals', 'suppliers'];
   /* Avdelinger: ledelsen, Full SMS-meny og avdelingsledere. */
   const ORG = ['depts'];
@@ -145,6 +159,7 @@ final class Sms {
       /* Kompetansehistorikk (1.40.0, ADR.OR.D.035(d)(5) og (7)): en registrering som endres eller fjernes, arkiveres her på serveren.
          Historikken kan ikke endres eller slettes, slik at opplæring og kjøretillatelser kan dokumenteres i hele oppbevaringstiden. */
       self::kompetanseHistorikk($gammel, $resultat, $u);
+      self::vedlikeholdslogg($gammel, $resultat);
       /* Rollekombinasjoner (EASA): stoppes før noe lagres. */
       if (!$admin) Rollekombinasjoner::sjekkRegister($u, $aid, $gammel, $resultat);
       /* Aksept, godkjenning og lukking: rollen sjekkes, og navn og tid settes her (K1, K4). */
@@ -256,7 +271,7 @@ final class Innsyn {
    Lister som ikke står her (status, vakt, journal, saksloggen osv.), har egne regler eller er åpne for alle som kan skrive, som før. */
 final class Skrivetilgang {
   const NAVN = ['reports' => 'saker', 'deletedReports' => 'slettede saker', 'checks' => 'kontroller', 'tasks' => 'oppgaver', 'works' => 'arbeid', 'risks' => 'risikovurderinger',
-    'changes' => 'endringer', 'meetings' => 'møter', 'revs' => 'revisjoner', 'lessons' => 'sikkerhetsmeldinger', 'comps' => 'kompetanse', 'compsExt' => 'kompetanse', 'msgReads' => 'lest og forstått'];
+    'changes' => 'endringer', 'meetings' => 'møter', 'revs' => 'revisjoner', 'lessons' => 'sikkerhetsmeldinger', 'comps' => 'kompetanse', 'compsExt' => 'kompetanse', 'msgReads' => 'lest og forstått', 'vehicles' => 'kjøretøy'];
 
   /* Brukeren har en plikt i avdelingen (samme regel som inDeptU i skjermbildet). */
   public static function innehaver($d, string $uid): bool {
@@ -308,6 +323,11 @@ final class Skrivetilgang {
     $gml = array_values((array)felt($for, 'revisions', [])); $nye = array_values((array)felt($etter, 'revisions', []));
     return count($nye) >= count($gml) && J(array_slice($nye, 0, count($gml))) === J($gml);
   }
+  /* Et kjøretøy (1.49.0): alle som kan skrive, kan melde det ute av drift eller i drift og registrere vedlikehold. Resten endres av den som registrerte det, og ledelsen. */
+  private static function bareDrift($for, $etter): bool {
+    $a = kopi($for); $b = kopi($etter); foreach ([$a, $b] as $o) unset($o->recs, $o->next, $o->us, $o->usSince, $o->usNote, $o->placard, $o->editBy, $o->editAt);
+    return J($a) === J($b);
+  }
   public static ?array $nektet = null;
   public static function sjekk(array $u, string $aid, $gammel, $ny, bool $ledelse, array $fortrolig = []): void {
     if (self::fri($u, $aid, $gammel, $ledelse)) return;
@@ -325,6 +345,7 @@ final class Skrivetilgang {
           'reports' => Innsyn::sak($for[$id], $u, $aid, $gammel) || self::egenKonfidensiell($fortrolig[$id] ?? null, $uid),
           'checks' => self::bareNyRegistrering($for[$id], $x) || self::egen($for[$id], $u, $aid, $gammel),
           'risks' => self::bareInformert($for[$id], $x) || self::egen($for[$id], $u, $aid, $gammel),
+          'vehicles' => self::bareDrift($for[$id], $x) || self::egen($for[$id], $u, $aid, $gammel),
           'deletedReports', 'msgReads' => false,
           default => self::egen($for[$id], $u, $aid, $gammel),
         };

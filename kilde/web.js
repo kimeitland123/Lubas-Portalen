@@ -1007,7 +1007,21 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.46.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.53.0 (testfase)', date: '13.12.2026', items: [
+  'Status på EASA-plass: når en bane, taksebane eller del av dem stenges, bekreftes stengt-merking og at lysene er slått av. Lys for utilgjengelig område bekreftes der det trengs. Bekreftelsene står i journalen.'] },
+{ v: 'LuBaS 1.52.0 (testfase)', date: '13.12.2026', items: [
+  'Kjøretøytillatelse i kjøretøyregisteret: gis når kjøretøyet er merket og lyssatt og har radio på manøvreringsområdet, med områder og kallesignal. Like kallesignaler stoppes. Kallesignal på manøvreringsområdet samordnes med lufttrafikktjenesten. Tillatelsen kan suspenderes eller trekkes tilbake, og gjelder ikke mens kjøretøyet er ute av drift.'] },
+{ v: 'LuBaS 1.51.0 (testfase)', date: '13.12.2026', items: [
+  'Overlast på EASA-plass: kriterier med PCN og type dekke, registrering av overlast med prosent over PCN, kontroll av dekket før overlast, og andel av de årlige bevegelsene.'] },
+{ v: 'LuBaS 1.50.0 (testfase)', date: '13.12.2026', items: [
+  'Flyplasshåndboken på EASA-plass: signeres av ansvarlig leder. En ny versjon registreres med om endringen krever forhåndsgodkjenning eller bare varsling, og når den er sendt til myndigheten. En endring som krever forhåndsgodkjenning, tas ikke i bruk før myndigheten har godkjent den, med unntak for endringer av hensyn til sikkerheten.'] },
+{ v: 'LuBaS 1.49.0 (testfase)', date: '13.12.2026', items: [
+  'Kjøretøy: register med vedlikeholdsprogram, daglig kontroll, neste vedlikehold og vedlikeholdsregistreringer som ikke kan endres. Kjøretøy ute av drift merkes og meldes til neste skift. Brannbil ute av drift gir oppgave om å vurdere beredskapsnivået.'] },
+{ v: 'LuBaS 1.48.0 (testfase)', date: '13.12.2026', items: [
+  'Brann og redning på EASA-plass: kategori og beredskapsnivå, planlagt redusert nivå, perioder uten brann og redning, og en logg over midlertidig redusert nivå med varsling til lufttrafikktjenesten og AIS.'] },
+{ v: 'LuBaS 1.47.0 (testfase)', date: '13.12.2026', items: [
+  'Kompetanse: utløpsdatoen regnes ut på nytt når kompetansen fornyes. Gjentaksopplæring tatt de siste tre kalendermånedene før utløpet gir nytt intervall fra utløpsdatoen. Midlertidige kjøretillatelser registreres med periode, områder og følge.'] },
+{ v: 'LuBaS 1.46.0 (testfase)', date: '13.12.2026', items: [
   'Organisasjoner på plassen: flyoperatører, bakketjenester og andre registreres med grensesnitt mot SMS, sikkerhetsprosedyrer, komiteer og neste revisjon. Mangler vises. På EASA-plass registreres den årlige vurderingen av sikkerhetsprogrammene.'] },
 { v: 'LuBaS 1.45.0 (testfase)', date: '13.12.2026', items: [
   'Lavsiktsprosedyrer på EASA-plass: operasjonene plassen skal brukes til, kriterier for forberedelse, iverksetting og avslutting, samordning, AIP og godkjenning fra myndigheten registreres. Ved statusendring bekreftes informasjon til lufttrafikktjenesten og AIS.'] },
