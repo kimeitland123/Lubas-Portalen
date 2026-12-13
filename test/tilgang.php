@@ -253,6 +253,12 @@ T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildLog' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['VL-T1'], 'nw' => [], 'order' => []]])], 'en innførsel i viltloggen kan ikke slettes', 409);
 T::nektet($rA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildLog' => $arr(array_merge($vl, ['id' => 'VL-T2']))])], 'lesetilgang registrerer ikke i viltloggen');
 
+echo "== Oversendt viltdata (1.90.0)\n";
+$vs = ['id' => 'VS-T1', 'date' => '2026-12-12', 'from' => '2026-01-01', 'to' => '2026-12-12', 'rcpt' => 'Mottaker', 'what' => 'Observasjoner og kollisjoner', 'nObs' => 1, 'nCol' => 0, 'note' => '', 'by' => 'Bjørn', 'createdBy' => $uA->user['id'], 'saved' => naa()];
+T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildSent' => $arr($vs)])], 'bruker registrerer en oversendelse av viltdata');
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildSent' => $arr(array_merge($vs, ['rcpt' => 'Annen']), $vs)])], 'en oversendelse av viltdata kan ikke endres, heller ikke av Safety Manager', 409);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildSent' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['VS-T1'], 'nw' => [], 'order' => []]])], 'en oversendelse av viltdata kan ikke slettes', 409);
+
 echo "== Kjøretillatelser (1.63.0)\n";
 $kb = ['id' => 'KB-T1', 'date' => '2026-12-11', 'sev' => 'minor', 'desc' => 'Kjørte uten klarering', 'action' => 'warn', 'rep' => '', 'repeatOk' => false, 'by' => 'Siri', 'at' => '2026-12-12'];
 $kt = ['id' => 'KT-T1', 'user' => $uA->user['id'], 'name' => 'Bjørn', 'emp' => '', 'areas' => 'Oppstillingsplass', 'man' => false, 'task' => true, 'lic' => true, 'empTr' => true, 'issued' => '2026-12-01', 'state' => 'ok', 'why' => '', 'viol' => [$kb], 'by' => 'Siri', 'at' => '2026-12-12'];

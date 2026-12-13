@@ -186,6 +186,10 @@ final class Sms {
       $forV = []; foreach ((array)felt($gammel, 'wildLog', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forV[$x->id] = J($x);
       $etterV = []; foreach ((array)felt($resultat, 'wildLog', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterV[$x->id] = J($x);
       foreach ($forV as $id => $t) if (!isset($etterV[$id]) || $etterV[$id] !== $t) feil('wildLog', 'Innførsler i viltloggen kan ikke endres eller slettes. Registrer en ny observasjon.', 409);
+      /* Oversendt viltdata (1.90.0, BSL E 4-1 § 10 (1) b): en oversendelse kan ikke endres eller slettes. */
+      $forS = []; foreach ((array)felt($gammel, 'wildSent', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forS[$x->id] = J($x);
+      $etterS = []; foreach ((array)felt($resultat, 'wildSent', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterS[$x->id] = J($x);
+      foreach ($forS as $id => $t) if (!isset($etterS[$id]) || $etterS[$id] !== $t) feil('wildSent', 'En registrert oversendelse av viltdata kan ikke endres eller slettes. Registrer en ny.', 409);
       /* Rollekombinasjoner (EASA): stoppes før noe lagres. */
       if (!$admin) Rollekombinasjoner::sjekkRegister($u, $aid, $gammel, $resultat);
       /* Aksept, godkjenning og lukking: rollen sjekkes, og navn og tid settes her (K1, K4). */

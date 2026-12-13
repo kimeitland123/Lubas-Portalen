@@ -1009,6 +1009,22 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     S.rffs = før; if (før === undefined) delete S.rffs; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
   ok(fBr.kategori && fBr.utvalg && fBr.oppg && fBr.lagret && fBr.avvik && fBr.oppstilling && fBr.ok, 'BSL-plass (1.83.0): brann og redning med kategori fra profilen, kravene i BSL E 4-4 for stor helikopterplass og prøver av innsatstiden etter § 11 ' + JSON.stringify(fBr));
+  // Fugl og vilt på BSL-plass (1.90.0, BSL E 4-1 § 10)
+  const fVilt = ff2 ? await ff2.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, ats0 = CTX.bsl.ats;
+    try {
+      CTX.bsl.ats = true; UI.sikTab = 'vilt'; LPP_go('sikring'); await vent(400); const view = () => document.getElementById('view').textContent;
+      o.tekst = /BSL E 4-1 § 10 \(1\)/.test(view()) && /samarbeid med lufttrafikktjenesten/.test(view()) && !!document.getElementById('wildSentPanel') && !/ADR\.|AMC/.test(view());
+      document.querySelector('[data-wildlog]').click(); await vent(300); const s = (id, val) => { document.getElementById('f-' + id).value = val; };
+      s('wlSp', 'Testkråke'); s('wlN', '3'); s('wlLoc', 'Nordenden'); document.getElementById('f-wlAts').checked = true; document.querySelector('#wildLogForm button.btn-primary').click(); await vent(600);
+      const x = wildLog().find(y => y.species === 'Testkråke'); o.ats = !!x && x.atsInf === true && /Lufttrafikktjenesten underrettet/.test(view());
+      const csv = wildCsv(); o.csv = /Lufttrafikktjenesten underrettet/.test(csv.split('\r\n')[0]) && /Observasjon;[^\n]*Testkråke;3;Nordenden;[^\n]*;Ja;/.test(csv);
+      document.querySelector('[data-wildsent]').click(); await vent(300); s('wsFrom', today()); s('wsTo', addDays(today(), -1)); document.querySelector('#wildSentForm button.btn-primary').click(); await vent(300);
+      o.periode = wildSent().length === 0; s('wsTo', today()); s('wsRcpt', 'Testmottaker'); document.querySelector('#wildSentForm button.btn-primary').click(); await vent(600);
+      const y = wildSent()[0]; o.sendt = !!y && y.rcpt === 'Testmottaker' && y.nObs >= 1 && /Testmottaker/.test(document.getElementById('wildSentPanel').textContent);
+      CTX.bsl.ats = false; render(); await vent(300); document.querySelector('[data-wildlog]').click(); await vent(300); o.utenAts = !document.getElementById('f-wlAts') && !/Lufttrafikktjenesten underrettet/.test(wildCsv().split('\r\n')[0]); closeModal();
+    } finally { CTX.bsl.ats = ats0; }
+    UI.sikTab = 'kontroller'; return o; }) : {}; /* Viltloggen og oversendelsene kan ikke slettes, så testdataene blir liggende. */
+  ok(fVilt.tekst && fVilt.ats && fVilt.csv && fVilt.periode && fVilt.sendt && fVilt.utenAts, 'BSL-plass (1.90.0): fugl og vilt med underretning av lufttrafikktjenesten, eksport av viltdata og oversendelse for stor flyplass ' + JSON.stringify(fVilt));
   // Sjekkpunkter i kontroller (1.84.0): BSL E 4-2 § 6–§ 13 for inspeksjonen av ferdselsområdet
   const fPt = ff2 ? await ff2.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);
