@@ -42,4 +42,16 @@ const ins = (p, id = 'k-b-ins') => (contentFor(Object.assign({ mil: false, easa:
 const i0 = ins({}), i1 = ins({ ats: true }), i2 = ins({ ats: true, rute: true }); const l0 = ins({ lysanlegg: true }, 'k-b-lys'), l2 = ins({ lysanlegg: true, ats: true, rute: true }, 'k-b-lys');
 if (i0.intervalDays === 1 && i1.intervalDays === 1 && i2.intervalDays === 0.5 && /to ganger i døgnet/.test(i2.freq) && !('atsRuteDays' in i2) && !('atsRuteDays' in i0) && l0.intervalDays == null && l2.intervalDays === 1 && /én gang i døgnet/.test(l2.freq)) console.log('OK   BSL-plass med lufttrafikktjeneste og luftrutetrafikk inspiserer ferdselsområdet to ganger og lysanleggene én gang i døgnet (BSL E 4-2 § 6 (4), BSL E 4-3 § 6 (3))');
 else { feil++; console.log('FEIL BSL E 4-2 § 6 (4): ' + JSON.stringify([i0.intervalDays, i1.intervalDays, i2.intervalDays, i2.freq, l0.intervalDays, l2.intervalDays])); }
+/* 1.92.0: kontroller og sjekkpunkter med vilkår fra plassprofilen (BSL E 4-4). */
+const bslC = p => contentFor(Object.assign({ mil: false, easa: false, regelverk: ['bsl'] }, p)).checks || [];
+const pk = (L, id) => ((L.find(c => c.id === id) || {}).points || []).map(x => x[0]).join(',');
+const liten = bslC({ plasstype: 'fly', flytyper: [{ slag: 'fly', masse: 2000, seter: 4, lengde: 9, skrog: 1.2 }] });
+const storF = bslC({ plasstype: 'fly', flytyper: [{ slag: 'fly', masse: 20000, seter: 50, lengde: 27, skrog: 2.8 }] });
+const storH = bslC({ plasstype: 'heli', flytyper: [{ slag: 'heli', masse: 4800, seter: 12, lengde: 16 }] });
+const v = [!liten.some(c => c.id === 'k-b-utrv' || c.id === 'k-b-samb' || c.id === 'k-b-flyt'), pk(liten, 'k-b-vedl') === 'vedl,stasj', pk(liten, 'k-b-utst') === 'synlig,klarg', pk(liten, 'k-b-slm') === 'skum,vann,lager,kontr',
+  storF.some(c => c.id === 'k-b-flyt') && storF.some(c => c.id === 'k-b-utrv') && storF.some(c => c.id === 'k-b-samb'), pk(storF, 'k-b-vedl') === 'vedl,antall,stasj', pk(storF, 'k-b-slm') === 'skum,vann,res,lager,kontr',
+  !storH.some(c => c.id === 'k-b-flyt') && storH.some(c => c.id === 'k-b-utrv'), pk(storH, 'k-b-vedl') === 'vedl,plass,stasj', pk(storH, 'k-b-utst') === 'synlig,klarg,klargP',
+  [liten, storF, storH].every(L => L.every(c => !('vilkar' in c) && (c.points || []).every(x => x.length === 2)))];
+if (v.every(Boolean)) console.log('OK   BSL-plass får kontrollene og sjekkpunktene i BSL E 4-4 som gjelder liten plass, stor flyplass og stor helikopterplass');
+else { feil++; console.log('FEIL BSL E 4-4 vilkår: ' + JSON.stringify(v)); }
 process.exit(feil ? 1 : 0);
