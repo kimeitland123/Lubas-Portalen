@@ -430,6 +430,24 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     UI.sikTab = 'kontroller'; return o; }) : {};
   ok(vlt.antall && vlt.lagret && vlt.analyse && vlt.vist && vlt.artFelt && vlt.artSkjult, 'EASA (1.61.0): viltlogg med art, antall, sted, tiltak og resultat, og analyse per art med kollisjoner ' + JSON.stringify(vlt));
+  // Kjøretillatelser for førere (1.63.0, ADR.OPS.B.024)
+  const dvt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.drvAuth, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      UI.orgTab = 'kompetanse'; LPP_go('organisasjon'); await vent(400); o.panel = !!document.getElementById('drvPanel');
+      document.querySelector('[data-drvnew]').click(); await vent(300);
+      const p = (CTX.people || [])[0]; document.getElementById('f-dvU').value = p.id; document.getElementById('f-dvA').value = 'Oppstillingsplass'; document.getElementById('f-dvMan').checked = true;
+      document.querySelector('#drvForm button.btn-primary').click(); await vent(300);
+      o.vilkar = msg.some(m => /Alle vilkårene må være oppfylt/.test(m)) && !drvAll().length;
+      ['dvTask', 'dvLic', 'dvEmpTr'].forEach(k => { document.getElementById('f-' + k).checked = true; }); document.querySelector('#drvForm button.btn-primary').click(); await vent(600);
+      const x = drvAll()[0]; o.lagret = !!x && x.user === p.id && x.state === 'ok' && x.man;
+      o.vilkarSjekk = drvCheck(x).some(t => /språkferdighet/.test(t)) && myTasks().some(t => t.id === 'drv-cond:' + x.id);
+      const y = {...x, viol:[{id:'a', date:today(), action:'warn'}, {id:'b', date:today(), action:'warn'}]}; o.gjentatt = drvRepeat(y) && !drvRepeat({...y, viol:[...y.viol, {id:'c', date:today(), action:'train'}]});
+      drvForm(x.id); await vent(300); document.getElementById('f-dvS').value = 'susp'; document.querySelector('#drvForm button.btn-primary').click(); await vent(300);
+      o.grunn = msg.some(m => /hvorfor tillatelsen er suspendert/.test(m)); closeModal();
+    } finally { window.toast = t0; }
+    S.drvAuth = før || []; await save('test'); UI.orgTab = 'oversikt'; return o; }) : {};
+  ok(dvt.panel && dvt.vilkar && dvt.lagret && dvt.vilkarSjekk && dvt.gjentatt && dvt.grunn, 'EASA (1.63.0): kjøretillatelse med områder og vilkår, opplæring og språk fra kompetansen, gjentatte brudd og suspensjon ' + JSON.stringify(dvt));
   // Prosedyrer for slep av fly og kontroll av fotgjengere (1.55.0, ADR.OPS.B.028 og B.033)
   const prt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.procChecks;
     UI.sikTab = 'prosedyrer'; LPP_go('sikring'); await vent(400);

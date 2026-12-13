@@ -1310,6 +1310,7 @@ function LPP_open(ref) {
     return reportForm({__new:true, __keep:true, type:'Farlig forhold/avvik', title:String(f.title || '').slice(0, 140), desc:`Funn fra samsvarsovervåkingen${f.punkt ? ' (' + f.punkt + ')' : ''}: ${f.title || ''}${f.note ? '\n\n' + f.note : ''}`, fraSamsvar:f.id, krav:f.krav || '', area:'other', severity:'D'}); }
   /* 1.31.0: «Lag tilsynsmappe» i samsvarsovervåkingen åpner Rapporter og lager mappen. */
   if (kind === 'actor') { UI.orgTab = 'akt'; LPP_go('organisasjon'); const x = actAll().find(y => y.id === id); return x ? actorForm(x) : undefined; }
+  if (kind === 'drv') { UI.orgTab = 'kompetanse'; LPP_go('organisasjon'); return id ? drvForm(id) : undefined; }
   if (kind === 'lvp') { UI.sikTab = 'lvp'; return LPP_go('sikring'); }
   if (kind === 'cs') { LPP_go('endringer'); return csForm(id); }
   if (kind === 'proc') { UI.sikTab = 'prosedyrer'; return LPP_go('sikring'); }
@@ -1673,6 +1674,89 @@ document.addEventListener('submit', e => {
   (S.tempDrive = S.tempDrive || []).push({id:'MKT-' + uid(), name:v('tdN').slice(0, 120), org:v('tdO').slice(0, 160), areas:v('tdA').slice(0, 160), from:v('tdF'), to:v('tdT'), escort:v('tdE').slice(0, 120), by:MY_NAME, at:today()});
   save('Midlertidig kjøretillatelse registrert'); render();
 });
+/* 1.63.0: kjøretillatelser for førere (ADR.OPS.B.024 med AMC1 ADR.OPS.B.024(e)). Tillatelsen gis til en person med bruker, med områdene (c)
+   og vilkårene i (a)(1), (a)(2) og (a)(5). Opplæring (a)(3) og (c)(2)(i) hentes fra kompetansen for ferdsel på flyoperative flater, og språkferdighet (a)(4)
+   og (c)(2)(ii) fra kompetansen med språk når føreren kjører på manøvreringsområdet. Brudd på kjørereglene registreres med alvor og tiltak (AMC1 (e)(d)).
+   Tillatelsen kan suspenderes eller trekkes tilbake (e)(1)(iii). Bare EASA-plasser. Ledelsen registrerer. */
+const DRV_SEV = [['minor', 'Mindre alvorlig'], ['serious', 'Alvorlig']];
+const DRV_ACT = [['none', 'Ingen tiltak'], ['warn', 'Advarsel'], ['train', 'Ny opplæring'], ['susp', 'Suspendert'], ['rev', 'Trukket tilbake']];
+const drvAll = () => ((S && S.drvAuth) || []).filter(x => x && x.id);
+const drvLbl = (l, k) => (l.find(x => x[0] === k) || [, k || ''])[1];
+function drvCheck(x) {
+  const out = [], p = (CTX.people || []).find(y => y.id === x.user);
+  if (!p) return ['Personen har ikke lenger bruker på plassen'];
+  const st = personStatus(p).list, air = st.filter(y => y.r.id === AIRSIDE_ROLE.id && y.q.required !== false);
+  if (!air.length) out.push('Ingen krav til opplæring for ferdsel på flyoperative flater');
+  else if (air.some(y => y.st[1] === 'crit')) out.push('Opplæring for ferdsel på flyoperative flater mangler eller er utløpt');
+  if (x.man) { const lang = st.filter(y => isLang(y.q) && y.c && y.c.date); if (!lang.length || lang.every(y => y.st[1] === 'crit')) out.push('Gyldig språkferdighet mangler for manøvreringsområdet'); }
+  if (!x.lic) out.push('Førerkort er ikke kontrollert');
+  return out;
+}
+const drvViol12 = x => (x.viol || []).filter(v => v.date > addDays(today(), -365));
+const drvRepeat = x => { const v = drvViol12(x), last = v.map((y, i) => [y, i]).sort((a, b) => String(b[0].date).localeCompare(String(a[0].date)) || b[1] - a[1]).map(y => y[0])[0]; return v.length >= 2 && last && ['none', 'warn'].includes(last.action) && !last.repeatOk; };
+function drvTasks() {
+  if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];
+  drvAll().filter(x => x.state === 'ok').forEach(x => {
+    const iss = drvCheck(x), n = personName(x.user) || x.name || x.id;
+    if (iss.length) out.push({id:'drv-cond:' + x.id, kind:'Kjøretillatelse', owner:'f:smgr', text:`Kjøretillatelsen til ${n} oppfyller ikke vilkårene: ${iss.join('. ')}. Følg opp, eller suspender tillatelsen (ADR.OPS.B.024(c) og (e)).`, due:today(), ref:x.id, open:'drv:' + x.id});
+    if (drvRepeat(x)) out.push({id:'drv-rep:' + x.id, kind:'Kjøretillatelse', owner:'f:smgr', text:`${n} har ${drvViol12(x).length} brudd på kjørereglene siste 12 måneder. Vurder ny opplæring, suspensjon eller tilbaketrekking (AMC1 ADR.OPS.B.024(e)(d)).`, due:today(), ref:x.id, open:'drv:' + x.id});
+  });
+  return out;
+}
+function drvPanel() {
+  const L = drvAll().slice().sort((a, b) => String(personName(a.user) || a.name).localeCompare(String(personName(b.user) || b.name), 'nb')), ed = canAct();
+  const tone = x => x.state === 'rev' ? ['muted', 'Trukket tilbake'] : x.state === 'susp' ? ['crit', 'Suspendert'] : drvCheck(x).length ? ['warn', 'Vilkår mangler'] : ['ok', 'Gjelder'];
+  return `<section class="panel mb-4" id="drvPanel"><div class="panel-head"><h2>Kjøretillatelser</h2><span class="text-xs muted">${L.filter(x => x.state === 'ok').length} gjelder · ADR.OPS.B.024</span>${ed ? '<span class="flex-1"></span><button type="button" class="btn btn-sm btn-primary" data-drvnew="1">Registrer kjøretillatelse</button>' : ''}</div>
+    <p class="text-sm muted p-3">Tillatelsen gjelder så lenge føreren har oppgaver som krever kjøring, gyldig førerkort, gyldig opplæring og, på manøvreringsområdet, gyldig språkferdighet (ADR.OPS.B.024(c)). Opplæring og språk hentes fra kompetansen. Midlertidige tillatelser registreres under Organisasjoner.</p>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Fører</th><th>Områder</th><th>Gitt</th><th>Brudd siste 12 mnd</th><th>Status</th></tr></thead><tbody>
+    ${L.map(x => { const [t, l] = tone(x), n = drvViol12(x).length; return `<tr class="${x.state === 'rev' ? 'is-muted' : ''}"><td><button type="button" class="link" data-drv="${esc(x.id)}">${esc(personName(x.user) || x.name || '')}</button>${x.emp ? `<div class="text-xs muted">${esc(x.emp)}</div>` : ''}</td><td class="text-sm">${esc(x.areas)}${x.man ? '<div class="text-xs muted">Med manøvreringsområdet</div>' : ''}</td><td class="mono text-xs">${fmtD(x.issued)}</td><td class="tabnum">${n ? pill(String(n), drvRepeat(x) ? 'crit' : 'warn', 'nodot') : ''}</td><td>${pill(l, t)}</td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">Ingen kjøretillatelser registrert.</td></tr>'}</tbody></table></div></section>`;
+}
+function drvForm(id) {
+  const x0 = id ? drvAll().find(x => x.id === id) : null; if (id && !x0) return toast('Kjøretillatelsen finnes ikke.');
+  const ed = canAct(), dis = ed ? '' : 'disabled', d = x0 || {user:'', areas:'', man:false, task:false, lic:false, empTr:false, emp:'', issued:today(), state:'ok', why:'', viol:[]};
+  const ppl = (CTX.people || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'nb')), iss = x0 ? drvCheck(x0) : [];
+  const V = (d.viol || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  MODAL_OK = true;
+  openModal(x0 ? 'Kjøretillatelse: ' + (personName(d.user) || d.name || '') : 'Registrer kjøretillatelse', `<form id="drvForm" class="grid gap-3">
+    ${iss.length && d.state === 'ok' ? `<div class="notice warn">${iss.map(esc).join('. ')}.</div>` : ''}
+    <div class="grid gap-3 sm:grid-cols-2">${fld('Fører', sel('dvU', [['', 'Velg person'], ...ppl.map(p => [p.id, p.name])], d.user, `required ${x0 ? 'disabled' : dis}`), 'Personen må ha bruker på plassen, så opplæringen kan følges.')}${fld('Arbeidsgiver', inp('dvEmp', d.emp || '', 'text', `maxlength="120" ${dis}`))}</div>
+    ${fld('Områder føreren kan kjøre på', inp('dvA', d.areas, 'text', `required maxlength="160" placeholder="F.eks. oppstillingsplass og serviceveier" ${dis}`), 'ADR.OPS.B.024(c)')}
+    <fieldset class="fld"><legend class="fld-l">Vilkår</legend><div class="flex flex-col gap-1">
+      <label class="check"><input type="checkbox" id="f-dvMan" ${d.man ? 'checked' : ''} ${dis}><span>Kjører på manøvreringsområdet. Da kreves språkferdighet (ADR.OPS.B.024(a)(4))</span></label>
+      <label class="check"><input type="checkbox" id="f-dvTask" ${d.task ? 'checked' : ''} ${dis}><span>Har oppgaver som krever kjøring i disse områdene (ADR.OPS.B.024(a)(1))</span></label>
+      <label class="check"><input type="checkbox" id="f-dvLic" ${d.lic ? 'checked' : ''} ${dis}><span>Gyldig førerkort og andre sertifikater for spesialkjøretøy er kontrollert (ADR.OPS.B.024(a)(2))</span></label>
+      <label class="check"><input type="checkbox" id="f-dvEmpTr" ${d.empTr ? 'checked' : ''} ${dis}><span>Har fått opplæring av arbeidsgiveren i kjøretøyet som skal brukes (ADR.OPS.B.024(a)(5))</span></label></div></fieldset>
+    <div class="grid gap-3 sm:grid-cols-3">${fld('Gitt', inp('dvI', d.issued, 'date', `required ${dis}`))}${x0 ? fld('Tillatelsen', sel('dvS', [['ok', 'Gjelder'], ['susp', 'Suspendert'], ['rev', 'Trukket tilbake']], d.state, dis), 'ADR.OPS.B.024(e)(1)(iii)') : ''}${x0 ? fld('Begrunnelse', inp('dvWhy', d.why || '', 'text', `maxlength="200" ${dis}`)) : ''}</div>
+    ${x0 ? `<fieldset class="fld"><legend class="fld-l">Brudd på kjørereglene (${V.length})</legend>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dato</th><th>Alvor</th><th>Hva skjedde</th><th>Tiltak</th></tr></thead><tbody>${V.map(v => `<tr><td class="mono text-xs">${fmtD(v.date)}</td><td class="text-sm">${esc(drvLbl(DRV_SEV, v.sev))}</td><td class="text-sm">${esc(v.desc)}${v.rep ? ` <button type="button" class="link text-xs" data-open="report:${esc(v.rep)}">${esc(v.rep)}</button>` : ''}</td><td class="text-sm">${esc(drvLbl(DRV_ACT, v.action))}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Ingen brudd registrert.</td></tr>'}</tbody></table></div>
+      ${ed ? `<div class="grid gap-2 sm:grid-cols-4 mt-2">${fld('Dato', inp('dvVd', '', 'date'))}${fld('Alvor', sel('dvVs', DRV_SEV, 'minor'))}${fld('Tiltak', sel('dvVa', DRV_ACT, 'warn'))}${fld('Sak', inp('dvVr', '', 'text', 'maxlength="40" placeholder="F.eks. RAP-0042"'))}</div>
+        ${fld('Hva skjedde', inp('dvVt', '', 'text', 'maxlength="200"'))}<label class="check"><input type="checkbox" id="f-dvVok"><span>Gjentatte brudd er vurdert, og tiltaket er nok</span></label><p class="text-xs muted">Fyll ut feltene for å registrere et nytt brudd når du lagrer. Ta hensyn til hvor alvorlig bruddet er, og om det er gjentatt (AMC1 ADR.OPS.B.024(e)(d)). Et registrert brudd kan ikke endres.</p>` : ''}</fieldset>` : ''}
+    <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>${ed ? 'Avbryt' : 'Lukk'}</button>${ed ? '<button class="btn btn-primary">Lagre kjøretillatelse</button>' : ''}</div></form>`, {onMount: b => {
+      $('#drvForm', b).addEventListener('submit', e => { e.preventDefault(); if (!ed) return; const v = k => String(($('#f-' + k, b) || {}).value || '').trim(), c = k => !!($('#f-' + k, b) || {}).checked;
+        const user = x0 ? x0.user : v('dvU'); if (!ppl.some(p => p.id === user)) return toast('Velg en person med bruker på plassen.');
+        if (!x0 && drvAll().some(y => y.user === user && y.state !== 'rev')) return toast('Personen har allerede en kjøretillatelse. Åpne den i stedet.');
+        if (!v('dvA')) return toast('Skriv hvilke områder føreren kan kjøre på (ADR.OPS.B.024(c)).');
+        if (v('dvI') > today()) return toast('Datoen tillatelsen ble gitt, kan ikke være frem i tid.');
+        if (!x0 && (!c('dvTask') || !c('dvLic') || !c('dvEmpTr'))) return toast('Alle vilkårene må være oppfylt før tillatelsen gis (ADR.OPS.B.024(a)).');
+        const st = x0 ? v('dvS') : 'ok'; if (!['ok', 'susp', 'rev'].includes(st)) return;
+        if (st !== 'ok' && !v('dvWhy')) return toast('Skriv hvorfor tillatelsen er suspendert eller trukket tilbake.');
+        const viol = (x0 && x0.viol || []).slice();
+        if (x0 && (v('dvVd') || v('dvVt'))) {
+          if (!v('dvVd') || !v('dvVt')) return toast('Skriv dato og hva som skjedde for bruddet.');
+          if (v('dvVd') > today()) return toast('Datoen for bruddet kan ikke være frem i tid.');
+          const act = v('dvVa'); if (!DRV_ACT.some(([k]) => k === act) || !DRV_SEV.some(([k]) => k === v('dvVs'))) return;
+          if (['susp', 'rev'].includes(act) && st !== act) return toast(`Tiltaket er «${drvLbl(DRV_ACT, act)}». Sett tillatelsen til det samme, og skriv begrunnelsen.`);
+          viol.push({id:'KB-' + uid(), date:v('dvVd'), sev:v('dvVs'), desc:v('dvVt').slice(0, 200), action:act, rep:v('dvVr').slice(0, 40), repeatOk:c('dvVok'), by:MY_NAME, at:today()});
+        }
+        const x = {user, name:personName(user), emp:v('dvEmp').slice(0, 120), areas:v('dvA').slice(0, 160), man:c('dvMan'), task:c('dvTask'), lic:c('dvLic'), empTr:c('dvEmpTr'), issued:v('dvI'), state:st, why:st === 'ok' ? '' : v('dvWhy').slice(0, 200), viol, by:MY_NAME, at:today()};
+        if (x0) Object.assign(x0, x); else (S.drvAuth = S.drvAuth || []).push({id:'KT-' + uid(), ...x});
+        closeModal(); save('Kjøretillatelse lagret', x.name); render(); });
+    }});
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-drvnew]')) return drvForm();
+  const x = e.target.closest('[data-drv]'); if (x) return drvForm(x.dataset.drv);
+});
 function actorForm(x) {
   const isNew = !x, d = x || {name:'', kind:'ao', active:true, boards:[]}, ed = canAct(), dis = ed ? '' : 'disabled';
   openModal(isNew ? 'Registrer organisasjon' : d.name, `<form id="actForm" class="grid gap-3 sm:grid-cols-2">
@@ -1796,6 +1880,7 @@ function viewComp() {
   ${all.length ? '' : '<div class="notice warn mb-4">Ingen brukere har tilgang til landingsplassen ennå. Opprett brukerne under Brukere og organisasjon i portalen.</div>'}
   ${noDept.length ? `<div class="notice warn mb-4">Disse rollene hører til en avdeling landingsplassen ikke har, og kan ikke gis til noen: ${noDept.map(r => esc(r.title)).join(', ')}.</div>` : ''}
   <div class="flex gap-1 flex-wrap mb-4" role="group" aria-label="Filtrer på avdeling">${[['', 'Alle'], ...(S.depts || []).map(d => [d.id, d.name])].map(([v, l]) => `<button type="button" class="btn btn-sm ${dp === v ? 'btn-primary' : ''}" data-kdept="${esc(v)}">${esc(l)}</button>`).join('')}</div>
+  ${isEasa() && !mineOnly ? drvPanel() : ''}
   <section class="panel mb-4"><div class="panel-head"><h2>Personer</h2><span class="text-xs muted">Kravene kommer fra rollene. Klikk for å se eller registrere kompetanse.</span></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Navn</th><th>Roller</th><th>Krav oppfylt</th><th>Status</th></tr></thead><tbody>
     ${ppl.map(({p, st, rs}) => `<tr class="click" data-kuser="${esc(p.id)}" tabindex="0"><td class="font-semibold" style="white-space:nowrap">${esc(p.name)}</td>
@@ -2269,7 +2354,7 @@ function myTasks() {
   if (P.sm) { const f = frister();
     S.reports.forEach(r => { if (r.date >= FB_FRA && !(r.feedback || {}).date && (r.reporter || r.reporterId)) out.push({id:'fb:' + r.id, kind:'Gi tilbakemelding til den som meldte', owner:'f:smgr', text:r.title, due:addDays(r.date, f.feedback), ref:r.id, open:`report:${r.id}`});
       (r.capa || []).forEach(c => { if (c.status === 'Fullført' && c.doneAt && c.doneAt >= FB_FRA) out.push({id:'eff:' + c.id, kind:'Vurder om tiltaket virket', owner:'f:smgr', text:c.action, due:addDays(c.doneAt, f.effect), ref:r.id, open:`report:${r.id}`, set:() => { c.status = 'Verifisert'; c.verifiedBy = MY_NAME || ME(); c.verifiedAt = today(); }}); }); }); }
-  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks(), ...supTasks(), ...authTasks(), ...fodTasks(), ...snowTasks(), ...lvpTasks(), ...rffsTasks(), ...vehTasks(), ...ovlTasks(), ...rcrTasks(), ...procTasks(), ...csTasks(), ...actTasks());
+  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks(), ...supTasks(), ...authTasks(), ...fodTasks(), ...snowTasks(), ...lvpTasks(), ...rffsTasks(), ...vehTasks(), ...ovlTasks(), ...rcrTasks(), ...procTasks(), ...csTasks(), ...drvTasks(), ...actTasks());
   /* risiko – bekreft ny plassering etter verifiserte tiltak, og revurdering som har forfalt. */
   (S.risks || []).forEach(k => { if (k.temp || ['Avsluttet', 'Avvist'].includes(k.status)) return; const mine = (k.owner && isMineOwner(k.owner)) || (!k.owner && P.sm);
     if (k.movePend && (mine || P.sm)) out.push({id:'rmove:' + k.id, kind:'Risiko: bekreft ny plassering', owner:k.owner || 'f:smgr', text:`Tiltakene i ${k.movePend.from} er verifisert. Vurder om ${k.id} skal flyttes i matrisen.`, due:k.movePend.at, ref:k.id, open:`risk:${k.id}`, set:() => { revise(k, `Ingen endring i plassering etter tiltakene i ${k.movePend.from}`); delete k.movePend; }});

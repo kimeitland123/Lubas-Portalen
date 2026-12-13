@@ -42,7 +42,7 @@ final class Sms {
   }
 
   /* Innstillinger for landingsplassen. Endres bare av ledelsen (Safety Manager, landingsplassjef, ansvarlig leder og CMM) og de med Full SMS-meny. */
-  const INNSTILLINGER = ['snowPlan', 'lvp', 'rffs', 'overload', 'procChecks', 'csReviews', 'actors', 'progReview', 'tempDrive', 'matrix', 'authority', 'atmLocal', 'frist', 'esk', 'indLocal', 'indCustom', 'deputies', 'deputiesP', 'seeAll', 'deptStd', 'map',
+  const INNSTILLINGER = ['drvAuth', 'snowPlan', 'lvp', 'rffs', 'overload', 'procChecks', 'csReviews', 'actors', 'progReview', 'tempDrive', 'matrix', 'authority', 'atmLocal', 'frist', 'esk', 'indLocal', 'indCustom', 'deputies', 'deputiesP', 'seeAll', 'deptStd', 'map',
     'roles', 'boards', 'hazLib', 'audits', 'auditUse', 'rnames', 'docTypesLocal', 'notifyDrills', 'ind', 'atm', 'site', 'version', 'annual', 'acceptCrit', 'smAccept', 'smHandovers', 'goals', 'suppliers'];
   /* Avdelinger: ledelsen, Full SMS-meny og avdelingsledere. */
   const ORG = ['depts'];
@@ -164,6 +164,10 @@ final class Sms {
       $forR = []; foreach ((array)felt($gammel, 'rcr', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forR[$x->id] = J($x);
       $etterR = []; foreach ((array)felt($resultat, 'rcr', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterR[$x->id] = J($x);
       foreach ($forR as $id => $t) if (!isset($etterR[$id]) || $etterR[$id] !== $t) feil('rcr', 'Rapporter om baneforhold kan ikke endres eller slettes. Send en ny rapport.', 409);
+      /* Kjøretillatelser (1.63.0, AMC1 ADR.OPS.B.024(e)): et registrert brudd på kjørereglene kan ikke endres eller fjernes. */
+      $forK = []; foreach ((array)felt($gammel, 'drvAuth', []) as $x) if (er_obj($x)) foreach ((array)felt($x, 'viol', []) as $v) if (er_obj($v) && is_string(felt($v, 'id'))) $forK[felt($x, 'id') . '|' . $v->id] = J($v);
+      $etterK = []; foreach ((array)felt($resultat, 'drvAuth', []) as $x) if (er_obj($x)) foreach ((array)felt($x, 'viol', []) as $v) if (er_obj($v) && is_string(felt($v, 'id'))) $etterK[felt($x, 'id') . '|' . $v->id] = J($v);
+      foreach ($forK as $id => $t) if (!isset($etterK[$id]) || $etterK[$id] !== $t) feil('drvAuth', 'Registrerte brudd på kjørereglene kan ikke endres eller fjernes.', 409);
       /* Viltloggen (1.61.0, GM4 ADR.OPS.B.020): en innførsel kan ikke endres eller slettes. */
       $forV = []; foreach ((array)felt($gammel, 'wildLog', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forV[$x->id] = J($x);
       $etterV = []; foreach ((array)felt($resultat, 'wildLog', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterV[$x->id] = J($x);

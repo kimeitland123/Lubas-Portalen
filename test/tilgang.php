@@ -253,6 +253,17 @@ T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildLog' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['VL-T1'], 'nw' => [], 'order' => []]])], 'en innførsel i viltloggen kan ikke slettes', 409);
 T::nektet($rA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildLog' => $arr(array_merge($vl, ['id' => 'VL-T2']))])], 'lesetilgang registrerer ikke i viltloggen');
 
+echo "== Kjøretillatelser (1.63.0)\n";
+$kb = ['id' => 'KB-T1', 'date' => '2026-12-11', 'sev' => 'minor', 'desc' => 'Kjørte uten klarering', 'action' => 'warn', 'rep' => '', 'repeatOk' => false, 'by' => 'Siri', 'at' => '2026-12-12'];
+$kt = ['id' => 'KT-T1', 'user' => $uA->user['id'], 'name' => 'Bjørn', 'emp' => '', 'areas' => 'Oppstillingsplass', 'man' => false, 'task' => true, 'lic' => true, 'empTr' => true, 'issued' => '2026-12-01', 'state' => 'ok', 'why' => '', 'viol' => [$kb], 'by' => 'Siri', 'at' => '2026-12-12'];
+T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['drvAuth' => $arr($kt)])], 'bruker sender en kjøretillatelse');
+T::sjekk(!property_exists($smsRaa('lp-a'), 'drvAuth'), 'vanlig bruker kan ikke gi kjøretillatelser (ignorert)');
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['drvAuth' => $arr($kt)])], 'Safety Manager registrerer en kjøretillatelse med et brudd');
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['drvAuth' => $arr(array_merge($kt, ['state' => 'susp', 'why' => 'Gjentatte brudd']), $kt)])], 'Safety Manager suspenderer tillatelsen');
+$kt2 = array_merge($kt, ['state' => 'susp', 'why' => 'Gjentatte brudd']);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['drvAuth' => $arr(array_merge($kt2, ['viol' => [array_merge($kb, ['sev' => 'serious'])]]), $kt2)])], 'et registrert brudd kan ikke endres', 409);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['drvAuth' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['KT-T1'], 'nw' => [], 'order' => []]])], 'en tillatelse med brudd kan ikke slettes', 409);
+
 echo "== Journal\n";
 $j1 = ['id' => 'j1', 'at' => '2026-12-10T10:00:00Z', 'by' => 'Bjørn Alfa', 'kind' => 'post', 'text' => 'Vaktskifte', 'ref' => ''];
 T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['journal' => ['t' => 'arr', 'id' => 'id', 'up' => [$j1], 'rm' => [], 'nw' => ['j1'], 'order' => ['j1']]])], 'ny post i journalen');
