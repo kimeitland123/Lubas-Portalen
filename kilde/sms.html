@@ -4966,7 +4966,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-notamnew]')) return notamForm();
   const x = e.target.closest('[data-notam]'); if (x) return notamForm(x.dataset.notam);
 });
-/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031). 1.65.0: overlevering (ADR.OPS.B.003).
+/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031). 1.65.0: overlevering (ADR.OPS.B.003). 1.66.0: NOTAM (ADR.OPS.A.057). 1.67.0: flyplassdata (ADR.OPS.A.005) og rapportering til AIS (ADR.OPS.A.015).
    For hvert punkt: dekket eller ikke, og hvor i prosedyren det står. Samme mønster som snøplanen (1.44.0). Bare EASA-plasser. */
 const PROC_DEFS = [
   {key:'b028', title:'Slep av fly', ref:'ADR.OPS.B.028', amc:'AMC1 ADR.OPS.B.028', items:[
@@ -5089,7 +5089,24 @@ const PROC_DEFS = [
     ['f', 'Format, språk, ett emne per NOTAM, erstatning og kansellering, og SNOWTAM eller RCR for snø og vann (ADR.OPS.A.057(d))'],
     ['t1', 'De som tar initiativ til NOTAM, er utpekt og har opplæring med vurdering og praktisk del (ADR.OPS.A.057(a)(2), AMC1 (a)(2);(3)(a) og (b))'],
     ['t2', 'Annet personell som bruker NOTAM, har tilpasset opplæring (ADR.OPS.A.057(a)(3), AMC1 (a)(2);(3)(c))'],
-    ['r', 'Registre over NOTAM og over utpeking og opplæring (ADR.OPS.A.057(f))']]}];
+    ['r', 'Registre over NOTAM og over utpeking og opplæring (ADR.OPS.A.057(f))']]},
+  /* 1.67.0: flyplassdata (ADR.OPS.A.005 med AMC1) og rapportering til AIS (ADR.OPS.A.015 med AMC1). */
+  {key:'a005', title:'Flyplassdata', ref:'ADR.OPS.A.005', amc:'AMC1 ADR.OPS.A.005', items:[
+    ['a1', 'Plassens referansepunkt (AMC1 (a)(1))'], ['a2', 'Høyde for plassen og rullebanene (AMC1 (a)(2))'], ['a3', 'Referansetemperatur (AMC1 (a)(3))'],
+    ['a4', 'Mål og annen informasjon om plassen (AMC1 (a)(4))'], ['a5', 'Bæreevne for dekkene (AMC1 (a)(5))'], ['a6', 'Sted for høydemålerkontroll før flyging (AMC1 (a)(6))'],
+    ['a7', 'Deklarerte distanser (AMC1 (a)(7))'], ['a8', 'Tilstanden på bevegelsesområdet og tilhørende anlegg (AMC1 (a)(8))'], ['a9', 'Fjerning av havarert fly (AMC1 (a)(9))'],
+    ['a10', 'Brann og redning (AMC1 (a)(10))'], ['a11', 'Visuelle glidebaneindikatorer (AMC1 (a)(11))'],
+    ['b', 'Hinder- og terrengdata i område 3 og område 2 innenfor plassens grense, med høyde, type, merking og lys (AMC1 (b))'],
+    ['c', 'Elektroniske hinderdata for hindre i område 2 innenfor grensen som er vurdert som farlige (AMC1 (c))'],
+    ['d', 'Elektroniske terreng- og hinderdata for område 2a, utflygingsflaten og hinderflatene der de gjennomtrenges (AMC1 (d))'],
+    ['e', 'Område 4 for baner med CAT II eller III, hvis aktuelt (AMC1 (e))'], ['f', 'Avtaler med lufttrafikktjenesten og myndigheten om hinder- og terrengdata utenfor plassens grense (AMC1 (f))'],
+    ['p', 'Dataene er dokumentert, vedlikeholdt og gitt til brukerne, lufttrafikktjenesten og AIS (ADR.OPS.A.005(a) og (b))']]},
+  {key:'a015', title:'Rapportering til AIS', ref:'ADR.OPS.A.015', amc:'AMC1 ADR.OPS.A.015', items:[
+    ['a1', 'Avtale om rapportering uten forsinkelse om forholdene på plassen, fjerning av havarert fly, brann og redning og glidebaneindikatorer (ADR.OPS.A.015(a)(1))'],
+    ['a2', 'Driftsstatus for anlegg, tjenester og navigasjonshjelpemidler (ADR.OPS.A.015(a)(2))'], ['a3', 'Annen informasjon av operativ betydning (ADR.OPS.A.015(a)(3))'],
+    ['m', 'Hva som rapporteres: arbeid, skadet dekke, snø og is, vann, brøytekanter, kjemikalier, midlertidige farer, feil på visuelle hjelpemidler og strømforsyning (AMC1 (a)(1)–(9))'],
+    ['r', 'Endret kategori for brann og redning rapporteres som ny kategori, og lufttrafikktjenesten og AIS varsles når den er rettet (AMC1 (b))'],
+    ['ai', 'AIRAC-datoer og 14 dagers postgang følges for data som påvirker kart og navigasjonssystemer (ADR.OPS.A.015(b), AMC1 (c))']]}];
 const procP = k => ((S && S.procChecks) || {})[k] || {};
 function procTasks() {
   if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];
