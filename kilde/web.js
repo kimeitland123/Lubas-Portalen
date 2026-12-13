@@ -1019,7 +1019,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.94.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.95.0 (testfase)', date: '13.12.2026', items: [
+  'EASA-plass: ny prosedyrekontroll for språkferdighet. Den kontrollerer metoden for vurdering, bedømmerne, klageordningen og språkopplæringen mot ADR.OPS.B.029(e) og (f). Sertifikatene for språkferdighet følges som før under Kompetanse.'] },
+{ v: 'LuBaS 1.94.0 (testfase)', date: '13.12.2026', items: [
   'EASA-plass: Master Admin registrerer når sertifikatet ble utstedt, vilkårene og rettighetene, og om det er gyldig, overgitt eller tilbakekalt. Samsvarsovervåkingen varsler hvis noe av dette mangler. Et sertifikat som er overgitt eller tilbakekalt, gir et rødt varsel til det er returnert til myndigheten.'] },
 { v: 'LuBaS 1.93.0 (testfase)', date: '13.12.2026', items: [
   'Fugl og vilt: ny vurdering av viltfaren per art med plassens risikomatrise. Tallene hentes fra viltloggen og sakene. Arter med høy eller intolerabel risiko krever tiltak. Neste vurdering gir en oppgave når den nærmer seg. En vurdering kan ikke endres eller slettes.',
