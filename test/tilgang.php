@@ -246,6 +246,30 @@ T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['rcr' => $arr(array_merge($rc, ['rwy' => '25']), $rc)])], 'en sendt rapport kan ikke endres, heller ikke av Safety Manager', 409);
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['rcr' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['RCR-T1'], 'nw' => [], 'order' => []]])], 'en sendt rapport kan ikke slettes', 409);
 
+echo "== Viltlogg (1.61.0)\n";
+$vl = ['id' => 'VL-T1', 'at' => '2026-12-12T07:30', 'species' => 'Måke', 'count' => 40, 'loc' => 'Sørenden', 'act' => 'scare', 'actTxt' => 'Pyroteknikk', 'res' => 'gone', 'note' => '', 'by' => 'Bjørn', 'createdBy' => $uA->user['id'], 'saved' => naa()];
+T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildLog' => $arr($vl)])], 'bruker registrerer en observasjon i viltloggen');
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildLog' => $arr(array_merge($vl, ['count' => 4]), $vl)])], 'en innførsel i viltloggen kan ikke endres, heller ikke av Safety Manager', 409);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildLog' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['VL-T1'], 'nw' => [], 'order' => []]])], 'en innførsel i viltloggen kan ikke slettes', 409);
+T::nektet($rA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildLog' => $arr(array_merge($vl, ['id' => 'VL-T2']))])], 'lesetilgang registrerer ikke i viltloggen');
+
+echo "== Kjøretillatelser (1.63.0)\n";
+$kb = ['id' => 'KB-T1', 'date' => '2026-12-11', 'sev' => 'minor', 'desc' => 'Kjørte uten klarering', 'action' => 'warn', 'rep' => '', 'repeatOk' => false, 'by' => 'Siri', 'at' => '2026-12-12'];
+$kt = ['id' => 'KT-T1', 'user' => $uA->user['id'], 'name' => 'Bjørn', 'emp' => '', 'areas' => 'Oppstillingsplass', 'man' => false, 'task' => true, 'lic' => true, 'empTr' => true, 'issued' => '2026-12-01', 'state' => 'ok', 'why' => '', 'viol' => [$kb], 'by' => 'Siri', 'at' => '2026-12-12'];
+T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['drvAuth' => $arr($kt)])], 'bruker sender en kjøretillatelse');
+T::sjekk(!property_exists($smsRaa('lp-a'), 'drvAuth'), 'vanlig bruker kan ikke gi kjøretillatelser (ignorert)');
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['drvAuth' => $arr($kt)])], 'Safety Manager registrerer en kjøretillatelse med et brudd');
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['drvAuth' => $arr(array_merge($kt, ['state' => 'susp', 'why' => 'Gjentatte brudd']), $kt)])], 'Safety Manager suspenderer tillatelsen');
+$kt2 = array_merge($kt, ['state' => 'susp', 'why' => 'Gjentatte brudd']);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['drvAuth' => $arr(array_merge($kt2, ['viol' => [array_merge($kb, ['sev' => 'serious'])]]), $kt2)])], 'et registrert brudd kan ikke endres', 409);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['drvAuth' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['KT-T1'], 'nw' => [], 'order' => []]])], 'en tillatelse med brudd kan ikke slettes', 409);
+
+echo "== NOTAM (1.66.0)\n";
+$nt = ['id' => 'NOT-T1', 'sent' => '2026-12-12', 'act' => 'new', 'prevId' => '', 'subj' => 'b6', 'text' => 'RWY 07 ALS U/S', 'dur' => 'short', 'from' => '2026-12-12', 'to' => '2026-12-20', 'est' => true, 'lang' => 'en', 'prevNo' => '', 'no' => '', 'issued' => '', 'notIssued' => false, 'reviewed' => '', 'informed' => false, 'aip' => '', 'by' => 'Bjørn', 'createdBy' => $uA->user['id'], 'at' => '2026-12-12'];
+T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['notams' => $arr($nt)])], 'bruker registrerer en NOTAM');
+T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['notams' => $arr(array_merge($nt, ['no' => 'A1234/26', 'issued' => '2026-12-12']), $nt)])], 'bruker registrerer nummeret når NOTAM-en er utstedt');
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['notams' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['NOT-T1'], 'nw' => [], 'order' => []]])], 'en registrert NOTAM kan ikke slettes, heller ikke av Safety Manager', 409);
+
 echo "== Journal\n";
 $j1 = ['id' => 'j1', 'at' => '2026-12-10T10:00:00Z', 'by' => 'Bjørn Alfa', 'kind' => 'post', 'text' => 'Vaktskifte', 'ref' => ''];
 T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['journal' => ['t' => 'arr', 'id' => 'id', 'up' => [$j1], 'rm' => [], 'nw' => ['j1'], 'order' => ['j1']]])], 'ny post i journalen');

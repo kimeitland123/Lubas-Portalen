@@ -1310,10 +1310,12 @@ function LPP_open(ref) {
     return reportForm({__new:true, __keep:true, type:'Farlig forhold/avvik', title:String(f.title || '').slice(0, 140), desc:`Funn fra samsvarsovervåkingen${f.punkt ? ' (' + f.punkt + ')' : ''}: ${f.title || ''}${f.note ? '\n\n' + f.note : ''}`, fraSamsvar:f.id, krav:f.krav || '', area:'other', severity:'D'}); }
   /* 1.31.0: «Lag tilsynsmappe» i samsvarsovervåkingen åpner Rapporter og lager mappen. */
   if (kind === 'actor') { UI.orgTab = 'akt'; LPP_go('organisasjon'); const x = actAll().find(y => y.id === id); return x ? actorForm(x) : undefined; }
+  if (kind === 'drv') { UI.orgTab = 'kompetanse'; LPP_go('organisasjon'); return id ? drvForm(id) : undefined; }
   if (kind === 'lvp') { UI.sikTab = 'lvp'; return LPP_go('sikring'); }
   if (kind === 'cs') { LPP_go('endringer'); return csForm(id); }
   if (kind === 'proc') { UI.sikTab = 'prosedyrer'; return LPP_go('sikring'); }
   if (kind === 'rcr') { UI.sikTab = 'baneforhold'; return LPP_go('sikring'); }
+  if (kind === 'notam') { UI.sikTab = 'notam'; LPP_go('sikring'); return id ? notamForm(id) : undefined; }
   if (kind === 'ovl') { UI.sikTab = 'overlast'; LPP_go('sikring'); return id ? overloadForm(id) : undefined; }
   if (kind === 'veh') { UI.sikTab = 'kjoretoy'; LPP_go('sikring'); return vehicleForm(id); }
   if (kind === 'rffs') { UI.sikTab = 'rffs'; LPP_go('sikring'); return id ? rffsForm(id) : undefined; }
@@ -1673,6 +1675,89 @@ document.addEventListener('submit', e => {
   (S.tempDrive = S.tempDrive || []).push({id:'MKT-' + uid(), name:v('tdN').slice(0, 120), org:v('tdO').slice(0, 160), areas:v('tdA').slice(0, 160), from:v('tdF'), to:v('tdT'), escort:v('tdE').slice(0, 120), by:MY_NAME, at:today()});
   save('Midlertidig kjøretillatelse registrert'); render();
 });
+/* 1.63.0: kjøretillatelser for førere (ADR.OPS.B.024 med AMC1 ADR.OPS.B.024(e)). Tillatelsen gis til en person med bruker, med områdene (c)
+   og vilkårene i (a)(1), (a)(2) og (a)(5). Opplæring (a)(3) og (c)(2)(i) hentes fra kompetansen for ferdsel på flyoperative flater, og språkferdighet (a)(4)
+   og (c)(2)(ii) fra kompetansen med språk når føreren kjører på manøvreringsområdet. Brudd på kjørereglene registreres med alvor og tiltak (AMC1 (e)(d)).
+   Tillatelsen kan suspenderes eller trekkes tilbake (e)(1)(iii). Bare EASA-plasser. Ledelsen registrerer. */
+const DRV_SEV = [['minor', 'Mindre alvorlig'], ['serious', 'Alvorlig']];
+const DRV_ACT = [['none', 'Ingen tiltak'], ['warn', 'Advarsel'], ['train', 'Ny opplæring'], ['susp', 'Suspendert'], ['rev', 'Trukket tilbake']];
+const drvAll = () => ((S && S.drvAuth) || []).filter(x => x && x.id);
+const drvLbl = (l, k) => (l.find(x => x[0] === k) || [, k || ''])[1];
+function drvCheck(x) {
+  const out = [], p = (CTX.people || []).find(y => y.id === x.user);
+  if (!p) return ['Personen har ikke lenger bruker på plassen'];
+  const st = personStatus(p).list, air = st.filter(y => y.r.id === AIRSIDE_ROLE.id && y.q.required !== false);
+  if (!air.length) out.push('Ingen krav til opplæring for ferdsel på flyoperative flater');
+  else if (air.some(y => y.st[1] === 'crit')) out.push('Opplæring for ferdsel på flyoperative flater mangler eller er utløpt');
+  if (x.man) { const lang = st.filter(y => isLang(y.q) && y.c && y.c.date); if (!lang.length || lang.every(y => y.st[1] === 'crit')) out.push('Gyldig språkferdighet mangler for manøvreringsområdet'); }
+  if (!x.lic) out.push('Førerkort er ikke kontrollert');
+  return out;
+}
+const drvViol12 = x => (x.viol || []).filter(v => v.date > addDays(today(), -365));
+const drvRepeat = x => { const v = drvViol12(x), last = v.map((y, i) => [y, i]).sort((a, b) => String(b[0].date).localeCompare(String(a[0].date)) || b[1] - a[1]).map(y => y[0])[0]; return v.length >= 2 && last && ['none', 'warn'].includes(last.action) && !last.repeatOk; };
+function drvTasks() {
+  if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];
+  drvAll().filter(x => x.state === 'ok').forEach(x => {
+    const iss = drvCheck(x), n = personName(x.user) || x.name || x.id;
+    if (iss.length) out.push({id:'drv-cond:' + x.id, kind:'Kjøretillatelse', owner:'f:smgr', text:`Kjøretillatelsen til ${n} oppfyller ikke vilkårene: ${iss.join('. ')}. Følg opp, eller suspender tillatelsen (ADR.OPS.B.024(c) og (e)).`, due:today(), ref:x.id, open:'drv:' + x.id});
+    if (drvRepeat(x)) out.push({id:'drv-rep:' + x.id, kind:'Kjøretillatelse', owner:'f:smgr', text:`${n} har ${drvViol12(x).length} brudd på kjørereglene siste 12 måneder. Vurder ny opplæring, suspensjon eller tilbaketrekking (AMC1 ADR.OPS.B.024(e)(d)).`, due:today(), ref:x.id, open:'drv:' + x.id});
+  });
+  return out;
+}
+function drvPanel() {
+  const L = drvAll().slice().sort((a, b) => String(personName(a.user) || a.name).localeCompare(String(personName(b.user) || b.name), 'nb')), ed = canAct();
+  const tone = x => x.state === 'rev' ? ['muted', 'Trukket tilbake'] : x.state === 'susp' ? ['crit', 'Suspendert'] : drvCheck(x).length ? ['warn', 'Vilkår mangler'] : ['ok', 'Gjelder'];
+  return `<section class="panel mb-4" id="drvPanel"><div class="panel-head"><h2>Kjøretillatelser</h2><span class="text-xs muted">${L.filter(x => x.state === 'ok').length} gjelder · ADR.OPS.B.024</span>${ed ? '<span class="flex-1"></span><button type="button" class="btn btn-sm btn-primary" data-drvnew="1">Registrer kjøretillatelse</button>' : ''}</div>
+    <p class="text-sm muted p-3">Tillatelsen gjelder så lenge føreren har oppgaver som krever kjøring, gyldig førerkort, gyldig opplæring og, på manøvreringsområdet, gyldig språkferdighet (ADR.OPS.B.024(c)). Opplæring og språk hentes fra kompetansen. Midlertidige tillatelser registreres under Organisasjoner.</p>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Fører</th><th>Områder</th><th>Gitt</th><th>Brudd siste 12 mnd</th><th>Status</th></tr></thead><tbody>
+    ${L.map(x => { const [t, l] = tone(x), n = drvViol12(x).length; return `<tr class="${x.state === 'rev' ? 'is-muted' : ''}"><td><button type="button" class="link" data-drv="${esc(x.id)}">${esc(personName(x.user) || x.name || '')}</button>${x.emp ? `<div class="text-xs muted">${esc(x.emp)}</div>` : ''}</td><td class="text-sm">${esc(x.areas)}${x.man ? '<div class="text-xs muted">Med manøvreringsområdet</div>' : ''}</td><td class="mono text-xs">${fmtD(x.issued)}</td><td class="tabnum">${n ? pill(String(n), drvRepeat(x) ? 'crit' : 'warn', 'nodot') : ''}</td><td>${pill(l, t)}</td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">Ingen kjøretillatelser registrert.</td></tr>'}</tbody></table></div></section>`;
+}
+function drvForm(id) {
+  const x0 = id ? drvAll().find(x => x.id === id) : null; if (id && !x0) return toast('Kjøretillatelsen finnes ikke.');
+  const ed = canAct(), dis = ed ? '' : 'disabled', d = x0 || {user:'', areas:'', man:false, task:false, lic:false, empTr:false, emp:'', issued:today(), state:'ok', why:'', viol:[]};
+  const ppl = (CTX.people || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'nb')), iss = x0 ? drvCheck(x0) : [];
+  const V = (d.viol || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  MODAL_OK = true;
+  openModal(x0 ? 'Kjøretillatelse: ' + (personName(d.user) || d.name || '') : 'Registrer kjøretillatelse', `<form id="drvForm" class="grid gap-3">
+    ${iss.length && d.state === 'ok' ? `<div class="notice warn">${iss.map(esc).join('. ')}.</div>` : ''}
+    <div class="grid gap-3 sm:grid-cols-2">${fld('Fører', sel('dvU', [['', 'Velg person'], ...ppl.map(p => [p.id, p.name])], d.user, `required ${x0 ? 'disabled' : dis}`), 'Personen må ha bruker på plassen, så opplæringen kan følges.')}${fld('Arbeidsgiver', inp('dvEmp', d.emp || '', 'text', `maxlength="120" ${dis}`))}</div>
+    ${fld('Områder føreren kan kjøre på', inp('dvA', d.areas, 'text', `required maxlength="160" placeholder="F.eks. oppstillingsplass og serviceveier" ${dis}`), 'ADR.OPS.B.024(c)')}
+    <fieldset class="fld"><legend class="fld-l">Vilkår</legend><div class="flex flex-col gap-1">
+      <label class="check"><input type="checkbox" id="f-dvMan" ${d.man ? 'checked' : ''} ${dis}><span>Kjører på manøvreringsområdet. Da kreves språkferdighet (ADR.OPS.B.024(a)(4))</span></label>
+      <label class="check"><input type="checkbox" id="f-dvTask" ${d.task ? 'checked' : ''} ${dis}><span>Har oppgaver som krever kjøring i disse områdene (ADR.OPS.B.024(a)(1))</span></label>
+      <label class="check"><input type="checkbox" id="f-dvLic" ${d.lic ? 'checked' : ''} ${dis}><span>Gyldig førerkort og andre sertifikater for spesialkjøretøy er kontrollert (ADR.OPS.B.024(a)(2))</span></label>
+      <label class="check"><input type="checkbox" id="f-dvEmpTr" ${d.empTr ? 'checked' : ''} ${dis}><span>Har fått opplæring av arbeidsgiveren i kjøretøyet som skal brukes (ADR.OPS.B.024(a)(5))</span></label></div></fieldset>
+    <div class="grid gap-3 sm:grid-cols-3">${fld('Gitt', inp('dvI', d.issued, 'date', `required ${dis}`))}${x0 ? fld('Tillatelsen', sel('dvS', [['ok', 'Gjelder'], ['susp', 'Suspendert'], ['rev', 'Trukket tilbake']], d.state, dis), 'ADR.OPS.B.024(e)(1)(iii)') : ''}${x0 ? fld('Begrunnelse', inp('dvWhy', d.why || '', 'text', `maxlength="200" ${dis}`)) : ''}</div>
+    ${x0 ? `<fieldset class="fld"><legend class="fld-l">Brudd på kjørereglene (${V.length})</legend>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dato</th><th>Alvor</th><th>Hva skjedde</th><th>Tiltak</th></tr></thead><tbody>${V.map(v => `<tr><td class="mono text-xs">${fmtD(v.date)}</td><td class="text-sm">${esc(drvLbl(DRV_SEV, v.sev))}</td><td class="text-sm">${esc(v.desc)}${v.rep ? ` <button type="button" class="link text-xs" data-open="report:${esc(v.rep)}">${esc(v.rep)}</button>` : ''}</td><td class="text-sm">${esc(drvLbl(DRV_ACT, v.action))}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Ingen brudd registrert.</td></tr>'}</tbody></table></div>
+      ${ed ? `<div class="grid gap-2 sm:grid-cols-4 mt-2">${fld('Dato', inp('dvVd', '', 'date'))}${fld('Alvor', sel('dvVs', DRV_SEV, 'minor'))}${fld('Tiltak', sel('dvVa', DRV_ACT, 'warn'))}${fld('Sak', inp('dvVr', '', 'text', 'maxlength="40" placeholder="F.eks. RAP-0042"'))}</div>
+        ${fld('Hva skjedde', inp('dvVt', '', 'text', 'maxlength="200"'))}<label class="check"><input type="checkbox" id="f-dvVok"><span>Gjentatte brudd er vurdert, og tiltaket er nok</span></label><p class="text-xs muted">Fyll ut feltene for å registrere et nytt brudd når du lagrer. Ta hensyn til hvor alvorlig bruddet er, og om det er gjentatt (AMC1 ADR.OPS.B.024(e)(d)). Et registrert brudd kan ikke endres.</p>` : ''}</fieldset>` : ''}
+    <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>${ed ? 'Avbryt' : 'Lukk'}</button>${ed ? '<button class="btn btn-primary">Lagre kjøretillatelse</button>' : ''}</div></form>`, {onMount: b => {
+      $('#drvForm', b).addEventListener('submit', e => { e.preventDefault(); if (!ed) return; const v = k => String(($('#f-' + k, b) || {}).value || '').trim(), c = k => !!($('#f-' + k, b) || {}).checked;
+        const user = x0 ? x0.user : v('dvU'); if (!ppl.some(p => p.id === user)) return toast('Velg en person med bruker på plassen.');
+        if (!x0 && drvAll().some(y => y.user === user && y.state !== 'rev')) return toast('Personen har allerede en kjøretillatelse. Åpne den i stedet.');
+        if (!v('dvA')) return toast('Skriv hvilke områder føreren kan kjøre på (ADR.OPS.B.024(c)).');
+        if (v('dvI') > today()) return toast('Datoen tillatelsen ble gitt, kan ikke være frem i tid.');
+        if (!x0 && (!c('dvTask') || !c('dvLic') || !c('dvEmpTr'))) return toast('Alle vilkårene må være oppfylt før tillatelsen gis (ADR.OPS.B.024(a)).');
+        const st = x0 ? v('dvS') : 'ok'; if (!['ok', 'susp', 'rev'].includes(st)) return;
+        if (st !== 'ok' && !v('dvWhy')) return toast('Skriv hvorfor tillatelsen er suspendert eller trukket tilbake.');
+        const viol = (x0 && x0.viol || []).slice();
+        if (x0 && (v('dvVd') || v('dvVt'))) {
+          if (!v('dvVd') || !v('dvVt')) return toast('Skriv dato og hva som skjedde for bruddet.');
+          if (v('dvVd') > today()) return toast('Datoen for bruddet kan ikke være frem i tid.');
+          const act = v('dvVa'); if (!DRV_ACT.some(([k]) => k === act) || !DRV_SEV.some(([k]) => k === v('dvVs'))) return;
+          if (['susp', 'rev'].includes(act) && st !== act) return toast(`Tiltaket er «${drvLbl(DRV_ACT, act)}». Sett tillatelsen til det samme, og skriv begrunnelsen.`);
+          viol.push({id:'KB-' + uid(), date:v('dvVd'), sev:v('dvVs'), desc:v('dvVt').slice(0, 200), action:act, rep:v('dvVr').slice(0, 40), repeatOk:c('dvVok'), by:MY_NAME, at:today()});
+        }
+        const x = {user, name:personName(user), emp:v('dvEmp').slice(0, 120), areas:v('dvA').slice(0, 160), man:c('dvMan'), task:c('dvTask'), lic:c('dvLic'), empTr:c('dvEmpTr'), issued:v('dvI'), state:st, why:st === 'ok' ? '' : v('dvWhy').slice(0, 200), viol, by:MY_NAME, at:today()};
+        if (x0) Object.assign(x0, x); else (S.drvAuth = S.drvAuth || []).push({id:'KT-' + uid(), ...x});
+        closeModal(); save('Kjøretillatelse lagret', x.name); render(); });
+    }});
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-drvnew]')) return drvForm();
+  const x = e.target.closest('[data-drv]'); if (x) return drvForm(x.dataset.drv);
+});
 function actorForm(x) {
   const isNew = !x, d = x || {name:'', kind:'ao', active:true, boards:[]}, ed = canAct(), dis = ed ? '' : 'disabled';
   openModal(isNew ? 'Registrer organisasjon' : d.name, `<form id="actForm" class="grid gap-3 sm:grid-cols-2">
@@ -1796,6 +1881,7 @@ function viewComp() {
   ${all.length ? '' : '<div class="notice warn mb-4">Ingen brukere har tilgang til landingsplassen ennå. Opprett brukerne under Brukere og organisasjon i portalen.</div>'}
   ${noDept.length ? `<div class="notice warn mb-4">Disse rollene hører til en avdeling landingsplassen ikke har, og kan ikke gis til noen: ${noDept.map(r => esc(r.title)).join(', ')}.</div>` : ''}
   <div class="flex gap-1 flex-wrap mb-4" role="group" aria-label="Filtrer på avdeling">${[['', 'Alle'], ...(S.depts || []).map(d => [d.id, d.name])].map(([v, l]) => `<button type="button" class="btn btn-sm ${dp === v ? 'btn-primary' : ''}" data-kdept="${esc(v)}">${esc(l)}</button>`).join('')}</div>
+  ${isEasa() && !mineOnly ? drvPanel() : ''}
   <section class="panel mb-4"><div class="panel-head"><h2>Personer</h2><span class="text-xs muted">Kravene kommer fra rollene. Klikk for å se eller registrere kompetanse.</span></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Navn</th><th>Roller</th><th>Krav oppfylt</th><th>Status</th></tr></thead><tbody>
     ${ppl.map(({p, st, rs}) => `<tr class="click" data-kuser="${esc(p.id)}" tabindex="0"><td class="font-semibold" style="white-space:nowrap">${esc(p.name)}</td>
@@ -2269,7 +2355,7 @@ function myTasks() {
   if (P.sm) { const f = frister();
     S.reports.forEach(r => { if (r.date >= FB_FRA && !(r.feedback || {}).date && (r.reporter || r.reporterId)) out.push({id:'fb:' + r.id, kind:'Gi tilbakemelding til den som meldte', owner:'f:smgr', text:r.title, due:addDays(r.date, f.feedback), ref:r.id, open:`report:${r.id}`});
       (r.capa || []).forEach(c => { if (c.status === 'Fullført' && c.doneAt && c.doneAt >= FB_FRA) out.push({id:'eff:' + c.id, kind:'Vurder om tiltaket virket', owner:'f:smgr', text:c.action, due:addDays(c.doneAt, f.effect), ref:r.id, open:`report:${r.id}`, set:() => { c.status = 'Verifisert'; c.verifiedBy = MY_NAME || ME(); c.verifiedAt = today(); }}); }); }); }
-  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks(), ...supTasks(), ...authTasks(), ...fodTasks(), ...snowTasks(), ...lvpTasks(), ...rffsTasks(), ...vehTasks(), ...ovlTasks(), ...rcrTasks(), ...procTasks(), ...csTasks(), ...actTasks());
+  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks(), ...supTasks(), ...authTasks(), ...fodTasks(), ...snowTasks(), ...lvpTasks(), ...rffsTasks(), ...vehTasks(), ...ovlTasks(), ...rcrTasks(), ...notamTasks(), ...procTasks(), ...csTasks(), ...drvTasks(), ...actTasks());
   /* risiko – bekreft ny plassering etter verifiserte tiltak, og revurdering som har forfalt. */
   (S.risks || []).forEach(k => { if (k.temp || ['Avsluttet', 'Avvist'].includes(k.status)) return; const mine = (k.owner && isMineOwner(k.owner)) || (!k.owner && P.sm);
     if (k.movePend && (mine || P.sm)) out.push({id:'rmove:' + k.id, kind:'Risiko: bekreft ny plassering', owner:k.owner || 'f:smgr', text:`Tiltakene i ${k.movePend.from} er verifisert. Vurder om ${k.id} skal flyttes i matrisen.`, due:k.movePend.at, ref:k.id, open:`risk:${k.id}`, set:() => { revise(k, `Ingen endring i plassering etter tiltakene i ${k.movePend.from}`); delete k.movePend; }});
@@ -3183,6 +3269,7 @@ function reportForm(r) {
       <div class="np sm:col-span-2 grid gap-4 sm:grid-cols-2">
         ${fld(T('Kort tittel', 'Short title'), inp('title', r.title, 'text', `maxlength="140" placeholder="${T('Hva skjedde?', 'What happened?')}"`), '', 'sm:col-span-2')}
         ${fld(T('Fagområde', 'Area'), sel('area', [['', T('Velg fagområde …', 'Choose area …')], ...atmAreas().map(a => [a[0], a[1]])], r.area), `<span id="rEx">${T('Saken går til lederen for avdelingen som har fagområdet. Velg «Annet / usikker» hvis du ikke vet.', 'The case goes to the manager of the department that owns the area. Choose «Annet / usikker» (other / unsure) if you do not know.')}</span>`, 'sm:col-span-2')}
+        <div class="r-wild sm:col-span-2">${fld(T('Art', 'Species'), inp('species', r.species || '', 'text', `maxlength="60" placeholder="${T('F.eks. måke, rådyr. Skriv «ukjent» hvis du ikke vet.', 'E.g. gull, deer. Write «unknown» if you do not know.')}"`), T('Brukes i analysen per art under Fugl og vilt.', 'Used in the analysis per species.'))}</div>
         ${fld(T('Dato', 'Date'), inp('date', r.date, 'date'))}
         ${fld(T('Klokkeslett (lokal tid)', 'Time (local)'), inp('time', r.time, 'time'), '', 'r-more')}
         ${mapHas() ? `<div class="fld sm:col-span-2 r-more"><span class="fld-l">${T('Sted', 'Place')}</span><div class="flex flex-wrap items-center gap-2"><span id="rPosTxt" class="text-sm">${r.pos ? T('Markert på kartet', 'Marked on the map') : T('Ikke markert', 'Not marked')}</span><button type="button" class="btn btn-sm${r.pos ? '' : ' btn-primary'}" id="rPosPick">${r.pos ? T('Flytt', 'Move') : T('Marker på kart', 'Mark on map')}</button></div>${r.pos ? '' : `<span class="fld-h">${T('Marker på kartet, eller skriv stedet under.', 'Mark it on the map, or write the place below.')}</span>`}</div>` : ''}
@@ -3204,6 +3291,7 @@ function reportForm(r) {
     </form>`, {onMount: b => {
       const mode = () => { const p = $('#f-type', b).value === 'Forbedringsforslag'; $$('.np', b).forEach(x => { x.style.display = p ? 'none' : ''; }); $$('.pp', b).forEach(x => { x.style.display = p ? '' : 'none'; });
         $('#f-title', b).required = !p; $('#f-area', b).required = !p; $('#f-date', b).required = !p;
+        const rw = $('.r-wild', b); if (rw) rw.style.display = !p && $('#f-area', b).value === 'wild' ? '' : 'none';
         const ex = atmAll().find(a => a[0] === $('#f-area', b).value), rx = $('#rEx', b); if (rx && ex) rx.textContent = 'Eksempler: ' + ex[2];
         const to = $('#rTo', b); if (to) { const d = deptForArea($('#f-area', b).value); to.textContent = !$('#f-area', b).value ? 'velg fagområde' : d && d.leader ? `${personName(d.leader)} (leder ${d.name})` : 'Safety Manager' + (d ? ` (${d.name} har ingen leder)` : ''); } };
       $('#f-type', b).addEventListener('change', mode); $('#f-area', b).addEventListener('change', mode); mode(); manualWire(b, 'r');
@@ -3237,6 +3325,7 @@ function reportForm(r) {
         }
         const data = prop ? {type:fd.type, title:(desc.split('\n')[0] || 'Forbedringsforslag').slice(0, 90), desc, area:'', severity:'', significant:false, anonymous:false}
           : {title:fd.title.trim(), type:fd.type, area:fd.area, date:fd.date, time:fd.time, location:fd.location.trim(), desc, immediate:fd.immediate.trim(), severity:fd.severity, anonymous:!!fd.anonymous, pos: pos || null};
+        if (!prop) data.species = fd.area === 'wild' ? String(fd.species || '').trim().slice(0, 60) : (orig || r).species || '';
         if (isNew) {
           const d = prop ? null : deptForArea(data.area);
           const nr = {id:nextId('RAP'), date:today(), time:new Date().toTimeString().slice(0, 5), location:'', immediate:'', source:'Operativt personell', ...data, status:prop ? 'Evaluering' : 'Tiltak', dept:d ? d.id : '',
@@ -3570,6 +3659,7 @@ function showReport(id) {
       <h3 class="text-2xl font-bold" style="font-family:var(--f-display)">${esc(r.title)}</h3>
       <dl class="meta">
         <div><dt>Tidspunkt</dt><dd class="num">${fmtD(r.date)} ${esc(r.time)}</dd></div>
+        ${r.species ? `<div><dt>Art</dt><dd>${esc(r.species)}</dd></div>` : ''}
         <div><dt>Sted</dt><dd>${esc(r.location) || (r.pos ? 'Markert på kartet' : '—')}${r.pos && mapHas() ? ` <button type="button" class="btn btn-sm btn-ghost" data-mapshow="${esc(r.id)}">Vis på kart</button>` : ''}</dd></div>
         <div><dt>Rapportør</dt><dd>${esc(reporterLabel(r))}</dd></div>${r.handler ? `<div><dt>Behandles av</dt><dd>${esc(r.handler)}</dd></div>` : ''}
         ${isProp(r) ? '' : r.mottak && r.mottak.sevFra !== undefined && r.mottak.sevFra !== r.severity ? `<div><dt>Rapportørens alvorlighet</dt><dd>${r.mottak.sevFra ? `${r.mottak.sevFra} – ${SL(r.mottak.sevFra)}` : '—'}</dd></div><div><dt>Alvorlighet etter mottak</dt><dd>${r.severity ? `${r.severity} – ${SL(r.severity)}` : '—'}</dd></div>` : `<div><dt>${r.mottak ? 'Alvorlighet' : 'Rapportørens alvorlighet'}</dt><dd>${r.severity ? `${r.severity} – ${SL(r.severity)}` : '—'}</dd></div>`}
@@ -4334,9 +4424,9 @@ function showRisk(id) {
 /* ================= 04 Sikkerhetssikring ================= */
 const recLabel = r => r.result === 'Utført' ? 'Utført uten avvik' : 'Utført med avvik';
 function viewAssurance() {
-  if (!['kontroller', 'arkiv', 'fod', 'vilt', 'vinter', 'lvp', 'rffs', 'kjoretoy', 'overlast', 'baneforhold', 'prosedyrer'].includes(UI.sikTab)) UI.sikTab = 'kontroller';
+  if (!['kontroller', 'arkiv', 'fod', 'vilt', 'vinter', 'lvp', 'rffs', 'kjoretoy', 'overlast', 'baneforhold', 'notam', 'prosedyrer'].includes(UI.sikTab)) UI.sikTab = 'kontroller';
   return pageHead(isEasa() ? 'ADR.OPS' : 'Faste kontroller', 'Kontroller og øvelser', ((P.adm || P.sm || P.op || P.lps || P.dlead) && CTX.canEdit ? '<button class="btn" data-new="check">Lag egen kontroll eller øvelse</button>' : '') + (P.lead ? '<button type="button" class="btn" data-tpl="check" title="Word-skjema for personell uten tilgang til portalen. Sendes bare på samme lukkede nett.">Kontrollmal (e-post)</button>' : ''),
-    'Faste kontroller, tester og øvelser. Påkrevde er alltid i bruk; valgfrie tas i bruk av landingsplassen. Hver gjennomføring går til arkivet; avvik ved kontroll registreres som sak.') + tabs('sikTab', [['kontroller', 'Kontroller'], ['arkiv', 'Arkiv og statistikk'], ['fod', 'FOD-funn'], ['vilt', 'Fugl og vilt'], ['kjoretoy', 'Kjøretøy'], ...(isEasa() ? [['rffs', 'Brann og redning'], ['baneforhold', 'Baneforhold'], ['vinter', 'Snøplan'], ['lvp', 'Lavsikt'], ['overlast', 'Overlast'], ['prosedyrer', 'Prosedyrer']] : [])]) + (UI.sikTab === 'arkiv' ? viewCheckArchive() : UI.sikTab === 'fod' ? viewFod() : UI.sikTab === 'vilt' ? viewWild() : UI.sikTab === 'kjoretoy' ? viewVehicles() : UI.sikTab === 'vinter' && isEasa() ? viewSnow() : UI.sikTab === 'lvp' && isEasa() ? viewLvp() : UI.sikTab === 'rffs' && isEasa() ? viewRffs() : UI.sikTab === 'overlast' && isEasa() ? viewOverload() : UI.sikTab === 'baneforhold' && isEasa() ? viewRcr() : UI.sikTab === 'prosedyrer' && isEasa() ? viewProcs() : viewChecks());
+    'Faste kontroller, tester og øvelser. Påkrevde er alltid i bruk; valgfrie tas i bruk av landingsplassen. Hver gjennomføring går til arkivet; avvik ved kontroll registreres som sak.') + tabs('sikTab', [['kontroller', 'Kontroller'], ['arkiv', 'Arkiv og statistikk'], ['fod', 'FOD-funn'], ['vilt', 'Fugl og vilt'], ['kjoretoy', 'Kjøretøy'], ...(isEasa() ? [['rffs', 'Brann og redning'], ['baneforhold', 'Baneforhold'], ['vinter', 'Snøplan'], ['lvp', 'Lavsikt'], ['overlast', 'Overlast'], ['notam', 'NOTAM'], ['prosedyrer', 'Prosedyrer']] : [])]) + (UI.sikTab === 'arkiv' ? viewCheckArchive() : UI.sikTab === 'fod' ? viewFod() : UI.sikTab === 'vilt' ? viewWild() : UI.sikTab === 'kjoretoy' ? viewVehicles() : UI.sikTab === 'vinter' && isEasa() ? viewSnow() : UI.sikTab === 'lvp' && isEasa() ? viewLvp() : UI.sikTab === 'rffs' && isEasa() ? viewRffs() : UI.sikTab === 'overlast' && isEasa() ? viewOverload() : UI.sikTab === 'baneforhold' && isEasa() ? viewRcr() : UI.sikTab === 'notam' && isEasa() ? viewNotam() : UI.sikTab === 'prosedyrer' && isEasa() ? viewProcs() : viewChecks());
 }
 /* 1.43.0: FOD-funn (ADR.OPS.B.016(b)(3) og (b)(4), AMC1 ADR.OPS.B.016(c), GM1 ADR.OPS.B.016(c)). Alle funn registreres med sted, type og kilde.
    Fordelingen per type og område sammenlignes med året før, så kilder og trender kan følges opp. Flydeler gir oppgave om å varsle flyoperatøren. */
@@ -4356,7 +4446,7 @@ function viewFod() {
   const tab = (key, defs, title) => { const rows = defs.map(([k, l]) => [l, now.filter(f => f[key] === k).length, før.filter(f => f[key] === k).length]).filter(r => r[1] || r[2]).sort((a, b) => b[1] - a[1]);
     return `<section class="panel min-w-0"><div class="panel-head"><h2>${title}</h2><span class="text-xs muted">Siste 12 mnd mot året før</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>${key === 'cat' ? 'Type' : 'Område'}</th><th>Siste 12 mnd</th><th>Året før</th></tr></thead><tbody>${rows.map(([l, a, b]) => `<tr><td class="text-sm">${esc(l)}</td><td class="tabnum">${a}${a > b ? ' ' + pill('Økning', 'warn', 'nodot') : ''}</td><td class="tabnum">${b}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Ingen funn ennå.</td></tr>'}</tbody></table></div></section>`; };
   return `<div class="flex flex-wrap gap-2 items-center mb-4">${pill(`${now.length} funn siste 12 mnd`, 'accent')}${pill(`${før.length} året før`, 'muted')}${fodAll().filter(f => f.cat === 'part' && !f.notified).length ? pill('Del fra fly: flyoperatøren er ikke varslet', 'crit') : ''}<span class="flex-1"></span>${CTX.canEdit ? '<button type="button" class="btn btn-primary" data-fodnew="1">Registrer FOD-funn</button>' : ''}</div>
-    <p class="text-sm muted mb-4">Alle funn registreres med sted, type og mulig kilde${isEasa() ? ' (AMC1 og GM1 ADR.OPS.B.016(c))' : ''}. Bruk oversikten til å finne kilder og trender, og sett inn tiltak. Gå gjennom FOD-programmet med jevne mellomrom.</p>
+    <p class="text-sm muted mb-4">Alle funn registreres med sted, type og mulig kilde${isEasa() ? ' (AMC1 og GM1 ADR.OPS.B.016(c))' : ''}. Bruk oversikten til å finne kilder og trender, og sett inn tiltak. Gå gjennom FOD-programmet med jevne mellomrom.${isEasa() ? ' FOD-programmet kontrolleres under Prosedyrer.' : ''}</p>
     <div class="grid gap-4 lg:grid-cols-2 mb-4">${tab('cat', FOD_CAT, 'Per type')}${tab('area', FOD_AREA, 'Per område')}</div>
     <section class="panel"><div class="panel-head"><h2>Funn (${L.length})</h2><span class="text-xs muted">Nyeste først</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dato</th><th>Område og sted</th><th>Type</th><th>Beskrivelse og kilde</th><th>Registrert av</th></tr></thead><tbody>
     ${L.slice(0, 300).map(f => `<tr><td class="mono text-xs"><button type="button" class="link" data-fod="${esc(f.id)}">${fmtD(f.date)}</button></td><td class="text-sm">${esc(fodLbl(FOD_AREA, f.area))}${f.where ? '<div class="text-xs muted">' + esc(f.where) + '</div>' : ''}</td><td class="text-sm">${esc(fodLbl(FOD_CAT, f.cat))}${f.cat === 'part' ? '<div>' + (f.notified ? pill('Flyoperatør varslet ' + fmtD(f.notified), 'ok', 'nodot') : pill('Ikke varslet', 'crit', 'nodot')) + '</div>' : ''}</td><td class="text-sm">${esc(f.desc || '')}${f.source ? '<div class="text-xs muted">Kilde: ' + esc(f.source) + '</div>' : ''}</td><td class="text-sm">${esc(f.by || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Ingen funn registrert.</td></tr>'}</tbody></table></div></section>`;
@@ -4364,16 +4454,71 @@ function viewFod() {
 /* 1.43.0: kollisjoner med fugl og vilt (ADR.OPS.B.020, AMC1 ADR.OPS.B.020(b)). Hentes fra sakene: hendelseskategori BIRD eller WILD,
    eller fagområdet Fugl og vilt når kategorien ikke er satt. Per måned i to år, så trenden kan brukes i vurderingen av viltfaren. */
 const isStrike = r => !isProp(r) && (r.icao === 'BIRD' || r.icao === 'WILD' || (!r.icao && r.area === 'wild'));
+/* 1.61.0: viltlogg (GM4 ADR.OPS.B.020). Antall, art og sted for fugl og vilt som er sett, tiltak for å skremme dem bort og resultatet.
+   En innførsel kan ikke endres eller slettes (sjekkes på serveren). Analysen per art viser når på døgnet og året artene er der,
+   og antall kollisjoner med samme art fra sakene, som grunnlag for risikovurderingen per art (GM1). */
+const WILD_ACT = [['none', 'Ingen tiltak'], ['obs', 'Bare observert'], ['scare', 'Skremt bort (lyd, pyroteknikk, kjøretøy)'], ['hunt', 'Felt'], ['other', 'Annet tiltak']];
+const WILD_RES = [['', 'Ikke aktuelt'], ['gone', 'Forsvant'], ['part', 'Forsvant delvis'], ['back', 'Kom tilbake'], ['stay', 'Ingen virkning']];
+const WILD_BAND = [['00–06', 0, 6], ['06–12', 6, 12], ['12–18', 12, 18], ['18–24', 18, 24]];
+const wildLog = () => ((S && S.wildLog) || []).filter(x => x && x.id);
+const wildKey = s => String(s || '').trim().toLocaleLowerCase('nb');
+const wildLbl = (l, k) => (l.find(x => x[0] === k) || [, k || ''])[1];
+function wildSpecies(days = 365) {
+  const t0 = addDays(today(), -days), m = new Map();
+  wildLog().filter(x => String(x.at).slice(0, 10) > t0).forEach(x => {
+    const k = wildKey(x.species); if (!k) return; const o = m.get(k) || {name:String(x.species).trim(), n:0, cnt:0, bands:[0, 0, 0, 0], months:Array(12).fill(0), last:'', strikes:0};
+    const h = +String(x.at).slice(11, 13) || 0, mo = +String(x.at).slice(5, 7) - 1;
+    o.n++; o.cnt += Math.max(0, +x.count || 0); o.bands[WILD_BAND.findIndex(([, a, b]) => h >= a && h < b)]++; if (mo >= 0 && mo < 12) o.months[mo]++; if (String(x.at) > o.last) o.last = String(x.at);
+    m.set(k, o);
+  });
+  (S.reports || []).filter(isStrike).filter(r => String(r.date) > t0).forEach(r => { const k = wildKey(r.species); if (k && m.has(k)) m.get(k).strikes++; });
+  return [...m.values()].sort((a, b) => b.strikes - a.strikes || b.cnt - a.cnt || a.name.localeCompare(b.name, 'nb'));
+}
+const WILD_MON = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
 function viewWild() {
   const L = (S.reports || []).filter(isStrike).sort((a, b) => String(b.date).localeCompare(String(a.date))), t = today();
   const months = [...Array(24)].map((_, i) => addMonths(t.slice(0, 7) + '-01', -23 + i).slice(0, 7)), n = m => L.filter(r => String(r.date).slice(0, 7) === m).length;
   const a = L.filter(r => r.date > addDays(t, -365)).length, b = L.filter(r => r.date > addDays(t, -730) && r.date <= addDays(t, -365)).length;
-  return `<div class="flex flex-wrap gap-2 items-center mb-4">${pill(`${a} siste 12 mnd`, a > b ? 'warn' : 'accent')}${pill(`${b} året før`, 'muted')}<span class="flex-1"></span>${CTX.canEdit ? '<button type="button" class="btn btn-primary" data-wildnew="1">Meld fugle- eller viltkollisjon</button>' : ''}</div>
-    <p class="text-sm muted mb-4">Kollisjonene hentes fra sakene med hendelseskategori «Kollisjon med fugl» eller «Kollisjon med vilt». Bruk tallene i vurderingen av viltfaren på og rundt plassen.${isEasa() ? ' Kollisjoner registreres og rapporteres til myndigheten i samarbeid med organisasjonene på plassen (AMC1 ADR.OPS.B.020(b)). Varsle myndigheten hvis vurderingen viser at forholdene rundt plassen gir et viltproblem (ADR.OPS.B.020(c)).' : ''}</p>
-    <section class="panel mb-4"><div class="panel-head"><h2>Per måned</h2><span class="text-xs muted">Siste 24 måneder</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr>${months.map(m => `<th class="mono text-xs">${m.slice(5)}.${m.slice(2, 4)}</th>`).join('')}</tr></thead><tbody><tr>${months.map(m => `<td class="tabnum">${n(m) || ''}</td>`).join('')}</tr></tbody></table></div></section>
-    <section class="panel"><div class="panel-head"><h2>Kollisjoner (${L.length})</h2></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dato</th><th>Sak</th><th>Kategori</th><th>Status</th></tr></thead><tbody>
-    ${L.slice(0, 300).map(r => `<tr><td class="mono text-xs">${fmtD(r.date)}</td><td><button type="button" class="link" data-open="report:${esc(r.id)}">${esc(r.id)}</button> ${esc(r.title || '')}</td><td class="text-sm">${esc(icaoName(r.icao) || 'Fugl og vilt (fagområde)')}</td><td>${pill(r.status, RS_TONE[r.status] || 'muted')}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Ingen kollisjoner registrert.</td></tr>'}</tbody></table></div></section>`;
+  const W = wildLog().slice().sort((x, y) => String(y.at).localeCompare(String(x.at))), sp = wildSpecies(), w30 = W.filter(x => String(x.at).slice(0, 10) > addDays(t, -30)).length;
+  const peak = arr => { const mx = Math.max(...arr); return mx ? arr.map((v, i) => v === mx ? i : -1).filter(i => i >= 0) : []; };
+  return `<div class="flex flex-wrap gap-2 items-center mb-4">${pill(`${a} kollisjoner siste 12 mnd`, a > b ? 'warn' : 'accent')}${pill(`${b} året før`, 'muted')}${pill(`${w30} i viltloggen siste 30 dager`, 'muted')}<span class="flex-1"></span>${CTX.canEdit ? '<button type="button" class="btn" data-wildlog="1">Registrer observasjon</button><button type="button" class="btn btn-primary" data-wildnew="1">Meld fugle- eller viltkollisjon</button>' : ''}</div>
+    <p class="text-sm muted mb-4">Kollisjonene hentes fra sakene med hendelseskategori «Kollisjon med fugl» eller «Kollisjon med vilt». Viltloggen viser fugl og vilt som er sett, og hva som ble gjort. Bruk tallene i vurderingen av viltfaren på og rundt plassen.${isEasa() ? ' Kollisjoner registreres og rapporteres til myndigheten i samarbeid med organisasjonene på plassen (AMC1 ADR.OPS.B.020(b)). Varsle myndigheten hvis vurderingen viser at forholdene rundt plassen gir et viltproblem (ADR.OPS.B.020(c)). Viltprogrammet kontrolleres under Prosedyrer.' : ''}</p>
+    <section class="panel mb-4"><div class="panel-head"><h2>Kollisjoner per måned</h2><span class="text-xs muted">Siste 24 måneder</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr>${months.map(m => `<th class="mono text-xs">${m.slice(5)}.${m.slice(2, 4)}</th>`).join('')}</tr></thead><tbody><tr>${months.map(m => `<td class="tabnum">${n(m) || ''}</td>`).join('')}</tr></tbody></table></div></section>
+    <section class="panel mb-4" id="wildSpecies"><div class="panel-head"><h2>Per art</h2><span class="text-xs muted">Siste 12 måneder${isEasa() ? ' · GM1 og GM4(c) ADR.OPS.B.020' : ''}</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Art</th><th class="tabnum">Observasjoner</th><th class="tabnum">Antall dyr</th><th class="tabnum">Kollisjoner</th><th>Mest på døgnet</th><th>Mest i året</th><th>Sist sett</th></tr></thead><tbody>
+    ${sp.map(o => `<tr><td>${esc(o.name)}</td><td class="tabnum">${o.n}</td><td class="tabnum">${o.cnt}</td><td class="tabnum">${o.strikes ? pill(String(o.strikes), 'warn', 'nodot') : ''}</td><td class="text-sm">${peak(o.bands).map(i => WILD_BAND[i][0]).join(', ')}</td><td class="text-sm">${peak(o.months).map(i => WILD_MON[i]).join(', ')}</td><td class="mono text-xs">${fmtD(o.last.slice(0, 10))}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Ingen observasjoner siste 12 måneder.</td></tr>'}</tbody></table></div>
+    <p class="text-xs muted p-3">Kollisjoner telles når arten er skrevet likt i saken og i loggen.</p></section>
+    <section class="panel mb-4"><div class="panel-head"><h2>Viltlogg (${W.length})</h2><span class="text-xs muted">Nyeste først. En innførsel kan ikke endres.</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tid</th><th>Art</th><th class="tabnum">Antall</th><th>Sted</th><th>Tiltak</th><th>Resultat</th><th>Registrert av</th></tr></thead><tbody>
+    ${W.slice(0, 300).map(x => `<tr><td class="mono text-xs">${fmtD(String(x.at).slice(0, 10))} ${esc(String(x.at).slice(11, 16))}</td><td>${esc(x.species)}${x.note ? '<div class="text-xs muted">' + esc(x.note) + '</div>' : ''}</td><td class="tabnum">${esc(String(x.count))}</td><td class="text-sm">${esc(x.loc || '')}</td><td class="text-sm">${esc(wildLbl(WILD_ACT, x.act))}${x.actTxt ? ': ' + esc(x.actTxt) : ''}</td><td class="text-sm">${esc(wildLbl(WILD_RES, x.res))}</td><td class="text-sm">${esc(x.by || '')}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Ingen observasjoner registrert.</td></tr>'}</tbody></table></div></section>
+    <section class="panel"><div class="panel-head"><h2>Kollisjoner (${L.length})</h2></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dato</th><th>Sak</th><th>Art</th><th>Kategori</th><th>Status</th></tr></thead><tbody>
+    ${L.slice(0, 300).map(r => `<tr><td class="mono text-xs">${fmtD(r.date)}</td><td><button type="button" class="link" data-open="report:${esc(r.id)}">${esc(r.id)}</button> ${esc(r.title || '')}</td><td class="text-sm">${esc(r.species || '')}</td><td class="text-sm">${esc(icaoName(r.icao) || 'Fugl og vilt (fagområde)')}</td><td>${pill(r.status, RS_TONE[r.status] || 'muted')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Ingen kollisjoner registrert.</td></tr>'}</tbody></table></div></section>`;
 }
+function wildForm() {
+  if (!CTX.canEdit) return; const now = new Date(), loc = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const known = [...new Set(wildLog().map(x => String(x.species || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'nb')).slice(0, 200);
+  MODAL_OK = true;
+  openModal('Registrer observasjon i viltloggen', `<form id="wildLogForm" class="grid gap-3">
+    <p class="text-sm muted">Før art, antall og sted for fugl eller vilt som er sett, hva som ble gjort, og resultatet.${isEasa() ? ' Innholdet følger GM4 ADR.OPS.B.020(a).' : ''}</p>
+    <div class="grid gap-3 sm:grid-cols-3">${fld('Tidspunkt', inp('wlAt', loc, 'datetime-local', 'required'))}${fld('Art', inp('wlSp', '', 'text', 'required maxlength="60" list="wlSpList" placeholder="F.eks. måke, kråke, rådyr"'))}${fld('Antall', inp('wlN', '1', 'number', 'required min="1" max="100000" step="1"'))}</div>
+    <datalist id="wlSpList">${known.map(k => `<option value="${esc(k)}">`).join('')}</datalist>
+    ${fld('Sted', inp('wlLoc', '', 'text', 'required maxlength="80" placeholder="F.eks. sørenden av rullebanen, taksebane B"'))}
+    <div class="grid gap-3 sm:grid-cols-2">${fld('Tiltak', sel('wlAct', WILD_ACT, 'scare', 'required'))}${fld('Resultat', sel('wlRes', WILD_RES, 'gone'))}</div>
+    ${fld('Beskriv tiltaket', inp('wlActTxt', '', 'text', 'maxlength="120" placeholder="F.eks. pyroteknikk, to skudd"'))}
+    ${fld('Merknad', txt('wlNote', '', 2, 'maxlength="300" placeholder="F.eks. vær, sikt, adferd, hva som trakk dem til plassen"'))}
+    <p class="text-xs muted">En innførsel kan ikke endres. Registrer en ny ved feil.</p>
+    <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Lagre observasjon</button></div></form>`, {onMount: b => {
+      $('#wildLogForm', b).addEventListener('submit', e => { e.preventDefault(); const v = k => String(($('#f-' + k, b) || {}).value || '').trim();
+        const at = v('wlAt'), cnt = Math.round(+v('wlN')), act = v('wlAct'), res = v('wlRes');
+        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at)) return toast('Skriv inn tidspunktet.');
+        if (at.slice(0, 10) > today()) return toast('Tidspunktet kan ikke være frem i tid.');
+        if (!v('wlSp') || !v('wlLoc')) return toast('Skriv inn art og sted.');
+        if (!(cnt >= 1 && cnt <= 100000)) return toast('Antall må være mellom 1 og 100 000.');
+        if (!WILD_ACT.some(([k]) => k === act) || !WILD_RES.some(([k]) => k === res)) return toast('Velg tiltak og resultat.');
+        if (['scare', 'hunt', 'other'].includes(act) && !res) return toast('Velg resultatet av tiltaket.');
+        (S.wildLog = S.wildLog || []).push({id:'VL-' + uid(), at, species:v('wlSp').slice(0, 60), count:cnt, loc:v('wlLoc').slice(0, 80), act, actTxt:v('wlActTxt').slice(0, 120), res:['none', 'obs'].includes(act) ? '' : res, note:v('wlNote').slice(0, 300), by:MY_NAME, createdBy:U.id || '', saved:new Date().toISOString()});
+        closeModal(); save('Observasjon registrert i viltloggen'); render(); });
+    }});
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-wildlog]')) return wildForm(); });
 /* 1.44.0: snøplanen (ADR.OPS.B.035 med AMC1 og AMC2 ADR.OPS.B.035(a)). Ledelsen krysser av for at hvert punkt er dekket, med henvisning til
    avsnittet i snøplanen, og registrerer gjennomgang før vintersesongen. Oppgave 30 dager før neste gjennomgang. Bare EASA-plasser. */
 const SNOW_ITEMS = [['a', 'Snøkomiteen, den som leder vinterdriften, og kommandolinjen med fordeling av oppgaver'], ['b', 'Kommunikasjon mellom flyplassdriften, lufttrafikktjenesten og meteorologitjenesten'],
@@ -4739,7 +4884,89 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-rcrnew]')) return rcrForm();
   const x = e.target.closest('[data-rcr]'); if (x) return rcrForm(x.dataset.rcr);
 });
-/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005).
+/* 1.66.0: NOTAM som plassen tar initiativ til (ADR.OPS.A.057). Registeret viser hva som ble sendt til AIS, og hva som ble utstedt (f)(1).
+   En NOTAM kan erstatte eller kansellere én tidligere NOTAM (d)(6) og (d)(7). Ved bortfall av tjenester kreves anslått slutt (c)(2).
+   Oppgaver: gjennomgå innholdet etter publisering og informere personell og organisasjoner (e), ta permanent informasjon inn i AIP og
+   langvarig midlertidig informasjon inn i AIP SUP innen tre måneder (c)(3) og (c)(4), og erstatte en NOTAM som varer lenger enn ventet (c)(5).
+   En registrert NOTAM kan ikke slettes (sjekkes på serveren). Bare EASA-plasser. */
+const NOTAM_SUBJ = [['b1', 'Plassen eller rullebaner: åpning, stenging eller vesentlig endring'], ['b2', 'Tjenester på plassen'], ['b3', 'Radionavigasjon og samband'], ['b4', 'Reservesystemer som ikke er tilgjengelige'],
+  ['b5', 'Visuelle hjelpemidler'], ['b6', 'Hoveddeler av lyssystemet: avbrudd eller i drift igjen'], ['b7', 'Prosedyrer for flysikringstjenester'], ['b8', 'Større feil eller hindringer på manøvreringsområdet'],
+  ['b9', 'Drivstoff, olje og oksygen'], ['b10', 'Hinderlys'], ['b11', 'Laser, lysshow og lyskastere'], ['b12', 'Hindre i inn- og utflygingsområdene og banens sikkerhetsområde'], ['b13', 'Kategori for brann og redning'],
+  ['b14', 'Snø, sørpe, is, kjemikalier, aske eller vann på bevegelsesområdet'], ['b15', 'Rullebane som er SLIPPERY WET'], ['b16', 'Rullebane utilgjengelig på grunn av merkearbeid'], ['b17', 'Farer for lufttrafikken, også vilt, hindre og arrangementer']];
+const NOTAM_DUR = [['short', 'Midlertidig, kort varighet'], ['long', 'Midlertidig, lang varighet'], ['perm', 'Permanent']];
+const NOTAM_ACT = [['new', 'Ny'], ['repl', 'Erstatter'], ['canc', 'Kansellerer']];
+const notamAll = () => ((S && S.notams) || []).filter(x => x && x.id);
+const notamEnded = x => x.act === 'canc' || notamAll().some(y => y.prevId === x.id && (y.act === 'repl' || y.act === 'canc'));
+const notamUs = x => ['b3', 'b4', 'b5', 'b6', 'b9', 'b10'].includes(x.subj);
+function notamTasks() {
+  if (!isEasa() || !CTX.canEdit) return []; const out = [], t = today();
+  notamAll().forEach(x => {
+    const n = x.no || x.id;
+    if (!x.no && x.sent && x.sent < addDays(t, -2)) out.push({id:'notam-no:' + x.id, kind:'NOTAM', owner:'f:smgr', text:`NOTAM sendt ${fmtD(x.sent)} har ikke registrert nummer. Registrer nummeret når den er utstedt, eller at den ikke ble utstedt (ADR.OPS.A.057(f)(1)).`, due:addDays(x.sent, 2), ref:x.id, open:'notam:' + x.id});
+    if (x.no && !x.reviewed && !x.notIssued) out.push({id:'notam-rev:' + x.id, kind:'NOTAM', owner:'f:smgr', text:`Gå gjennom innholdet i ${n}, og informer personellet og organisasjonene på plassen (ADR.OPS.A.057(e)).`, due:x.issued || t, ref:x.id, open:'notam:' + x.id});
+    if (x.no && !x.notIssued && x.act !== 'canc' && !notamEnded(x)) {
+      if (x.dur === 'perm' && !x.aip) out.push({id:'notam-aip:' + x.id, kind:'NOTAM', owner:'f:smgr', text:`Ta informasjonen i ${n} inn i AIP innen tre måneder (ADR.OPS.A.057(c)(3)).`, due:addMonths(x.issued || x.sent, 3), ref:x.id, open:'notam:' + x.id});
+      if (x.dur === 'long' && !x.aip) out.push({id:'notam-sup:' + x.id, kind:'NOTAM', owner:'f:smgr', text:`Ta informasjonen i ${n} inn i et AIP-supplement innen tre måneder (ADR.OPS.A.057(c)(4)).`, due:addMonths(x.issued || x.sent, 3), ref:x.id, open:'notam:' + x.id});
+      if (x.dur !== 'perm' && x.to && x.to < t) out.push({id:'notam-end:' + x.id, kind:'NOTAM', owner:'f:smgr', text:`Anslått slutt for ${n} (${fmtD(x.to)}) er passert. Kanseller den, eller send en som erstatter den (ADR.OPS.A.057(c)(5)).`, due:x.to, ref:x.id, open:'notam:' + x.id});
+    }
+  });
+  return out;
+}
+function viewNotam() {
+  const L = notamAll().slice().sort((a, b) => String(b.sent).localeCompare(String(a.sent))), act = L.filter(x => x.no && !x.notIssued && x.act !== 'canc' && !notamEnded(x));
+  const st = x => x.notIssued ? pill('Ikke utstedt', 'muted') : !x.no ? pill('Venter på AIS', 'warn') : x.act === 'canc' ? pill('Kansellering', 'muted') : notamEnded(x) ? pill('Erstattet eller kansellert', 'muted') : pill('Gjelder', 'accent');
+  return `<div class="flex flex-wrap gap-2 items-center mb-4">${pill(`${act.length} gjelder`, 'accent')}${pill(`${L.filter(x => !x.no && !x.notIssued).length} venter på AIS`, 'muted')}<span class="flex-1"></span>${CTX.canEdit ? '<button type="button" class="btn btn-primary" data-notamnew="1">Registrer NOTAM</button>' : ''}</div>
+    <p class="text-sm muted mb-4">Registrer hver NOTAM plassen sender til AIS, og nummeret når den er utstedt (ADR.OPS.A.057(f)(1)). Én NOTAM har ett emne og én tilstand (d)(8). Snø, sørpe, is og vann rapporteres som RCR under Baneforhold (d)(4). En registrert NOTAM kan ikke slettes.</p>
+    <section class="panel"><div class="panel-head"><h2>NOTAM (${L.length})</h2><span class="text-xs muted">Nyeste først</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Sendt</th><th>Nummer</th><th>Emne og tekst</th><th>Periode</th><th>Status</th></tr></thead><tbody>
+    ${L.slice(0, 300).map(x => `<tr><td class="mono text-xs"><button type="button" class="link" data-notam="${esc(x.id)}">${fmtD(x.sent)}</button></td><td class="mono text-xs">${esc(x.no || '')}${x.prevNo ? `<div class="muted">${esc(drvLbl(NOTAM_ACT, x.act).toLowerCase())} ${esc(x.prevNo)}</div>` : ''}</td><td class="text-sm">${esc(drvLbl(NOTAM_SUBJ, x.subj))}<div class="text-xs muted">${esc(x.text)}</div></td><td class="mono text-xs">${x.dur === 'perm' ? 'Permanent' : `${fmtD(x.from)}–${x.to ? fmtD(x.to) : ''}${x.est ? ' EST' : ''}`}</td><td>${st(x)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Ingen NOTAM registrert.</td></tr>'}</tbody></table></div></section>`;
+}
+function notamForm(id) {
+  const x0 = id ? notamAll().find(x => x.id === id) : null; if (id && !x0) return toast('NOTAM-en finnes ikke.');
+  const ed = !!CTX.canEdit, dis = ed ? '' : 'disabled', lk = x0 && ed ? 'disabled' : dis, d = x0 || {sent:today(), subj:'', act:'new', prevId:'', dur:'short', from:today(), to:'', est:true, text:'', lang:'en', no:'', issued:'', notIssued:false, reviewed:'', informed:false, aip:''};
+  const prev = notamAll().filter(y => y.no && !notamEnded(y) && y.act !== 'canc' && (!x0 || y.id !== x0.id));
+  MODAL_OK = true;
+  openModal(x0 ? 'NOTAM ' + (d.no || 'sendt ' + fmtD(d.sent)) : 'Registrer NOTAM', `<form id="notamForm" class="grid gap-3">
+    <div class="grid gap-3 sm:grid-cols-3">${fld('Sendt til AIS', inp('ntS', d.sent, 'date', 'required ' + lk))}${fld('Type', sel('ntA', NOTAM_ACT, d.act, lk))}${fld('Gjelder NOTAM', sel('ntP', [['', 'Ingen'], ...prev.map(y => [y.id, `${y.no}: ${drvLbl(NOTAM_SUBJ, y.subj)}`]), ...(x0 && x0.prevId && !prev.some(y => y.id === x0.prevId) ? [[x0.prevId, x0.prevNo || x0.prevId]] : [])], d.prevId || '', lk), 'Ved erstatning eller kansellering (d)(6)')}</div>
+    ${fld('Emne', sel('ntSub', [['', 'Velg'], ...NOTAM_SUBJ], d.subj, 'required ' + lk), 'ADR.OPS.A.057(b)')}
+    ${fld('Tekst', txt('ntT', d.text, 3, 'required maxlength="600" placeholder="Ett emne og én tilstand. Kort og tydelig, med ICAO-forkortelser." ' + lk), 'ADR.OPS.A.057(d)(2), (d)(8) og (d)(9)')}
+    <div class="grid gap-3 sm:grid-cols-4">${fld('Varighet', sel('ntD', NOTAM_DUR, d.dur, lk))}${fld('Fra', inp('ntF', d.from || '', 'date', lk))}${fld('Til', inp('ntTo', d.to || '', 'date', lk))}${fld('Språk', sel('ntL', [['en', 'Engelsk'], ['nb', 'Norsk']], d.lang || 'en', lk), '(d)(3)')}</div>
+    <label class="check"><input type="checkbox" id="f-ntE" ${d.est ? 'checked' : ''} ${lk}><span>Slutten er anslått (EST)</span></label>
+    ${x0 ? `<fieldset class="fld"><legend class="fld-l">Utstedelse og oppfølging</legend><div class="grid gap-3 sm:grid-cols-3">${fld('Nummer', inp('ntNo', d.no || '', 'text', 'maxlength="20" placeholder="F.eks. A1234/26" ' + dis))}${fld('Utstedt', inp('ntI', d.issued || '', 'date', dis))}${fld('Innhold gjennomgått', inp('ntR', d.reviewed || '', 'date', dis), '(e)')}</div>
+      <div class="flex flex-col gap-1 mt-2"><label class="check"><input type="checkbox" id="f-ntInf" ${d.informed ? 'checked' : ''} ${dis}><span>Personellet og organisasjonene på plassen er informert (ADR.OPS.A.057(e))</span></label>
+      <label class="check"><input type="checkbox" id="f-ntNi" ${d.notIssued ? 'checked' : ''} ${dis}><span>AIS utstedte ikke NOTAM-en (GM1 ADR.OPS.A.057(b))</span></label></div>
+      ${d.dur !== 'short' ? fld(d.dur === 'perm' ? 'Tatt inn i AIP' : 'Tatt inn i AIP-supplement', inp('ntAip', d.aip || '', 'date', dis), d.dur === 'perm' ? '(c)(3)' : '(c)(4)') : ''}</fieldset>` : ''}
+    <p class="text-xs muted">En registrert NOTAM kan ikke slettes. Ved feil sendes en ny NOTAM som erstatter den (d)(5).</p>
+    <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>${ed ? 'Avbryt' : 'Lukk'}</button>${ed ? '<button class="btn btn-primary">Lagre NOTAM</button>' : ''}</div></form>`, {onMount: b => {
+      $('#f-ntP', b)?.addEventListener('change', e => { const p = notamAll().find(y => y.id === e.target.value); if (p) { $('#f-ntSub', b).value = p.subj; if ($('#f-ntA', b).value === 'new') $('#f-ntA', b).value = 'repl'; } });
+      $('#notamForm', b).addEventListener('submit', e => { e.preventDefault(); if (!ed) return; const v = k => String(($('#f-' + k, b) || {}).value || '').trim(), c = k => !!($('#f-' + k, b) || {}).checked;
+        if (!x0) {
+          const x = {sent:v('ntS'), act:v('ntA'), prevId:v('ntP'), subj:v('ntSub'), text:v('ntT').slice(0, 600), dur:v('ntD'), from:v('ntF'), to:v('ntTo'), est:c('ntE'), lang:v('ntL') === 'nb' ? 'nb' : 'en'};
+          if (x.sent > today()) return toast('Datoen kan ikke være frem i tid.');
+          if (!NOTAM_SUBJ.some(([k]) => k === x.subj) || !NOTAM_DUR.some(([k]) => k === x.dur) || !NOTAM_ACT.some(([k]) => k === x.act)) return toast('Velg emne, type og varighet.');
+          if (!x.text) return toast('Skriv teksten.');
+          if (x.act !== 'new' && !x.prevId) return toast('Velg NOTAM-en som erstattes eller kanselleres (ADR.OPS.A.057(d)(6)).');
+          if (x.act !== 'new' && notamAll().some(y => y.prevId === x.prevId && y.act !== 'new')) return toast('Den NOTAM-en er allerede erstattet eller kansellert (ADR.OPS.A.057(d)(7)).');
+          if (x.act === 'new') x.prevId = '';
+          const p = notamAll().find(y => y.id === x.prevId); if (p && p.subj !== x.subj) return toast('Emnet må være det samme som i NOTAM-en som erstattes (ADR.OPS.A.057(d)(6)(b)).');
+          x.prevNo = p ? p.no : '';
+          if (x.dur !== 'perm' && x.act !== 'canc' && !x.to && notamUs(x)) return toast('Skriv anslått tidspunkt for når tjenesten er tilbake (ADR.OPS.A.057(c)(2)).');
+          if (x.to && x.from && x.to < x.from) return toast('Til-datoen kan ikke være før fra-datoen.');
+          (S.notams = S.notams || []).push({id:'NOT-' + uid(), ...x, no:'', issued:'', notIssued:false, reviewed:'', informed:false, aip:'', by:MY_NAME, createdBy:U.id || '', at:today()});
+          closeModal(); save('NOTAM registrert'); render(); return;
+        }
+        const no = v('ntNo').slice(0, 20), iss = v('ntI'), rev = v('ntR'), aip = v('ntAip');
+        if ([iss, rev, aip].some(x => x && x > today())) return toast('Datoene kan ikke være frem i tid.');
+        if (no && !iss) return toast('Skriv datoen NOTAM-en ble utstedt.');
+        if (rev && !c('ntInf')) return toast('Kryss av for at personellet og organisasjonene er informert (ADR.OPS.A.057(e)).');
+        Object.assign(x0, {no, issued:iss, reviewed:rev, informed:c('ntInf'), notIssued:c('ntNi'), aip, editBy:MY_NAME, editAt:today()});
+        closeModal(); save('NOTAM oppdatert', no || x0.id); render(); });
+    }});
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-notamnew]')) return notamForm();
+  const x = e.target.closest('[data-notam]'); if (x) return notamForm(x.dataset.notam);
+});
+/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031). 1.65.0: overlevering (ADR.OPS.B.003).
    For hvert punkt: dekket eller ikke, og hvor i prosedyren det står. Samme mønster som snøplanen (1.44.0). Bare EASA-plasser. */
 const PROC_DEFS = [
   {key:'b028', title:'Slep av fly', ref:'ADR.OPS.B.028', amc:'AMC1 ADR.OPS.B.028', items:[
@@ -4793,7 +5020,76 @@ const PROC_DEFS = [
     ['k', 'Navn og telefonnumre til kontorer og personer som skal kontaktes (AMC2 (b)(d))'], ['m', 'Rutenettkart over plassen og omgivelsene, om lag 8 km fra sentrum av plassen (AMC2 (b)(e))'],
     ['w', 'Spesialiserte redningstjenester når plassen ligger nær vann eller myr under inn- og utflyging (AMC1 (b)(a))'],
     ['i', 'Vurdering av inn- og utflygingsområdene innen 1000 m fra terskelen (AMC1 (b)(b))'],
-    ['x', 'Fullskala øvelse minst hvert andre år, og delvise øvelser året imellom. Gjennomgang etter øvelser og reelle hendelser (ADR.OPS.B.005(c), AMC1 (c))']]}];
+    ['x', 'Fullskala øvelse minst hvert andre år, og delvise øvelser året imellom. Gjennomgang etter øvelser og reelle hendelser (ADR.OPS.B.005(c), AMC1 (c))']]},
+  /* 1.61.0: viltprogrammet (ADR.OPS.B.020 med AMC1, GM1, GM2 og GM3). Observasjoner føres i viltloggen under Fugl og vilt (GM4). */
+  {key:'b020', title:'Viltprogram', ref:'ADR.OPS.B.020', amc:'AMC1, GM1, GM2 og GM3 ADR.OPS.B.020', items:[
+    ['a', 'Viltfaren på og rundt plassen er vurdert (ADR.OPS.B.020(a))'], ['b', 'Midler og prosedyrer som reduserer faren for kollisjon mellom vilt og fly (ADR.OPS.B.020(b))'],
+    ['c', 'Myndigheten varsles når vurderingen viser at forholdene rundt plassen gir et viltproblem (ADR.OPS.B.020(c))'],
+    ['n', 'Plassen deltar i det nasjonale programmet for å redusere viltfaren (AMC1 (a))'], ['r', 'Kollisjoner registreres og rapporteres til myndigheten i samarbeid med organisasjonene på plassen (AMC1 (b), GM4 (d))'],
+    ['k', 'Vurderingene gjøres av kompetent personell (AMC1 (c), GM1 (b))'],
+    ['ra', 'Risikovurdering per art med kollisjonsdata, forekomst, antall og biologi, oppdatert jevnlig. Tiltak rettes mot artene som er der oftest og gjør mest skade (GM1 (a))'],
+    ['p1', 'Programmet har en som er ansvarlig for å utvikle og gjennomføre det (GM2 (a)(1))'], ['p2', 'En som følger opp viltkontrollen daglig, analyserer dataene og gjør risikovurderingene (GM2 (a)(2))'],
+    ['p3', 'Opplært personell som oppdager, registrerer, vurderer og skremmer bort vilt (GM2 (a)(3))'], ['pb', 'Prosess for å rapportere, samle og registrere data om vilt som er truffet eller sett (GM2 (b))'],
+    ['pc', 'Prosess for å analysere dataene og vurdere faren, med metode for risikovurdering (GM2 (c))'], ['pd', 'Prosess for habitat- og arealforvaltning på og rundt plassen. Programmet kan dekke om lag 13 km fra plassens referansepunkt (GM2, GM2 (d))'],
+    ['pe', 'Prosess for å fjerne farlig vilt (GM2 (e))'], ['pf', 'Prosess for kontakt med etater og grunneiere utenfor plassen om forhold som kan trekke til seg vilt (GM2 (f))'],
+    ['t', 'Viltkontrollørene har formell opplæring før de starter, opplæringen dokumenteres, og kompetansen holdes ved like (GM3)']]},
+  /* 1.62.0: FOD-programmet (ADR.OPS.B.016 med AMC1 (a), (b)(1), (b)(2), (b)(3) og (c)). Funnene føres som før under FOD-funn. */
+  {key:'b016', title:'FOD-program', ref:'ADR.OPS.B.016', amc:'AMC1 ADR.OPS.B.016(a), (b)(1), (b)(2), (b)(3) og (c)', items:[
+    ['a', 'Programmet er etablert, og organisasjonene på plassen er pålagt å delta (ADR.OPS.B.016(a))'],
+    ['am', 'Ledelsen i alle organisasjonene støtter programmet, og én person er utpekt til å lede det (AMC1 (a))'],
+    ['b1', 'Personellet kjenner programmet, har gjennomført opplæring og vist kompetanse. Teori etterfølges av vurdering og praktisk opplæring (ADR.OPS.B.016(b)(1), AMC1 (b)(1))'],
+    ['b2', 'Aktiviteter som kan gi FOD, er kartlagt med forebyggende tiltak, og analysen er dokumentert (ADR.OPS.B.016(b)(2), AMC1 (b)(2))'],
+    ['d1', 'Prosedyrene står i flyplasshåndboken, og FOD-søk er del av inspeksjonsplanen for bevegelsesområdet, også inspeksjon til fots (AMC1 (b)(3)(a)(1)(i))'],
+    ['d2', 'Ekstra inspeksjon ved byggearbeid, etter ulykker og hendelser, etter søl og under og etter ekstremvær (ADR.OPS.B.016(b)(3)(i), AMC1 (b)(3)(a)(1)(ii))'],
+    ['d3', 'Oppstillingsplassen inspiseres før fly kommer og før de går (AMC1 (b)(3)(a)(2))'], ['d4', 'Kabinavfall sikres og fjernes, og avfall fra vedlikehold fjernes når arbeidet er ferdig (AMC1 (b)(3)(a)(3))'],
+    ['d5', 'Søket finner kilden og stedet. Personell varsles for fjerning fra manøvreringsområdet, og det står hvordan lufttrafikktjenesten varsles (AMC1 (b)(3)(a)(4) og (5))'],
+    ['d6', 'Når operasjoner på rullebane eller taksebane stanses, og samordningen med lufttrafikktjenesten (AMC1 (b)(3)(a)(6))'],
+    ['d7', 'FOD fjernes så snart som mulig, og fjerning er en oppgave for alt personell (ADR.OPS.B.016(b)(3)(ii), AMC1 (b)(3)(a)(7))'],
+    ['d8', 'Flyoperatører varsles om deler fra fly (ADR.OPS.B.016(b)(3)(iii), AMC1 (b)(3)(a)(8))'],
+    ['cn', 'FOD-beholdere er synlige, godt merket, lette å nå, sikret og tømmes ofte (AMC1 (b)(3)(b))'],
+    ['an', 'Alle funn registreres og analyseres med rutekart, kilde og trender, og det settes inn tiltak (ADR.OPS.B.016(b)(4), AMC1 (c)(a))'],
+    ['rv', 'Programmet gjennomgås jevnlig og oppdateres etter tilbakemeldinger, analyser og trender (AMC1 (c)(b))']]},
+  /* 1.64.0: kjøring på bevegelsesområdet (ADR.OPS.B.027 med AMC1 (h)(2) og AMC1 (g)) og kommunikasjon (ADR.OPS.B.031 med GM1 (b) og AMC1 (b)(4)). */
+  {key:'b027', title:'Kjøring på bevegelsesområdet', ref:'ADR.OPS.B.027', amc:'ADR.OPS.B.027 (a)–(k), AMC1 (g) og AMC1 (h)(2)', items:[
+    ['a', 'Kjøring på manøvreringsområdet bare etter tillatelse og instruks fra lufttrafikktjenesten, og etter merking, skilt og lys (ADR.OPS.B.027(a))'],
+    ['b', 'Vikeplikt: utrykningskjøretøy først, så fly, så kjøretøy som sleper fly, ellers etter instruks fra lufttrafikktjenesten (ADR.OPS.B.027(b))'],
+    ['c', 'Radiosamband før manøvreringsområdet, egen tillatelse for rullebane og banens sikkerhetsområde, og tilbakelesing (ADR.OPS.B.027(c))'],
+    ['d', 'Hva føreren gjør ved tvil om posisjonen: varsle, forlate området og stoppe (ADR.OPS.B.027(d))'],
+    ['e', 'Avstand til rullebanen i sikkerhetsområdet og områdene utenfor baneendene når banen er i bruk (ADR.OPS.B.027(e))'],
+    ['f', 'Radiosamband og lyttevakt på oppstillingsplassen, hvis plassen krever det (ADR.OPS.B.027(f))'],
+    ['g', 'Kjøring på oppstillingsplassen etter enheten plassen har utpekt, merking, skilt, lys og vikeplikt (ADR.OPS.B.027(g))'],
+    ['h', 'Fartsgrenser og kjøreruter, og kommunikasjon og prosedyrer etter flyplasshåndboken (ADR.OPS.B.027(h)(1) og (3))'],
+    ['hs', 'Ingen forstyrrende aktiviteter under kjøring: ikke tekstmeldinger, telefon, musikk eller lav radiolyd, og løse ting sikret i førerhuset (ADR.OPS.B.027(h)(2), AMC1 (h)(2))'],
+    ['i', 'Føreren som følger et annet kjøretøy, sørger for at instruksene følges (ADR.OPS.B.027(i))'],
+    ['j', 'Parkering bare på steder plassen har bestemt (ADR.OPS.B.027(j))'],
+    ['k', 'Prosedyrer som sikrer at førerne følger (a)–(j) (ADR.OPS.B.027(k))'],
+    ['gs', 'Når plassen selv yter PRM-tjenester eller bakketransport: no-touch-policy for utstyr ved flyet og opplæring i sikkerhet under turnaround. Gjelder fra 27.03.2028 (AMC1 (g))']]},
+  {key:'b031', title:'Kommunikasjon på manøvreringsområdet', ref:'ADR.OPS.B.031', amc:'ADR.OPS.B.031, GM1 (b) og AMC1 (b)(4)', items:[
+    ['a', 'Kommunikasjon mellom kjøretøy og lufttrafikktjenesten følger SERA del 14 (ADR.OPS.B.031(a))'],
+    ['b0', 'Prosedyrene er laget i samordning med lufttrafikktjenesten (ADR.OPS.B.031(b))'],
+    ['b1', 'Frekvenser og språk for kjøretøy på manøvreringsområdet. Felles frekvens og språk når det er mulig (ADR.OPS.B.031(b)(1), GM1 (b))'],
+    ['b2', 'Kommunikasjon med fotgjengere på manøvreringsområdet (ADR.OPS.B.031(b)(2))'],
+    ['b3', 'Formidling av viktig informasjon om plassen over radio (ADR.OPS.B.031(b)(3))'],
+    ['b4', 'Lyssignaler og andre midler ved bortfall av radiosamband, i all sikt, med betydningen i (c) og (d) (ADR.OPS.B.031(b)(4), (c) og (d))'],
+    ['v', 'Hva som gjøres når sikten gjør at lyssignalene ikke kan ses (AMC1 (b)(4)(a))'],
+    ['m', 'Andre midler avtalt med lufttrafikktjenesten, med telefonnumre og rekkefølge (AMC1 (b)(4)(b))']]},
+  /* 1.65.0: overlevering og operativ informasjon (ADR.OPS.B.003 med AMC1 (a) og GM1 (b)). Vaktskiftene føres i journalen. */
+  {key:'b003', title:'Overlevering og operativ informasjon', ref:'ADR.OPS.B.003', amc:'AMC1 ADR.OPS.B.003(a) og GM1 ADR.OPS.B.003(b)', items:[
+    ['a1', 'Prosedyren dekker vaktskifte i samme funksjon, overlevering i samme vakt og overlevering mellom funksjoner (AMC1 (a)(a)(1))'],
+    ['a2', 'Planlagt arbeid som ikke er ferdig ved vaktskiftet, og annen uregelmessig aktivitet (AMC1 (a)(a)(2))'],
+    ['a3', 'Både den som går av og den som kommer på, kan forberede seg (AMC1 (a)(a)(3))'],
+    ['b', 'Gjennomgangen er toveis, muntlig og skriftlig. Skriftlig der stillingen ikke er fast bemannet (AMC1 (a)(b))'],
+    ['c', 'Orientering til førere og andre på manøvreringsområdet: bane i bruk, arbeid, stoppskranker og lavsikt (AMC1 (a)(c))'],
+    ['o', 'Operativ informasjon gis til organisasjonene på plassen uten forsinkelse, på en måte som er avtalt med dem (ADR.OPS.B.003(b), GM1 (b))']]},
+  /* 1.66.0: NOTAM (ADR.OPS.A.057 med AMC1 (a)(1) og AMC1 (a)(2);(3)). NOTAM-ene føres i registeret under NOTAM. */
+  {key:'a057', title:'NOTAM', ref:'ADR.OPS.A.057', amc:'AMC1 ADR.OPS.A.057(a)(1) og (a)(2);(3)', items:[
+    ['a', 'Hvordan plassen ber om NOTAM etter avtalen med AIS, og navnene på dem som kan gjøre det (ADR.OPS.A.057(a)(1), AMC1 (a)(1)(a))'],
+    ['b1', 'Når plassen skal ta initiativ til NOTAM, etter listen i (b) (AMC1 (a)(1)(b)(1))'], ['b2', 'Når plassen ikke skal ta initiativ til NOTAM (AMC1 (a)(1)(b)(2), GM1 (b))'],
+    ['b3', 'Utfylling av NOTAM-skjemaet, også elektroniske verktøy (AMC1 (a)(1)(b)(3))'], ['c', 'Når myndigheten skal involveres før NOTAM sendes, og hvordan den informeres (AMC1 (a)(1)(c))'],
+    ['f', 'Format, språk, ett emne per NOTAM, erstatning og kansellering, og SNOWTAM eller RCR for snø og vann (ADR.OPS.A.057(d))'],
+    ['t1', 'De som tar initiativ til NOTAM, er utpekt og har opplæring med vurdering og praktisk del (ADR.OPS.A.057(a)(2), AMC1 (a)(2);(3)(a) og (b))'],
+    ['t2', 'Annet personell som bruker NOTAM, har tilpasset opplæring (ADR.OPS.A.057(a)(3), AMC1 (a)(2);(3)(c))'],
+    ['r', 'Registre over NOTAM og over utpeking og opplæring (ADR.OPS.A.057(f))']]}];
 const procP = k => ((S && S.procChecks) || {})[k] || {};
 function procTasks() {
   if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];
@@ -5730,7 +6026,7 @@ function workDoneForm(w) {
 }
 
 /* ---- Journal ---- */
-const J_KIND = {status:'Status', arbeid:'Arbeid', endring:'Endring', kontroll:'Kontroll', post:'Post'};
+const J_KIND = {status:'Status', arbeid:'Arbeid', endring:'Endring', kontroll:'Kontroll', vaktskifte:'Vaktskifte', post:'Post'};
 UI.jf = {kind:'', days:'30'};
 function journalAll() {
   const ck = (S.checks || []).flatMap(c => (c.records || []).map(r => ({id:'ck-' + r.id, at:(r.date || '') + 'T12:00', by:r.by, kind:'kontroll', text:`${c.title}: ${r.result}${r.note ? ' – ' + r.note : ''}`, ref:'', day:true})));
@@ -5739,12 +6035,56 @@ function journalAll() {
 function viewJournal() {
   const f = UI.jf, from = f.days === 'all' ? 0 : Date.now() - (+f.days) * 864e5;
   const list = journalAll().filter(j => (!f.kind || j.kind === f.kind) && new Date(j.at).getTime() >= from);
-  return pageHead('Drift · ' + esc(S.site), 'Journal', CTX.canEdit ? '<button class="btn btn-primary" data-new="jpost">Legg til post</button>' : '',
+  return pageHead('Drift · ' + esc(S.site), 'Journal', CTX.canEdit ? '<button class="btn" data-honew="1">Registrer vaktskifte</button><button class="btn btn-primary" data-new="jpost">Legg til post</button>' : '',
     'Det som har skjedd på landingsplassen, i tidsrekkefølge: endringer i status, arbeid, gjennomførte kontroller og egne poster. Poster kan ikke endres eller slettes.') +
   `<section class="panel"><div class="panel-head" style="gap:8px;flex-wrap:wrap"><span class="flex flex-wrap gap-1">${[['', 'Alle'], ...Object.entries(J_KIND)].map(([k, l]) => `<button type="button" class="chip" aria-pressed="${f.kind === k}" data-jf="kind:${k}">${l}</button>`).join('')}</span>
     <span class="flex flex-wrap gap-1">${[['1', 'Siste døgn'], ['7', '7 dager'], ['30', '30 dager'], ['all', 'Alle']].map(([k, l]) => `<button type="button" class="chip" aria-pressed="${f.days === k}" data-jf="days:${k}">${l}</button>`).join('')}</span></div>
     <div class="tbl-wrap"><table class="tbl" id="jTbl"><thead><tr><th>Tid</th><th>Type</th><th>Hva</th><th>Av</th></tr></thead><tbody>${list.map(j => `<tr><td class="num" style="white-space:nowrap">${j.day ? fmtD(j.at.slice(0, 10)) : fmtDT(j.at)}</td><td>${pill(J_KIND[j.kind] || j.kind, {status:'warn', arbeid:'accent', endring:'accent', kontroll:'info', post:'muted'}[j.kind] || 'muted', 'nodot')}</td><td class="text-sm">${esc(j.text)}${j.ref ? ' ' + chipOpen(refKind(j.ref), j.ref) : ''}</td><td class="text-sm">${esc(j.by || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Ingen poster i perioden.</td></tr>'}</tbody></table></div></section>`;
 }
+/* 1.65.0: vaktskifte og overlevering (ADR.OPS.B.003 med AMC1 (a) og GM1 (b)). Skjemaet henter det som gjelder nå: status for plassen, arbeid som pågår,
+   lavsikt og siste rapport om baneforhold på EASA-plass, og kjøretøy ute av drift. Den som går av, fyller ut bane i bruk, stoppskranker, arbeid som ikke er ferdig,
+   og annet. Overleveringen føres i journalen og kan ikke endres. Henvisningene til regelverket vises bare på EASA-plasser. */
+const HO_KIND = [['shift', 'Vaktskifte i samme funksjon'], ['task', 'Oppgave overlevert i samme vakt'], ['func', 'Overlevering mellom funksjoner']];
+function hoNow() {
+  const st = opSt(), w = (S.works || []).filter(x => !['Ferdig', 'Avvist'].includes(x.status) && x.from && String(x.from).slice(0, 10) <= today()), out = [];
+  out.push(`Status: ${OPS[st.state] ? OPS[st.state][0] : st.state}${st.reason ? ' (' + st.reason + ')' : ''}`);
+  out.push(w.length ? 'Arbeid som pågår: ' + w.map(x => `${x.id} ${x.title}${x.place ? ', ' + x.place : ''}`).join('; ') : 'Ingen arbeid pågår');
+  if (isEasa()) {
+    if (lvpOn()) out.push(st.checks && st.checks.lvp ? 'Lavsiktsprosedyrer: informasjon om utstyr er gitt' : 'Lavsiktsprosedyrer: sjekk om de gjelder');
+    const r = rcrLast(); if (r) out.push('Siste rapport om baneforhold: ' + rcrStr(r));
+  }
+  const us = (S.vehicles || []).filter(v => v && v.active !== false && v.us); if (us.length) out.push('Kjøretøy ute av drift: ' + us.map(v => v.name || v.reg || v.id).join(', '));
+  return out;
+}
+function handoverForm() {
+  if (!CTX.canEdit) return toast('Du har bare lesetilgang i SMS.');
+  const now = hoNow(), E = isEasa(), ref = t => E ? ` (${t})` : '';
+  MODAL_OK = true;
+  openModal('Registrer vaktskifte', `<form id="hoForm" class="grid gap-3">
+    <p class="text-sm muted">Gi den som kommer på, informasjonen hen trenger for oppgavene sine${ref('ADR.OPS.B.003(a)')}. Overleveringen føres i journalen og kan ikke endres.</p>
+    <div class="grid gap-3 sm:grid-cols-2">${fld('Type', sel('hoK', HO_KIND, 'shift', 'required'))}${fld('Funksjon eller oppgave', inp('hoF', '', 'text', 'required maxlength="80" placeholder="F.eks. plasstjenesten, brann og redning"'))}
+      ${fld('Går av', inp('hoOut', MY_NAME, 'text', 'required maxlength="80"'))}${fld('Kommer på', inp('hoIn', '', 'text', 'required maxlength="80"'))}</div>
+    <fieldset class="fld"><legend class="fld-l">Slik er det nå</legend><ul class="dash text-sm">${now.map(x => `<li>${esc(x)}</li>`).join('')}</ul></fieldset>
+    <div class="grid gap-3 sm:grid-cols-2">${fld('Bane i bruk', inp('hoRwy', '', 'text', 'required maxlength="40" placeholder="F.eks. 07"'), E ? 'AMC1 ADR.OPS.B.003(a)(c)(1)' : '')}${fld('Stoppskranker som ikke virker', inp('hoSb', '', 'text', 'maxlength="120" placeholder="Tomt hvis ingen eller ikke aktuelt"'), E ? 'AMC1 ADR.OPS.B.003(a)(c)(3)' : '')}</div>
+    ${fld('Arbeid som er opprettet, fjernes eller ikke er ferdig', txt('hoW', '', 2, 'maxlength="400" placeholder="F.eks. lysvedlikehold på taksebane B ble ikke ferdig"'), E ? 'AMC1 ADR.OPS.B.003(a)(a)(2) og (c)(2)' : '')}
+    ${fld('Annet den som kommer på, må vite', txt('hoX', '', 2, 'maxlength="600"'))}
+    <fieldset class="fld"><legend class="fld-l">Gjennomgang</legend><div class="flex flex-col gap-1">
+      <label class="check"><input type="checkbox" id="f-hoTalk"><span>Gjennomgått muntlig og skriftlig, med mulighet for spørsmål${ref('AMC1 ADR.OPS.B.003(a)(b)')}</span></label>
+      <label class="check"><input type="checkbox" id="f-hoWritten"><span>Stillingen er ikke fast bemannet. Overleveringen er skriftlig, og den som går av, kan nås for spørsmål</span></label>
+      <label class="check"><input type="checkbox" id="f-hoOrg"><span>Organisasjonene på plassen er informert om endringer som berører dem${ref('ADR.OPS.B.003(b)')}</span></label></div></fieldset>
+    <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Lagre vaktskifte</button></div></form>`, {onMount: b => {
+      $('#hoForm', b).addEventListener('submit', e => { e.preventDefault(); const v = k => String(($('#f-' + k, b) || {}).value || '').trim(), c = k => !!($('#f-' + k, b) || {}).checked;
+        const k = v('hoK'); if (!HO_KIND.some(([x]) => x === k)) return;
+        if (!v('hoF') || !v('hoOut') || !v('hoIn') || !v('hoRwy')) return toast('Fyll ut funksjon, hvem som går av og kommer på, og bane i bruk.');
+        if (v('hoOut').toLocaleLowerCase('nb') === v('hoIn').toLocaleLowerCase('nb')) return toast('Den som går av og den som kommer på, kan ikke være samme person.');
+        if (!c('hoTalk') && !c('hoWritten')) return toast('Kryss av for hvordan overleveringen ble gjennomgått.');
+        const ho = {kind:k, func:v('hoF').slice(0, 80), out:v('hoOut').slice(0, 80), in:v('hoIn').slice(0, 80), rwy:v('hoRwy').slice(0, 40), sb:v('hoSb').slice(0, 120), works:v('hoW').slice(0, 400), other:v('hoX').slice(0, 600), now, talk:c('hoTalk'), written:c('hoWritten'), org:c('hoOrg')};
+        const text = `${drvLbl(HO_KIND, k)}, ${ho.func}: ${ho.out} til ${ho.in}. Bane i bruk ${ho.rwy}.${ho.sb ? ' Stoppskranker: ' + ho.sb + '.' : ''}${ho.works ? ' Arbeid: ' + ho.works + '.' : ''}${ho.other ? ' ' + ho.other : ''} ${now.join('. ')}.${ho.talk ? ' Gjennomgått muntlig og skriftlig.' : ' Skriftlig overlevering.'}${ho.org ? ' Organisasjonene er informert.' : ''}`;
+        (S.journal = S.journal || []).unshift({id:'j' + Date.now().toString(36) + uid(), at:new Date().toISOString(), by:MY_NAME, kind:'vaktskifte', text:text.slice(0, 3000), ref:'', ho});
+        closeModal(); save('Vaktskifte registrert'); render(); });
+    }});
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-honew]')) return handoverForm(); });
 function journalForm() {
   if (!CTX.canEdit) return toast('Du har bare lesetilgang i SMS.');
   openModal('Ny post i journalen', `<form id="jpForm" class="grid gap-4">${fld('Hva skjedde', txt('jpT', '', 3, 'required placeholder="F.eks. Vaktskifte plasstjenesten, brøyting av bane 03/21 startet kl. 05.30"'))}

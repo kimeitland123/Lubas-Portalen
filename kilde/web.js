@@ -1007,7 +1007,26 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.60.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.66.0 (testfase)', date: '13.12.2026', items: [
+  'Sikring på EASA-plass: nytt NOTAM-register med emne, tekst, periode, nummer og om NOTAM-en erstatter eller kansellerer en tidligere. En registrert NOTAM kan ikke slettes.',
+  'NOTAM: oppgaver om å registrere nummeret, gå gjennom innholdet og informere personellet, ta informasjonen inn i AIP innen tre måneder, og erstatte en NOTAM som varer lenger enn ventet.',
+  'Prosedyrer på EASA-plass: NOTAM-prosedyren og opplæringen kontrolleres mot regelverket.'] },
+{ v: 'LuBaS 1.65.0 (testfase)', date: '13.12.2026', items: [
+  'Journal: ny knapp for vaktskifte. Skjemaet viser status, arbeid som pågår og annet som gjelder nå. Den som går av, fyller ut bane i bruk, stoppskranker og arbeid som ikke er ferdig. Vaktskiftet føres i journalen.',
+  'Prosedyrer på EASA-plass: overlevering og operativ informasjon til organisasjonene på plassen kontrolleres mot regelverket.'] },
+{ v: 'LuBaS 1.64.0 (testfase)', date: '13.12.2026', items: [
+  'Prosedyrer på EASA-plass: kjøring på bevegelsesområdet kontrolleres mot regelverket, med vikeplikt, radiosamband, tvil om posisjon, fartsgrenser, parkering og forbud mot forstyrrende aktiviteter.',
+  'Prosedyrer på EASA-plass: kommunikasjon på manøvreringsområdet kontrolleres mot regelverket, med frekvenser, språk, fotgjengere, lyssignaler og andre midler ved bortfall av radiosamband.'] },
+{ v: 'LuBaS 1.63.0 (testfase)', date: '13.12.2026', items: [
+  'Kompetanse på EASA-plass: nytt register for kjøretillatelser med områder og vilkår. Opplæring og språkferdighet hentes fra kompetansen, og LuBaS gir oppgave når et vilkår ikke lenger er oppfylt.',
+  'Kjøretillatelser: brudd på kjørereglene registreres med alvor og tiltak, og gjentatte brudd gir oppgave. Tillatelsen kan suspenderes eller trekkes tilbake. Et registrert brudd kan ikke endres.'] },
+{ v: 'LuBaS 1.62.0 (testfase)', date: '13.12.2026', items: [
+  'Prosedyrer på EASA-plass: FOD-programmet kontrolleres mot regelverket, med ledelse, opplæring, forebygging, søk og inspeksjoner, fjerning, varsling, beholdere, analyse og gjennomgang.'] },
+{ v: 'LuBaS 1.61.0 (testfase)', date: '13.12.2026', items: [
+  'Fugl og vilt: ny viltlogg med art, antall, sted, tiltak og resultat. Innførslene kan ikke endres eller slettes.',
+  'Fugl og vilt: analyse per art viser observasjoner, antall dyr, kollisjoner og når på døgnet og året artene er der. Saker om kollisjon med fugl eller vilt har nytt felt for art.',
+  'Prosedyrer på EASA-plass: viltprogrammet kontrolleres mot regelverket, med vurdering av viltfaren, risikovurdering per art, personell, prosesser og opplæring.'] },
+{ v: 'LuBaS 1.60.0 (testfase)', date: '13.12.2026', items: [
   'Prosedyrer på EASA-plass: beredskapsplanen kontrolleres mot regelverket, med typer nødsituasjoner, etater, ansvar, kontakter, kart, vurdering av områdene nær terskelen og øvelser.'] },
 { v: 'LuBaS 1.59.0 (testfase)', date: '13.12.2026', items: [
   'Prosedyrer på EASA-plass: planen for fjerning av havarert fly kontrolleres mot regelverket, med koordinator, ansvar, utstyr og avtaler med andre flyplasser.'] },

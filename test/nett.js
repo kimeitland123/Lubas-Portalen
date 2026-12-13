@@ -410,16 +410,91 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.toast = t0; }
     UI.sikTab = 'kontroller'; return o; }) : {};
   ok(rct.ingenFriksjon && rct.ais && rct.notam && rct.lagret && rct.vist, 'EASA (1.54.0): rapport om baneforhold per tredjedel, sendt til AIS når banen er forurenset, NOTAM ved SLIPPERY WET ' + JSON.stringify(rct));
+  // Viltlogg og analyse per art (1.61.0, GM1 og GM4 ADR.OPS.B.020)
+  const vlt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      UI.sikTab = 'vilt'; LPP_go('sikring'); await vent(400); document.querySelector('[data-wildlog]').click(); await vent(300);
+      const s = (id, val) => { document.getElementById('f-' + id).value = val; }, n0 = wildLog().length;
+      s('wlSp', 'Testmåke'); s('wlN', '0'); s('wlLoc', 'Sørenden'); document.querySelector('#wildLogForm button.btn-primary').click(); await vent(300);
+      o.antall = !document.getElementById('wildLogForm').checkValidity() && wildLog().length === n0;
+      s('wlN', '25'); s('wlAt', today() + 'T07:15'); document.querySelector('#wildLogForm button.btn-primary').click(); await vent(600);
+      const x = wildLog().find(y => y.species === 'Testmåke'); o.lagret = !!x && x.count === 25 && x.act === 'scare' && x.res === 'gone';
+      S.reports.push({id:'RAP-VLT', area:'wild', icao:'BIRD', species:'testmåke', date:today(), status:'Tiltak', title:'Test'});
+      const sp = wildSpecies().find(y => y.name === 'Testmåke'); o.analyse = !!sp && sp.n >= 1 && sp.cnt >= 25 && sp.strikes === 1 && sp.bands[1] >= 1;
+      S.reports = S.reports.filter(r => r.id !== 'RAP-VLT'); render(); await vent(300);
+      o.vist = /Testmåke/.test(document.getElementById('wildSpecies').textContent) && /Viltlogg/.test(document.getElementById('view').textContent);
+      reportForm({__new:true, area:'wild', title:'Kollisjon med fugl eller vilt'}); await vent(300);
+      o.artFelt = document.querySelector('#rForm .r-wild').style.display !== 'none'; document.getElementById('f-area').value = 'other'; document.getElementById('f-area').dispatchEvent(new Event('change'));
+      o.artSkjult = document.querySelector('#rForm .r-wild').style.display === 'none'; closeModal();
+    } finally { window.toast = t0; }
+    UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(vlt.antall && vlt.lagret && vlt.analyse && vlt.vist && vlt.artFelt && vlt.artSkjult, 'EASA (1.61.0): viltlogg med art, antall, sted, tiltak og resultat, og analyse per art med kollisjoner ' + JSON.stringify(vlt));
+  // Kjøretillatelser for førere (1.63.0, ADR.OPS.B.024)
+  const dvt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.drvAuth, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      UI.orgTab = 'kompetanse'; LPP_go('organisasjon'); await vent(400); o.panel = !!document.getElementById('drvPanel');
+      document.querySelector('[data-drvnew]').click(); await vent(300);
+      const p = (CTX.people || [])[0]; document.getElementById('f-dvU').value = p.id; document.getElementById('f-dvA').value = 'Oppstillingsplass'; document.getElementById('f-dvMan').checked = true;
+      document.querySelector('#drvForm button.btn-primary').click(); await vent(300);
+      o.vilkar = msg.some(m => /Alle vilkårene må være oppfylt/.test(m)) && !drvAll().length;
+      ['dvTask', 'dvLic', 'dvEmpTr'].forEach(k => { document.getElementById('f-' + k).checked = true; }); document.querySelector('#drvForm button.btn-primary').click(); await vent(600);
+      const x = drvAll()[0]; o.lagret = !!x && x.user === p.id && x.state === 'ok' && x.man;
+      o.vilkarSjekk = drvCheck(x).some(t => /språkferdighet/.test(t)) && myTasks().some(t => t.id === 'drv-cond:' + x.id);
+      const y = {...x, viol:[{id:'a', date:today(), action:'warn'}, {id:'b', date:today(), action:'warn'}]}; o.gjentatt = drvRepeat(y) && !drvRepeat({...y, viol:[...y.viol, {id:'c', date:today(), action:'train'}]});
+      drvForm(x.id); await vent(300); document.getElementById('f-dvS').value = 'susp'; document.querySelector('#drvForm button.btn-primary').click(); await vent(300);
+      o.grunn = msg.some(m => /hvorfor tillatelsen er suspendert/.test(m)); closeModal();
+    } finally { window.toast = t0; }
+    S.drvAuth = før || []; await save('test'); UI.orgTab = 'oversikt'; return o; }) : {};
+  ok(dvt.panel && dvt.vilkar && dvt.lagret && dvt.vilkarSjekk && dvt.gjentatt && dvt.grunn, 'EASA (1.63.0): kjøretillatelse med områder og vilkår, opplæring og språk fra kompetansen, gjentatte brudd og suspensjon ' + JSON.stringify(dvt));
+  // Vaktskifte (1.65.0, ADR.OPS.B.003)
+  const hot = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      LPP_go('journal'); await vent(400); document.querySelector('[data-honew]').click(); await vent(300);
+      const s = (id, val) => { document.getElementById('f-' + id).value = val; };
+      o.status = /Status: /.test(document.getElementById('hoForm').textContent);
+      s('hoF', 'Plasstjenesten'); s('hoIn', 'Testperson Påkommende'); s('hoRwy', '07'); s('hoW', 'Lysvedlikehold TWY B ikke ferdig');
+      document.querySelector('#hoForm button.btn-primary').click(); await vent(300);
+      o.gjennomgang = msg.some(m => /hvordan overleveringen ble gjennomgått/.test(m));
+      document.getElementById('f-hoTalk').checked = true; document.querySelector('#hoForm button.btn-primary').click(); await vent(600);
+      const j = (S.journal || []).find(x => x.kind === 'vaktskifte' && x.ho && x.ho.in === 'Testperson Påkommende');
+      o.lagret = !!j && j.ho.rwy === '07' && Array.isArray(j.ho.now) && /Bane i bruk 07/.test(j.text) && /Lysvedlikehold/.test(j.text);
+      o.vist = /Vaktskifte/.test(document.getElementById('view').textContent);
+    } finally { window.toast = t0; }
+    return o; }) : {};
+  ok(hot.status && hot.gjennomgang && hot.lagret && hot.vist, 'EASA (1.65.0): vaktskifte med status nå, bane i bruk og arbeid som ikke er ferdig, ført i journalen ' + JSON.stringify(hot));
+  // NOTAM (1.66.0, ADR.OPS.A.057)
+  const ntt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      UI.sikTab = 'notam'; LPP_go('sikring'); await vent(400); document.querySelector('[data-notamnew]').click(); await vent(300);
+      const s = (id, val) => { document.getElementById('f-' + id).value = val; }, n0 = notamAll().length, btn = () => document.querySelector('#notamForm button.btn-primary').click();
+      s('ntSub', 'b6'); s('ntT', 'TEST RWY 07 ALS U/S'); s('ntTo', ''); btn(); await vent(300);
+      o.slutt = msg.some(m => /anslått tidspunkt/.test(m)) && notamAll().length === n0;
+      s('ntTo', addDays(today(), 5)); btn(); await vent(600);
+      const x = notamAll().find(y => y.text === 'TEST RWY 07 ALS U/S'); o.lagret = !!x && x.subj === 'b6' && !x.no;
+      notamForm(x.id); await vent(300); s('ntNo', 'A9999/26'); s('ntI', today()); btn(); await vent(600);
+      o.gjennomga = myTasks().some(t => t.id === 'notam-rev:' + x.id);
+      notamForm(x.id); await vent(300); s('ntR', today()); btn(); await vent(300); o.informer = msg.some(m => /personellet og organisasjonene er informert/.test(m)); closeModal(); await vent(200);
+      notamForm(x.id); await vent(300); s('ntR', today()); document.getElementById('f-ntInf').checked = true; btn(); await vent(600);
+      o.ferdig = !myTasks().some(t => t.id === 'notam-rev:' + x.id);
+      notamForm(); await vent(300); s('ntP', x.id); document.getElementById('f-ntP').dispatchEvent(new Event('change')); s('ntA', 'canc'); s('ntT', 'TEST CANCEL'); btn(); await vent(600);
+      o.kansellert = notamEnded(x) && notamAll().some(y => y.prevId === x.id && y.act === 'canc' && y.subj === x.subj);
+    } finally { window.toast = t0; }
+    UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(ntt.slutt && ntt.lagret && ntt.gjennomga && ntt.informer && ntt.ferdig && ntt.kansellert, 'EASA (1.66.0): NOTAM-register med anslått slutt, nummer, gjennomgang og informasjon, og kansellering ' + JSON.stringify(ntt));
   // Prosedyrer for slep av fly og kontroll av fotgjengere (1.55.0, ADR.OPS.B.028 og B.033)
   const prt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.procChecks;
     UI.sikTab = 'prosedyrer'; LPP_go('sikring'); await vent(400);
-    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
+    o.oppg = ['b028', 'b033', 'b030', 'd007', 'b011', 'b005', 'b020', 'b016', 'b027', 'b031', 'b003', 'a057'].every(k => myTasks().some(t => t.id === 'proc-new:' + k)) && document.querySelectorAll('[data-procform="b030"] [name^="ok:"]').length === 8;
     const f = document.querySelector('[data-procform="b028"]'); o.punkter = f.querySelectorAll('[name^="ok:"]').length === 11;
     f.querySelector('[name="ok:a"]').checked = true; f.querySelector('[name="ref:a"]').value = 'E 8.1'; f.querySelector('button.btn-primary').click(); await vent(600);
     const p = (S.procChecks || {}).b028 || {}; o.lagret = !!(p.items && p.items.a.ok && p.items.a.ref === 'E 8.1');
     o.mangler = myTasks().some(t => t.id === 'proc-miss:b028' && /mangler 10 av 11/.test(t.text));
     S.procChecks = før; if (før === undefined) delete S.procChecks; await save('test'); UI.sikTab = 'kontroller'; return o; }) : {};
-  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler, 'EASA (1.55.0–1.60.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly og beredskapsplanen kontrolleres mot regelverket ' + JSON.stringify(prt));
+  ok(prt.oppg && prt.punkter && prt.lagret && prt.mangler, 'EASA (1.55.0–1.66.0): prosedyrene for slep av fly, kontroll av fotgjengere, SMGCS, luftfartsdata, fjerning av havarert fly, beredskapsplanen, viltprogrammet, FOD-programmet, kjøring, kommunikasjon, overlevering og NOTAM kontrolleres mot regelverket ' + JSON.stringify(prt));
   // Nye utgaver av sertifiseringsspesifikasjonene (1.57.0, ADR.OR.B.050)
   const cst = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.csReviews, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);
