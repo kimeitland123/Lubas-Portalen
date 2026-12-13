@@ -12,6 +12,15 @@ final class Landingsplasser {
     if (!in_array($u['rolle'], ['mgmt', 'user', 'reader'], true)) return [];
     return array_filter($alle, fn($id) => Tilgang::har($u, (string)$id), ARRAY_FILTER_USE_KEY);
   }
+  /* Kunden plassen hører til (K8). Plasser fra før kundene ble innført, hører til standardkunden. */
+  public static function kunde($a): string { $k = (string)felt($a, 'kunde', ''); return $k !== '' ? $k : Kunder::standard(); }
+  /* Gjennomgang 13.12.2026: plassen hører til samme kunde som en av plassene brukeren har tilgang til. Brukes når en plass skal velges blant andre enn brukerens egne
+     (sikkerhetsmeldinger til andre landingsplasser), så navn og meldinger ikke går på tvers av kunder. */
+  public static function kunderFor(array $u, ?array $alle = null): array {
+    $o = []; foreach ((array)($u['airportIds'] ?? []) as $egen) { $e = $alle !== null ? ($alle[$egen] ?? null) : self::hent((string)$egen); if ($e) $o[self::kunde($e)] = true; }
+    return $o;
+  }
+  public static function sammeKunde(array $u, string $aid): bool { $a = self::hent($aid); return $a !== null && isset(self::kunderFor($u)[self::kunde($a)]); }
   /* Regelverksprofil: «Militær landingsplass», «EASA-sertifisert» eller begge. Minst én. Erstatter feltet type i v.19. */
   /* Fra 1.3.0: regelverk er en liste (mil, easa, bsl). mil og easa skrives fortsatt, så eldre versjoner leser det samme.
      En plass med bare BSL får mil = false og easa = false, og ingen type. Da viser eldre versjoner den uten innhold, aldri som militær. */
@@ -105,6 +114,9 @@ final class Landingsplasser {
 }
 
 final class Sentralt {
+  /* Driftsdata som bare serveren og Master Admin bruker. Sendes ikke med «start» til alle brukere (gjennomgang 13.12.2026): mottakeren av kopien utenfor webhotellet,
+     status for kopiene, nøkkelen for kopien, varselkjøringen og merket for testdata. Logoen hentes for seg. */
+  const INTERNE = ['logo' => 1, 'kopinokkel' => 1, 'kopioppsett' => 1, 'kopistatus' => 1, 'varselkjoring' => 1, 'testdata' => 1];
   public static function alle(): array { $out = []; foreach (Db::rader('SELECT id, doc FROM sentralt') as $r) $out[$r['id']] = JD($r['doc']); return $out; }
   public static function hent(string $id) { $r = Db::verdi('SELECT doc FROM sentralt WHERE id=?', [$id]); return $r === null ? null : JD($r); }
   /* Bryter for nasjonal godkjenning (BSL). Av til Master Admin slår den på. */

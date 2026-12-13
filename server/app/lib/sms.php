@@ -41,6 +41,61 @@ final class Sms {
     }
   }
 
+  /* Låste registre: [liste, id-felt, underliste eller null, bare sletting er sperret, kode, melding].
+     Med underliste er det postene i underlisten som er låst (for eksempel bruddene i en kjøretillatelse), og nøkkelen er forelderens id og postens id.
+     Før sikkerhetsgjennomgangen 13.12.2026 ble hver liste sjekket med id som nøkkel, slik at en ekstra post med samme id kunne skjule en endret post. Nå telles hver id,
+     så en låst post verken kan endres, slettes eller få en kopi med samme id ved siden av seg. */
+  const LAAST = [
+    ['journal', 'id', null, false, 'journal', 'Innførsler i journalen kan ikke endres eller slettes i ettertid.'],
+    /* Rapporter om baneforhold (1.54.0, ADR.OPS.A.065) */
+    ['rcr', 'id', null, false, 'rcr', 'Rapporter om baneforhold kan ikke endres eller slettes. Send en ny rapport.'],
+    /* Kjøretillatelser (1.63.0, AMC1 ADR.OPS.B.024(e)): registrerte brudd på kjørereglene */
+    ['drvAuth', 'id', 'viol', false, 'drvAuth', 'Registrerte brudd på kjørereglene kan ikke endres eller fjernes.'],
+    /* Responstidsprøver (1.78.0, AMC5 ADR.OPS.B.010(a)(2)) */
+    ['rffsTime', 'id', null, false, 'rffsTime', 'Registrerte responstidsprøver kan ikke endres eller slettes. Registrer en ny prøve.'],
+    /* Lyskontroller (1.71.0, ADR.OPS.C.015(g)) */
+    ['lightChk', 'id', null, false, 'lightChk', 'Registrerte lyskontroller kan ikke endres eller slettes. Registrer en ny kontroll.'],
+    /* Omgivelser (1.75.0, ADR.OPS.B.075): kan ikke slettes, men lukkes */
+    ['safeguard', 'id', null, true, 'safeguard', 'En registrering om omgivelsene kan ikke slettes. Lukk den i stedet.'],
+    /* NOTAM (1.66.0, ADR.OPS.A.057(f)): kan ikke slettes */
+    ['notams', 'id', null, true, 'notams', 'En registrert NOTAM kan ikke slettes. Send en ny NOTAM som erstatter eller kansellerer den.'],
+    /* Viltloggen (1.61.0, GM4 ADR.OPS.B.020) */
+    ['wildLog', 'id', null, false, 'wildLog', 'Innførsler i viltloggen kan ikke endres eller slettes. Registrer en ny observasjon.'],
+    /* Oversendt viltdata (1.90.0, BSL E 4-1 § 10 (1) b) */
+    ['wildSent', 'id', null, false, 'wildSent', 'En registrert oversendelse av viltdata kan ikke endres eller slettes. Registrer en ny.'],
+    /* Vurdering av viltfaren (1.93.0, ADR.OPS.B.020(a) og GM1) */
+    ['wildAssess', 'id', null, false, 'wildAssess', 'En vurdering av viltfaren kan ikke endres eller slettes. Gjør en ny vurdering.'],
+    /* Vedlikehold av kjøretøy (1.49.0, ADR.OPS.C.007(b)(3)). At kjøretøyet ikke kan fjernes, sjekkes i vedlikeholdslogg(). */
+    ['vehicles', 'id', 'recs', false, 'kjoretoy', 'Vedlikeholdsregistreringer kan ikke endres eller slettes.'],
+  ];
+  /* Postene i en låst liste: [nøkkel => [json, …]]. En nøkkel kan forekomme flere ganger, så kopier med samme id blir synlige. */
+  private static function laastePoster($reg, string $liste, string $idk, ?string $under): array {
+    $ut = [];
+    foreach ((array)felt($reg, $liste, []) as $x) {
+      if (!er_obj($x)) continue;
+      if ($under === null) { $id = felt($x, $idk); if (is_string($id)) $ut[$id][] = J($x); continue; }
+      $fid = felt($x, 'id'); if ($fid !== null && !is_scalar($fid)) continue; $fid = (string)$fid;
+      $barn = felt($x, $under); $bk = $under === 'recs' ? 'rid' : 'id';
+      foreach (is_array($barn) ? $barn : [] as $y) if (er_obj($y) && is_string(felt($y, $bk))) $ut[$fid . '|' . $y->$bk][] = J($y);
+    }
+    return $ut;
+  }
+  public static function laaste($gammel, $resultat): void {
+    if (!er_obj($resultat)) return;
+    foreach (self::LAAST as [$liste, $idk, $under, $bareSletting, $kode, $melding]) {
+      $for = self::laastePoster($gammel, $liste, $idk, $under); if (!$for) continue;
+      $etter = self::laastePoster($resultat, $liste, $idk, $under);
+      foreach ($for as $n => $gml) {
+        $nye = $etter[$n] ?? [];
+        /* Slettet, eller en kopi med samme id er lagt ved siden av (flere enn før). */
+        if (!$nye || count($nye) > max(1, count($gml))) feil($kode, $melding, 409);
+        if ($bareSletting) continue;
+        $a = $gml; $b = $nye; sort($a); sort($b);
+        if ($a !== $b) feil($kode, $melding, 409);
+      }
+    }
+  }
+
   /* Innstillinger for landingsplassen. Endres bare av ledelsen (Safety Manager, landingsplassjef, ansvarlig leder og CMM) og de med Full SMS-meny. */
   const INNSTILLINGER = ['hotspots', 'lightCfg', 'movements', 'drvAuth', 'snowPlan', 'lvp', 'rffs', 'overload', 'procChecks', 'csReviews', 'actors', 'progReview', 'tempDrive', 'matrix', 'authority', 'atmLocal', 'frist', 'esk', 'indLocal', 'indCustom', 'deputies', 'deputiesP', 'seeAll', 'deptStd', 'map',
     'roles', 'boards', 'hazLib', 'audits', 'auditUse', 'rnames', 'docTypesLocal', 'notifyDrills', 'ind', 'atm', 'site', 'version', 'annual', 'acceptCrit', 'smAccept', 'smHandovers', 'goals', 'suppliers'];
@@ -150,50 +205,13 @@ final class Sms {
       $f = self::fortrolig($aid);
       $resultat = Fletting::bruk($ny ? new stdClass() : $gammel, $patch, true);
 
-      /* Journalen: innførsler kan ikke endres eller fjernes. */
-      $forJ = []; foreach ((array)felt($gammel, 'journal', []) as $j) if (er_obj($j) && is_string(felt($j, 'id'))) $forJ[$j->id] = J($j);
-      $etterJ = []; foreach ((array)felt($resultat, 'journal', []) as $j) if (er_obj($j) && is_string(felt($j, 'id'))) $etterJ[$j->id] = $j;
-      foreach ($forJ as $id => $tekst) if (!isset($etterJ[$id]) || J($etterJ[$id]) !== $tekst) feil('journal', 'Innførsler i journalen kan ikke endres eller slettes i ettertid.', 409);
-      foreach ($etterJ as $id => $j) if (!isset($forJ[$id])) Db::q('INSERT IGNORE INTO journal (landingsplass_id, post_id, data, lagret_at, lagret_av) VALUES (?,?,?,?,?)', [$aid, $id, J($j), naa(), $u['id']]);
-
-      /* Kompetansehistorikk (1.40.0, ADR.OR.D.035(d)(5) og (7)): en registrering som endres eller fjernes, arkiveres her på serveren.
-         Historikken kan ikke endres eller slettes, slik at opplæring og kjøretillatelser kan dokumenteres i hele oppbevaringstiden. */
+      /* Låste registre (journal, baneforhold, vilt, NOTAM, lys, responstid, brudd på kjøreregler, vedlikehold): sjekkes samlet i laaste().
+         Kompetansehistorikken (1.40.0, ADR.OR.D.035(d)(5) og (7)) arkiveres her på serveren og kan ikke endres eller slettes. */
       self::kompetanseHistorikk($gammel, $resultat, $u);
       self::vedlikeholdslogg($gammel, $resultat);
-      /* Rapporter om baneforhold (1.54.0, ADR.OPS.A.065): en sendt rapport kan ikke endres eller slettes. */
-      $forR = []; foreach ((array)felt($gammel, 'rcr', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forR[$x->id] = J($x);
-      $etterR = []; foreach ((array)felt($resultat, 'rcr', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterR[$x->id] = J($x);
-      foreach ($forR as $id => $t) if (!isset($etterR[$id]) || $etterR[$id] !== $t) feil('rcr', 'Rapporter om baneforhold kan ikke endres eller slettes. Send en ny rapport.', 409);
-      /* Kjøretillatelser (1.63.0, AMC1 ADR.OPS.B.024(e)): et registrert brudd på kjørereglene kan ikke endres eller fjernes. */
-      $forK = []; foreach ((array)felt($gammel, 'drvAuth', []) as $x) if (er_obj($x)) foreach ((array)felt($x, 'viol', []) as $v) if (er_obj($v) && is_string(felt($v, 'id'))) $forK[felt($x, 'id') . '|' . $v->id] = J($v);
-      $etterK = []; foreach ((array)felt($resultat, 'drvAuth', []) as $x) if (er_obj($x)) foreach ((array)felt($x, 'viol', []) as $v) if (er_obj($v) && is_string(felt($v, 'id'))) $etterK[felt($x, 'id') . '|' . $v->id] = J($v);
-      foreach ($forK as $id => $t) if (!isset($etterK[$id]) || $etterK[$id] !== $t) feil('drvAuth', 'Registrerte brudd på kjørereglene kan ikke endres eller fjernes.', 409);
-      /* Responstidsprøver (1.78.0, AMC5 ADR.OPS.B.010(a)(2)): en registrert prøve kan ikke endres eller slettes. */
-      $forR = []; foreach ((array)felt($gammel, 'rffsTime', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forR[$x->id] = J($x);
-      $etterR = []; foreach ((array)felt($resultat, 'rffsTime', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterR[$x->id] = J($x);
-      foreach ($forR as $id => $t) if (!isset($etterR[$id]) || $etterR[$id] !== $t) feil('rffsTime', 'Registrerte responstidsprøver kan ikke endres eller slettes. Registrer en ny prøve.', 409);
-      /* Lyskontroller (1.71.0, ADR.OPS.C.015(g)): en registrert kontroll kan ikke endres eller slettes. */
-      $forL = []; foreach ((array)felt($gammel, 'lightChk', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forL[$x->id] = J($x);
-      $etterL = []; foreach ((array)felt($resultat, 'lightChk', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterL[$x->id] = J($x);
-      foreach ($forL as $id => $t) if (!isset($etterL[$id]) || $etterL[$id] !== $t) feil('lightChk', 'Registrerte lyskontroller kan ikke endres eller slettes. Registrer en ny kontroll.', 409);
-      /* Omgivelser (1.75.0, ADR.OPS.B.075): en registrering kan ikke slettes. */
-      $etterO = []; foreach ((array)felt($resultat, 'safeguard', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterO[$x->id] = true;
-      foreach ((array)felt($gammel, 'safeguard', []) as $x) if (er_obj($x) && is_string(felt($x, 'id')) && !isset($etterO[$x->id])) feil('safeguard', 'En registrering om omgivelsene kan ikke slettes. Lukk den i stedet.', 409);
-      /* NOTAM (1.66.0, ADR.OPS.A.057(f)): en registrert NOTAM kan ikke slettes. */
-      $etterN = []; foreach ((array)felt($resultat, 'notams', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterN[$x->id] = true;
-      foreach ((array)felt($gammel, 'notams', []) as $x) if (er_obj($x) && is_string(felt($x, 'id')) && !isset($etterN[$x->id])) feil('notams', 'En registrert NOTAM kan ikke slettes. Send en ny NOTAM som erstatter eller kansellerer den.', 409);
-      /* Viltloggen (1.61.0, GM4 ADR.OPS.B.020): en innførsel kan ikke endres eller slettes. */
-      $forV = []; foreach ((array)felt($gammel, 'wildLog', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forV[$x->id] = J($x);
-      $etterV = []; foreach ((array)felt($resultat, 'wildLog', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterV[$x->id] = J($x);
-      foreach ($forV as $id => $t) if (!isset($etterV[$id]) || $etterV[$id] !== $t) feil('wildLog', 'Innførsler i viltloggen kan ikke endres eller slettes. Registrer en ny observasjon.', 409);
-      /* Oversendt viltdata (1.90.0, BSL E 4-1 § 10 (1) b): en oversendelse kan ikke endres eller slettes. */
-      $forS = []; foreach ((array)felt($gammel, 'wildSent', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forS[$x->id] = J($x);
-      $etterS = []; foreach ((array)felt($resultat, 'wildSent', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterS[$x->id] = J($x);
-      foreach ($forS as $id => $t) if (!isset($etterS[$id]) || $etterS[$id] !== $t) feil('wildSent', 'En registrert oversendelse av viltdata kan ikke endres eller slettes. Registrer en ny.', 409);
-      /* Vurdering av viltfaren (1.93.0, ADR.OPS.B.020(a) og GM1): en vurdering kan ikke endres eller slettes. */
-      $forA = []; foreach ((array)felt($gammel, 'wildAssess', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $forA[$x->id] = J($x);
-      $etterA = []; foreach ((array)felt($resultat, 'wildAssess', []) as $x) if (er_obj($x) && is_string(felt($x, 'id'))) $etterA[$x->id] = J($x);
-      foreach ($forA as $id => $t) if (!isset($etterA[$id]) || $etterA[$id] !== $t) feil('wildAssess', 'En vurdering av viltfaren kan ikke endres eller slettes. Gjør en ny vurdering.', 409);
+      self::laaste($gammel, $resultat);
+      $forJ = []; foreach ((array)felt($gammel, 'journal', []) as $j) if (er_obj($j) && is_string(felt($j, 'id'))) $forJ[$j->id] = true;
+      foreach ((array)felt($resultat, 'journal', []) as $j) if (er_obj($j) && is_string(felt($j, 'id')) && !isset($forJ[$j->id])) { $forJ[$j->id] = true; Db::q('INSERT IGNORE INTO journal (landingsplass_id, post_id, data, lagret_at, lagret_av) VALUES (?,?,?,?,?)', [$aid, $j->id, J($j), naa(), $u['id']]); }
       /* Rollekombinasjoner (EASA): stoppes før noe lagres. */
       if (!$admin) Rollekombinasjoner::sjekkRegister($u, $aid, $gammel, $resultat);
       /* Aksept, godkjenning og lukking: rollen sjekkes, og navn og tid settes her (K1, K4). */
@@ -229,7 +247,8 @@ final class Sms {
   /* Sikkerhetsmelding til en annen landingsplass: legges i innboksen der, uten at avsenderen får tilgang til landingsplassen. */
   public static function innboks(array $u, string $fra, string $til, $msg): void {
     if (!Tilgang::kanSkrive($u, $fra) || !(Tilgang::isMgmtAt($u, $fra) || Tilgang::smAt($u, $fra) || Tilgang::hasFull($u))) nekt('Bare ledelsen kan sende sikkerhetsmeldinger til andre landingsplasser.');
-    if (!Landingsplasser::finnes($til) || $til === $fra) feil('not_found', 'Mottakeren finnes ikke.', 404);
+    /* Gjennomgang 13.12.2026: mottakeren må høre til samme kunde som avsenderplassen. Ellers svarer serveren som om plassen ikke finnes. */
+    if (!Landingsplasser::finnes($til) || $til === $fra || !Landingsplasser::sammeKunde(['airportIds' => [$fra]], $til)) feil('not_found', 'Mottakeren finnes ikke.', 404);
     if (!er_obj($msg) || strlen(J($msg)) > 200000) feil('invalid', 'Ugyldig melding.');
     $m = kopi($msg); $m->id = 'in-' . substr(bin2hex(random_bytes(6)), 0, 10); $m->fromAid = $fra; $m->fromName = (string)felt(Landingsplasser::hent($fra), 'name', $fra);
     $m->by = $u['navn']; $m->at = (new DateTime('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d\TH:i'); $m->status = 'Ny';

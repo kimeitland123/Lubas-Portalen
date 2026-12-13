@@ -1317,7 +1317,8 @@ function viewFeedback(local) {
   if (local) return `<section class="card p-4 mb-4 flex flex-wrap items-center justify-between gap-3"><p class="text-sm text-muted max-w-[70ch]">Forslag fra brukerne på landingsplassen. Safety Manager svarer og merker behandlet, avviser, eller sender videre til Master Admin med en begrunnelse. Feil går rett til Master Admin.</p>${bar}</section>${table}`;
   return `${head('Master Admin', 'Tilbakemeldinger', 'Feil meldt med «Meld feil eller forslag», og forslag Safety Manager har sendt videre. Listen hentes på nytt hver gang siden åpnes.', bar)}${table}`;
 }
-const csvCell = v => { const t = String(v ?? '').replace(/"/g, '""'); return /[";\n\r]/.test(t) ? `"${t}"` : t; };
+/* Gjennomgang 13.12.2026: en celle som begynner med =, +, -, @ eller tabulator, får en apostrof foran, så regnearket viser teksten og ikke regner den ut som en formel. */
+const csvCell = v => { let t = String(v ?? ''); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(t)) t = "'" + t; t = t.replace(/"/g, '""'); return /[";\n\r]/.test(t) ? `"${t}"` : t; };
 function feedbackCsv() {
   const rows = [['Tid', 'Type', 'Status', 'Melding', 'Side', 'Landingsplass', 'Fra', 'Tilgang', 'Versjon', 'Via Safety Manager', 'Begrunnelse/svar']].concat((S.feedback || []).map(f => [new Date(f.at).toLocaleString('nb-NO'), f.kind, f.status || 'ny', f.text, f.page, f.airport, f.by, f.role, f.version, f.forwardedBy || '', f.forwardNote || f.answer || '']));
   return '﻿' + [...rows].map(r => r.map(csvCell).join(';')).join('\r\n');

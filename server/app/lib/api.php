@@ -53,7 +53,7 @@ final class Api {
         register_shutdown_function(static function () { if (function_exists('fastcgi_finish_request')) fastcgi_finish_request(); ignore_user_abort(true); @set_time_limit(600); try { Nattkopi::hvisTid(); } catch (Throwable $e) { error_log('LPP kopi utenfor: ' . $e->getMessage()); }
           /* 1.28.0: de daglige varslene, når cron ikke er satt opp. */
           try { Varslinger::hvisTid(); } catch (Throwable $e) { error_log('LPP varsler: ' . $e->getMessage()); } });
-        return ['user' => Brukere::pub($me), 'airports' => (object)Landingsplasser::synlige($me), 'meta' => (object)array_diff_key(Sentralt::alle(), ['logo' => 1])] + Brukeradmin::stab($me);
+        return ['user' => Brukere::pub($me), 'airports' => (object)Landingsplasser::synlige($me), 'meta' => (object)array_diff_key(Sentralt::alle(), Sentralt::INTERNE)] + Brukeradmin::stab($me);
       case 'kunder': return Kunder::liste($me);
       case 'kundePut': return Kunder::lagre($me, felt($a, 'k'));
       /* Oppstartsskjema (Excel): mal, kontroll uten lagring, og oppretting. Bare Master Admin. */
@@ -66,7 +66,9 @@ final class Api {
       case 'airportMods': return Tjenester::moduler($me, self::s($a, 'aid', 60), felt($a, 'mods'));
       case 'airportNames':
         if (!(Tilgang::isMgmt($me) || Tilgang::isSmUser($me) || Tilgang::hasFull($me) || $me['rolle'] === 'admin')) nekt();
-        $o = []; foreach (Landingsplasser::alle() as $id => $x) if (!felt($x, 'archived')) $o[] = ['id' => (string)$id, 'name' => (string)felt($x, 'name', $id)]; return $o;
+        /* Gjennomgang 13.12.2026: bare plasser hos samme kunde som brukerens egne plasser. Navn på andre kunders plasser sendes ikke til nettleseren. */
+        $alle = Landingsplasser::alle(); $kunder = Landingsplasser::kunderFor($me, $alle);
+        $o = []; foreach ($alle as $id => $x) if (!felt($x, 'archived') && ($me['rolle'] === 'admin' || isset($kunder[Landingsplasser::kunde($x)]))) $o[] = ['id' => (string)$id, 'name' => (string)felt($x, 'name', $id)]; return $o;
       case 'metaPut': Tjenester::lagreSentralt($me, self::liste($a, 'items')); return ['ok' => true];
 
       case 'modGet': { $m = self::mod($a); $aid = self::s($a, 'aid', 60); return ['data' => Tjenester::hentModul($me, $m, $aid), 'versjon' => Register::versjon($m, $aid)]; }

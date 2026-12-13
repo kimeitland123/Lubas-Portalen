@@ -227,26 +227,32 @@ final class Tjenester {
     Logg::skriv('file.put', 'filer', $ref, ['airport' => $aid, 'name' => $navn, 'size' => (int)$fil['size']], $me);
     return ['ref' => $ref, 'name' => $navn, 'type' => $type, 'size' => (int)$fil['size']];
   }
+  /* Gjennomgang 13.12.2026: typen kommer fra nettleseren som lastet opp filen. Typer som kan kjøre skript når filen åpnes i nettleseren (HTML, SVG, XML, JavaScript),
+     sendes som en vanlig fil til nedlasting. Filen og typen som er lagret, endres ikke. */
+  public static function trygType(string $t): string {
+    $t = strtolower(trim(explode(';', $t)[0]));
+    if (!preg_match('#^[a-z0-9.+-]+/[a-z0-9.+-]+$#', $t) || preg_match('#^(text/(html|xml|xsl|javascript|ecmascript)|application/(xml|javascript|x-javascript|ecmascript|x-shockwave-flash)|.+\+xml)$#', $t)) return 'application/octet-stream';
+    return $t;
+  }
   public static function hentFil(array $me, string $aid, string $ref): array {
     if (!Tilgang::kanLese($me, $aid)) nekt('Du har ikke tilgang til denne filen.');
     $r = Db::rad('SELECT * FROM filer WHERE ref=? AND landingsplass_id=?', [$ref, $aid]); if (!$r) feil('not_found', 'Filen finnes ikke.', 404);
     if (Dokumenttilgang::filSkjult($me, $aid, $ref)) nekt('Filen hører til en versjon som ikke er godkjent ennå.');
     $sti = self::filmappe($aid) . '/' . fs_navn($ref); if (!is_file($sti)) feil('not_found', 'Filen mangler i fillageret.', 404);
-    return ['sti' => $sti, 'navn' => $r['navn'], 'type' => $r['type']];
+    return ['sti' => $sti, 'navn' => $r['navn'], 'type' => self::trygType((string)$r['type'])];
   }
 
   /* ---------- Til myndigheten: rapporter registrert som sendt (landingsplassens eget register) ----------
      1.25.0: én logg for begge myndigheter. LT = Luftfartstilsynet (EASA og BSL), MIL = militær luftfartsmyndighet (militær plass).
      Myndighetene bruker ikke portalen. Meldinger og rapporter lastes ned og sendes utenfor portalen; her registrerer
      Safety Manager hva som er sendt, med referanse. Tabellen mlfm_saker har historisk navn. Eldre rader for MLFM blir liggende, men vises ikke. */
-  private static function sak(array $r): array { $d = (array)JD($r['data']); $d['html'] = $r['html'] ? true : false; return $d; }
+  private static function sak(array $r): array { $d = (array)JD($r['data']); $d['html'] = (bool)$r['har_html']; return $d; }
+  /* Gjennomgang 13.12.2026: bare plassene brukeren kan lese hentes fra databasen, og uten selve rapporten (html, opptil 5 MB per rad). Før ble alle rader for alle plasser lest. */
   public static function ltListe(array $me, ?string $aid): array {
+    $plasser = array_values(array_filter($aid !== null ? [$aid] : (array)($me['airportIds'] ?? []), fn($a) => is_string($a) && Tilgang::kanLese($me, $a)));
+    if (!$plasser) return [];
     $out = [];
-    foreach (Db::rader("SELECT * FROM mlfm_saker WHERE myndighet IN ('LT','MIL') ORDER BY sendt_at DESC") as $r) {
-      $lp = $r['landingsplass_id'];
-      if ($aid && $lp !== $aid) continue;
-      if (Tilgang::kanLese($me, $lp)) $out[] = self::sak($r);
-    }
+    foreach (Db::rader("SELECT data, html IS NOT NULL AS har_html FROM mlfm_saker WHERE myndighet IN ('LT','MIL') AND landingsplass_id IN (" . implode(',', array_fill(0, count($plasser), '?')) . ') ORDER BY sendt_at DESC', $plasser) as $r) $out[] = self::sak($r);
     return $out;
   }
   public static function ltRegistrer(array $me, $x): array {
@@ -268,7 +274,7 @@ final class Tjenester {
   }
   public static function ltSett(array $me, string $id, $patch, $entry): void {
     Db::tx(function () use ($me, $id, $patch, $entry) {
-      $r = Db::rad("SELECT * FROM mlfm_saker WHERE id=? AND myndighet IN ('LT','MIL') FOR UPDATE", [$id]); if (!$r) feil('not_found', 'Rapporten finnes ikke.', 404);
+      $r = Db::rad("SELECT id, landingsplass_id, data FROM mlfm_saker WHERE id=? AND myndighet IN ('LT','MIL') FOR UPDATE", [$id]); if (!$r) feil('not_found', 'Rapporten finnes ikke.', 404);
       $d = JD($r['data']);
       if (!Tilgang::kanSkrive($me, $r['landingsplass_id'])) nekt('Rapporten gjelder ikke din landingsplass.');
       if (!Tilgang::smAt($me, $r['landingsplass_id'])) nekt('Bare Safety Manager oppdaterer rapporter til myndigheten.');
@@ -377,7 +383,11 @@ final class Tjenester {
   }
 
   /* ---------- Tilbakemeldinger ---------- */
-  private static function fbMin(object $x, array $me): bool { return (felt($x, 'to') === 'sm' && Tilgang::har($me, (string)felt($x, 'airportId', ''))) || (felt($x, 'forwardedById') && felt($x, 'forwardedById') === $me['id']); }
+  /* Gjennomgang 13.12.2026: Safety Manager på plassen, ikke hvem som helst med tilgang til plassen som er Safety Manager et annet sted. */
+  private static function fbMin(object $x, array $me): bool { return (felt($x, 'to') === 'sm' && Tilgang::smAt($me, (string)felt($x, 'airportId', ''))) || (felt($x, 'forwardedById') && felt($x, 'forwardedById') === $me['id']); }
+  /* Feltene Safety Manager kan sette når et forslag behandles eller sendes videre. Meldingen, plassen og hvem som meldte, endres ikke (gjennomgang 13.12.2026).
+     Hvem som behandlet eller sendte videre, settes av serveren. */
+  const FB_SM = ['to', 'status', 'answer', 'doneAt', 'doneBy', 'forwardedAt', 'forwardedBy', 'forwardedById', 'forwardNote'];
   public static function fbListe(array $me): array {
     if (!($me['rolle'] === 'admin' || Tilgang::isSmUser($me))) nekt('Bare Master Admin og Safety Manager ser tilbakemeldingene.');
     $out = [];
@@ -397,7 +407,19 @@ final class Tjenester {
     Db::tx(function () use ($me, $id, $patch) {
       $r = Db::rad('SELECT data FROM tilbakemeldinger WHERE id=? FOR UPDATE', [$id]); if (!$r) return; $x = JD($r['data']);
       if ($me['rolle'] !== 'admin' && !self::fbMin($x, $me)) nekt('Forslaget gjelder ikke din landingsplass.');
-      foreach (get_object_vars(er_obj($patch) ? $patch : new stdClass()) as $k => $v) if (!in_array($k, ['id', 'byId', 'by', 'at'], true)) $x->$k = $v;
+      $admin = $me['rolle'] === 'admin';
+      foreach (get_object_vars(er_obj($patch) ? $patch : new stdClass()) as $k => $v) {
+        if (in_array($k, ['id', 'byId', 'by', 'at'], true)) continue;
+        if (!$admin) {
+          if (!in_array($k, self::FB_SM, true)) nekt('Safety Manager endrer bare status, svar og videresending.');
+          if ($v !== null && (!is_scalar($v) || mb_strlen((string)$v) > 5000)) feil('invalid', 'Ugyldig verdi: ' . $k);
+          if ($k === 'to' && !in_array($v, ['sm', 'master'], true)) feil('invalid', 'Ugyldig mottaker.');
+          if ($k === 'forwardedById') $v = $me['id'];
+          if ($k === 'forwardedBy') $v = $me['navn'];
+          if ($k === 'doneBy') $v = $me['epost'];
+        }
+        $x->$k = $v;
+      }
       Db::q('UPDATE tilbakemeldinger SET data=? WHERE id=?', [J($x), $id]);
       Logg::skriv('feedback.set', 'feedback', $id, ['status' => felt($patch, 'status'), 'to' => felt($patch, 'to')], $me);
     });

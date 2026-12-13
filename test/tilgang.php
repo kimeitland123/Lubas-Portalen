@@ -321,6 +321,22 @@ T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(
 try { $pdo->exec("UPDATE journal SET data='x'"); T::sjekk(false, 'databasen stopper endring i journalen'); } catch (PDOException $e) { T::sjekk(true, 'databasen stopper endring i journalen'); }
 try { $pdo->exec("DELETE FROM logg"); T::sjekk(false, 'databasen stopper sletting i loggen'); } catch (PDOException $e) { T::sjekk(true, 'databasen stopper sletting i loggen'); }
 
+echo "== Låste registre: kopi med samme id (gjennomgang 13.12.2026)\n";
+/* En låst post kunne skjules bak en kopi med samme id: [endret post, opprinnelig post] i én liste. Serveren teller nå hver id. */
+$sd = $smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data;
+foreach (['wildLog' => 'species', 'rcr' => 'rwy', 'rffsTime' => 'to', 'lightChk' => 'note', 'wildSent' => 'rcpt'] as $liste => $felt) {
+  $orig = $sd->$liste[0]; $fals = clone $orig; $fals->$felt = 'Forfalsket';
+  T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch([$liste => ['t' => 'set', 'v' => array_merge([$fals, $orig], array_slice($sd->$liste, 1))]])], "$liste: en endret kopi foran den låste posten stoppes", 409);
+  T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch([$liste => ['t' => 'set', 'v' => array_merge($sd->$liste, [$fals])]])], "$liste: en endret kopi bak den låste posten stoppes", 409);
+}
+$vOrig = $sd->vehicles[0]; $vFals = json_decode(json_encode($vOrig)); $vFals->recs[0]->items = 'Forfalsket';
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['vehicles' => ['t' => 'set', 'v' => [$vFals, $vOrig]]])], 'kjøretøy: et kjøretøy med endrede registreringer ved siden av det opprinnelige stoppes', 409);
+$dOrig = $sd->drvAuth[0]; $dFals = json_decode(json_encode($dOrig)); $dFals->viol[0]->sev = 'serious';
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['drvAuth' => ['t' => 'set', 'v' => [$dFals, $dOrig]]])], 'kjøretillatelser: en kopi med endret brudd stoppes', 409);
+$vlNy = ['id' => 'VL-T9', 'at' => '2026-12-13T08:00', 'species' => 'Kråke', 'count' => 2, 'loc' => '', 'act' => 'none', 'actTxt' => '', 'res' => '', 'note' => '', 'by' => 'Sara Alfa', 'createdBy' => $smA->user['id'], 'saved' => naa()];
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['wildLog' => ['t' => 'set', 'v' => array_merge($sd->wildLog, [$vlNy])]])], 'en ny innførsel med egen id kan fortsatt legges til');
+T::sjekk(count($smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data->wildLog) === count($sd->wildLog) + 1, 'viltloggen har den nye innførselen og ingen kopier');
+
 echo "== Brukeradministrasjon\n";
 T::tillatt($smA, 'userCreate', ['b' => ['email' => 'ny.a@test.no', 'name' => 'Ny Alfa', 'role' => 'user', 'airportIds' => ['lp-a']]], 'Safety Manager oppretter bruker på egen landingsplass');
 T::nektet($smA, 'userCreate', ['b' => ['email' => 'ny.b@test.no', 'name' => 'Ny Bravo', 'role' => 'user', 'airportIds' => ['lp-b']]], 'Safety Manager oppretter ikke bruker på annen landingsplass');
@@ -833,6 +849,40 @@ T::sjekk(substr((string)($ny->at ?? ''), 0, 10) === gmdate('Y-m-d') && $ny->ok, 
 $n1 = (int)$pdo->query("SELECT COUNT(*) FROM logg WHERE handling='kopi.ekstern'")->fetchColumn(); $smA->kall('start');
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM logg WHERE handling='kopi.ekstern'")->fetchColumn() === $n1, 'samme døgn lages ingen ny kopi');
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM logg WHERE handling IN ('kopi.nokkel','kopi.epost','kopi.ekstern','kopi.manuell')")->fetchColumn() >= 4, 'nøkkel, adresse og kopi står i loggen');
+
+echo "== Kunder holdes fra hverandre (gjennomgang 13.12.2026)\n";
+$k2 = T::tillatt($adm, 'kundePut', ['k' => ['navn' => 'Kunde To AS']], 'Master Admin oppretter en kunde til');
+T::tillatt($adm, 'airportsPut', ['items' => [$lp('lp-k2', 'Kilo To', ['mil' => true, 'kunde' => $k2->id ?? ''])]], 'Master Admin oppretter en plass hos den andre kunden');
+$navn = array_column((array)$smA->kall('airportNames'), 'id');
+T::sjekk(in_array('lp-b', $navn, true) && !in_array('lp-k2', $navn, true), 'ledelsen ser bare navn på plasser hos samme kunde');
+T::sjekk(in_array('lp-k2', array_column((array)$adm->kall('airportNames'), 'id'), true), 'Master Admin ser alle plassene');
+T::nektet($smA, 'smsInbox', ['from' => 'lp-a', 'to' => 'lp-k2', 'msg' => ['title' => 'Til en annen kunde', 'text' => 'x']], 'sikkerhetsmelding til en annen kundes plass stoppes', 404);
+T::tillatt($smA, 'smsInbox', ['from' => 'lp-a', 'to' => 'lp-b', 'msg' => ['title' => 'Til samme kunde', 'text' => 'x']], 'sikkerhetsmelding til en plass hos samme kunde virker');
+
+echo "== Driftsdata sendes ikke til alle (gjennomgang 13.12.2026)\n";
+$pdo->prepare('INSERT INTO sentralt (id, doc, updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE doc=VALUES(doc)')->execute(['kopioppsett', json_encode(['id' => 'kopioppsett', 'epost' => 'eier@test.no']), naa()]);
+$meta = (array)$uA->kall('start')->meta;
+T::sjekk(!array_intersect(array_keys($meta), ['kopioppsett', 'kopistatus', 'kopinokkel', 'varselkjoring', 'testdata', 'logo']), 'startdataene har ikke kopioppsett, kopistatus, kopinøkkel, varselkjøring eller testdatamerket');
+T::sjekk(!str_contains(json_encode($meta), 'eier@test.no'), 'mottakeren av kopien utenfor webhotellet sendes ikke til brukerne');
+
+echo "== Tilbakemeldinger (gjennomgang 13.12.2026)\n";
+$fb = T::tillatt($uA, 'fbAdd', ['x' => ['kind' => 'Forslag', 'text' => 'Knappen virker ikke', 'page' => 'sms', 'airportId' => 'lp-a', 'to' => 'sm']], 'bruker sender et forslag');
+T::nektet($smA, 'fbSet', ['id' => $fb->id, 'patch' => ['airportId' => 'lp-b']], 'Safety Manager flytter ikke forslaget til en annen plass');
+T::nektet($smA, 'fbSet', ['id' => $fb->id, 'patch' => ['text' => 'Endret melding']], 'Safety Manager endrer ikke meldingen');
+T::nektet($smB, 'fbSet', ['id' => $fb->id, 'patch' => ['status' => 'behandlet']], 'Safety Manager på Bravo behandler ikke forslag fra Alfa');
+T::tillatt($smA, 'fbSet', ['id' => $fb->id, 'patch' => ['status' => 'behandlet', 'doneAt' => naa(), 'doneBy' => 'noen.annen@test.no', 'answer' => 'Rettet']], 'Safety Manager behandler forslaget');
+$fbx = array_values(array_filter((array)$smA->kall('fbList'), fn($x) => $x->id === $fb->id))[0] ?? null;
+T::sjekk($fbx && $fbx->doneBy === $smA->epost && $fbx->text === 'Knappen virker ikke' && $fbx->airportId === 'lp-a', 'serveren fører hvem som behandlet, og meldingen og plassen står');
+
+echo "== Filtype ved nedlasting (gjennomgang 13.12.2026)\n";
+$tmp = tempnam(sys_get_temp_dir(), 'lpp'); file_put_contents($tmp, '<script>alert(1)</script>');
+[, $j] = $uA->raa('filePut', null, true, ['aid' => 'lp-a', 'fil' => new CURLFile($tmp, 'text/html', 'side.html')]); @unlink($tmp); $href = $j->r->ref ?? '';
+$hode = []; $ch = curl_init(Klient::url() . '/api.php');
+curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-LPP-CSRF: ' . $uA->csrf()], CURLOPT_COOKIEFILE => $uA->jar(), CURLOPT_POSTFIELDS => json_encode(['f' => 'fileGet', 'a' => ['aid' => 'lp-a', 'ref' => $href]]),
+  CURLOPT_HEADERFUNCTION => function ($c, $l) use (&$hode) { $p = explode(':', $l, 2); if (count($p) === 2) $hode[strtolower(trim($p[0]))] = trim($p[1]); return strlen($l); }]);
+$innhold = (string)curl_exec($ch); $kode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+T::sjekk($kode === 200 && rawurldecode($hode['x-lpp-type'] ?? '') === 'application/octet-stream' && $innhold === '<script>alert(1)</script>', 'en HTML-fil lastes ned som vanlig fil, ikke som nettside, og innholdet er uendret');
+T::sjekk((string)$pdo->query('SELECT type FROM filer WHERE ref=' . $pdo->quote($href))->fetchColumn() === 'text/html', 'typen som er lagret, endres ikke');
 
 echo "== Personvern: innsyn og anonymisering (1.22.0)\n";
 $for90 = array_values(array_filter($smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data->reports, fn($x) => $x->id === 'RAP-2026-090'))[0];
