@@ -80,7 +80,17 @@ def bsl_innhold(innhold):
                 ['arb', 'Anleggs- og vedlikeholdsarbeid, stengte områder og midlertidige hindre (veiledningen til § 7 (1))'],
                 ['rapp', 'Opplysningene fartøysjefen trenger, er rapportert til lufttrafikktjenesten eller flyplassjefen (§ 7 (1))']]))
     innhold['checks'].append(dict(pbase, id='k-b-insv', title='Inspeksjon som grunnlag for vedlikehold av ferdselsområdet', intervalDays=None, freq='Settes lokalt',
-        ref='BSL E 4-2 § 6 (5)', henvisning='BSL E 4-2 § 6 (5)', note='Grunnlag for vedlikehold etter §§ 8–13.'))
+        ref='BSL E 4-2 § 6 (5)', henvisning='BSL E 4-2 § 6 (5)', note='Grunnlag for vedlikehold etter §§ 8–13.',
+        # 1.87.0: sjekkpunkter for vedlikeholdet etter BSL E 4-2 § 8, § 10–§ 13, § 15, § 16 og § 20.
+        points=[['avr', 'Vannavrenning gir tilstrekkelig friksjon, og rullebanen har god friksjon og lav rullemotstand (§ 8 (2) og (3))'],
+                ['tekst', 'Stor flyplass: overflateteksturen på rullebaner med fast dekke er målt, og riller er kontrollert for jevnhet, bredde og dybde (§ 8 (4))'],
+                ['sik', 'Sikkerhetsområdene: ujevnheter jevnet ut, løse steiner, fremmede objekter, busker og trær fjernet, og overgangen til banen holdt, også om vinteren (§ 10)'],
+                ['hind', 'Hinderflatene er hinderfrie, og vegetasjon og objekter som trenger gjennom, er fjernet (§ 11)'],
+                ['inst', 'Områdene ved navigasjons-, kommunikasjons-, overvåkings- og meteorologisk utstyr er vedlikeholdt (§ 12)'],
+                ['skilt', 'Skilt og merking holder kravene til utforming og synlighet (§ 13)'],
+                ['merk', 'Merkingen skader ikke luftfartøy og er godt synlig i alle forhold plassen brukes i (§ 15)'],
+                ['terskel', 'Midlertidig flyttet terskel er merket med tverrlinje, ^-tegn og piler etter vedlegg 2 (§ 16)'],
+                ['sno', 'Snødekte områder: rullebanekant og terskel merket ved dårlig kontrast, flyttet terskel over 60 m alltid merket, og røde linjer på snø der det trengs (§ 20)']]))
     innhold['checks'].append(dict(cbase, id='k-b-ovp', title='Praktisk øvelse for brann- og redningspersonellet', intervalDays=None, freq='Regelmessig (settes lokalt)',
         ref='BSL E 4-4 § 16 (1)', henvisning='BSL E 4-4 § 16 (1)', owner='Leder brann og redning', debrief=True,
         note='Øvelsene tilpasses luftfartøyene som bruker plassen og utstyret plassen har, og skal blant annet omfatte brann i drivstoff under trykk.'))
