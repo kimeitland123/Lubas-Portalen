@@ -277,6 +277,14 @@ T::sjekk(!property_exists($smsRaa('lp-a'), 'movements'), 'vanlig bruker kan ikke
 T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['movements' => $arr($mv)])], 'Safety Manager registrerer flybevegelser');
 T::sjekk(($smsRaa('lp-a')->movements[0]->n ?? 0) === 120, 'flybevegelsene er lagret');
 
+echo "== Lysstatus (1.71.0)\n";
+$lk = ['id' => 'LK-T1', 'at' => '2026-12-12T18:00', 'rwy' => 'RW-1', 'rows' => [['el' => 'LE-1', 'us' => 3, 'adj' => false, 'bar' => false]], 'note' => '', 'by' => 'Bjørn', 'createdBy' => $uA->user['id'], 'saved' => naa()];
+T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['lightCfg' => ['t' => 'set', 'v' => ['rwys' => []]]])], 'bruker sender oppsett av lyselementer');
+T::sjekk(!property_exists($smsRaa('lp-a'), 'lightCfg'), 'vanlig bruker kan ikke sette opp lyselementer (ignorert)');
+T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['lightChk' => $arr($lk)])], 'bruker registrerer en lyskontroll');
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['lightChk' => $arr(array_merge($lk, ['rows' => [['el' => 'LE-1', 'us' => 0, 'adj' => false, 'bar' => false]]]), $lk)])], 'en registrert lyskontroll kan ikke endres', 409);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['lightChk' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['LK-T1'], 'nw' => [], 'order' => []]])], 'en registrert lyskontroll kan ikke slettes', 409);
+
 echo "== Journal\n";
 $j1 = ['id' => 'j1', 'at' => '2026-12-10T10:00:00Z', 'by' => 'Bjørn Alfa', 'kind' => 'post', 'text' => 'Vaktskifte', 'ref' => ''];
 T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['journal' => ['t' => 'arr', 'id' => 'id', 'up' => [$j1], 'rm' => [], 'nw' => ['j1'], 'order' => ['j1']]])], 'ny post i journalen');

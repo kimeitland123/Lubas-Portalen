@@ -1315,6 +1315,7 @@ function LPP_open(ref) {
   if (kind === 'cs') { LPP_go('endringer'); return csForm(id); }
   if (kind === 'proc') { UI.sikTab = 'prosedyrer'; return LPP_go('sikring'); }
   if (kind === 'rcr') { UI.sikTab = 'baneforhold'; return LPP_go('sikring'); }
+  if (kind === 'lys') { UI.sikTab = 'lys'; return LPP_go('sikring'); }
   if (kind === 'notam') { UI.sikTab = 'notam'; LPP_go('sikring'); return id ? notamForm(id) : undefined; }
   if (kind === 'ovl') { UI.sikTab = 'overlast'; LPP_go('sikring'); return id ? overloadForm(id) : undefined; }
   if (kind === 'veh') { UI.sikTab = 'kjoretoy'; LPP_go('sikring'); return vehicleForm(id); }
@@ -2355,7 +2356,7 @@ function myTasks() {
   if (P.sm) { const f = frister();
     S.reports.forEach(r => { if (r.date >= FB_FRA && !(r.feedback || {}).date && (r.reporter || r.reporterId)) out.push({id:'fb:' + r.id, kind:'Gi tilbakemelding til den som meldte', owner:'f:smgr', text:r.title, due:addDays(r.date, f.feedback), ref:r.id, open:`report:${r.id}`});
       (r.capa || []).forEach(c => { if (c.status === 'Fullført' && c.doneAt && c.doneAt >= FB_FRA) out.push({id:'eff:' + c.id, kind:'Vurder om tiltaket virket', owner:'f:smgr', text:c.action, due:addDays(c.doneAt, f.effect), ref:r.id, open:`report:${r.id}`, set:() => { c.status = 'Verifisert'; c.verifiedBy = MY_NAME || ME(); c.verifiedAt = today(); }}); }); }); }
-  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks(), ...supTasks(), ...authTasks(), ...fodTasks(), ...snowTasks(), ...lvpTasks(), ...rffsTasks(), ...vehTasks(), ...ovlTasks(), ...rcrTasks(), ...notamTasks(), ...procTasks(), ...csTasks(), ...drvTasks(), ...actTasks());
+  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks(), ...supTasks(), ...authTasks(), ...fodTasks(), ...snowTasks(), ...lvpTasks(), ...rffsTasks(), ...vehTasks(), ...ovlTasks(), ...rcrTasks(), ...notamTasks(), ...lightTasks(), ...procTasks(), ...csTasks(), ...drvTasks(), ...actTasks());
   /* risiko – bekreft ny plassering etter verifiserte tiltak, og revurdering som har forfalt. */
   (S.risks || []).forEach(k => { if (k.temp || ['Avsluttet', 'Avvist'].includes(k.status)) return; const mine = (k.owner && isMineOwner(k.owner)) || (!k.owner && P.sm);
     if (k.movePend && (mine || P.sm)) out.push({id:'rmove:' + k.id, kind:'Risiko: bekreft ny plassering', owner:k.owner || 'f:smgr', text:`Tiltakene i ${k.movePend.from} er verifisert. Vurder om ${k.id} skal flyttes i matrisen.`, due:k.movePend.at, ref:k.id, open:`risk:${k.id}`, set:() => { revise(k, `Ingen endring i plassering etter tiltakene i ${k.movePend.from}`); delete k.movePend; }});
@@ -4424,9 +4425,9 @@ function showRisk(id) {
 /* ================= 04 Sikkerhetssikring ================= */
 const recLabel = r => r.result === 'Utført' ? 'Utført uten avvik' : 'Utført med avvik';
 function viewAssurance() {
-  if (!['kontroller', 'arkiv', 'fod', 'vilt', 'vinter', 'lvp', 'rffs', 'kjoretoy', 'overlast', 'baneforhold', 'notam', 'prosedyrer', 'bevegelser'].includes(UI.sikTab)) UI.sikTab = 'kontroller';
+  if (!['kontroller', 'arkiv', 'fod', 'vilt', 'vinter', 'lvp', 'rffs', 'kjoretoy', 'overlast', 'baneforhold', 'notam', 'lys', 'prosedyrer', 'bevegelser'].includes(UI.sikTab)) UI.sikTab = 'kontroller';
   return pageHead(isEasa() ? 'ADR.OPS' : 'Faste kontroller', 'Kontroller og øvelser', ((P.adm || P.sm || P.op || P.lps || P.dlead) && CTX.canEdit ? '<button class="btn" data-new="check">Lag egen kontroll eller øvelse</button>' : '') + (P.lead ? '<button type="button" class="btn" data-tpl="check" title="Word-skjema for personell uten tilgang til portalen. Sendes bare på samme lukkede nett.">Kontrollmal (e-post)</button>' : ''),
-    'Faste kontroller, tester og øvelser. Påkrevde er alltid i bruk; valgfrie tas i bruk av landingsplassen. Hver gjennomføring går til arkivet; avvik ved kontroll registreres som sak.') + tabs('sikTab', [['kontroller', 'Kontroller'], ['arkiv', 'Arkiv og statistikk'], ['fod', 'FOD-funn'], ['vilt', 'Fugl og vilt'], ['kjoretoy', 'Kjøretøy'], ['bevegelser', 'Flybevegelser'], ...(isEasa() ? [['rffs', 'Brann og redning'], ['baneforhold', 'Baneforhold'], ['vinter', 'Snøplan'], ['lvp', 'Lavsikt'], ['overlast', 'Overlast'], ['notam', 'NOTAM'], ['prosedyrer', 'Prosedyrer']] : [])]) + (UI.sikTab === 'arkiv' ? viewCheckArchive() : UI.sikTab === 'fod' ? viewFod() : UI.sikTab === 'vilt' ? viewWild() : UI.sikTab === 'kjoretoy' ? viewVehicles() : UI.sikTab === 'bevegelser' ? viewMoves() : UI.sikTab === 'vinter' && isEasa() ? viewSnow() : UI.sikTab === 'lvp' && isEasa() ? viewLvp() : UI.sikTab === 'rffs' && isEasa() ? viewRffs() : UI.sikTab === 'overlast' && isEasa() ? viewOverload() : UI.sikTab === 'baneforhold' && isEasa() ? viewRcr() : UI.sikTab === 'notam' && isEasa() ? viewNotam() : UI.sikTab === 'prosedyrer' && isEasa() ? viewProcs() : viewChecks());
+    'Faste kontroller, tester og øvelser. Påkrevde er alltid i bruk; valgfrie tas i bruk av landingsplassen. Hver gjennomføring går til arkivet; avvik ved kontroll registreres som sak.') + tabs('sikTab', [['kontroller', 'Kontroller'], ['arkiv', 'Arkiv og statistikk'], ['fod', 'FOD-funn'], ['vilt', 'Fugl og vilt'], ['kjoretoy', 'Kjøretøy'], ['bevegelser', 'Flybevegelser'], ...(isEasa() ? [['rffs', 'Brann og redning'], ['baneforhold', 'Baneforhold'], ['vinter', 'Snøplan'], ['lvp', 'Lavsikt'], ['overlast', 'Overlast'], ['notam', 'NOTAM'], ['lys', 'Lysstatus'], ['prosedyrer', 'Prosedyrer']] : [])]) + (UI.sikTab === 'arkiv' ? viewCheckArchive() : UI.sikTab === 'fod' ? viewFod() : UI.sikTab === 'vilt' ? viewWild() : UI.sikTab === 'kjoretoy' ? viewVehicles() : UI.sikTab === 'bevegelser' ? viewMoves() : UI.sikTab === 'vinter' && isEasa() ? viewSnow() : UI.sikTab === 'lvp' && isEasa() ? viewLvp() : UI.sikTab === 'rffs' && isEasa() ? viewRffs() : UI.sikTab === 'overlast' && isEasa() ? viewOverload() : UI.sikTab === 'baneforhold' && isEasa() ? viewRcr() : UI.sikTab === 'notam' && isEasa() ? viewNotam() : UI.sikTab === 'lys' && isEasa() ? viewLights() : UI.sikTab === 'prosedyrer' && isEasa() ? viewProcs() : viewChecks());
 }
 /* 1.43.0: FOD-funn (ADR.OPS.B.016(b)(3) og (b)(4), AMC1 ADR.OPS.B.016(c), GM1 ADR.OPS.B.016(c)). Alle funn registreres med sted, type og kilde.
    Fordelingen per type og område sammenlignes med året før, så kilder og trender kan følges opp. Flydeler gir oppgave om å varsle flyoperatøren. */
@@ -5015,7 +5016,85 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-notamnew]')) return notamForm();
   const x = e.target.closest('[data-notam]'); if (x) return notamForm(x.dataset.notam);
 });
-/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031). 1.65.0: overlevering (ADR.OPS.B.003). 1.66.0: NOTAM (ADR.OPS.A.057). 1.67.0: flyplassdata (ADR.OPS.A.005) og rapportering til AIS (ADR.OPS.A.015). 1.68.0: sikkerhetsprogrammer (ADR.OR.D.027). 1.69.0: registre (ADR.OR.D.035). 1.70.0: vinterbaner (ADR.OPS.B.036).
+/* 1.71.0: lysstatus (ADR.OPS.C.015(b) og (c)). Ledelsen setter opp lyselementene per bane med antall lys, og hvilke operasjoner banen brukes til.
+   Kravet til hvor mange lys som virker, hentes fra (b)(1) og (b)(4)–(b)(8): det strengeste kravet for operasjonene banen brukes til. Ved hver kontroll
+   føres antall lys som ikke virker, og om to lys ved siden av hverandre ikke virker. Kontrollene kan ikke endres eller slettes (g). Bare EASA-plasser. */
+const LIGHT_OPS = [['cat23', 'Presisjonsinnflyging CAT II eller III', '(b)(1)'], ['cat1', 'Presisjonsinnflyging CAT I', '(b)(6)'], ['tol', 'Avgang med RVR under 550 m', '(b)(7)'], ['toh', 'Avgang med RVR 550 m eller mer', '(b)(8)']];
+/* [type, navn, krav i prosent per operasjon, unntak for tverrbjelke i CAT II og III] */
+const LIGHT_EL = [['appi', 'Innflygingslys CAT II og III, innerste 450 m', {cat23:95}], ['appo', 'Innflygingslys utenfor 450 m', {cat23:85}], ['app1', 'Innflygingslys CAT I', {cat1:85}],
+  ['cl', 'Senterlinjelys rullebane', {cat23:95, tol:95}], ['thr', 'Terskellys', {cat23:95, cat1:85}], ['edge', 'Kantlys rullebane', {cat23:95, cat1:85, tol:95, toh:85}],
+  ['tdz', 'Lys i settesonen', {cat23:90}], ['end', 'Endelys rullebane', {cat23:75, cat1:85, tol:75, toh:85}], ['stop', 'Stoppskranke (RVR under 550 m)', {}], ['twcl', 'Senterlinjelys taksebane (RVR under 550 m)', {}]];
+const lightCfg = () => (S && S.lightCfg) || {rwys:[]};
+const lightChk = () => ((S && S.lightChk) || []).filter(x => x && x.id);
+const lightReq = (rw, type) => { const e = LIGHT_EL.find(x => x[0] === type); if (!e) return null; const v = (rw.ops || []).map(o => e[2][o]).filter(Boolean); return v.length ? Math.max(...v) : null; };
+function lightEval(rw, el, row) {
+  const tot = +el.total || 0, us = Math.max(0, +row.us || 0), pct = tot ? Math.round((tot - us) / tot * 1000) / 10 : null, out = [];
+  if (el.type === 'stop') { if (us > 2) out.push('mer enn to lys virker ikke ((b)(4)(i))'); if (row.adj) out.push('to lys ved siden av hverandre virker ikke ((b)(4)(ii))'); return {pct, fail:out}; }
+  if (el.type === 'twcl') { if (row.adj) out.push('to senterlinjelys ved siden av hverandre virker ikke ((b)(5))'); return {pct, fail:out}; }
+  const r = lightReq(rw, el.type); if (r && pct !== null && pct < r) out.push(`${String(pct).replace('.', ',')} % virker, kravet er ${r} % ((b))`);
+  if (row.adj && !(row.bar && (rw.ops || []).includes('cat23'))) out.push('to lys ved siden av hverandre virker ikke ((b)(3), (b)(6)(ii), (b)(7)(ii) og (b)(8)(ii))');
+  return {pct, req:r, fail:out};
+}
+const lightLast = rwId => lightChk().filter(x => x.rwy === rwId).sort((a, b) => String(b.at).localeCompare(String(a.at)) || String(b.saved).localeCompare(String(a.saved)))[0] || null;
+function lightFails(x) { const rw = lightCfg().rwys.find(r => r.id === x.rwy); if (!rw) return []; return (x.rows || []).flatMap(row => { const el = (rw.els || []).find(e => e.id === row.el); return el ? lightEval(rw, el, row).fail.map(f => `${el.name || drvLbl(LIGHT_EL, el.type)}: ${f}`) : []; }); }
+function lightTasks() {
+  if (!isEasa() || !CTX.canEdit) return []; const out = [];
+  lightCfg().rwys.forEach(rw => { const l = lightLast(rw.id); if (l) { const f = lightFails(l); if (f.length) out.push({id:'light-fail:' + l.id, kind:'Lysstatus', owner:'f:smgr', text:`Bane ${rw.name}: ${f.join('. ')}. Utbedre, og vurder om operasjonene må begrenses (ADR.OPS.C.015(b) og (f)(2)).`, due:String(l.at).slice(0, 10), ref:rw.name, open:'lys:'}); } });
+  return out;
+}
+function viewLights() {
+  const cfg = lightCfg(), ed = canAct(), E = LIGHT_EL;
+  const head = `<div class="flex flex-wrap gap-2 items-center mb-4">${pill(`${cfg.rwys.length} baner satt opp`, 'muted')}<span class="flex-1"></span>${ed ? '<button type="button" class="btn" data-lightcfg="1">Sett opp lyselementer</button>' : ''}${CTX.canEdit && cfg.rwys.length ? '<button type="button" class="btn btn-primary" data-lightchk="1">Registrer lyskontroll</button>' : ''}</div>
+    <p class="text-sm muted mb-4">Kravene til hvor mange lys som skal virke, følger ADR.OPS.C.015(b) for operasjonene banen brukes til. Et lys virker ikke når lysstyrken er under 50 %, eller filteret mangler eller gir feil farge (c). En registrert kontroll kan ikke endres.</p>`;
+  if (!cfg.rwys.length) return head + '<div class="notice">Sett opp banene og lyselementene først.</div>';
+  return head + cfg.rwys.map(rw => { const l = lightLast(rw.id), rows = (l && l.rows) || [];
+    return `<section class="panel mb-4"><div class="panel-head"><h2>Bane ${esc(rw.name)}</h2><span class="text-xs muted">${(rw.ops || []).map(o => esc(drvLbl(LIGHT_OPS, o))).join(', ') || 'Ingen operasjoner valgt'}${l ? ' · Siste kontroll ' + fmtD(String(l.at).slice(0, 10)) : ''}</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Element</th><th class="tabnum">Lys</th><th class="tabnum">Virker ikke</th><th class="tabnum">Virker</th><th class="tabnum">Krav</th><th>Status</th></tr></thead><tbody>
+      ${(rw.els || []).map(el => { const row = rows.find(r => r.el === el.id), ev = row ? lightEval(rw, el, row) : null; return `<tr><td class="text-sm">${esc(el.name || drvLbl(E, el.type))}</td><td class="tabnum">${esc(String(el.total))}</td><td class="tabnum">${row ? esc(String(row.us)) : ''}</td><td class="tabnum">${ev && ev.pct !== null ? String(ev.pct).replace('.', ',') + ' %' : ''}</td><td class="tabnum">${el.type === 'stop' ? 'høyst 2' : el.type === 'twcl' ? 'ikke to ved siden av' : (lightReq(rw, el.type) ? lightReq(rw, el.type) + ' %' : '')}</td><td>${!ev ? pill('Ikke kontrollert', 'muted') : ev.fail.length ? pill(ev.fail.join('. '), 'crit', 'nodot') : pill('Oppfyller kravet', 'ok')}</td></tr>`; }).join('') || '<tr><td colspan="6" class="muted">Ingen lyselementer.</td></tr>'}</tbody></table></div>
+      ${l && l.note ? `<p class="text-xs muted p-3">${esc(l.note)}</p>` : ''}</section>`; }).join('') +
+    `<section class="panel"><div class="panel-head"><h2>Kontroller (${lightChk().length})</h2></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tid</th><th>Bane</th><th>Avvik</th><th>Av</th></tr></thead><tbody>${lightChk().slice().sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 200).map(x => { const rw = cfg.rwys.find(r => r.id === x.rwy), f = lightFails(x); return `<tr><td class="mono text-xs">${fmtD(String(x.at).slice(0, 10))} ${esc(String(x.at).slice(11, 16))}</td><td class="text-sm">${esc(rw ? rw.name : x.rwy)}</td><td class="text-sm">${f.length ? esc(f.join('. ')) : 'Ingen'}</td><td class="text-sm">${esc(x.by || '')}</td></tr>`; }).join('') || '<tr><td colspan="4" class="muted">Ingen kontroller registrert.</td></tr>'}</tbody></table></div></section>`;
+}
+function lightCfgForm() {
+  if (!canAct()) return; const cfg = JSON.parse(JSON.stringify(lightCfg())); if (!cfg.rwys.length) cfg.rwys.push({id:'RW-' + uid(), name:'', ops:[], els:[]});
+  const rwHtml = (rw, i) => `<fieldset class="fld" data-rw="${i}"><legend class="fld-l">Bane</legend><div class="grid gap-2 sm:grid-cols-3">${fld('Banebetegnelse', `<input class="inp" name="rn:${i}" value="${esc(rw.name)}" maxlength="12" placeholder="F.eks. 07/25" required>`)}</div>
+    <div class="flex flex-col gap-1 mt-2">${LIGHT_OPS.map(([k, l, r]) => `<label class="check"><input type="checkbox" name="ro:${i}:${k}" ${(rw.ops || []).includes(k) ? 'checked' : ''}><span>${esc(l)} (ADR.OPS.C.015${r})</span></label>`).join('')}</div>
+    <div class="grid gap-2 mt-2">${LIGHT_EL.map(([k, l]) => { const el = (rw.els || []).find(e => e.type === k); return `<div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_140px] items-center"><span class="text-sm">${esc(l)}</span><input class="inp" type="number" min="0" max="5000" step="1" name="re:${i}:${k}" value="${el ? esc(String(el.total)) : ''}" placeholder="Antall lys" aria-label="Antall lys: ${esc(l)}"></div>`; }).join('')}</div></fieldset>`;
+  MODAL_OK = true;
+  openModal('Sett opp lyselementer', `<form id="lightCfgForm" class="grid gap-3"><p class="text-sm muted">Skriv antall lys i hvert element. La feltet stå tomt for elementer banen ikke har.</p><div id="lcRws">${cfg.rwys.map(rwHtml).join('')}</div>
+    <div class="flex justify-between gap-2"><button type="button" class="btn" id="lcAdd">Legg til bane</button><span class="flex gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Lagre lyselementer</button></span></div></form>`, {onMount: b => {
+      $('#lcAdd', b).addEventListener('click', () => { cfg.rwys.push({id:'RW-' + uid(), name:'', ops:[], els:[]}); $('#lcRws', b).insertAdjacentHTML('beforeend', rwHtml(cfg.rwys[cfg.rwys.length - 1], cfg.rwys.length - 1)); });
+      $('#lightCfgForm', b).addEventListener('submit', e => { e.preventDefault(); const fd = new FormData(e.target), v = k => String(fd.get(k) || '').trim();
+        const rwys = cfg.rwys.map((rw, i) => ({id:rw.id, name:v('rn:' + i).slice(0, 12), ops:LIGHT_OPS.map(([k]) => k).filter(k => fd.get(`ro:${i}:${k}`) === 'on'),
+          els:LIGHT_EL.filter(([k]) => v(`re:${i}:${k}`) !== '' && +v(`re:${i}:${k}`) > 0).map(([k]) => { const old = (rw.els || []).find(x => x.type === k); return {id:old ? old.id : 'LE-' + uid(), type:k, total:Math.min(5000, Math.round(+v(`re:${i}:${k}`)))}; })})).filter(rw => rw.name);
+        if (new Set(rwys.map(r => r.name.toUpperCase())).size !== rwys.length) return toast('To baner har samme betegnelse.');
+        S.lightCfg = {rwys, by:MY_NAME, at:today()}; closeModal(); save('Lyselementer lagret'); render(); });
+    }});
+}
+function lightChkForm() {
+  if (!CTX.canEdit) return; const cfg = lightCfg(); if (!cfg.rwys.length) return toast('Sett opp lyselementene først.');
+  const now = new Date(), loc = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const els = rw => (rw.els || []).map(el => `<div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_110px_auto_auto] items-center"><span class="text-sm">${esc(drvLbl(LIGHT_EL, el.type))} (${esc(String(el.total))} lys)</span><input class="inp" type="number" min="0" max="${esc(String(el.total))}" step="1" name="us:${esc(el.id)}" value="0" aria-label="Virker ikke: ${esc(drvLbl(LIGHT_EL, el.type))}"><label class="check"><input type="checkbox" name="adj:${esc(el.id)}"><span>To ved siden av hverandre virker ikke</span></label>${['appi', 'appo'].includes(el.type) ? `<label class="check"><input type="checkbox" name="bar:${esc(el.id)}"><span>I samme tverrbjelke</span></label>` : '<span></span>'}</div>`).join('');
+  MODAL_OK = true;
+  openModal('Registrer lyskontroll', `<form id="lightChkForm" class="grid gap-3">
+    <div class="grid gap-3 sm:grid-cols-2">${fld('Tidspunkt', inp('lkAt', loc, 'datetime-local', 'required'))}${fld('Bane', sel('lkR', cfg.rwys.map(r => [r.id, r.name]), cfg.rwys[0].id, 'required'))}</div>
+    ${cfg.rwys.map(rw => `<div class="grid gap-2" data-lkrw="${esc(rw.id)}" ${rw.id === cfg.rwys[0].id ? '' : 'hidden'}>${els(rw) || '<p class="muted text-sm">Banen har ingen lyselementer.</p>'}</div>`).join('')}
+    ${fld('Merknad', txt('lkN', '', 2, 'maxlength="300" placeholder="F.eks. lys som er byttet, og arbeid som er bestilt"'))}
+    <p class="text-xs muted">En registrert kontroll kan ikke endres. Registrer en ny kontroll når lysene er utbedret.</p>
+    <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Lagre lyskontroll</button></div></form>`, {onMount: b => {
+      const sw = () => $$('[data-lkrw]', b).forEach(d => { d.hidden = d.dataset.lkrw !== $('#f-lkR', b).value; }); $('#f-lkR', b).addEventListener('change', sw);
+      $('#lightChkForm', b).addEventListener('submit', e => { e.preventDefault(); const fd = new FormData(e.target), at = String(fd.get('lkAt') || ''), rw = cfg.rwys.find(r => r.id === fd.get('lkR')); if (!rw) return;
+        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at) || at.slice(0, 10) > today()) return toast('Tidspunktet kan ikke være frem i tid.');
+        const rows = (rw.els || []).map(el => ({el:el.id, us:Math.max(0, Math.min(+el.total, Math.round(+(fd.get('us:' + el.id) || 0)))), adj:fd.get('adj:' + el.id) === 'on', bar:fd.get('bar:' + el.id) === 'on'}));
+        const x = {id:'LK-' + uid(), at, rwy:rw.id, rows, note:String(fd.get('lkN') || '').trim().slice(0, 300), by:MY_NAME, createdBy:U.id || '', saved:new Date().toISOString()};
+        (S.lightChk = S.lightChk || []).push(x); const f = lightFails(x);
+        closeModal(); save(f.length ? 'Lyskontroll registrert med avvik' : 'Lyskontroll registrert'); render();
+        if (f.length) toast(`Bane ${rw.name} oppfyller ikke kravet: ${f.join('. ')}. Opprett sak, og vurder om operasjonene må begrenses.`); });
+    }});
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-lightcfg]')) return lightCfgForm();
+  if (e.target.closest('[data-lightchk]')) return lightChkForm();
+});
+/* 1.55.0: prosedyrer som skal dekke punktene i AMC (EASA). Slep av fly (ADR.OPS.B.028 med AMC1) og kontroll av fotgjengere (ADR.OPS.B.033 med AMC1 (a) og (b)). 1.56.0: SMGCS (ADR.OPS.B.030). 1.58.0: luftfartsdata (ADR.OR.D.007). 1.59.0: fjerning av havarert fly (ADR.OPS.B.011). 1.60.0: beredskapsplan (ADR.OPS.B.005). 1.61.0: viltprogram (ADR.OPS.B.020). 1.62.0: FOD-program (ADR.OPS.B.016). 1.64.0: kjøring (ADR.OPS.B.027) og kommunikasjon (ADR.OPS.B.031). 1.65.0: overlevering (ADR.OPS.B.003). 1.66.0: NOTAM (ADR.OPS.A.057). 1.67.0: flyplassdata (ADR.OPS.A.005) og rapportering til AIS (ADR.OPS.A.015). 1.68.0: sikkerhetsprogrammer (ADR.OR.D.027). 1.69.0: registre (ADR.OR.D.035). 1.70.0: vinterbaner (ADR.OPS.B.036). 1.71.0: vedlikehold (ADR.OPS.C.005, C.010 og C.015).
    For hvert punkt: dekket eller ikke, og hvor i prosedyren det står. Samme mønster som snøplanen (1.44.0). Bare EASA-plasser. */
 const PROC_DEFS = [
   {key:'b028', title:'Slep av fly', ref:'ADR.OPS.B.028', amc:'AMC1 ADR.OPS.B.028', items:[
@@ -5191,7 +5270,29 @@ const PROC_DEFS = [
     ['b3', 'Data om bremseevne fra minst én flyoperatør er innhentet og analysert opp mot RWYCC (ADR.OPS.B.036(b)(2) og (3))'],
     ['b4', 'Vedlikeholdsprogram for utstyret, forebyggende og korrigerende (ADR.OPS.B.036(b)(4))'],
     ['c', 'Program som sammenligner bremserapporter fra fly med rapporterte baneforhold (ADR.OPS.B.036(c))'],
-    ['d', 'Evaluering etter vinteren av behov for opplæring, nye prosedyrer og utstyr (ADR.OPS.B.036(d))']]}];
+    ['d', 'Evaluering etter vinteren av behov for opplæring, nye prosedyrer og utstyr (ADR.OPS.B.036(d))']]},
+  /* 1.71.0: vedlikeholdsprogrammet (ADR.OPS.C.005, C.010 og C.015 med AMC). Lysstatus føres under Lysstatus, og kjøretøy under Kjøretøy. */
+  {key:'c005', title:'Vedlikeholdsprogram', ref:'ADR.OPS.C.005', amc:'AMC1 og GM1 ADR.OPS.C.005', items:[
+    ['a1', 'Programmet lister anlegg, systemer, installasjoner og utstyr som vedlikeholdes, også samband, varsling, gjerder, adgangskontroll, veier og lys (AMC1 (a)(1), GM1)'],
+    ['a2', 'Type inspeksjon, hyppighet, verktøy og periodisk utskifting av deler for hvert element (AMC1 (a)(2)(i)–(iv))'],
+    ['b', 'Avtaler for korrigerende vedlikehold uten opphold, både fra planlagt vedlikehold og ved feil (AMC1 (b))'],
+    ['m', 'Nok midler til å gjennomføre programmet (ADR.OPS.C.005(b))']]},
+  {key:'c010', title:'Dekker, flater og drenering', ref:'ADR.OPS.C.010', amc:'ADR.OPS.C.010 og AMC1', items:[
+    ['a', 'Inspeksjon av alle flater på bevegelsesområdet, områdene ved siden av og drenering (ADR.OPS.C.010(a))'],
+    ['b1', 'Vedlikehold som hindrer FOD og skadelige ujevnheter (ADR.OPS.C.010(b)(1) og (2))'],
+    ['b3', 'Friksjon på eller over minstekravet, periodisk målt og dokumentert, så trenden kan følges (ADR.OPS.C.010(b)(3) og (4))'],
+    ['b5', 'Korrigerende vedlikehold før friksjonen faller under minstekravet (ADR.OPS.C.010(b)(5))'],
+    ['p', 'Fjerning av gummi, olje, sand og annen forurensning, og rengjøring av drenering (AMC1 (a)–(c))'],
+    ['f', 'Friksjonen evalueres når banen er bygd eller fått nytt dekke (AMC1 (d))']]},
+  {key:'c015', title:'Visuelle hjelpemidler og elektriske anlegg', ref:'ADR.OPS.C.015', amc:'AMC1 ADR.OPS.C.015(a);(f), (b);(f), (d) og (d);(f)', items:[
+    ['a', 'Elektriske anlegg: kabler, transformatorer, regulatorer, nettstasjoner, skap, kontrollkabler, reservestrøm og bakkestrøm, med hyppighet (ADR.OPS.C.015(a), AMC1 (a);(f))'],
+    ['g', 'Daglig kontroll av lys for feil, brudd, retning og lysstyrke, og fotometrisk måling (AMC1 (b);(f)(a))'],
+    ['v', 'Kontroll av retning og funksjon for glidebaneindikatorer (AMC1 (b);(f)(b))'],
+    ['c2', 'For CAT II og III: måling av lysstyrke, spredning og retning, og elektriske kretser (AMC1 (b);(f)(c))'],
+    ['fl', 'Flykontroll av lyssystemene minst én gang i året (AMC1 (b);(f)(d))'],
+    ['d', 'Merking inspiseres minst hvert halvår, og skilt kontrolleres planlagt og ved behov. Gammel merking fjernes, ikke males over (ADR.OPS.C.015(d), AMC1 (d) og (d);(f))'],
+    ['e', 'Ikke arbeid nær elektriske anlegg når lavsiktsprosedyrer gjelder (ADR.OPS.C.015(e))'],
+    ['r', 'Feil rettes, og vedlikeholdet registreres (ADR.OPS.C.015(f)(2) og (g))']]}];
 const procP = k => ((S && S.procChecks) || {})[k] || {};
 function procTasks() {
   if (!isEasa() || !(P.sm || P.op || P.lps)) return []; const out = [];
