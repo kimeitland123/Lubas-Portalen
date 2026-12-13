@@ -350,6 +350,7 @@ const bslInfo = a => {
 const mndFor = (iso, n) => { const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number); const x = new Date(Date.UTC(y, m - 1 - n, 1)); const last = new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).getUTCDate(); x.setUTCDate(Math.min(d, last)); return x.toISOString().slice(0, 10); };
 function plassFrister(a) {
   const p = profileOf(a || {}), out = [], idag = lppDay(), tone = d => d < idag ? 'crit' : d <= lppDay(90) ? 'warn' : '';
+  if (p.easa && a.certStatus && a.certStatus !== 'gyldig' && !a.certReturned) out.push({ date: a.certEnd || idag, kind: 'Sertifikat', text: `Returner sertifikatet til myndigheten. Det ble ${a.certStatus === 'overgitt' ? 'overgitt' : 'tilbakekalt'}${a.certEnd ? ' ' + a.certEnd : ''}`, ref: 'ADR.OR.B.035(b)', tone: 'crit' });
   if (!p.bsl) return out;
   const b = bslInfo(a);
   if (a.konsesjonTil) { const f = mndFor(a.konsesjonTil, 6); out.push({ date: f, kind: 'Konsesjon', text: `Søk om fornyet konsesjon (utløper ${a.konsesjonTil})`, ref: 'BSL E 1-1 § 14 (3)', tone: tone(f) }); }
@@ -357,7 +358,7 @@ function plassFrister(a) {
   if (b.tog && b.stor && !b.heli) { const y = +idag.slice(0, 4), f = (idag <= y + '-02-01' ? y : y + 1) + '-02-01'; out.push({ date: f, kind: 'Flyplassrapport', text: `Send flyplassrapport for ${+f.slice(0, 4) - 1} til Luftfartstilsynet`, ref: 'BSL E 4-1 § 4 (4) c', tone: tone(f) }); }
   return out;
 }
-const plassMangler = a => { const p = profileOf(a || {}), b = p.bsl ? bslInfo(a) : null, m = []; if (p.bsl && !a.konsesjonTil) m.push('utløpsdato for konsesjonen'); if (b && b.tog && !a.godkjenningTil) m.push('utløpsdato for teknisk/operativ godkjenning'); return m; };
+const plassMangler = a => { const p = profileOf(a || {}), b = p.bsl ? bslInfo(a) : null, m = []; if (p.easa && !a.certNo) m.push('sertifikatnummer'); if (p.easa && !a.certIssued) m.push('dato sertifikatet ble utstedt'); if (p.easa && !String(a.certTerms || '').trim()) m.push('vilkår og rettigheter i sertifikatet'); if (p.bsl && !a.konsesjonTil) m.push('utløpsdato for konsesjonen'); if (b && b.tog && !a.godkjenningTil) m.push('utløpsdato for teknisk/operativ godkjenning'); return m; };
 /* Frister til kalenderen i SMS: plassprofilen og dokumenter med revisjonsdato (AIP). Bare datoer og titler fra plassen selv. */
 function kalFrister(a, aid) {
   const out = plassFrister(a).map(x => ({ date: x.date, kind: x.kind, text: x.text, tone: x.tone }));
@@ -1018,7 +1019,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.93.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.94.0 (testfase)', date: '13.12.2026', items: [
+  'EASA-plass: Master Admin registrerer når sertifikatet ble utstedt, vilkårene og rettighetene, og om det er gyldig, overgitt eller tilbakekalt. Samsvarsovervåkingen varsler hvis noe av dette mangler. Et sertifikat som er overgitt eller tilbakekalt, gir et rødt varsel til det er returnert til myndigheten.'] },
+{ v: 'LuBaS 1.93.0 (testfase)', date: '13.12.2026', items: [
   'Fugl og vilt: ny vurdering av viltfaren per art med plassens risikomatrise. Tallene hentes fra viltloggen og sakene. Arter med høy eller intolerabel risiko krever tiltak. Neste vurdering gir en oppgave når den nærmer seg. En vurdering kan ikke endres eller slettes.',
   'EASA: registrer rapporter om kollisjoner og varsel om viltproblem til myndigheten. Viser vurderingen et viltproblem, får Safety Manager en oppgave om å varsle.'] },
 { v: 'LuBaS 1.92.0 (testfase)', date: '13.12.2026', items: [

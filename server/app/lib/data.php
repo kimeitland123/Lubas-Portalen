@@ -47,6 +47,14 @@ final class Landingsplasser {
     $o->kunde = $k;
     if ($o->easa) {
       $o->certNo = mb_substr(trim((string)felt($o, 'certNo', '')), 0, 60);
+      /* 1.94.0: sertifikatet (ADR.OR.B.005, B.030 og B.035). Datoer sjekkes her, ikke bare i nettleseren. */
+      $dt = fn($k) => is_string(felt($o, $k)) && preg_match('/^\d{4}-\d{2}-\d{2}$/', felt($o, $k)) ? felt($o, $k) : '';
+      $o->certIssued = $dt('certIssued'); $o->certTerms = mb_substr(trim((string)felt($o, 'certTerms', '')), 0, 1000);
+      $o->certStatus = in_array(felt($o, 'certStatus'), ['gyldig', 'overgitt', 'tilbakekalt'], true) ? $o->certStatus : 'gyldig';
+      $o->certEnd = $o->certStatus === 'gyldig' ? '' : $dt('certEnd'); $o->certReturned = $o->certStatus === 'gyldig' ? '' : $dt('certReturned');
+      if ($o->certStatus !== 'gyldig' && $o->certEnd === '') feil('invalid', 'Skriv datoen sertifikatet ble overgitt eller tilbakekalt.');
+      foreach (['certIssued', 'certEnd', 'certReturned'] as $k) if ($o->$k !== '' && $o->$k > idag()) feil('invalid', 'Datoene for sertifikatet kan ikke være frem i tid.');
+      if ($o->certReturned !== '' && $o->certReturned < $o->certEnd) feil('invalid', 'Sertifikatet kan ikke være returnert før det ble overgitt eller tilbakekalt.');
       $o->lessComplex = (bool)felt($o, 'lessComplex', false); $o->lessComplexRef = mb_substr(trim((string)felt($o, 'lessComplexRef', '')), 0, 300);
       if ($o->lessComplex && $o->lessComplexRef === '') feil('invalid', 'Før opp hvor avklaringen med Luftfartstilsynet om mindre kompleks organisasjon er dokumentert.');
       /* EASA krysset av på en eksisterende landingsplass: EASA-innholdet kommer som forslag (Safety Manager velger). */

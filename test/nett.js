@@ -220,6 +220,18 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await a.click('[data-act="apCancel"]').catch(() => {});
   const delta = await newAp('Testplass Delta', 'ZZTD', false, true, 3);
   ok(delta && delta.easa && !delta.mil && delta.codeNumber === 3 && delta.certNo === 'NO.ADR.ZZTD', 'EASA-plass lagret med kodetall og sertifikatnummer');
+  // Sertifikatet (1.94.0, ADR.OR.B.005, B.030 og B.035)
+  const cert = await a.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), a0 = Object.values(S.data.airports).find(x => x.name === 'Testplass Delta'), o = {};
+    o.mangler = plassMangler(a0).includes('dato sertifikatet ble utstedt') && plassMangler(a0).includes('vilkår og rettigheter i sertifikatet');
+    const b = { ...a0, certStatus: 'tilbakekalt', certEnd: lppDay(-2) }; o.frist = plassFrister(b).some(x => x.kind === 'Sertifikat' && x.tone === 'crit' && /ADR\.OR\.B\.035\(b\)/.test(x.ref));
+    o.returnert = !plassFrister({ ...b, certReturned: lppDay(-1) }).some(x => x.kind === 'Sertifikat');
+    return o; });
+  await a.evaluate(() => { location.hash = 'flyplasser'; }); await a.waitForTimeout(600);
+  await a.click(`[data-act="apEdit"][data-id="${delta.id}"]`); await a.waitForTimeout(400);
+  const kanRedigere = !!(await a.$('#apCertTerms'));
+  if (kanRedigere) { await a.fill('#apCertFra', '2020-05-01'); await a.fill('#apCertTerms', 'Drift dag og natt, kode 3C'); await best(a); await a.click('[data-act="apSave"]'); await a.waitForTimeout(1500); }
+  const d2 = await a.evaluate(n => Object.values(S.data.airports).find(x => x.name === n), 'Testplass Delta');
+  ok(cert.mangler && cert.frist && cert.returnert && kanRedigere && d2.certIssued === '2020-05-01' && d2.certTerms === 'Drift dag og natt, kode 3C' && d2.certStatus === 'gyldig', 'EASA-plass (1.94.0): sertifikatets dato, vilkår og rettigheter, og frist for å returnere et sertifikat som er overgitt eller tilbakekalt ' + JSON.stringify(cert) + ' ' + kanRedigere);
   const echo = await newAp('Testplass Echo', 'ZZTE', true, true, 2);
   ok(echo && echo.easa && echo.mil, 'Plass med begge regelverk lagret');
   ok((await a.textContent('#main')).includes('Militær landingsplass · EASA-sertifisert'), 'Registeret viser profilen');
