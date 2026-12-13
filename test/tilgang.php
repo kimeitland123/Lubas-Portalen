@@ -229,6 +229,17 @@ $r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $
 T::sjekk(count($r->data->compsHist ?? []) === 2 && ($r->data->compsHist[1]->removed ?? false) === true, 'fjernet registrering er arkivert');
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['compsHist' => $set([])])], 'historikken kan ikke slettes, heller ikke av Safety Manager', 409);
 
+echo "== Kjøretøy og vedlikehold (1.49.0)\n";
+$vr1 = ['rid' => 'VR-1', 'date' => '2026-12-01', 'out' => '2026-12-02', 'type' => 'prev', 'items' => 'Bremser', 'who' => 'Verksted AS', 'by' => 'Sara', 'at' => '2026-12-02'];
+$vh = ['id' => 'VEH-T1', 'name' => 'Brannbil 1', 'kind' => 'rffs', 'org' => '', 'prog' => 'VP-1', 'daily' => true, 'active' => true, 'next' => '2027-06-01', 'us' => false, 'usSince' => '', 'usNote' => '', 'placard' => false, 'recs' => [$vr1], 'by' => 'Sara', 'createdBy' => $smA->user['id'], 'at' => '2026-12-02'];
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['vehicles' => $arr($vh)])], 'Safety Manager registrerer kjøretøy med vedlikehold');
+$vr2 = ['rid' => 'VR-2', 'date' => '2026-12-12', 'out' => '', 'type' => 'corr', 'items' => 'Lekkasje', 'who' => 'Bjørn', 'by' => 'Bjørn', 'at' => '2026-12-12'];
+$vhU = array_merge($vh, ['us' => true, 'usSince' => '2026-12-12', 'usNote' => 'Lekkasje', 'placard' => true, 'recs' => [$vr1, $vr2]]);
+T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['vehicles' => $arr($vhU, $vh)])], 'bruker melder kjøretøyet ute av drift og registrerer vedlikehold');
+T::nektet($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['vehicles' => $arr(array_merge($vhU, ['prog' => 'Annet']), $vhU)])], 'bruker endrer ikke vedlikeholdsprogrammet til et kjøretøy andre har registrert');
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['vehicles' => $arr(array_merge($vhU, ['recs' => [array_merge($vr1, ['items' => 'Endret']), $vr2]]), $vhU)])], 'vedlikeholdsregistreringer kan ikke endres, heller ikke av Safety Manager', 409);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['vehicles' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['VEH-T1'], 'nw' => [], 'order' => []]])], 'kjøretøy med vedlikeholdsregistreringer kan ikke slettes', 409);
+
 echo "== Journal\n";
 $j1 = ['id' => 'j1', 'at' => '2026-12-10T10:00:00Z', 'by' => 'Bjørn Alfa', 'kind' => 'post', 'text' => 'Vaktskifte', 'ref' => ''];
 T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['journal' => ['t' => 'arr', 'id' => 'id', 'up' => [$j1], 'rm' => [], 'nw' => ['j1'], 'order' => ['j1']]])], 'ny post i journalen');

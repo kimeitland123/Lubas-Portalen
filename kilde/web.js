@@ -1007,7 +1007,9 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.48.0 (testfase)', date: '13.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.49.0 (testfase)', date: '13.12.2026', items: [
+  'Kjøretøy: register med vedlikeholdsprogram, daglig kontroll, neste vedlikehold og vedlikeholdsregistreringer som ikke kan endres. Kjøretøy ute av drift merkes og meldes til neste skift. Brannbil ute av drift gir oppgave om å vurdere beredskapsnivået.'] },
+{ v: 'LuBaS 1.48.0 (testfase)', date: '13.12.2026', items: [
   'Brann og redning på EASA-plass: kategori og beredskapsnivå, planlagt redusert nivå, perioder uten brann og redning, og en logg over midlertidig redusert nivå med varsling til lufttrafikktjenesten og AIS.'] },
 { v: 'LuBaS 1.47.0 (testfase)', date: '13.12.2026', items: [
   'Kompetanse: utløpsdatoen regnes ut på nytt når kompetansen fornyes. Gjentaksopplæring tatt de siste tre kalendermånedene før utløpet gir nytt intervall fra utløpsdatoen. Midlertidige kjøretillatelser registreres med periode, områder og følge.'] },

@@ -342,6 +342,24 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     o.oppg = myTasks().some(t => t.id === 'act-aud:' + (x && x.id)) && myTasks().some(t => t.id === 'prog-rev');
     S.actors = før.a; S.progReview = før.p; if (før.a === undefined) delete S.actors; if (før.p === undefined) delete S.progReview; await save('test'); UI.orgTab = 'oversikt'; return o; }) : {};
   ok(akt.lagret && akt.mangler && akt.oppg, 'EASA (1.46.0): organisasjoner på plassen med mangler, oppgave om revisjon og årlig vurdering av sikkerhetsprogrammene ' + JSON.stringify(akt));
+  // Kjøretøy og vedlikehold (1.49.0, ADR.OPS.C.007)
+  const vht = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
+    window.toast = m => msg.push(m);
+    try {
+      UI.sikTab = 'kjoretoy'; LPP_go('sikring'); await vent(400); document.querySelector('[data-vehnew]').click(); await vent(300);
+      document.getElementById('f-vhName').value = 'Brannbil T'; document.getElementById('f-vhKind').value = 'rffs'; document.getElementById('f-vrDate').value = today();
+      document.querySelector('#vehForm button.btn-primary').click(); await vent(300); o.krav = msg.some(m => /hvem som utførte/.test(m)) && !vehAll().some(v => v.name === 'Brannbil T');
+      document.getElementById('f-vrItems').value = 'Bremser og lys'; document.getElementById('f-vrWho').value = 'Verksted AS';
+      document.querySelector('#vehForm button.btn-primary').click(); await vent(600);
+      let x = vehAll().find(v => v.name === 'Brannbil T'); o.lagret = !!x && x.recs.length === 1 && x.recs[0].who === 'Verksted AS';
+      vehicleForm(x.id); await vent(300); document.getElementById('f-vhUs').checked = true; document.getElementById('f-vhUs').dispatchEvent(new Event('change'));
+      document.querySelector('#vehForm button.btn-primary').click(); await vent(600); x = vehAll().find(v => v.name === 'Brannbil T');
+      o.ute = !!x && x.us && x.recs.length === 1 && /Ute av drift/.test(document.getElementById('view').textContent);
+      o.oppg = myTasks().some(t => t.id === 'veh-us:' + x.id) && (!isEasa() || myTasks().some(t => t.id === 'veh-rffs:' + x.id));
+    } finally { window.toast = t0; }
+    /* Kjøretøy med vedlikeholdsregistreringer kan ikke slettes (serveren). Testkjøretøyet fases ut. */
+    const y = vehAll().find(v => v.name === 'Brannbil T'); if (y) { y.active = false; y.us = false; await save('test'); } UI.sikTab = 'kontroller'; return o; }) : {};
+  ok(vht.krav && vht.lagret && vht.ute && vht.oppg, 'Kjøretøy (1.49.0): vedlikeholdsregistrering med hvem og hva, ute av drift med oppgave om merking og om beredskapsnivået ' + JSON.stringify(vht));
   // Brann og redning (1.48.0, ADR.OPS.B.010)
   const rft = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = {p:S.rffs, r:S.rffsRed}, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);
