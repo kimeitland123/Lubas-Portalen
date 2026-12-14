@@ -1028,7 +1028,10 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.102.0 (testfase)', date: '14.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.104.0 (testfase)', date: '14.12.2026', items: [
+  'LuBaS APP henter nye data når den åpnes eller kommer fram på skjermen igjen. Knappen «Oppdater» øverst i appen henter dem med en gang.',
+  'Appen spør bare om versjonsnummeret og henter registeret når noe er endret. Er et skjema, et ark eller et felt i bruk, venter appen til neste gang.',
+  'Kalenderen i appen hentes på nytt når appen kommer fram på skjermen etter mer enn 5 minutter.'] }, { v: 'LuBaS 1.102.0 (testfase)', date: '14.12.2026', items: [
   'Ny bruker: alle kompetansekravene i avdelingen og rollene vises. Fyll inn dato tatt og grunnlag for det personen har fra før. Krav uten dato får oppfølging innen en frist og vises gult, ikke som avvik.',
   'Ny rolle eller avdeling i SMS: krav som ikke er registrert, får oppfølging om 30 dager i stedet for «Mangler».',
   'Kontroller og møteforum som tas i bruk, får første frist fra dagen de ble tatt i bruk. Sist utført eller gjennomført før LuBaS kan registreres med dato og grunnlag.',

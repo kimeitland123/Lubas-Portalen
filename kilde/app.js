@@ -71,7 +71,7 @@ const Utkast = {
 };
 
 /* ---------- Tilstand ---------- */
-const S = { user: null, airports: {}, staff: {}, meta: {}, aid: '', sms: null, ver: '', view: 'start', cal: null, docs: null, weather: null, ko: 0, msg: '', loading: false };
+const S = { user: null, airports: {}, staff: {}, meta: {}, aid: '', sms: null, smsVer: null, ver: '', view: 'start', cal: null, docs: null, weather: null, ko: 0, msg: '', loading: false };
 const FUNC_LED = ['smgr', 'lpsjef', 'am', 'cmm'];
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
@@ -88,6 +88,7 @@ const OPS = { open: ['I drift', 'c-ok'], limited: ['I drift med restriksjoner', 
 const opSt = () => (S.sms && S.sms.opStatus) || { state: 'open' };
 const ico = (p, c = 'currentColor', w = 22) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const I = {
+  oppd: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>',
   start: '<path d="M3 11l9-7 9 7v9H3z"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', doc: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/>',
   mer: '<path d="M4 6h16M4 12h16M4 18h16"/>', pluss: '<path d="M12 5v14M5 12h14"/>', ned: '<path d="M6 9l6 6 6-6"/>', kamera: '<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   pos: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>', ok: '<path d="M5 12l5 5 9-10"/>', sky: '<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.5 3.5 0 0 0 7 18z"/>'
@@ -119,6 +120,7 @@ function header() {
   const st = opSt(), o = OPS[st.state] || OPS.open, flere = sites().length > 1;
   return `<header class="top"><div class="top-row"><img src="${LOGO}" alt="LuBaS">
     ${heli() ? '<span class="heli-tag">Heli</span>' : ''}<button type="button" class="site" data-act="pickSite" ${flere ? '' : 'disabled'} aria-label="${flere ? 'Bytt landingsplass. Nå: ' : 'Landingsplass: '}${esc(site().name || S.aid)}"><span>${esc(site().name || S.aid)}</span>${flere ? ico(I.ned, '#C9CED4', 14) : ''}</button>
+    <button type="button" class="oppd" data-act="oppdater" aria-label="Oppdater" title="Oppdater">${ico(I.oppd, '#C9CED4', 20)}</button>
     <button type="button" class="me" data-go="mer" aria-label="Min side: ${esc(S.user.name || '')}">${esc(initials(S.user.name || S.user.email))}</button></div>
     ${S.sms ? `<span class="chip ${o[1]}"><i></i>${esc(o[0])}${st.state !== 'open' && st.reason ? ' · ' + esc(st.reason) : ''}</span>` : ''}</header>`;
 }
@@ -335,7 +337,7 @@ async function sendJobb(job) {
       jc: { cls: '', note: '', q: {} }, capa: [], riskIds: [], inv: {}, feedback: {}, flow: [{ at: stamp, by: job.name, what: (prop ? 'Forbedringsforslag sendt til Safety Manager' : 'Rapportert') + ' fra LuBaS APP' }] };
     delete nr.aid; if (bilder.length) nr.photos = bilder; if (['A', 'B'].includes(nr.severity)) nr.significant = true;
     const patch = { v: 1, keys: { reports: { t: 'arr', id: 'id', up: [nr], rm: [], nw: [id], order: [...d.reports.map(x => x.id), id], bs: {} }, seq: { t: 'seq', v: { RAP: seq.RAP } } } };
-    try { const r = await Api.call('modPatch', { mod: 'sms', aid: job.aid, patch }); if (job.aid === S.aid) { S.sms = r.data || S.sms; } return id; }
+    try { const r = await Api.call('modPatch', { mod: 'sms', aid: job.aid, patch }); if (job.aid === S.aid) { S.sms = r.data || S.sms; S.smsVer = r.versjon ?? null; } return id; }
     catch (e) { if (e && e.code === 'conflict') continue; throw e; }
   }
   throw { code: 'error', message: 'Saken kunne ikke lagres. Prøv igjen.' };
@@ -445,7 +447,7 @@ async function lagreSms(endre, msg, ref) {
     const d = JSON.parse(JSON.stringify(base)); if (endre(d) === false) return null;
     if (msg) d.log = [{ ts: new Date().toISOString().slice(0, 19), user: navn(), msg, ref: ref || '' }, ...(d.log || [])];
     const patch = diffSms(base, d); if (!patch) return null;
-    try { const r = await Api.call('modPatch', { mod: 'sms', aid, patch }); if (aid === S.aid) S.sms = r.data || d; return r; }
+    try { const r = await Api.call('modPatch', { mod: 'sms', aid, patch }); if (aid === S.aid) { S.sms = r.data || d; S.smsVer = r.versjon ?? null; } return r; }
     catch (e) { if (e && e.code === 'conflict') continue; throw e; }
   }
   throw { code: 'error', message: 'Endringen kunne ikke lagres. Prøv igjen.' };
@@ -759,14 +761,40 @@ function wlFlytt(keys) {
 /* ---------- Data ---------- */
 async function lastPlass() {
   if (!S.aid) return; S.loading = true; S.msg = ''; const aid = S.aid;
-  try { const g = await Api.call('modGet', { mod: 'sms', aid }); if (aid !== S.aid) return; S.sms = g.data && typeof g.data === 'object' && Object.keys(g.data).length ? g.data : null; if (!S.sms) S.msg = 'SMS er ikke tatt i bruk på denne plassen ennå.'; }
+  try { const g = await Api.call('modGet', { mod: 'sms', aid }); if (aid !== S.aid) return; S.smsVer = g.versjon; S.sms = g.data && typeof g.data === 'object' && Object.keys(g.data).length ? g.data : null; if (!S.sms) S.msg = 'SMS er ikke tatt i bruk på denne plassen ennå.'; }
   catch (e) { S.msg = errMsg(e); }
   S.loading = false; render();
   const t = today();
-  Api.call('myCalendar', { from: addDays(t, -365), to: addDays(t, 60) }).then(c => { S.cal = c || []; render(); }).catch(() => { S.cal = []; });
+  kalHentet = Date.now(); Api.call('myCalendar', { from: addDays(t, -365), to: addDays(t, 60) }).then(c => { S.cal = c || []; render(); }).catch(() => { S.cal = []; });
   S.weather = null; Api.call('weather', { aid }).then(w => { if (aid === S.aid) { S.weather = w; render(); } }).catch(() => { S.weather = { feil: 'Været kunne ikke hentes.' }; });
   S.docs = null; lastDok();
 }
+/* Henter nye data når appen åpnes eller kommer fram på skjermen igjen, og når brukeren trykker «Oppdater» øverst (1.104.0, Liam 14.12.2026).
+   Ingen jevnlig sjekk mens den står åpen. Appen spør bare om versjonsnummeret. Hele registeret hentes når noe er endret.
+   Er et skjema, et ark eller et felt i bruk, venter appen til neste gang. Trykk på «Oppdater» henter alltid kalenderen og sier fra om resultatet. */
+const KALENDER_MS = 5 * 60000;
+let oppdPagar = false, kalHentet = 0;
+const kanTegne = () => { const m = $('#main'), a = document.activeElement;
+  return !!m && !$('.sheet') && !(a && a !== document.body && m.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
+async function oppdater(trykk) {
+  if (trykk && !navigator.onLine) return toast('Telefonen har ikke nett nå.');
+  if (oppdPagar || !S.user || !S.aid || document.visibilityState !== 'visible' || !navigator.onLine) return;
+  oppdPagar = true; const aid = S.aid;
+  try {
+    const v = await Api.call('modVersion', { mod: 'sms', aid });
+    const ny = aid === S.aid && v.versjon !== S.smsVer;
+    if (ny && kanTegne()) {
+      const g = await Api.call('modGet', { mod: 'sms', aid });
+      if (aid === S.aid && kanTegne()) { S.smsVer = g.versjon; S.sms = g.data && typeof g.data === 'object' && Object.keys(g.data).length ? g.data : null; S.msg = S.sms ? '' : 'SMS er ikke tatt i bruk på denne plassen ennå.';
+        const y = window.scrollY; render(); window.scrollTo(0, y); }
+    }
+    if (trykk) toast(ny ? 'Oppdatert.' : 'Alt er oppdatert.');
+    if (trykk || Date.now() - kalHentet > KALENDER_MS) { const t = today(); kalHentet = Date.now();
+      Api.call('myCalendar', { from: addDays(t, -365), to: addDays(t, 60) }).then(c => { S.cal = c || []; if (kanTegne()) { const y = window.scrollY; render(); window.scrollTo(0, y); } }).catch(() => { /* prøver igjen */ }); }
+  } catch (e) { if (trykk) toast(errMsg(e)); }
+  finally { oppdPagar = false; }
+}
+
 async function lastDok() {
   if (S.docs) return; try { const g = await Api.call('modGet', { mod: 'adm', aid: S.aid }); const d = g.data; S.docs = d && Array.isArray(d.docs) ? d.docs : false; } catch { S.docs = false; } render();
 }
@@ -840,6 +868,7 @@ document.addEventListener('click', async e => {
   if (act === 'mailPref') { const t = a.dataset.t, on = (S.user.mailPrefs || {})[t] === false; try { const r = await Api.call('mailPrefsSet', { prefs: { [t]: on } }); S.user.mailPrefs = r.mailPrefs; S.user.mailNotify = r.mailNotify; render(); } catch (er) { toast(errMsg(er)); } return; }
   if (act === 'mailNotify') { const on = S.user.mailNotify === false; try { const r = await Api.call('mailNotifySet', { on }); S.user.mailNotify = r.mailNotify; render(); } catch (er) { toast(errMsg(er)); } return; }
   if (act === 'logout') { try { await Api.call('logout'); } catch { /* ok */ } S.user = null; S.sms = null; return loginSide('ute'); }
+  if (act === 'oppdater') return oppdater(true);
   if (act === 'retry') return boot();
   if (act === 'status') return settStatus();
   if (act === 'vaktStart') return vaktEndre(true);
@@ -858,7 +887,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'wlAll') { WL_UI.sel = e.target.checked ? $$('[data-wlsel]').map(x => x.dataset.wlsel) : []; render(); }
 });
 window.addEventListener('online', () => sendKo());
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.user) sendKo(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.user) { sendKo(); oppdater(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* appen virker uten */ });
 settNatt();
 boot();

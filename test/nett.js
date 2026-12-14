@@ -1294,6 +1294,16 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     const pk = pW.items.filter(i => !BARE_PORTAL.test(i[0])).map(i => i.join('|')).sort(), ak = appW.map(i => i.join('|')).sort();
     ok(ak.length >= 2 && ['task:T-APP1', 'task:T-APP2'].every(k => ak.some(x => x.startsWith(k + '|'))) && JSON.stringify(pk) === JSON.stringify(ak), `Appen (1.99.0): «Venter på deg» har samme oppgaver, områder og grupper som arbeidslisten i portalen (${ak.length} av ${pW.items.length}; ${[...new Set(pW.items.map(i => String(i[0]).split(/[:-]/)[0]))].join(',')})` + (JSON.stringify(pk) === JSON.stringify(ak) ? '' : ' portal ' + JSON.stringify(pk.filter(x => !ak.includes(x)).slice(0, 5)) + ' app ' + JSON.stringify(ak.filter(x => !pk.includes(x)).slice(0, 5))));
   } else ok(false, 'Appen (1.99.0): portalen og appen er på samme plass ' + JSON.stringify([pW && pW.aid, aW.aid]));
+  // 1.104.0: appen henter nye data når den kommer fram på skjermen igjen. En oppgave lagt inn i portalen vises uten at appen lastes på nytt.
+  if (efW) {
+    await ap.evaluate(() => { S.view = 'start'; render(); });
+    await efW.evaluate(async () => { S.tasks.push({ id: 'T-APP3', text: 'Tøm sandkassene', owner: 'u:' + U.id, due: addDays(today(), 4), done: false }); save('test'); await new Promise(ok => setTimeout(ok, 1500)); });
+    await ap.evaluate(() => oppdater());
+    await efW.evaluate(async () => { S.tasks.push({ id: 'T-APP4', text: 'Kost rullebanelysene', owner: 'u:' + U.id, due: addDays(today(), 5), done: false }); save('test'); await new Promise(ok => setTimeout(ok, 1500)); });
+    await ap.click('.top .oppd');
+    ok(await ap.waitForFunction(() => document.querySelector('#main').textContent.includes('Kost rullebanelysene'), null, { timeout: 10000 }).then(() => true).catch(() => false), 'Appen (1.104.0): knappen «Oppdater» henter en ny oppgave fra portalen');
+    ok(await ap.waitForFunction(() => document.querySelector('#main').textContent.includes('Tøm sandkassene'), null, { timeout: 10000 }).then(() => true).catch(() => false), 'Appen (1.104.0): en oppgave lagt inn i portalen vises når appen kommer fram igjen, uten ny innlasting');
+  }
   ok(await ap.evaluate(() => ['start', 'inspeksjon', 'kalender', 'dok', 'mer'].every(v => !!document.querySelector(`.tab[data-go="${v}"]`))), 'Appen (1.99.0): fanene Inspeksjon og Dokumenter vises også på flyplass');
   ok(await ap.evaluate(() => !!document.querySelector('.top .chip') && !!document.querySelector('nav.tabs')), 'Appen: status for plassen og menyen nederst vises');
   await ap.click('.foot .big'); await ap.waitForSelector('#mfDesc');
