@@ -2,7 +2,7 @@
 
 Kryss av etter hvert. Skriv ned det som ikke virker, med plass, rolle og hva du trykket på. Bruk gjerne skjermbilder. Ingen passord eller innloggingsdata i det du sender.
 
-Gjør oppdateringen etter `OPPDATERING.md` først. Nederst i menyen skal det stå **LuBaS 1.99.1 (testfase)**.
+Gjør oppdateringen etter `OPPDATERING.md` først. Nederst i menyen skal det stå **LuBaS 1.100.0 (testfase)**.
 
 ## Før du starter
 

@@ -55,6 +55,39 @@ T::nektet($adm, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(
 
 $k = []; foreach ($pw as $e => $p) { $k[$e] = new Klient($e); $k[$e]->loggInn($e, $p); }
 [$smA, $uA, $rA, $ml, $smB, $amB] = array_values($k);
+
+echo "== Veiledningene (1.100.0): rollen gir veiledningene, plassprofilen gir kapitlene\n";
+$vg = fn($r) => array_map(fn($g) => $g->id, $r->guider);
+$vAdm = T::tillatt($adm, 'veiledning', null, 'Master Admin henter veiledningene');
+T::sjekk($vAdm && $vg($vAdm) === ['bruker', 'bruker-en', 'app', 'leder', 'sm', 'ledelse', 'les', 'oppstart', 'admin'] && $vAdm->standard === 'admin', 'Master Admin får alle veiledningene og åpner sin egen');
+$vU = T::tillatt($uA, 'veiledning', null, 'bruker henter veiledningene');
+T::sjekk($vU && $vg($vU) === ['bruker', 'bruker-en', 'app'] && $vU->standard === 'bruker', 'bruker får bare bruker, engelsk og appen');
+T::sjekk($vU && $vU->profiler === ['mil'], 'bruker på militær plass får bare militære kapitler');
+$kapAlle = fn($r) => array_merge(...array_map(fn($g) => $g->kapitler, $r->guider));
+T::sjekk($vU && !array_filter($kapAlle($vU), fn($c) => $c->profil && !in_array('mil', $c->profil, true)), 'ingen kapitler bare for EASA eller BSL hos bruker på militær plass');
+$vR = T::tillatt($rA, 'veiledning', null, 'lesetilgang henter veiledningene');
+T::sjekk($vR && $vg($vR) === ['app', 'les'] && $vR->standard === 'les', 'lesetilgang får sin egen veiledning og appen');
+$vS = T::tillatt($smA, 'veiledning', null, 'Safety Manager henter veiledningene');
+T::sjekk($vS && $vg($vS) === ['bruker', 'bruker-en', 'app', 'leder', 'sm', 'les', 'oppstart'] && $vS->standard === 'sm', 'Safety Manager på militær plass: ikke ansvarlig leder og CMM, ikke Master Admin');
+$vA = T::tillatt($amB, 'veiledning', null, 'ansvarlig leder henter veiledningene');
+T::sjekk($vA && in_array('ledelse', $vg($vA), true) && $vA->standard === 'ledelse' && !in_array('admin', $vg($vA), true), 'ansvarlig leder på EASA-plass får sin egen veiledning');
+$vSB = T::tillatt($smB, 'veiledning', null, 'Safety Manager på EASA-plass henter veiledningene');
+T::sjekk($vSB && in_array('ledelse', $vg($vSB), true) && $vSB->profiler === ['easa'], 'Safety Manager på EASA-plass får også veiledningen for ansvarlig leder og CMM');
+$admKap = $vAdm->guider[array_search('admin', $vg($vAdm))]->kapitler[0]->id;
+$egenKap = array_values(array_diff(array_map(fn($c) => $c->id, $vAdm->guider[array_search('admin', $vg($vAdm))]->kapitler), array_map(fn($c) => $c->id, $kapAlle($vU))));
+T::nektet($uA, 'veiledningVideo', ['id' => $egenKap[0] ?? 'finnes-ikke'], 'bruker får ikke video til et kapittel i Master Admin-veiledningen');
+T::nektet($uA, 'veiledningVideo', ['id' => '../config'], 'ugyldig kapittel-id avvises', 400);
+$brKap = $vU->guider[0]->kapitler[0]->id;
+T::nektet($uA, 'veiledningVideo', ['id' => $brKap], 'kapittel uten video gir 404', 404);
+$vm = __DIR__ . '/../server/app/video'; $nyMappe = !is_dir($vm); if ($nyMappe) mkdir($vm);
+file_put_contents("$vm/$brKap.mp4", 'testvideo');
+$vU2 = T::tillatt($uA, 'veiledning', null, 'veiledningen hentes på nytt med video');
+T::sjekk($vU2 && $vU2->guider[0]->kapitler[0]->video === true, 'kapitlet viser at det har video når filen finnes');
+[$hv, , $sv] = $uA->raa('veiledningVideo', ['id' => $brKap]);
+T::sjekk($hv === 200 && $sv === 'testvideo', 'bruker henter videoen til et kapittel i sin veiledning');
+T::nektet($anon, 'veiledningVideo', ['id' => $brKap], 'video uten innlogging', 401);
+T::nektet($anon, 'veiledning', null, 'veiledning uten innlogging', 401);
+unlink("$vm/$brKap.mp4"); if ($nyMappe) rmdir($vm);
 /* Myndighetene bruker ikke portalen. En bruker med en eldre rolle som ikke finnes lenger, beholdes, men får ingen data. */
 T::nektet($adm, 'userCreate', ['b' => ['email' => 'ny.myndighet@test.no', 'name' => 'Ny', 'role' => 'mlfm', 'airportIds' => []]], 'en rolle som ikke finnes, kan ikke opprettes', 400);
 $pdo->prepare("UPDATE brukere SET rolle='mlfm' WHERE epost=?")->execute(['gammel.rolle@test.no']);

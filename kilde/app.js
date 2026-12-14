@@ -37,6 +37,13 @@ const Api = {
     if (!j.ok) throw { code: j.code || 'error', message: j.message || 'Bildet kom ikke fram.' };
     return j.r;
   },
+  /* 1.100.0: opplæringsvideo til et kapittel i veiledningen. */
+  async video(id) {
+    let res; try { res = await fetch(this.url(), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-LPP-CSRF': this.csrf }, body: JSON.stringify({ f: 'veiledningVideo', a: { id } }) }); }
+    catch { throw { code: 'offline', message: 'Ingen nettforbindelse.' }; }
+    if (!res.ok) { const j = await res.json().catch(() => ({})); throw { code: j.code || 'error', message: j.message || 'Videoen kunne ikke hentes.' }; }
+    return res.blob();
+  },
   async download(aid, ref) {
     let res; try { res = await fetch(this.url(), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-LPP-CSRF': this.csrf }, body: JSON.stringify({ f: 'fileGet', a: { aid, ref } }) }); }
     catch { throw { code: 'offline', message: 'Ingen nettforbindelse.' }; }
@@ -122,7 +129,7 @@ function footer() {
 }
 function render() {
   if (!S.user) return;
-  const v = { start: viewStart, kalender: viewKalender, dok: viewDok, mer: viewMer, inspeksjon: viewInspeksjon, sektorer: viewSektorer, forflyging: viewForFlyging }[S.view] || viewStart;
+  const v = { start: viewStart, kalender: viewKalender, dok: viewDok, mer: viewMer, inspeksjon: viewInspeksjon, sektorer: viewSektorer, forflyging: viewForFlyging, hjelp: viewHjelp }[S.view] || viewStart;
   $('#app').innerHTML = header() + `<main id="main">${v()}</main>` + footer();
 }
 
@@ -201,9 +208,39 @@ function viewMer() {
     <h2 class="gh">Startsiden</h2><div class="grp"><button type="button" class="ln" data-act="tilpass">Tilpass startsiden<span>${startCfg().filter(x => x.on).length} valgt</span></button></div>
     <h2 class="gh">Varsler på e-post</h2><div class="grp">${u.mailPrefs ? APP_MAIL_PREFS.filter(x => !x[2] || u.role === 'mgmt').map(([k, t]) => `<button type="button" class="ln" data-act="mailPref" data-t="${esc(k)}" role="switch" aria-checked="${u.mailPrefs[k] !== false}">${esc(t)}<div class="sw ${u.mailPrefs[k] === false ? 'off' : ''}"></div></button>`).join('') : `<button type="button" class="ln" data-act="mailNotify" role="switch" aria-checked="${u.mailNotify !== false}">E-post dagen før en frist<div class="sw ${u.mailNotify === false ? 'off' : ''}"></div></button>`}</div><p class="hint">Høyst én e-post om dagen. Den sier ikke hva saken gjelder.</p>
     ${heli() ? `<h2 class="gh">Heli</h2><div class="grp"><button type="button" class="ln" data-act="natt" role="switch" aria-checked="${NATT}">Nattmodus<div class="sw ${NATT ? '' : 'off'}"></div></button><button type="button" class="ln" data-go="sektorer">Sektorer</button></div>` : ''}
-    <h2 class="gh">Konto</h2><div class="grp"><button type="button" class="ln" data-act="spraak">Språk i «Meld fra»<span>${EN ? 'English' : 'Norsk'}</span></button><a class="ln" href="../index.php">Åpne hele portalen<span>Bytt passord, veiledning</span></a></div>
-    <h2 class="gh">Hjelp</h2><div class="grp"><a class="ln" href="../index.php#hjelp">Veiledning</a><button type="button" class="ln red" data-act="logout">Logg ut</button></div>
+    <h2 class="gh">Konto</h2><div class="grp"><button type="button" class="ln" data-act="spraak">Språk i «Meld fra»<span>${EN ? 'English' : 'Norsk'}</span></button><a class="ln" href="../index.php">Åpne hele portalen<span>Bytt passord</span></a></div>
+    <h2 class="gh">Hjelp</h2><div class="grp"><button type="button" class="ln" data-go="hjelp">Veiledning<span>Søk og opplæringsvideo</span></button><button type="button" class="ln red" data-act="logout">Logg ut</button></div>
     <p class="hint" style="margin-top:12px">LuBaS APP __VER__</p>`;
+}
+
+/* ---------- Veiledning (1.100.0): samme veiledninger som i portalen, valgt på serveren for rollene og plassprofilene. ---------- */
+const HJ = { guide: '', feil: '' };
+async function lastHjelp() {
+  if (Veiledning.lastet()) return;
+  try { Veiledning.sett(await Api.call('veiledning')); HJ.feil = ''; } catch (e) { HJ.feil = errMsg(e); }
+  if (S.view === 'hjelp') render();
+}
+function viewHjelp() {
+  if (!Veiledning.lastet()) return `<h2>Veiledning</h2>${HJ.feil ? `<p class="empty">${esc(HJ.feil)}</p><button type="button" class="ghost" data-act="hjPrøv" style="align-self:flex-start">Prøv igjen</button>` : '<p class="empty">Henter veiledningen …</p>'}`;
+  const gs = Veiledning.guider(), g = Veiledning.guide(HJ.guide) || Veiledning.guide('app') || Veiledning.guide(Veiledning.standard());
+  if (!g) return '<h2>Veiledning</h2><p class="empty">Ingen veiledning for rollen din.</p>';
+  HJ.guide = g.id;
+  return `<h2>Veiledning</h2>
+    <input type="search" id="hjSok" class="fld" placeholder="Søk, for eksempel «meld fra»" aria-label="Søk i veiledningene" autocomplete="off" enterkeyhint="search">
+    ${gs.length > 1 ? `<label class="lbl" for="hjGuide" style="margin-top:4px">Veiledning</label><select id="hjGuide" class="fld">${gs.map(x => `<option value="${esc(x.id)}" ${x.id === g.id ? 'selected' : ''}>${esc(x.tittel.replace(/^Veiledning for /, '').replace(/^./, c => c.toUpperCase()))}</option>`).join('')}</select>` : ''}
+    <div id="hjTreff" hidden aria-live="polite"></div>
+    <div id="hjBody" class="veil"${g.id === 'bruker-en' ? ' lang="en"' : ''}>${Veiledning.html(g.id)}</div>`;
+}
+function hjTreff(q) {
+  const t = Veiledning.sok(q);
+  return t.length ? `<ul class="veil-treff">${t.map(x => `<li><button type="button" class="card" data-act="veilGaTil" data-g="${esc(x.guide)}" data-kap="${esc(x.kap)}"><strong>${esc(x.tittel)}</strong><span class="meta">${esc(x.guideTittel)}</span><span class="veil">${x.utdrag}</span></button></li>`).join('')}</ul>`
+    : `<p class="empty">Ingen treff på «${esc(q)}». Prøv et annet ord.</p>`;
+}
+function hjGaTil(g, kap) {
+  if (HJ.guide !== g) { HJ.guide = g; render(); }
+  const sok = $('#hjSok'), tr = $('#hjTreff'), body = $('#hjBody'); if (sok) sok.value = ''; if (tr) tr.hidden = true; if (body) body.hidden = false;
+  const k = document.getElementById(Veiledning.kapId(g, kap)); if (!k) return;
+  k.scrollIntoView({ block: 'start' }); k.classList.add('veil-fokus'); setTimeout(() => k.classList.remove('veil-fokus'), 1600);
 }
 
 /* ---------- Meld fra ---------- */
@@ -772,7 +809,7 @@ const App = { lost() { S.user = null; loginSide('ute', 'Du er logget ut. Logg in
 
 /* ---------- Hendelser ---------- */
 document.addEventListener('click', async e => {
-  const go = e.target.closest('[data-go]'); if (go) { S.view = go.dataset.go; render(); window.scrollTo(0, 0); if (S.view === 'dok') lastDok(); return; }
+  const go = e.target.closest('[data-go]'); if (go) { S.view = go.dataset.go; render(); window.scrollTo(0, 0); if (S.view === 'dok') lastDok(); if (S.view === 'hjelp') lastHjelp(); return; }
   const doc = e.target.closest('[data-doc]'); if (doc) { const d = (S.docs || []).find(x => x.id === doc.dataset.doc); const l = d ? (d.versions || []).filter(v => !v.status || v.status === 'Godkjent') : []; const v = l[l.length - 1];
     if (!v || !v.file) return toast('Dokumentet har ingen fil. Åpne det i portalen.');
     try { const f = await Api.download(S.aid, v.file.ref || v.file); const u = URL.createObjectURL(f); const a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } catch (er) { toast(errMsg(er)); } return; }
@@ -786,6 +823,9 @@ document.addEventListener('click', async e => {
   const sk = e.target.closest('[data-sek]'); if (sk) return endreSektor(sk.dataset.sek);
   const a = e.target.closest('[data-act]'); if (!a) return; const act = a.dataset.act;
   if (act === 'meld') return meldFra([]);
+  if (act === 'veilGaTil') { e.preventDefault(); return hjGaTil(a.dataset.g, a.dataset.kap); }
+  if (act === 'veilVideo') return Veiledning.spill(a, id => Api.video(id));
+  if (act === 'hjPrøv') { HJ.feil = ''; render(); return lastHjelp(); }
   if (act === 'avbryt') { render(); return; }
   if (act === 'send') return sendMeld();
   if (act === 'forkast') { Utkast.drop(); MF = null; return meldFra([]); }
@@ -806,7 +846,13 @@ document.addEventListener('click', async e => {
   if (act === 'vaktSlutt') return vaktEndre(false);
   if (act === 'natt') { NATT = !NATT; try { localStorage.setItem('lubas-natt', NATT ? '1' : '0'); } catch { /* ok */ } settNatt(); return render(); }
 });
+document.addEventListener('input', e => {
+  if (e.target.id !== 'hjSok') return;
+  const q = e.target.value.trim(), tr = $('#hjTreff'), body = $('#hjBody'); if (!tr || !body) return;
+  tr.hidden = !q; body.hidden = !!q; if (q) tr.innerHTML = hjTreff(q);
+});
 document.addEventListener('change', e => {
+  if (e.target.id === 'hjGuide') { HJ.guide = e.target.value; render(); window.scrollTo(0, 0); return; }
   const c = e.target.closest && e.target.closest('[data-wlsel]');
   if (c) { const s = new Set(WL_UI.sel); c.checked ? s.add(c.dataset.wlsel) : s.delete(c.dataset.wlsel); WL_UI.sel = [...s]; return render(); }
   if (e.target.id === 'wlAll') { WL_UI.sel = e.target.checked ? $$('[data-wlsel]').map(x => x.dataset.wlsel) : []; render(); }

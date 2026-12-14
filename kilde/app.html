@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src __SCRIPT_HASHES__; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src __SCRIPT_HASHES__; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; font-src data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="theme-color" content="#0B1626">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LuBaS">
@@ -114,6 +114,26 @@ html.natt .c-ok{color:#A7E3BE}html.natt .c-warn{color:#F0D28A}html.natt .c-crit{
 html.natt .note{color:#C9D9E6}html.natt .note.warn{color:#F0D28A}html.natt .err{color:#F4A9BB}html.natt a{color:#7FC4D6}
 html.natt .big{background:#1F2B3B}html.natt .tile b{color:var(--fg)}
 @media (prefers-reduced-motion:no-preference){.toast{animation:inn .18s ease-out}@keyframes inn{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}}
+/* 1.100.0: veiledningen med søk og opplæringsvideo */
+.veil{font-size:16px;line-height:1.55;display:flex;flex-direction:column;gap:0}
+.veil p{margin:6px 0}.veil ul,.veil ol{margin:6px 0 8px 22px;padding:0}.veil li{margin:3px 0}
+.veil h2{font:700 19px/1.25 var(--fd);margin:18px 0 6px;padding-top:12px;border-top:1px solid var(--line)}
+.veil h3{font-size:16px;font-weight:600;margin:12px 0 4px}
+.veil table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0 12px;display:block;overflow-x:auto}
+.veil th,.veil td{border:1px solid var(--line);padding:5px 8px;vertical-align:top;text-align:left}
+.veil code{font-size:14px}
+.veil .veil-kap{scroll-margin-top:90px}
+.veil .veil-fokus{background:var(--info-bg);border-radius:8px}
+.veil .veil-innhold{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0}
+.veil .veil-innhold-t{font-weight:600;margin:0 0 4px}
+.veil .veil-innhold a{color:inherit}
+.veil .veil-har-video,.veil .veil-profil{display:inline-block;font-size:12px;font-weight:500;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:middle}
+.veil .veil-video{margin:4px 0 10px}
+.veil .veil-video video{width:100%;border-radius:10px;background:#000}
+.veil .veil-videoknapp{border:1px solid #9AA6B2;border-radius:12px;background:var(--surface);color:var(--fg);font-size:15px;font-weight:600;padding:10px 14px;min-height:44px}
+.veil .veil-feil{color:var(--crit);font-size:14px}
+.veil-treff{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.veil-treff mark,.veil mark{background:#FFE58A;color:inherit;border-radius:2px}
 </style>
 </head>
 <body>

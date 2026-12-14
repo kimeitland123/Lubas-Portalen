@@ -87,9 +87,17 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok((await a.textContent('#copyCard')).includes('Kopien er sendt på e-post'), 'Send kopi nå: kopien er sendt');
   await a.locator('#copyCard').screenshot({ path: BILDER + 'kopi-3-sendt.png' });
   // Tekster på nett: ingen slik merking og ingen påminnelse om gradering
-  const guides = await a.evaluate(() => ['bruker', 'leder', 'sm', 'admin'].map(k => helpHtml(k)));
-  ok(guides.every(g => !/kunstig intelligens|Laget med KI|fellesmapp|lukket nett|lukkede nett|LPP-data/i.test(g)), 'Ingen av de fire veiledningene har slik merking eller omtaler fellesmappe eller lukket nett');
+  const guides = await a.evaluate(async () => { const v = await Store.veiledning(); Veiledning.sett(v); return v.guider.map(g => Veiledning.html(g.id, { utskrift: true })); });
+  ok(guides.length === 9, 'Master Admin får alle ni veiledningene fra serveren');
+  ok(guides.every(g => !/kunstig intelligens|Laget med KI|fellesmapp|lukket nett|lukkede nett|LPP-data/i.test(g)), 'Ingen av veiledningene har slik merking eller omtaler fellesmappe eller lukket nett');
   ok(guides.every(g => !/ugradert|gradert informasjon|skjermingsverdig/i.test(g)), 'Veiledningene har ingen påminnelse om gradering');
+  await a.click('[data-act="helpOpen"]'); await a.waitForSelector('#helpSok', { timeout: 15000 });
+  await a.fill('#helpSok', 'tofaktor'); await a.waitForTimeout(300);
+  ok(/treff/.test(await a.textContent('#helpTreff')) && await a.locator('#helpTreff [data-act="veilGaTil"]').count() > 0, 'Søket i veiledningene gir treff med lenke til kapitlet');
+  await a.locator('#helpTreff [data-act="veilGaTil"]').first().click(); await a.waitForTimeout(300);
+  ok(await a.locator('#helpBody .veil-fokus').count() === 1 && await a.isHidden('#helpTreff'), 'Treffet åpner kapitlet i veiledningen');
+  ok(await a.locator('#helpBody [data-act="veilVideo"]').count() === 0, 'Uten videofiler vises ingen videoknapp');
+  await a.keyboard.press('Escape'); await a.waitForTimeout(200);
   const seen = [];
   for (const r of ['hub', 'flyplasser', 'brukere', 'logg', 'tilbakemeldinger', 'innstillinger', 'om', 'sammenligning', 'smsdata']) { await a.evaluate(x => { location.hash = x; }, r); await a.waitForTimeout(900); const t = await a.evaluate(() => document.querySelector('#main').innerText + document.querySelector('#rail').innerText); if (/fellesmapp|lukket nett|LPP-data|kunstig intelligens|Laget med KI|kvalitetssikres av dokumenteier|skjermingsverdig|ugradert informasjon/i.test(t)) seen.push(r); }
   ok(seen.length === 0, 'Ingen sider for Master Admin har slik merking eller omtaler fellesmappe eller lukket nett ' + JSON.stringify(seen));
@@ -1275,6 +1283,12 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await ap.click('[data-go="start"]'); await ap.click('[data-act="tilpass"]'); await ap.waitForSelector('#stLagre');
   await ap.click('#stL li:nth-child(2) [data-mv="-1"]'); await ap.click('#stLagre'); await ap.waitForTimeout(800);
   ok(await ap.evaluate(() => Array.isArray(S.user.start) && S.user.start[0].id === 'kalender'), 'Appen: startsiden tilpasses og lagres');
+  await ap.click('[data-go="mer"]'); await ap.click('button[data-go="hjelp"]'); await ap.waitForSelector('#hjSok', { timeout: 15000 });
+  ok(await ap.evaluate(() => !!document.querySelector('#hjBody [data-kap="app-start"]')), 'Appen: veiledningen for appen åpnes under Mer');
+  await ap.fill('#hjSok', 'meld fra'); await ap.waitForTimeout(300);
+  ok(await ap.locator('#hjTreff [data-act="veilGaTil"]').count() > 0 && await ap.isHidden('#hjBody'), 'Appen: søket i veiledningen gir treff');
+  await ap.locator('#hjTreff [data-act="veilGaTil"]').first().click(); await ap.waitForTimeout(300);
+  ok(await ap.isVisible('#hjBody') && await ap.isHidden('#hjTreff'), 'Appen: treffet åpner kapitlet');
   await ap.screenshot({ path: OUT + 'n-app-start.png' });
   // Heli-utgaven (1.12.0): plassen vises som helikopterplass i appen
   await ap.evaluate(() => { S.airports[S.aid].plasstype = 'heli'; S.view = 'start'; render(); });
@@ -1330,7 +1344,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(await dm.evaluate(() => INNHOLD === null && !document.getElementById('lpp-sms-src') && typeof Demo === 'undefined'), 'Nettleseren har ikke innholdet før innlogging');
   const kl = await dm.evaluate(async () => { try { await Api.call('klient'); return 'fikk data'; } catch (e) { return String(e.code || e.message); } });
   ok(kl !== 'fikk data', 'Serveren gir ikke ut innholdet uten innlogging (' + kl + ')');
-  ok(await a.evaluate(() => !!INNHOLD && INNHOLD.kravregister.length > 0 && !!document.getElementById('help-admin') && SmsHost.src().length > 100000), 'Innholdet er hentet etter innlogging');
+  ok(await a.evaluate(() => !!INNHOLD && INNHOLD.kravregister.length > 0 && SmsHost.src().length > 100000), 'Innholdet er hentet etter innlogging');
   dm.errs = dm.errs.filter(x => !/401|Du er ikke logget inn/.test(x));
 
   for (const p of [a, sm, us, rd, dm]) { ok(p.reqs.length === 0, `${p.label}: ingen forespørsler til andre maskiner ${JSON.stringify(p.reqs)}`); ok(p.errs.length === 0, `${p.label}: ingen feil i konsollen ${JSON.stringify(p.errs)}`); }
