@@ -1030,7 +1030,11 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.106.0 (testfase)', date: '14.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.107.0 (testfase)', date: '14.12.2026', items: [
+  'Logg ut i LuBaS APP prøver først å sende meldinger som venter på nett. Er noe igjen, eller finnes et utkast, spør appen før det slettes fra telefonen.',
+  'Utkast eldre enn 14 dager slettes fra telefonen når appen åpnes. Før ble de bare skjult.',
+  'En skjermleser leser ikke lenger opp hele appen ved hver endring. Beskjeder leses som før.'] },
+{ v: 'LuBaS 1.106.0 (testfase)', date: '14.12.2026', items: [
   'LuBaS APP henter nye data når den åpnes eller kommer fram på skjermen igjen. Knappen «Oppdater» øverst i appen henter dem med en gang.',
   'Appen spør bare om versjonsnummeret og henter registeret når noe er endret. Er et skjema, et ark eller et felt i bruk, venter appen til neste gang.',
   'Kalenderen i appen hentes på nytt når appen kommer fram på skjermen etter mer enn 5 minutter.',

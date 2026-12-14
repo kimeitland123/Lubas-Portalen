@@ -1,8 +1,8 @@
-# Testliste for første pilot (LuBaS 1.106.0)
+# Testliste for første pilot (LuBaS 1.107.0)
 
 Kryss av etter hvert. Skriv ned det som ikke virker, med plass, rolle og hva du trykket på. Bruk gjerne skjermbilder. Ingen passord eller innloggingsdata i det du sender.
 
-Gjør oppdateringen etter `OPPDATERING.md` først. Nederst i menyen skal det stå **LuBaS 1.106.0 (testfase)**.
+Gjør oppdateringen etter `OPPDATERING.md` først. Nederst i menyen skal det stå **LuBaS 1.107.0 (testfase)**.
 
 ## Før du starter
 
@@ -135,13 +135,14 @@ Ta en stikkprøve. Hver modul skal åpne, lagre og vise henvisning til regelverk
 Gjør punktene med én vanlig bruker og én Safety Manager, på Bravo (EASA), Charlie (militær og EASA) og Delta (BSL). Alfa (heli) testes i neste avsnitt.
 
 - [ ] Logg inn på telefonen med e-post, passord og tofaktor. Legg appen på hjemskjermen.
-- [ ] Under **Mer** står **LuBaS APP 1.106.0**. Står det et eldre nummer, lukker du appen helt og åpner den igjen.
+- [ ] Under **Mer** står **LuBaS APP 1.107.0**. Står det et eldre nummer, lukker du appen helt og åpner den igjen.
 - [ ] Startsiden viser status og «Venter på deg». Lange lister kan rulles, og ingenting er kuttet.
 - [ ] Åpne **Min oversikt** i portalen på PC-en for samme bruker og plass. «Venter på deg» i appen har de samme oppgavene og de samme gruppene (Over frist, Neste 7 dager osv.). Ledelsen ser i tillegg lenken til portalen for oppgaver i andre moduler.
 - [ ] Legg appen i bakgrunnen. Legg inn en oppgave til deg selv i portalen. Åpne appen igjen. Oppgaven vises under «Venter på deg» uten at du lukker appen helt.
 - [ ] Legg inn en ny oppgave i portalen mens appen står åpen. Trykk **Oppdater** (pilen øverst til høyre) i appen. Oppgaven vises, og appen sier «Oppdatert.».
 - [ ] Begynn på **Meld fra** i appen, bytt til portalen og endre noe, og gå tilbake til appen. Teksten din står urørt.
 - [ ] Trykk et område (for eksempel **Saker**). Bare det området vises.
+- [ ] Skriv litt i **Meld fra**, avbryt, og trykk **Logg ut** under **Mer**. Appen spør før utkastet slettes. **Avbryt** beholder utkastet, og du er fortsatt logget inn. Trykk **Logg ut** igjen og **Logg ut og slett fra telefonen**. Logg inn igjen. Utkastet er borte.
 - [ ] Kryss av to egne oppgaver og trykk **Meld 2 fullført**, så en gang til for å bekrefte. Oppgavene er borte fra listen, og saksloggen i portalen har én linje per oppgave.
 - [ ] Som Safety Manager: kryss av en oppgave og trykk **Flytt frist for 1**. Uten begrunnelse stopper det. Med begrunnelse flyttes fristen, og den gamle står i historikken.
 - [ ] Som lesetilgang: «Venter på deg» vises, men uten avkrysning, «Meld fra» og «Meld fullført».

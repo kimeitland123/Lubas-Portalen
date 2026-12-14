@@ -67,7 +67,12 @@ const Utkast = {
   key: () => 'lubas-app-utkast-' + (S.aid || '') + '-' + ((S.user || {}).id || ''),
   get() { try { const d = JSON.parse(localStorage.getItem(this.key()) || 'null'); if (d && Date.now() - d.at < UTKAST_DAGER * 864e5) return d; } catch { /* ingen */ } return null; },
   put(v) { try { localStorage.setItem(this.key(), JSON.stringify({ ...v, at: Date.now() })); } catch { /* fullt */ } },
-  drop() { try { localStorage.removeItem(this.key()); } catch { /* ok */ } }
+  drop() { try { localStorage.removeItem(this.key()); } catch { /* ok */ } },
+  /* 1.107.0: utkastene ligger ukryptert på telefonen. nokler(uid) gir brukerens utkast på alle plasser. rydd() fjerner utkast som er for gamle til å vises. */
+  nokler(uid) { const ut = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('lubas-app-utkast-') && (!uid || k.endsWith('-' + uid))) ut.push(k); } } catch { /* ok */ } return ut; },
+  mine(uid) { return this.nokler(uid).filter(k => { try { const d = JSON.parse(localStorage.getItem(k) || 'null'); return !!d && Date.now() - d.at < UTKAST_DAGER * 864e5; } catch { return false; } }); },
+  rydd() { this.nokler('').forEach(k => { let d = null; try { d = JSON.parse(localStorage.getItem(k) || 'null'); } catch { /* ødelagt */ } if (!d || !(Date.now() - d.at < UTKAST_DAGER * 864e5)) { try { localStorage.removeItem(k); } catch { /* ok */ } } }); },
+  slettAlle(uid) { this.nokler(uid).forEach(k => { try { localStorage.removeItem(k); } catch { /* ok */ } }); }
 };
 
 /* ---------- Tilstand ---------- */
@@ -898,6 +903,7 @@ function loginSide(stage, msg, epost = '') {
   setTimeout(() => { const i = epost ? $('#lgP') : $('#lg input'); if (i) i.focus(); }, 30);
 }
 async function boot() {
+  Utkast.rydd();
   let st; try { st = await Api.status(); } catch (e) { $('#app').innerHTML = `<div class="login"><img src="${LOGO}" alt="LuBaS"><div class="err">${esc(errMsg(e))}</div><button class="big" type="button" data-act="retry">Prøv igjen</button></div>`; return; }
   if (st.stage === 'ute' || !st.stage) return loginSide('ute');
   if (st.stage === 'totp') return loginSide('totp');
@@ -910,6 +916,22 @@ async function boot() {
   if (!S.aid) { $('#app').innerHTML = `<div class="login"><img src="${LOGO}" alt="LuBaS"><p>Du har ikke tilgang til noen landingsplass ennå. Spør Safety Manager.</p><button type="button" class="ghost" data-act="logout">Logg ut</button></div>`; return; }
   S.ko = (await Ko.all()).filter(j => j.uid === S.user.id).length;
   render(); await lastPlass(); sendKo();
+}
+/* Logg ut (1.107.0): det som ikke er sendt, ligger ukryptert på telefonen. Appen prøver å sende først. Er noe igjen, spør den før den sletter det,
+   så neste person på en delt telefon ikke får det. Ved utløpt økt (App.lost) slettes ingenting, fordi brukeren logger inn igjen og sender. */
+async function loggUt() {
+  const u = S.user; if (!u) return loginSide('ute');
+  if (navigator.onLine) { try { await sendKo(); } catch { /* prøv uansett */ } }
+  const ko = (await Ko.all()).filter(j => j.uid === u.id), ut = Utkast.mine(u.id);
+  const ferdig = async () => { for (const j of ko) { try { await Ko.del(j.key); } catch { /* ok */ } } Utkast.slettAlle(u.id); S.ko = 0;
+    try { await Api.call('logout'); } catch { /* ok */ } S.user = null; S.sms = null; loginSide('ute'); };
+  if (!ko.length && !ut.length) return ferdig();
+  const linjer = [ko.length ? (ko.length === 1 ? 'Én melding er ikke sendt, fordi telefonen ikke har nett.' : `${ko.length} meldinger er ikke sendt, fordi telefonen ikke har nett.`) : '',
+    ut.length ? (ut.length === 1 ? 'Du har et utkast som ikke er sendt.' : `Du har ${ut.length} utkast som ikke er sendt.`) : ''].filter(Boolean);
+  ark(`<h2 style="margin:0">Logg ut?</h2>${linjer.map(l => `<p class="hint" style="font-size:16px;margin:0">${esc(l)}</p>`).join('')}
+    <p class="hint" style="font-size:16px;margin:0">Logger du ut, slettes det fra telefonen. Vil du beholde det, avbryter du og sender ${ko.length ? 'når du har nett' : 'utkastet først'}.</p>
+    <button type="button" class="big" id="luSlett" style="background:var(--crit)">Logg ut og slett fra telefonen</button><button type="button" class="ghost" data-lukk>Avbryt</button>`,
+    (b, lukk) => $('#luSlett', b).addEventListener('click', () => { lukk(); ferdig(); }));
 }
 const App = { lost() { S.user = null; loginSide('ute', 'Du er logget ut. Logg inn igjen.'); } };
 
@@ -946,7 +968,7 @@ document.addEventListener('click', async e => {
   if (act === 'tilpass') return tilpass();
   if (act === 'mailPref') { const t = a.dataset.t, on = (S.user.mailPrefs || {})[t] === false; try { const r = await Api.call('mailPrefsSet', { prefs: { [t]: on } }); S.user.mailPrefs = r.mailPrefs; S.user.mailNotify = r.mailNotify; render(); } catch (er) { toast(errMsg(er)); } return; }
   if (act === 'mailNotify') { const on = S.user.mailNotify === false; try { const r = await Api.call('mailNotifySet', { on }); S.user.mailNotify = r.mailNotify; render(); } catch (er) { toast(errMsg(er)); } return; }
-  if (act === 'logout') { try { await Api.call('logout'); } catch { /* ok */ } S.user = null; S.sms = null; return loginSide('ute'); }
+  if (act === 'logout') return loggUt();
   if (act === 'oppdater') return oppdater(true);
   if (act === 'retry') return boot();
   if (act === 'status') return settStatus();
