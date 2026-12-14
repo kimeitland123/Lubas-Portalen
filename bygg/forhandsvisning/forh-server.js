@@ -1,13 +1,18 @@
 
 /* Forhåndsvisning av LuBaS-portalen: liksom-server i nettleseren. Svarer på api.php med oppdiktede data.
-   Ingen nettverkskall. Data lagres bare i denne fanen (sessionStorage). */
+   Ingen nettverkskall. Data lagres bare i denne fanen (sessionStorage).
+   1.99.0: LuBaS APP vises ved siden av portalen i en egen ramme. Rammen bruker samme datalager som portalen (LUBAS_FORH_DELT),
+   så en endring i appen vises i portalen og omvendt. Portalen og appen har hver sin innlogging. */
 (function () {
-  const KEY = 'lubas-forh-197';
+  const KEY = 'lubas-forh-199';
+  const DELT = (() => { try { return window.parent !== window && window.parent.LUBAS_FORH_DELT ? window.parent.LUBAS_FORH_DELT : null; } catch { return null; } })();
+  const SK = DELT ? 'appSession' : 'session';
+  const blokkTekst = id => { const el = document.getElementById(id) || (DELT ? DELT.doc.getElementById(id) : null); return el ? el.textContent : ''; };
   const now = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
   const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
-  const KLIENT = JSON.parse(document.getElementById('forh-klient').textContent);
+  const KLIENT = JSON.parse(blokkTekst('forh-klient') || '{}');
   /* Veiledningene. Den ekte serveren velger etter rolle, funksjon og plassprofil. Forhåndsvisningen velger etter rolle og funksjon og viser alle profilene. */
-  const VEIL = JSON.parse(document.getElementById('forh-veil').textContent);
+  const VEIL = JSON.parse(blokkTekst('forh-veil') || '{}');
   const VEIL_TITLER = { bruker: 'Veiledning for bruker', 'bruker-en': 'User guide (English)', app: 'Veiledning for LuBaS APP', leder: 'Veiledning for avdelingsleder', sm: 'Veiledning for Safety Manager og landingsplassjef', ledelse: 'Veiledning for ansvarlig leder og leder for samsvarsovervåking', les: 'Veiledning for lesetilgang', oppstart: 'Sett opp systemet klart til bruk', admin: 'Veiledning for Master Admin' };
   const veilRoller = u => {
     if (u.rolle === 'admin') return { guider: Object.keys(VEIL_TITLER), standard: 'admin' };
@@ -16,15 +21,15 @@
     const g = ['bruker', 'bruker-en', 'app'].concat(led ? ['leder', 'sm'] : [], amc ? ['ledelse'] : [], sm || u.rolle === 'mgmt' ? ['les', 'oppstart'] : []);
     return { guider: g, standard: amc && !sm && !f.includes('lpsjef') ? 'ledelse' : sm || u.full_meny ? 'sm' : 'bruker' };
   };
-  const REGLER = JSON.parse(document.getElementById('forh-regler').textContent);
-  const START = (() => { const el = document.getElementById('forh-start'); try { return el ? JSON.parse(el.textContent) : {}; } catch { return {}; } })();
+  const REGLER = JSON.parse(blokkTekst('forh-regler') || '[]');
+  const START = (() => { try { return JSON.parse(blokkTekst('forh-start') || '{}'); } catch { return {}; } })();
   const OVING = !(START.mods && Object.keys(START.mods).length);
   const U = (id, epost, navn, rolle, funcs, aids, extra) => Object.assign({ id, epost, navn, rolle, funcs, airportIds: aids, full_meny: null, created_at: day(-40) + ' 09:00:00',
     last_login: day(-1) + ' 08:12:00', prev_login: day(-3) + ' 07:55:00', must_change: false, disabled: false, locked_until: 0, totp: true, owner: false }, extra || {});
   function fresh() {
     const A = 'a-fjh', B = 'a-kyn', C = 'a-nvh';
     return {
-      seq: 1, session: { uid: null, stage: 'ute' },
+      seq: 1, session: { uid: null, stage: 'ute' }, appSession: { uid: 'u-br', stage: 'ok' },
       users: [
         U('u-ma', 'mari.admin@eksempel.no', 'Mari Aas', 'admin', [], [], { owner: true }),
         U('u-sm', 'kari.fjell@eksempel.no', 'Kari Fjell', 'mgmt', ['smgr'], [A, B, C]),
@@ -41,16 +46,20 @@
       log: [{ at: day(-1) + ' 08:12:00', userId: 'u-sm', userEmail: 'kari.fjell@eksempel.no', action: 'login', coll: null, docId: null, detail: { method: 'passord+totp' } }]
     };
   }
-  let D; try { D = JSON.parse(sessionStorage.getItem(KEY)) || fresh(); } catch { D = fresh(); }
-  const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(D)); } catch { /* bare i minnet */ } };
+  let D; if (DELT) D = DELT.D(); else { try { D = JSON.parse(sessionStorage.getItem(KEY)) || fresh(); } catch { D = fresh(); } }
+  if (!D.appSession) D.appSession = { uid: 'u-br', stage: 'ok' };
+  const save = () => { if (DELT) return DELT.save(SK); try { sessionStorage.setItem(KEY, JSON.stringify(D)); } catch { /* bare i minnet */ } if (window.LUBAS_FORH_DELT) window.LUBAS_FORH_DELT.endret('session'); };
+  if (!DELT) { const lytt = []; window.LUBAS_FORH_DELT = { doc: document, D: () => D, sync: () => LppSync, lytt: f => lytt.push(f),
+    save(fra) { try { sessionStorage.setItem(KEY, JSON.stringify(D)); } catch { /* bare i minnet */ } this.endret(fra); },
+    endret(fra) { lytt.forEach(f => { try { f(fra); } catch { /* rammen er lukket */ } }); } }; }
   window.LUBAS_FORH = {
-    users: () => D.users, stage: () => D.session.stage, me: () => D.users.find(u => u.id === D.session.uid) || null,
-    as(id) { D.session = { uid: id, stage: 'ok' }; save(); location.reload(); },
-    out() { D.session = { uid: null, stage: 'ute' }; save(); location.reload(); },
+    users: () => D.users, stage: () => D[SK].stage, me: () => D.users.find(u => u.id === D[SK].uid) || null,
+    delt: !!DELT, as(id) { D[SK] = { uid: id, stage: 'ok' }; save(); location.reload(); },
+    out() { D[SK] = { uid: null, stage: 'ute' }; save(); location.reload(); },
     reset() { try { sessionStorage.removeItem(KEY); } catch { /* ok */ } location.reload(); }
   };
   const err = (code, message) => { throw { code, message }; };
-  const me = () => { const u = window.LUBAS_FORH.me(); if (!u || D.session.stage !== 'ok') err('auth', 'Du er ikke logget inn.'); return u; };
+  const me = () => { const u = window.LUBAS_FORH.me(); if (!u || D[SK].stage !== 'ok') err('auth', 'Du er ikke logget inn.'); return u; };
   const pub = u => ({ id: u.id, username: u.epost, name: u.navn, email: u.epost, role: u.rolle, airportIds: u.airportIds, funcs: u.funcs, funcsAt: u.funcsAt || Object.fromEntries((u.airportIds || []).map(a => [a, u.funcs || []])), full: u.full_meny,
     createdAt: u.created_at, lastLogin: u.last_login, prevLogin: u.prev_login, mustChange: u.must_change, disabled: u.disabled, lockedUntil: u.locked_until, totp: u.totp, owner: u.owner, mailNotify: u.varsel !== false, start: u.start || null });
   const logg = (u, action, coll, docId, detail) => { D.log.unshift({ at: now(), userId: u ? u.id : null, userEmail: u ? u.epost : null, action, coll: coll || null, docId: docId || null, detail: detail || null }); };
@@ -66,16 +75,16 @@
     });
     return { staff, contacts, admins: m.rolle === 'admin' ? admins : null };
   }
-  const status = () => { const o = { csrf: 'forh', stage: D.session.stage || 'ute' }; const u = window.LUBAS_FORH.me(); if (u && ['ok', 'bytt'].includes(o.stage)) o.user = pub(u); return o; };
+  const status = () => { const o = { csrf: 'forh', stage: D[SK].stage || 'ute' }; const u = window.LUBAS_FORH.me(); if (u && ['ok', 'bytt'].includes(o.stage)) o.user = pub(u); return o; };
   const k = (m, a) => m + ':' + a;
   const F = {
-    status, logout() { D.session = { uid: null, stage: 'ute' }; save(); return { csrf: 'forh', stage: 'ute' }; },
+    status, logout() { D[SK] = { uid: null, stage: 'ute' }; save(); return { csrf: 'forh', stage: 'ute' }; },
     login(a) { const u = D.users.find(x => x.epost === String(a.email || '').trim().toLowerCase() && !x.disabled);
       if (!u) err('login', 'Feil e-post eller passord. I forhåndsvisningen bruker du en av de oppdiktede e-postadressene, med hvilket som helst passord.');
-      D.session = { uid: u.id, stage: 'totp' }; save(); return status(); },
+      D[SK] = { uid: u.id, stage: 'totp' }; save(); return status(); },
     totp(a) { if (!/^\d{6}$/.test(String(a.code || '').replace(/\s/g, ''))) err('totp', 'Feil kode. I forhåndsvisningen godtas alle seks sifre.');
-      D.session.stage = 'ok'; save(); logg(me(), 'login', null, null, { method: 'passord+totp' }); save(); return status(); },
-    changePassword() { D.session.stage = 'ok'; save(); return status(); },
+      D[SK].stage = 'ok'; save(); logg(me(), 'login', null, null, { method: 'passord+totp' }); save(); return status(); },
+    changePassword() { D[SK].stage = 'ok'; save(); return status(); },
     klient() { me(); return KLIENT; },
     veiledning() { const r = veilRoller(me());
       return { guider: r.guider.filter(k => VEIL[k]).map(k => ({ id: k, tittel: VEIL_TITLER[k], intro: VEIL[k].intro, kapitler: VEIL[k].kapitler.map(c => ({ id: c.id, tittel: c.tittel, profil: c.profil || [], html: c.deler.map(d => d.html).join(''), video: false })) })),
@@ -92,7 +101,7 @@
     modVersion(a) { me(); return { versjon: D.ver[k(a.mod, a.aid)] || 0 }; },
     modPatch(a) { const u = me(); const key = k(a.mod, a.aid); const cur = D.mods[key] || {};
       if (u.rolle === 'reader') err('forbidden', 'Du har bare lesetilgang.');
-      const T = JSON.parse(JSON.stringify(cur)); const ny = LppSync.apply(T, a.patch) || T; D.mods[key] = ny; D.ver[key] = (D.ver[key] || 0) + 1;
+      const T = JSON.parse(JSON.stringify(cur)); const ny = (typeof LppSync !== "undefined" ? LppSync : DELT.sync()).apply(T, a.patch) || T; D.mods[key] = ny; D.ver[key] = (D.ver[key] || 0) + 1;
       logg(u, 'patch', a.mod, a.aid, { keys: Object.keys((a.patch && a.patch.keys) || {}) }); save(); return { data: ny, versjon: D.ver[key] }; },
     smsInbox() { me(); return { ok: true }; },
     clearUserData() { err('forbidden', 'Tømming er sperret.'); },
