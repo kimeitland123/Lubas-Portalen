@@ -38,7 +38,7 @@ Trinn 6 gjør at `lubas.eitlandgruppen.no` fortsatt sender videre, at `heli.eitl
 13. Åpne `https://eitlandgruppen.no/intern/app/` på telefonen og trykk **Mer** → **Opplæring**. Den samme listen vises, og kvitteringer fra portalen er med.
 14. Som Safety Manager: åpne en sak i SMS med et tiltak du har fullført selv. Velg **Verifisert**. Dialogen «Samme person fullfører og verifiserer» vises. Skriv en begrunnelse og trykk **Fortsett likevel**.
 15. Trykk **Bevisste avvik** i menyen. Overstyringen står der med begrunnelsen. Logg inn som en annen i ledelsen og trykk **Vurder overstyringen** → **Godta**.
-16. I SMS → **Organisasjon**: gi en rolle til en person som mangler kompetansen. Dialogen krever en begrunnelse på minst 20 tegn og en sluttdato.
+16. I SMS → **Organisasjon**: gi en rolle til en person som mangler kompetansen. Dialogen krever en begrunnelse og en sluttdato.
 
 Virker alt, går du videre med testlisten for piloten (`TESTLISTE-PILOT.md`).
 

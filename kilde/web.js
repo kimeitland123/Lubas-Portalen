@@ -1037,9 +1037,10 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.107.0 (testfase)', date: '14.12.2026', item
 { v: 'LuBaS 1.106.0 (testfase)', date: '14.12.2026', items: [
   'LuBaS APP henter nye data når den åpnes eller kommer fram på skjermen igjen. Knappen «Oppdater» øverst i appen henter dem med en gang.',
   'Appen spør bare om versjonsnummeret og henter registeret når noe er endret. Er et skjema, et ark eller et felt i bruk, venter appen til neste gang.',
-  'Kalenderen i appen hentes på nytt når appen kommer fram på skjermen etter mer enn 5 minutter.'] },
+  'Kalenderen i appen hentes på nytt når appen kommer fram på skjermen etter mer enn 5 minutter.',
+  'Bevisst overstyring: verifiserer du et tiltak du selv fullførte, ber evalueringen av saken om en begrunnelse. Begrunnelsen har ingen minste lengde.'] },
 { v: 'LuBaS 1.105.0 (testfase)', date: '14.12.2026', items: [
-  'Bevisst overstyring: LuBaS sier fra når noen gjør noe de ikke kan eller bør. Den som går videre likevel, skriver en begrunnelse på minst 20 tegn.',
+  'Bevisst overstyring: LuBaS sier fra når noen gjør noe de ikke kan eller bør. Den som går videre likevel, skriver en begrunnelse. Det må stå noe, men det er ingen minste lengde.',
   'Overstyringen sjekkes på serveren og logges. Safety Manager får en oppgave med frist på 7 dager. Overstyrer Safety Manager selv, går oppgaven til landingsplassjefen (EASA: Accountable Manager).',
   'Gjelder nå: rolle gitt uten kompetansen rollen krever, vakt i HeliAPP uten bestått opplæring, og tiltak som fullføres og verifiseres av samme person.',
   'Ny side Bevisste avvik under landingsplassen: liste, oppsummering per regel og person, vurdering fra ledelsen, CSV og utskrift. Underlag for ledelsens gjennomgang.',

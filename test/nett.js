@@ -157,7 +157,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(kst === 'Evaluering', 'Kjeden: saken med fullført tiltak sendes til evaluering (' + kst + ')');
   kst = await flyt(kj.r, 'toClose', async () => { await fr.selectOption('#modalBody #f-resP', '1'); await fr.selectOption('#modalBody #f-resS', 'C'); });
   ok(kst === 'Evaluering', 'Kjeden: saken kan ikke sendes til lukking før tiltaket er verifisert');
-  kst = await flyt(kj.r, 'toClose', async () => { await fr.check('#modalBody input[name="verify"]'); await fr.fill('#modalBody #f-evaluation', 'Ingen nye fall'); await fr.selectOption('#modalBody #f-resP', '1'); await fr.selectOption('#modalBody #f-resS', 'C'); });
+  kst = await flyt(kj.r, 'toClose', async () => { await fr.check('#modalBody input[name="verify"]'); await fr.fill('#modalBody #f-verifyWhy', 'Liten plass, ingen andre kan verifisere i dag.'); /* 1.105.0: eget tiltak verifiseres med begrunnelse */ await fr.fill('#modalBody #f-evaluation', 'Ingen nye fall'); await fr.selectOption('#modalBody #f-resP', '1'); await fr.selectOption('#modalBody #f-resS', 'C'); });
   ok(kst === 'Til lukking', 'Kjeden: verifisert tiltak og restrisiko sender saken til lukking (' + kst + ')');
   kst = await flyt(kj.r, 'close');
   ok(kst === 'Lukket', 'Kjeden: saken lukkes (' + kst + ')');
