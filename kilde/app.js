@@ -641,6 +641,22 @@ function settStatus() {
         lukk(); toast('Status er lagret.'); render(); } catch (er) { toast(errMsg(er)); } });
   });
 }
+/* 1.101.0 (Liam 14.12.2026): lokale opplæringer kan kreves for vakten. Mangler bestått opplæring, advarer appen. Vakten kan likevel startes;
+   serveren logger det og gir Safety Manager en oppgave. */
+async function vaktStartSjekk(knapp, likevel) {
+  knapp.disabled = true;
+  try {
+    const r = await Api.call('oplVakt', { aid: S.aid, start: likevel });
+    if (r.mangler.length && !likevel) {
+      const boks = $('#heliVakt'); knapp.disabled = false; if (!boks) return;
+      const gml = $('#vaktAdv'); if (gml) gml.remove();
+      boks.insertAdjacentHTML('beforeend', `<div id="vaktAdv" class="note warn" role="alert" style="flex-direction:column;align-items:flex-start">Du har ikke bestått opplæringen som kreves for vakten: ${esc(r.mangler.join(', '))}. Starter du likevel, logges det, og Safety Manager får beskjed.
+        <span class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="ghost" data-go="opplaering">Ta opplæringen</button><button type="button" class="ghost" data-act="vaktLikevel">Start vakten likevel</button></span></div>`);
+      return;
+    }
+  } catch (e) { if (!likevel) { knapp.disabled = false; return toast(errMsg(e)); } }
+  return vaktEndre(true);
+}
 async function vaktEndre(start) {
   try { await lagreSms(d => { const for0 = d.heliVakt && d.heliVakt.uid ? d.heliVakt : null;
       if (start) { d.heliVakt = { uid: S.user.id, name: navn(), since: new Date().toISOString() }; jPost(d, 'vakt', for0 && for0.uid !== S.user.id ? `${navn()} tok over vakten fra ${for0.name}` : `${navn()} startet vakten`, ''); }
@@ -894,7 +910,8 @@ document.addEventListener('click', async e => {
   if (act === 'logout') { try { await Api.call('logout'); } catch { /* ok */ } S.user = null; S.sms = null; return loginSide('ute'); }
   if (act === 'retry') return boot();
   if (act === 'status') return settStatus();
-  if (act === 'vaktStart') return vaktEndre(true);
+  if (act === 'vaktStart') return vaktStartSjekk(a, false);
+  if (act === 'vaktLikevel') return vaktStartSjekk(a, true);
   if (act === 'vaktSlutt') return vaktEndre(false);
   if (act === 'natt') { NATT = !NATT; try { localStorage.setItem('lubas-natt', NATT ? '1' : '0'); } catch { /* ok */ } settNatt(); return render(); }
 });

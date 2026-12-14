@@ -58,6 +58,7 @@ final class Api {
       case 'oplKvittering': return Opplaering::kvittering($me, self::s($a, 'id', 40));
       case 'oplLokale': return Opplaering::lokaleRediger($me, self::s($a, 'aid', 60));
       case 'oplLokalLagre': return Opplaering::lagreLokal($me, self::s($a, 'aid', 60), felt($a, 'x'));
+      case 'oplVakt': return Opplaering::vakt($me, self::s($a, 'aid', 60), (bool)felt($a, 'start', false));
       case 'oplOppsett': return Opplaering::settOppsett($me, self::s($a, 'aid', 60), felt($a, 'intervall'), felt($a, 'av', []), felt($a, 'krav', []));
       case 'start': try { Tjenester::dagligKopi(); } catch (Throwable $e) { error_log('LPP daglig kopi: ' . $e->getMessage()); }
         /* 1.18.0: kopien utenfor webhotellet lages etter at svaret er sendt, så ingen venter på den. Ingen cron trengs. */

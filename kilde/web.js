@@ -1030,7 +1030,16 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.100.0 (testfase)', date: '14.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.101.0 (testfase)', date: '14.12.2026', items: [
+  'Ny side Opplæring under landingsplassen, i portalen og i appen. Opplæringen velges etter rollen og plassprofilen.',
+  'Hver opplæring har tekst, lenke til kapitlet i veiledningen, video når den finnes, og kontrollspørsmål. Alle svarene må være riktige.',
+  'Bestått opplæring gir en kvittering som ikke kan endres eller slettes. Kvitteringene er lenket med kontrollsum, så endringer i databasen synes.',
+  'Fullført opplæring er bevis på kompetansekravene den er koblet til, for eksempel SMS-opplæring for alt personell, og vises i kompetanseoversikten.',
+  'Ledelsen ser oversikten per person og kan skrive den ut. Avdelingsledere ser egen avdeling. Safety Manager setter fornyelsen (EASA: høyst 24 måneder).',
+  'Safety Manager kan lage lokale opplæringer med egen video og egne spørsmål, for eksempel vaktfunksjon på helipad.',
+  'HeliAPP advarer når vakten startes uten bestått opplæring som kreves for vakten. Vakten kan startes likevel. Det logges, og Safety Manager får en oppgave.',
+  'Appen minner om opplæring som gjenstår, på Start.'] },
+{ v: 'LuBaS 1.100.0 (testfase)', date: '14.12.2026', items: [
   'Veiledningene er skrevet om for 1.99.1, med nye veiledninger for lesetilgang og for ansvarlig leder og leder for samsvarsovervåking.',
   'Søk i veiledningene i portalen og appen. Treffet åpner kapitlet.',
   'Hver bruker får bare veiledningene som gjelder rollen, og bare kapitler og avsnitt som gjelder profilen til plassene sine. Serveren velger.',
@@ -1506,7 +1515,7 @@ function oplOppsettHtml() {
     <div><button type="button" class="btn btn-primary" data-act="oplOppsettLagre">Lagre oppsettet</button>${s.endret ? `<span class="text-xs text-muted ml-2">Sist endret ${esc(fmtTid(s.endret))} av ${esc(s.endretAv || '')}</span>` : ''}</div></div>`;
 }
 function oplNyRed(m) {
-  return m ? JSON.parse(JSON.stringify({ ...m, kreverNy: false })) : { id: null, tittel: '', innhold: '', gjelder: ['skriv'], krav: [], videoRef: '', arkivert: false, kreverNy: false, sporsmal: [{ tekst: '', valg: ['', ''], riktig: 0 }] };
+  return m ? JSON.parse(JSON.stringify({ ...m, kreverNy: false })) : { id: null, tittel: '', innhold: '', gjelder: ['skriv'], krav: [], videoRef: '', vakt: false, arkivert: false, kreverNy: false, sporsmal: [{ tekst: '', valg: ['', ''], riktig: 0 }] };
 }
 function oplLokaleHtml() {
   const o = oplO(); if (!o.lok) return '<p class="text-muted">Henter …</p>';
@@ -1531,6 +1540,7 @@ function oplRedHtml() {
         ${q.valg.map((v, j) => `<div class="flex gap-2 items-center"><input type="radio" name="oplRk${i}" aria-label="Riktig svar" data-act="oplRedRiktig" data-i="${i}" data-j="${j}" ${q.riktig === j ? 'checked' : ''}><input class="input" maxlength="200" aria-label="Svar ${j + 1}" data-bind="ui.opl.red.sporsmal.${i}.valg.${j}" value="${esc(v)}"></div>`).join('')}
         <div class="flex gap-2">${q.valg.length < 5 ? `<button type="button" class="btn btn-sm" data-act="oplRedValg" data-i="${i}">Legg til svar</button>` : ''}${q.valg.length > 2 ? `<button type="button" class="btn btn-sm btn-ghost" data-act="oplRedValgUt" data-i="${i}">Fjern siste svar</button>` : ''}${r.sporsmal.length > 1 ? `<button type="button" class="btn btn-sm btn-ghost btn-danger" data-act="oplRedQUt" data-i="${i}">Fjern spørsmålet</button>` : ''}</div></div>`).join('')}
       ${r.sporsmal.length < 15 ? '<div><button type="button" class="btn btn-sm" data-act="oplRedQ">Legg til spørsmål</button></div>' : ''}</fieldset>
+    <label class="flex gap-2 items-center text-sm"><input type="checkbox" data-bind="ui.opl.red.vakt" ${r.vakt ? 'checked' : ''}> Kreves for vakten i HeliAPP (advarsel når «Start vakten» trykkes uten bestått opplæring)</label>
     ${r.id ? `<label class="flex gap-2 items-center text-sm"><input type="checkbox" data-bind="ui.opl.red.kreverNy" ${r.kreverNy ? 'checked' : ''}> Alle må ta opplæringen på nytt når teksten, videoen eller spørsmålene er endret</label>
       <label class="flex gap-2 items-center text-sm"><input type="checkbox" data-bind="ui.opl.red.arkivert" ${r.arkivert ? 'checked' : ''}> Arkiver opplæringen (kvitteringene står)</label>` : ''}
     <div class="flex gap-2"><button type="button" class="btn" data-act="oplRedAvbryt">Avbryt</button><button type="button" class="btn btn-primary" data-act="oplRedLagre" ${o.sender ? 'disabled' : ''}>Lagre opplæringen</button></div></div>`;
@@ -1612,7 +1622,7 @@ Object.assign(Actions, {
     if (r.sporsmal.some(q => !q.tekst.trim() || q.valg.some(v => !String(v).trim()))) { Toast.err('Fyll ut alle spørsmålene og svarene.'); return; }
     o.sender = true;
     try {
-      const x = { tittel: r.tittel, innhold: r.innhold, gjelder: r.gjelder, krav: r.krav, videoRef: r.videoRef || '', arkivert: !!r.arkivert, kreverNy: !!r.kreverNy, sporsmal: r.sporsmal.map(q => ({ tekst: q.tekst, valg: q.valg, riktig: q.riktig })) };
+      const x = { tittel: r.tittel, innhold: r.innhold, gjelder: r.gjelder, krav: r.krav, videoRef: r.videoRef || '', vakt: !!r.vakt, arkivert: !!r.arkivert, kreverNy: !!r.kreverNy, sporsmal: r.sporsmal.map(q => ({ tekst: q.tekst, valg: q.valg, riktig: q.riktig })) };
       if (r.id) x.id = r.id;
       await Api.call('oplLokalLagre', { aid: o.aid, x }); o.red = null; Toast.ok('Den lokale opplæringen er lagret.'); await oplLast(true);
     } catch (e) { Toast.err(dbMsg(e)); }

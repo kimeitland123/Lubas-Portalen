@@ -172,7 +172,7 @@ final class Opplaering {
     Tilgang::krevLese($me, $aid);
     if (!self::styrer($me, $aid)) nekt('Bare Safety Manager lager og endrer lokale opplæringer.');
     $ut = []; foreach (self::lokale($aid, true) as $m) $ut[] = ['id' => $m['id'], 'tittel' => $m['tittel'], 'innhold' => (string)($m['innhold'] ?? ''), 'versjon' => $m['versjon'], 'gjelder' => $m['gjelder'], 'krav' => $m['krav'],
-      'videoRef' => $m['videoRef'], 'arkivert' => $m['arkivert'], 'sporsmal' => array_map(fn($q) => ['id' => $q['id'], 'tekst' => $q['tekst'], 'valg' => $q['valg'], 'riktig' => $q['riktig']], $m['sporsmal'])];
+      'videoRef' => $m['videoRef'], 'vakt' => !empty($m['vakt']), 'arkivert' => $m['arkivert'], 'sporsmal' => array_map(fn($q) => ['id' => $q['id'], 'tekst' => $q['tekst'], 'valg' => $q['valg'], 'riktig' => $q['riktig']], $m['sporsmal'])];
     return $ut;
   }
 
@@ -198,8 +198,8 @@ final class Opplaering {
       $riktig = felt($q, 'riktig'); if (!is_int($riktig) || $riktig < 0 || $riktig >= count($valg)) feil('invalid', 'Velg riktig svar på hvert spørsmål.');
       $sporsmal[] = ['id' => 'q' . (++$n), 'tekst' => self::tekst($q, 'tekst', 300), 'valg' => $valg, 'riktig' => $riktig];
     }
-    $arkivert = (bool)felt($x, 'arkivert', false); $kreverNy = (bool)felt($x, 'kreverNy', false);
-    return Db::tx(function () use ($me, $aid, $id, $tittel, $innhold, $gjelder, $krav, $ref, $sporsmal, $arkivert, $kreverNy) {
+    $arkivert = (bool)felt($x, 'arkivert', false); $kreverNy = (bool)felt($x, 'kreverNy', false); $vakt = (bool)felt($x, 'vakt', false);
+    return Db::tx(function () use ($me, $aid, $id, $tittel, $innhold, $gjelder, $krav, $ref, $sporsmal, $arkivert, $kreverNy, $vakt) {
       $gml = $id !== null ? Db::rad('SELECT data FROM opplaering_lokal WHERE id=? AND landingsplass_id=? FOR UPDATE', [$id, $aid]) : null;
       if ($id !== null && !$gml) feil('not_found', 'Opplæringen finnes ikke.', 404);
       $g = $gml ? json_decode($gml['data'], true) : null;
@@ -207,13 +207,30 @@ final class Opplaering {
       $versjon = $g ? (int)$g['versjon'] + ($innholdEndret ? 1 : 0) : 1;
       $krever = $g ? ($kreverNy && $innholdEndret ? $versjon : (int)($g['kreverVersjon'] ?? 1)) : 1;
       $d = ['tittel' => $tittel, 'innhold' => $innhold, 'versjon' => $versjon, 'kreverVersjon' => $krever, 'gjelder' => array_values(array_unique($gjelder)), 'profil' => [], 'kapittel' => null,
-        'krav' => array_values(array_unique($krav)), 'henvisning' => [], 'videoRef' => $ref, 'sporsmal' => $sporsmal, 'endretAv' => $me['navn']];
+        'krav' => array_values(array_unique($krav)), 'henvisning' => [], 'videoRef' => $ref, 'vakt' => $vakt, 'sporsmal' => $sporsmal, 'endretAv' => $me['navn']];
       $nyId = $id ?? 'lok-' . substr(ny_id('x'), 2);
       if ($gml) Db::q('UPDATE opplaering_lokal SET data=?, arkivert=?, endret_at=? WHERE id=?', [J($d), $arkivert ? 1 : 0, naa(), $nyId]);
       else Db::q('INSERT INTO opplaering_lokal (id, landingsplass_id, data, arkivert, laget_at, endret_at) VALUES (?,?,?,?,?,?)', [$nyId, $aid, J($d), $arkivert ? 1 : 0, naa(), naa()]);
       Logg::skriv($gml ? 'opplaering.lokal.endre' : 'opplaering.lokal.ny', 'opplaering', $aid . '|' . $nyId, ['versjon' => $versjon, 'kreverVersjon' => $krever, 'arkivert' => $arkivert], $me);
       return ['id' => $nyId, 'versjon' => $versjon];
     });
+  }
+
+  /** Vakten (HeliAPP, Liam 14.12.2026): opplæringene som kreves for vakten og ikke er bestått. Advarsel, ikke stopp.
+      Med $start = true startes vakten likevel: det logges, og Safety Manager får en oppgave. */
+  public static function vakt(array $me, string $aid, bool $start): array {
+    Tilgang::krevSkrive($me, $aid);
+    $o = self::oppsett($aid); $kv = self::kvitteringer($aid, $me['id'])[$me['id']] ?? []; $mangler = [];
+    foreach (self::moduler($me, $aid, $o) as $id => $m) if (!empty($m['vakt']) && !in_array(self::status($m, $kv[$id] ?? [], $o['intervall'])['kode'], ['ok', 'snart'], true)) $mangler[] = $m['tittel'];
+    if (!$start || !$mangler) return ['mangler' => $mangler];
+    Db::tx(function () use ($me, $aid, $mangler) {
+      $reg = Register::data('sms', $aid, true); if (!er_obj($reg)) $reg = new stdClass();
+      $t = (object)['id' => 't' . substr(ny_id('o'), 2), 'text' => 'Følg opp: ' . $me['navn'] . ' startet vakten uten bestått opplæring (' . implode(', ', $mangler) . ').', 'owner' => 'f:smgr', 'due' => idag(7), 'done' => false, 'src' => (object)['title' => 'Opplæring'], 'at' => naa()];
+      $p = (object)['v' => 1, 'keys' => (object)['tasks' => (object)['t' => 'arr', 'id' => 'id', 'up' => [$t], 'rm' => [], 'nw' => [$t->id], 'order' => array_merge(array_map(fn($x) => (string)felt($x, 'id', ''), (array)felt($reg, 'tasks', [])), [$t->id])]]];
+      Register::lagre('sms', $aid, Fletting::bruk($reg, $p));
+      Logg::skriv('opplaering.vakt-uten', 'opplaering', $aid, ['mangler' => $mangler], $me);
+    });
+    return ['mangler' => $mangler, 'logget' => true];
   }
 
   /* ---------- Status ---------- */

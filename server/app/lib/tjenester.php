@@ -79,7 +79,7 @@ final class Tjenester {
   /* Testdata fra testfasen (fase 3, Liam 11.12.2026): Master Admin kan slette landingsplassene og alt som er registrert på dem, én gang.
      Brukerne, de sentrale innstillingene, logoen og loggen beholdes. Journalen kan ikke slettes og blir liggende, men vises ikke. Serveren tar sikkerhetskopi først. Filene på disken blir liggende.
      Valget er bare åpent så lenge migrasjon 3 har merket databasen. Velger Master Admin å beholde dataene, fjernes merket. */
-  const TESTDATA_TABELLER = ['sms_register', 'sms_plass', 'sms_fortrolig', 'sms_poster', 'dokumenter', 'filer', 'mlfm_saker', 'delte_meldinger', 'samsvar', 'kultur_maaling', 'kultur_svart', 'kultur_sum', 'opplaering_kvittering', 'opplaering_oppsett', 'tilgang', 'roller', 'landingsplasser'];
+  const TESTDATA_TABELLER = ['sms_register', 'sms_plass', 'sms_fortrolig', 'sms_poster', 'dokumenter', 'filer', 'mlfm_saker', 'delte_meldinger', 'samsvar', 'kultur_maaling', 'kultur_svart', 'kultur_sum', 'opplaering_kvittering', 'opplaering_oppsett', 'opplaering_lokal', 'tilgang', 'roller', 'landingsplasser'];
   public static function testdataStatus(array $me): array {
     Tilgang::krevAdmin($me); $m = Sentralt::hent('testdata');
     return ['open' => is_object($m) && !empty($m->kanSlettes), 'airports' => (int)Db::verdi('SELECT COUNT(*) FROM landingsplasser'), 'sms' => (int)Db::verdi('SELECT COUNT(*) FROM sms_plass')];

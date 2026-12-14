@@ -130,9 +130,21 @@ sjekk($l2['versjon'] === 2 && $mm[$l['id']]['status']['kode'] === 'ny', 'endret 
 Opplaering::lagreLokal($sm, $easa, (object)(['id' => $l['id'], 'arkivert' => true, 'innhold' => 'Ny prosedyre for overtakelse.'] + (array)$lok));
 sjekk(!in_array($l['id'], $ids($med, $easa), true) && Opplaering::kvittering($med, $r['kvittering'])['tittel'] === 'Vaktfunksjon på helipad', 'arkivert: gjelder ikke lenger, men kvitteringen står');
 
+echo "== Vakten (advarsel, ikke stopp)\n";
+$v = Opplaering::lagreLokal($sm, $easa, $o(['tittel' => 'Vaktinstruks', 'gjelder' => ['duty:d-vakt'], 'vakt' => true, 'sporsmal' => [['tekst' => 'Q', 'valg' => ['a', 'b'], 'riktig' => 1]]]));
+sjekk(Opplaering::vakt($med, $easa, false)['mangler'] === ['Vaktinstruks'], 'vakten: opplæringen som mangler, vises');
+sjekk(Opplaering::vakt($br, $easa, false)['mangler'] === [], 'vakten: ingen advarsel for den som ikke har rollen');
+$for = count((array)felt(Register::data('sms', $easa), 'tasks', []));
+$r = Opplaering::vakt($med, $easa, true);
+$tasks = (array)felt(Register::data('sms', $easa), 'tasks', []); $siste = end($tasks);
+sjekk(!empty($r['logget']) && count($tasks) === $for + 1 && $siste->owner === 'f:smgr' && str_contains($siste->text, 'Mons Opplæring'), 'start likevel: logges, og Safety Manager får en oppgave');
+Opplaering::fullfor($med, $easa, $v['id'], $o(['q1' => 1]), 'app');
+sjekk(Opplaering::vakt($med, $easa, false)['mangler'] === [], 'bestått: ingen advarsel');
+sjekk(nektes(fn() => Opplaering::vakt($les, $easa, false)), 'lesetilgang kan ikke starte vakten');
+
 echo "== Kjeden, eksport, innsyn og anonymisering\n";
 $e = Opplaering::eksport($easa);
-sjekk(count($e['kvitteringer']) === 4 && $e['kvitteringer'][1]['forrigeHash'] === $e['kvitteringer'][0]['hash'], 'eksporten har kvitteringene med kjeden');
+sjekk(count($e['kvitteringer']) === 5 && $e['kvitteringer'][1]['forrigeHash'] === $e['kvitteringer'][0]['hash'], 'eksporten har kvitteringene med kjeden');
 sjekk(count(Opplaering::mineKvitteringer($br['id'])) === 3, 'innsyn: mine kvitteringer');
 Opplaering::anonymiser($br['id'], 'Tidligere ansatt');
 sjekk(Opplaering::sjekkKjede($easa)['ok'] === true && Db::verdi('SELECT COUNT(*) FROM opplaering_kvittering WHERE bruker_navn=?', ['Tidligere ansatt']) == 3, 'anonymisering bytter navnet, og kjeden holder');
