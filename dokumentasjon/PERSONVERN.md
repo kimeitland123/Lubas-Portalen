@@ -24,6 +24,7 @@ Ansatte og andre som kunden gir tilgang til LuBaS. Personer som er nevnt i saker
 | Ansvar for tiltak, kontroller, oppgaver og roller | SMS | Oppfølging |
 | Kompetanse og opplæring med gyldighet | SMS | Krav til kompetanse i regelverket |
 | Kvitteringer for opplæring i LuBaS (hvem, hva, når, kanal, antall forsøk) | Egen tabell, lenket med kontrollsum | Kompetansevurdering og opplæringsjournal (ADR.OR.D.017(e) og (i)) |
+| Bevisste overstyringer (hvem, når, regel, hva, begrunnelse, vurdering) | Egen tabell, og loggen med kjede | Oppfølging av sikkerheten i styringssystemet, underlag for ledelsens gjennomgang |
 | «Lest og forstått» per dokument | Dokumentasjonen | Dokumentstyring |
 | Hvem som vurderte et krav | Samsvarsovervåkingen | Samsvarsovervåking |
 
@@ -89,4 +90,5 @@ Godkjent av systemeier 12.12.2026, etter ADR.OR.D.035. De samme tidene gjelder f
 
 - Portalen sletter ikke selv. Ledelsen får varsel når poster når oppbevaringstiden på fem år.
 - Fra 1.40.0 tar serveren vare på en kompetanseregistrering som endres eller fjernes. Historikken kan ikke endres eller slettes.
+- Fra 1.105.0 lagres hver bevisste overstyring med navn, tid, regel, hva og begrunnelse, og ledelsens vurdering. Den kan ikke endres eller slettes i portalen. Ved anonymisering byttes navnet, begrunnelsen står. Overstyringene er med i innsyn og eksport.
 - Fra 1.103.0 lagres en kvittering når en opplæring i LuBaS er bestått. Kvitteringen kan ikke endres eller slettes, og har samme oppbevaringstid som opplæring og kompetanse. Ved anonymisering byttes navnet på kvitteringen. Svarene på kontrollspørsmålene lagres ikke, bare at alle var riktige og hvor mange forsøk som ikke var bestått.

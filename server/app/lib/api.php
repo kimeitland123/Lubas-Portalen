@@ -58,7 +58,11 @@ final class Api {
       case 'oplKvittering': return Opplaering::kvittering($me, self::s($a, 'id', 40));
       case 'oplLokale': return Opplaering::lokaleRediger($me, self::s($a, 'aid', 60));
       case 'oplLokalLagre': return Opplaering::lagreLokal($me, self::s($a, 'aid', 60), felt($a, 'x'));
-      case 'oplVakt': return Opplaering::vakt($me, self::s($a, 'aid', 60), (bool)felt($a, 'start', false));
+      case 'oplVakt': return Opplaering::vakt($me, self::s($a, 'aid', 60), (bool)felt($a, 'start', false), felt($a, 'begrunnelse'));
+      /* 1.105.0: bevisst overstyring. Rapporten, vurderingen og reglene som er gjort om til sperre. */
+      case 'ovListe': return Overstyring::liste($me, self::s($a, 'aid', 60));
+      case 'ovVurder': return Overstyring::vurder($me, self::s($a, 'aid', 60), self::s($a, 'id', 40), self::s($a, 'utfall', 20), (string)felt($a, 'merknad', ''));
+      case 'ovOppsett': return Overstyring::settOppsett($me, self::s($a, 'aid', 60), felt($a, 'sperrer', []));
       case 'oplOppsett': return Opplaering::settOppsett($me, self::s($a, 'aid', 60), felt($a, 'intervall'), felt($a, 'av', []), felt($a, 'krav', []));
       case 'start': try { Tjenester::dagligKopi(); } catch (Throwable $e) { error_log('LPP daglig kopi: ' . $e->getMessage()); }
         /* 1.18.0: kopien utenfor webhotellet lages etter at svaret er sendt, så ingen venter på den. Ingen cron trengs. */
