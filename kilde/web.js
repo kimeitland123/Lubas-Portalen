@@ -1022,7 +1022,13 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.98.0 (testfase)', date: '14.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.99.0 (testfase)', date: '14.12.2026', items: [
+  'LuBaS APP er klar for piloten på alle profiler: militær, EASA og nasjonal godkjenning (BSL), både flyplass og helikopterplass.',
+  'Venter på deg i appen er samme arbeidsliste som på Min oversikt: gruppert etter frist, med filter per område. Velg flere oppgaver og meld dem fullført samtidig. Ledelsen kan flytte fristen, med begrunnelse.',
+  'Fanen Inspeksjon og Dokumenter vises på alle plasser i appen. Sjekkpunktene vurderes ett for ett, og avvik fra forrige gjennomføring vises først.',
+  'Status for plassen, vakten og sektorene sjekkes nå også på serveren. Bare ledelsen, eller den som har vakten på en helikopterplass, kan endre status. Den som har et arbeid, kan sette plassen i drift igjen når arbeidet er ferdig.',
+  'Sidene i appen kan rulles. Startsiden viser alt i hvert felt, ikke bare de første.'] },
+{ v: 'LuBaS 1.98.0 (testfase)', date: '14.12.2026', items: [
   'Arbeidslisten på Min oversikt: velg flere oppgaver og meld dem fullført samtidig. Ledelsen kan også flytte fristen for flere oppgaver samtidig. Begrunnelse er påkrevd, og den gamle fristen tas vare på i historikken.'] },
 { v: 'LuBaS 1.97.0 (testfase)', date: '13.12.2026', items: [
   'Venter på deg på Min oversikt er nå en arbeidsliste. Alt som venter på deg, også fra de andre modulene, er gruppert etter frist: over frist, neste 7 dager, neste 30 dager, senere og uten frist. Du kan vise ett område om gangen, for eksempel saker, risiko eller dokumenter, og eksportere listen som regneark.',

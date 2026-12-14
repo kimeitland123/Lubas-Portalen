@@ -321,7 +321,8 @@ final class Innsyn {
 /* Tilgang på serveren, steg 2 (1.17.0): skriving. Ledelsen (Safety Manager, landingsplassjef, ansvarlig leder, CMM, også som stedfortreder),
    ledelsestilgang og Full SMS-meny endrer som før, med sjekkene i Signatur. En vanlig bruker (også avdelingsleder) kan legge til nye poster,
    men endre eller fjerne bare poster som er hens egne. Brytes regelen, lagres ingenting, og brukeren får beskjed.
-   Lister som ikke står her (status, vakt, journal, saksloggen osv.), har egne regler eller er åpne for alle som kan skrive, som før. */
+   Lister som ikke står her (journal, saksloggen osv.), har egne regler eller er åpne for alle som kan skrive, som før.
+   1.99.0: status for landingsplassen, vakten og sektorene (heli) har egne regler i drift(). */
 final class Skrivetilgang {
   const NAVN = ['reports' => 'saker', 'deletedReports' => 'slettede saker', 'checks' => 'kontroller', 'tasks' => 'oppgaver', 'works' => 'arbeid', 'risks' => 'risikovurderinger',
     'changes' => 'endringer', 'meetings' => 'møter', 'revs' => 'revisjoner', 'lessons' => 'sikkerhetsmeldinger', 'comps' => 'kompetanse', 'compsExt' => 'kompetanse', 'msgReads' => 'lest og forstått', 'vehicles' => 'kjøretøy'];
@@ -382,7 +383,53 @@ final class Skrivetilgang {
     return J($a) === J($b);
   }
   public static ?array $nektet = null;
+  /* 1.99.0: status for landingsplassen (opStatus), vakten (heliVakt) og sektorene (heliSektorer) sjekkes her, ikke bare i appen.
+     Ledelsen (også de som har en ledelsesfunksjon eller er stedfortreder for en) endrer dem fritt. Ellers gjelder:
+     - Vakten (bare helikopterplass): en bruker kan starte eller ta over vakten selv, og avslutte sin egen. Ingen kan sette en annen på vakt.
+     - Status: den som har vakten på en helikopterplass, kan endre status. Den som registrerte et arbeid som stengte eller begrenset plassen,
+       kan sette plassen i drift igjen når arbeidet meldes ferdig og klart til bruk (samme regel som i SMS).
+     - Sektorene: bare ledelsen. */
+  const LED_FUNK = ['smgr', 'lpsjef', 'am', 'cmm'];
+  private static function ledFunk(array $u, string $aid, $reg): bool {
+    if (array_intersect(Roller::paa($u, $aid), self::LED_FUNK)) return true;
+    foreach (self::LED_FUNK as $f) if (Tilgang::stedfortreder((string)$u['id'], $f, $reg)) return true;
+    return false;
+  }
+  private static function heli(string $aid): bool { $a = Landingsplasser::hent($aid); return er_obj($a) && felt($a, 'plasstype') === 'heli'; }
+  private static function vaktUid($reg): string { $v = felt($reg, 'heliVakt'); return er_obj($v) ? (string)felt($v, 'uid', '') : ''; }
+  private static function driftNekt(array $u, string $aid, string $felt, string $melding): never {
+    self::$nektet = ['liste' => $felt, 'post' => '', 'handling' => 'endre'];
+    nekt($melding);
+  }
+  public static function drift(array $u, string $aid, $gammel, $ny, bool $ledelse): void {
+    if ($ledelse || self::ledFunk($u, $aid, $gammel)) return;
+    $uid = (string)$u['id']; $endret = fn(string $k) => J(felt($gammel, $k)) !== J(felt($ny, $k));
+    if ($endret('heliSektorer')) self::driftNekt($u, $aid, 'heliSektorer', 'Bare ledelsen endrer sektorene.');
+    if ($endret('heliVakt')) {
+      if (!self::heli($aid)) self::driftNekt($u, $aid, 'heliVakt', 'Vakt brukes bare på helikopterplasser.');
+      $etter = felt($ny, 'heliVakt'); $nyUid = er_obj($etter) ? (string)felt($etter, 'uid', '') : '';
+      $start = $nyUid === $uid && is_string(felt($etter, 'since')) && felt($etter, 'since') !== '';
+      $slutt = $nyUid === '' && self::vaktUid($gammel) === $uid;
+      if (!$start && !$slutt) self::driftNekt($u, $aid, 'heliVakt', 'Du kan bare starte vakten selv, eller avslutte din egen vakt.');
+    }
+    if ($endret('opStatus')) {
+      if (self::heli($aid) && $uid !== '' && self::vaktUid($gammel) === $uid) return;
+      if (self::arbeidFerdig($u, $aid, $gammel, $ny)) return;
+      self::driftNekt($u, $aid, 'opStatus', 'Bare ledelsen, eller den som har vakten på en helikopterplass, kan endre status for landingsplassen.');
+    }
+  }
+  /* Arbeidet som satte status, meldes ferdig og klart til bruk av den som har det, og plassen settes i drift igjen. */
+  private static function arbeidFerdig(array $u, string $aid, $gammel, $ny): bool {
+    $for = felt($gammel, 'opStatus'); $etter = felt($ny, 'opStatus'); $src = er_obj($for) ? felt($for, 'src') : null;
+    if (!er_obj($src) || felt($src, 'kind') !== 'work' || !is_string(felt($src, 'id'))) return false;
+    if (!er_obj($etter) || felt($etter, 'state') !== 'open' || felt($etter, 'src') !== null) return false;
+    $w0 = self::idMap(felt($gammel, 'works', []))[$src->id] ?? null; $w1 = self::idMap(felt($ny, 'works', []))[$src->id] ?? null;
+    if (!er_obj($w0) || !er_obj($w1) || felt($w0, 'status') === 'Ferdig' || felt($w1, 'status') !== 'Ferdig') return false;
+    $insp = felt($w1, 'insp');
+    return er_obj($insp) && felt($insp, 'ok') === true && self::egen($w0, $u, $aid, $gammel);
+  }
   public static function sjekk(array $u, string $aid, $gammel, $ny, bool $ledelse, array $fortrolig = []): void {
+    self::drift($u, $aid, $gammel, $ny, $ledelse);
     if (self::fri($u, $aid, $gammel, $ledelse)) return;
     $uid = (string)$u['id'];
     foreach (self::NAVN as $k => $hva) {

@@ -646,6 +646,44 @@ T::nektet($uA2, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(
 T::tillatt($uA2, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['msgReads' => ['t' => 'arr', 'id' => 'id', 'up' => [['id' => 'L-1|' . $uA2->user['id'], 'at' => idag()]], 'rm' => [], 'nw' => ['L-1|' . $uA2->user['id']], 'order' => ['L-1|' . $uA2->user['id']]]])], 'brukeren bekrefter at hen selv har lest');
 T::nektet($smB, 'modPatch', ['mod' => 'samsvar', 'aid' => 'lp-a', 'patch' => $patch(['vurd' => ['t' => 'set', 'v' => []]])], 'Safety Manager på Bravo endrer ikke samsvar på Alfa');
 
+echo "== Status, vakt og sektorer på serveren (1.99.0, LuBaS APP)\n";
+$dSet = fn($k, $v) => $patch([$k => ['t' => 'set', 'v' => $v]]);
+$smsK = fn($k, $aid) => ($aid === 'lp-d' ? $smD : $smA)->kall('modGet', ['mod' => 'sms', 'aid' => $aid])->data->$k ?? null;
+T::nektet($uA2, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $dSet('opStatus', ['state' => 'closed', 'reason' => 'Test', 'since' => date('c'), 'by' => 'Bent Alfa', 'src' => null])], 'vanlig bruker kan ikke stenge plassen ved å gå utenom appen');
+T::sjekk(($smsK('opStatus', 'lp-a')->state ?? 'open') !== 'closed', 'statusen er uendret');
+T::nektet($uA2, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $dSet('heliVakt', ['uid' => $uA2->user['id'], 'name' => 'Bent Alfa', 'since' => date('c')])], 'vakt finnes bare på helikopterplass');
+T::nektet($uA2, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $dSet('heliSektorer', [['id' => 's1', 'name' => 'Nord', 'from' => 330, 'to' => 30, 'open' => true]])], 'vanlig bruker endrer ikke sektorene');
+T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM logg WHERE handling='sms.nektet' AND detalj LIKE '%opStatus%'")->fetchColumn() > 0, 'forsøket på å endre status står i loggen');
+$stArb = ['state' => 'limited', 'reason' => 'Arbeid: Maling', 'since' => date('c'), 'by' => 'SM', 'src' => ['kind' => 'work', 'id' => 'ARB-T1']];
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => ['v' => 1, 'keys' => ['opStatus' => ['t' => 'set', 'v' => $stArb],
+  'works' => ['t' => 'arr', 'id' => 'id', 'up' => [['id' => 'ARB-T1', 'title' => 'Maling', 'status' => 'Pågår', 'impact' => 'limited', 'createdBy' => $uA2->user['id']]], 'rm' => [], 'nw' => ['ARB-T1'], 'order' => ['ARB-T1']]]]], 'Safety Manager setter restriksjoner for et arbeid Bent har registrert');
+$w0 = null; foreach ($smsK('works', 'lp-a') ?? [] as $w) if ($w->id === 'ARB-T1') $w0 = $w;
+if ($w0) {
+  $w1 = json_decode(json_encode($w0)); $w1->status = 'Ferdig'; $w1->insp = ['note' => 'Ryddet', 'ok' => true, 'by' => 'Bent Alfa', 'at' => date('c')];
+  $apen = ['state' => 'open', 'reason' => '', 'since' => date('c'), 'by' => 'Bent Alfa', 'src' => null, 'inv' => 'Inspeksjon etter arbeid ARB-T1: Ryddet', 'act' => 'Arbeidet er avsluttet'];
+  $wk = fn($w) => ['t' => 'arr', 'id' => 'id', 'up' => [$w], 'rm' => [], 'nw' => [], 'order' => ['ARB-T1'], 'bs' => ['ARB-T1' => $w0]];
+  T::nektet($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => ['v' => 1, 'keys' => ['opStatus' => ['t' => 'set', 'v' => $apen]]]], 'en annen bruker kan ikke sette plassen i drift');
+  T::tillatt($uA2, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => ['v' => 1, 'keys' => ['works' => $wk($w1), 'opStatus' => ['t' => 'set', 'v' => $apen]]]], 'den som har arbeidet, setter plassen i drift når arbeidet er ferdig og klart til bruk');
+  T::sjekk(($smsK('opStatus', 'lp-a')->state ?? '') === 'open', 'plassen er i drift igjen');
+} else T::sjekk(false, 'arbeidet er lagret');
+
+T::tillatt($smD, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-d', 'patch' => $dSet('version', 4)], 'SMS tas i bruk på helikopterplassen Delta');
+$uD = new Klient('uD'); $uD->loggInn('bruker.d@test.no', $ny('bruker.d@test.no', 'Dag Delta', 'user', ['lp-d'])->tempPassword);
+$uD2 = new Klient('uD2'); $uD2->loggInn('bruker2.d@test.no', $ny('bruker2.d@test.no', 'Dora Delta', 'user', ['lp-d'])->tempPassword);
+$stD = ['state' => 'closed', 'reason' => 'Snø på FATO', 'since' => date('c'), 'by' => 'Dag Delta', 'src' => null];
+T::nektet($uD, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-d', 'patch' => $dSet('opStatus', $stD)], 'heli: uten vakten kan en bruker ikke endre status');
+T::nektet($uD, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-d', 'patch' => $dSet('heliVakt', ['uid' => $uD2->user['id'], 'name' => 'Dora Delta', 'since' => date('c')])], 'heli: en bruker kan ikke sette en annen på vakt');
+T::tillatt($uD, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-d', 'patch' => $dSet('heliVakt', ['uid' => $uD->user['id'], 'name' => 'Dag Delta', 'since' => date('c')])], 'heli: brukeren starter vakten');
+T::tillatt($uD, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-d', 'patch' => $dSet('opStatus', $stD)], 'heli: den som har vakten, endrer status');
+T::sjekk(($smsK('opStatus', 'lp-d')->state ?? '') === 'closed', 'heli: statusen er lagret');
+T::nektet($uD2, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-d', 'patch' => $dSet('heliVakt', ['uid' => '', 'name' => '', 'since' => ''])], 'heli: en annen kan ikke avslutte vakten');
+T::nektet($uD2, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-d', 'patch' => $dSet('opStatus', ['state' => 'open', 'reason' => '', 'since' => date('c'), 'by' => 'Dora Delta', 'src' => null])], 'heli: den som ikke har vakten, åpner ikke plassen');
+T::tillatt($uD2, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-d', 'patch' => $dSet('heliVakt', ['uid' => $uD2->user['id'], 'name' => 'Dora Delta', 'since' => date('c')])], 'heli: en annen bruker tar over vakten');
+T::nektet($uD, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-d', 'patch' => $dSet('opStatus', ['state' => 'open', 'reason' => '', 'since' => date('c'), 'by' => 'Dag Delta', 'src' => null])], 'heli: den som har gitt fra seg vakten, endrer ikke status');
+T::nektet($uD, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-d', 'patch' => $dSet('heliSektorer', [['id' => 's1', 'name' => 'Nord', 'from' => 330, 'to' => 30, 'open' => true]])], 'heli: vanlig bruker endrer ikke sektorene');
+T::tillatt($smD, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-d', 'patch' => $dSet('heliSektorer', [['id' => 's1', 'name' => 'Nord', 'from' => 330, 'to' => 30, 'open' => false, 'reason' => 'Kran']])], 'heli: Safety Manager endrer sektorene');
+T::tillatt($uD2, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-d', 'patch' => $dSet('heliVakt', ['uid' => '', 'name' => '', 'since' => ''])], 'heli: brukeren avslutter sin egen vakt');
+
 echo "== Min kalender\n";
 $kx = $ny('kal@test.no', 'Kari Kalender', 'user', ['lp-a', 'lp-b']); $kal = new Klient('kal@test.no'); $kal->loggInn('kal@test.no', $kx->tempPassword);
 $kid = $kal->user['id'];
