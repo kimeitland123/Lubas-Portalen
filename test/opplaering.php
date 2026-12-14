@@ -15,6 +15,7 @@ foreach ([[$easa, 'Opplæring EASA', ['easa'], ['easa' => true, 'mil' => false]]
   if (!Landingsplasser::finnes($id)) Db::q('INSERT INTO landingsplasser (id, doc, updated_at) VALUES (?,?,?)', [$id, J((object)(['id' => $id, 'name' => $navn, 'regelverk' => $rv] + $mer)), naa()]);
 Db::q('DELETE FROM opplaering_kvittering WHERE landingsplass_id IN (?,?)', [$easa, $mil]);
 Db::q('DELETE FROM opplaering_oppsett WHERE landingsplass_id IN (?,?)', [$easa, $mil]);
+Db::q('DELETE FROM opplaering_lokal WHERE landingsplass_id IN (?,?)', [$easa, $mil]);
 
 $adm = Brukere::hent(Brukere::hentEpost('systemeier@test.no')['id']);
 $ny = function (string $e, string $navn, string $rolle, array $plasser, array $funcs = []) use ($adm): array {
@@ -28,7 +29,7 @@ $med = $ny('o.medlem@test.no', 'Mons Opplæring', 'user', [$easa]);
 $les = $ny('o.leser@test.no', 'Lise Opplæring', 'reader', [$easa]);
 $milU = $ny('o.mil@test.no', 'Mia Militær', 'user', [$mil]);
 $o = fn(array $a) => json_decode(json_encode($a));
-SmsLager::skriv($easa, $o(['depts' => [['id' => 'd-drift', 'name' => 'Drift', 'leader' => $led['id'], 'members' => [$med['id']], 'duties' => []]], 'roles' => []]));
+SmsLager::skriv($easa, $o(['depts' => [['id' => 'd-drift', 'name' => 'Drift', 'leader' => $led['id'], 'members' => [$med['id']], 'duties' => [['id' => 'd-vakt', 'title' => 'Vakt helipad', 'holders' => [$med['id']]]]]], 'roles' => []]));
 
 echo "== Katalogen og hvem som får hva\n";
 $kat = Opplaering::katalog();
@@ -109,9 +110,29 @@ sjekk(Opplaering::status($m2, [['id' => 'a', 'versjon' => 1, 'dato' => idag()]],
 $m2['kreverVersjon'] = 1;
 sjekk(Opplaering::status($m2, [['id' => 'a', 'versjon' => 1, 'dato' => idag()]], 0)['kode'] === 'ok', 'ny versjon uten krav: eldre kvittering gjelder');
 
+echo "== Lokale opplæringer (for eksempel vaktfunksjon på helipad)\n";
+$lok = $o(['tittel' => 'Vaktfunksjon på helipad', 'innhold' => 'Slik overtar du vakten.', 'gjelder' => ['duty:d-vakt'], 'krav' => ['q-vakt'],
+  'sporsmal' => [['tekst' => 'Hva sjekker du først?', 'valg' => ['Vindpølsen', 'Kaffen'], 'riktig' => 0], ['tekst' => 'Hvem varsler du?', 'valg' => ['Ingen', 'Vaktleder'], 'riktig' => 1]]]);
+sjekk(nektes(fn() => Opplaering::lagreLokal($br, $easa, $lok)), 'bruker lager ikke lokale opplæringer');
+sjekk(ugyldig(fn() => Opplaering::lagreLokal($sm, $easa, $o(['tittel' => 'Uten spørsmål', 'gjelder' => ['alle'], 'sporsmal' => []]))), 'en lokal opplæring må ha kontrollspørsmål');
+sjekk(ugyldig(fn() => Opplaering::lagreLokal($sm, $easa, $o(['tittel' => 'X', 'gjelder' => ['alle'], 'videoRef' => 'finnes-ikke', 'sporsmal' => [['tekst' => 'Q', 'valg' => ['a', 'b'], 'riktig' => 0]]]))), 'videoen må finnes på plassen');
+$l = Opplaering::lagreLokal($sm, $easa, $lok);
+sjekk(str_starts_with($l['id'], 'lok-') && $l['versjon'] === 1, 'Safety Manager lager en lokal opplæring');
+sjekk(in_array($l['id'], $ids($med, $easa), true) && !in_array($l['id'], $ids($br, $easa), true), 'den gjelder bare for de som har rollen i SMS');
+sjekk(!str_contains(J(Opplaering::mine($med, $easa)), '"riktig"') && Opplaering::lokaleRediger($sm, $easa)[0]['sporsmal'][1]['riktig'] === 1, 'riktige svar bare til Safety Manager som redigerer');
+sjekk(nektes(fn() => Opplaering::lokaleRediger($med, $easa)), 'andre får ikke de riktige svarene');
+$r = Opplaering::fullfor($med, $easa, $l['id'], $o(['q1' => 0, 'q2' => 1]), 'app');
+$k = (array)Opplaering::mine($med, $easa)['krav'];
+sjekk($r['bestatt'] && $k['q-vakt']['fullfort'] === true, 'bestått lokal opplæring oppfyller det lokale kravet (q-vakt)');
+$l2 = Opplaering::lagreLokal($sm, $easa, (object)(['id' => $l['id'], 'kreverNy' => true, 'innhold' => 'Ny prosedyre for overtakelse.'] + (array)$lok));
+$mm = array_column(Opplaering::mine($med, $easa)['moduler'], null, 'id');
+sjekk($l2['versjon'] === 2 && $mm[$l['id']]['status']['kode'] === 'ny', 'endret innhold med krav om ny gjennomgang: må tas på nytt');
+Opplaering::lagreLokal($sm, $easa, (object)(['id' => $l['id'], 'arkivert' => true, 'innhold' => 'Ny prosedyre for overtakelse.'] + (array)$lok));
+sjekk(!in_array($l['id'], $ids($med, $easa), true) && Opplaering::kvittering($med, $r['kvittering'])['tittel'] === 'Vaktfunksjon på helipad', 'arkivert: gjelder ikke lenger, men kvitteringen står');
+
 echo "== Kjeden, eksport, innsyn og anonymisering\n";
 $e = Opplaering::eksport($easa);
-sjekk(count($e['kvitteringer']) === 3 && $e['kvitteringer'][1]['forrigeHash'] === $e['kvitteringer'][0]['hash'], 'eksporten har kvitteringene med kjeden');
+sjekk(count($e['kvitteringer']) === 4 && $e['kvitteringer'][1]['forrigeHash'] === $e['kvitteringer'][0]['hash'], 'eksporten har kvitteringene med kjeden');
 sjekk(count(Opplaering::mineKvitteringer($br['id'])) === 3, 'innsyn: mine kvitteringer');
 Opplaering::anonymiser($br['id'], 'Tidligere ansatt');
 sjekk(Opplaering::sjekkKjede($easa)['ok'] === true && Db::verdi('SELECT COUNT(*) FROM opplaering_kvittering WHERE bruker_navn=?', ['Tidligere ansatt']) == 3, 'anonymisering bytter navnet, og kjeden holder');

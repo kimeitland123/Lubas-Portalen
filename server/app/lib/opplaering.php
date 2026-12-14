@@ -41,10 +41,13 @@ final class Opplaering {
     return self::$katalog = $ut;
   }
 
+  /** Hvem en modul gjelder for: en av GJELDER, eller (lokale opplæringer) en rolle i SMS (duty:id) eller en avdeling (dept:id). */
+  private static function gyldigGjelder($g): bool { return is_string($g) && (in_array($g, self::GJELDER, true) || (bool)preg_match('/^(duty|dept):[A-Za-z0-9_-]{1,60}$/', $g)); }
+
   private static function sjekkModul($m): array {
     $ok = is_array($m) && is_string($m['id'] ?? null) && preg_match('/^[a-z0-9][a-z0-9-]{0,59}$/', $m['id'])
       && is_string($m['tittel'] ?? null) && is_int($m['versjon'] ?? null) && $m['versjon'] >= 1
-      && is_array($m['gjelder'] ?? null) && $m['gjelder'] && !array_diff($m['gjelder'], self::GJELDER)
+      && is_array($m['gjelder'] ?? null) && $m['gjelder'] && !array_filter($m['gjelder'], fn($g) => !self::gyldigGjelder($g))
       && is_array($m['profil'] ?? []) && !array_diff($m['profil'] ?? [], ['mil', 'easa', 'bsl'])
       && is_array($m['sporsmal'] ?? null) && count($m['sporsmal']) >= 1;
     if (!$ok) feil('unavailable', 'Opplæringsfilen har en modul med feil form.', 503);
@@ -73,7 +76,11 @@ final class Opplaering {
     if (Tilgang::smAt($u, $aid)) $h['sm'] = $h['ledelse'] = true;
     if ($u['rolle'] === 'mgmt' || Tilgang::hasFull($u)) $h['ledelse'] = true;
     foreach (['lpsjef' => 'lps', 'am' => 'am', 'cmm' => 'cmm'] as $k => $v) if (in_array($k, $f, true)) $h[$v] = true;
-    foreach ((array)$depts as $d) if (self::lederAv($d, $u['id'])) $h['leder'] = true;
+    foreach ((array)$depts as $d) {
+      if (self::lederAv($d, $u['id'])) $h['leder'] = true;
+      if (self::iAvdeling($d, $u['id']) && is_string(felt($d, 'id'))) $h['dept:' . $d->id] = true;
+      foreach ((array)felt($d, 'duties', []) as $x) if (in_array($u['id'], (array)felt($x, 'holders', []), true) && is_string(felt($x, 'id'))) $h['duty:' . $x->id] = true;
+    }
     return $h;
   }
   private static function lederAv($d, string $uid): bool {
@@ -94,7 +101,7 @@ final class Opplaering {
     $p = array_keys(array_filter(Landingsplasser::profil($a)));
     $o = $oppsett ?? self::oppsett($aid); $depts = $depts ?? SmsLager::samling($aid, 'depts');
     $h = self::hvem($u, $aid, $depts); $ut = [];
-    foreach (self::katalog() as $id => $m) {
+    foreach (self::alleModuler($aid) as $id => $m) {
       if (in_array($id, $o['av'], true)) continue;
       if ($m['profil'] && !array_intersect($m['profil'], $p)) continue;
       if (!array_intersect($m['gjelder'], array_keys($h))) continue;
@@ -127,7 +134,7 @@ final class Opplaering {
     $o = self::oppsett($aid);
     if ($o['easa'] && ($intervall < 1 || $intervall > self::INTERVALL_EASA)) feil('invalid', 'På en EASA-sertifisert plass er intervallet høyst 24 måneder (ADR.OR.D.017(f)(1)).');
     if (!is_array($av)) feil('invalid', 'Ugyldig liste over moduler.');
-    $kat = self::katalog(); $av = array_values(array_unique(array_filter($av, fn($x) => is_string($x) && isset($kat[$x]))));
+    $kat = self::alleModuler($aid); $av = array_values(array_unique(array_filter($av, fn($x) => is_string($x) && isset($kat[$x]))));
     if (!is_array($krav) || count($krav) > 50) feil('invalid', 'Ugyldig liste over kompetansekrav.');
     foreach ($krav as $k) if (!is_string($k) || !preg_match(self::KRAV_ID, $k)) feil('invalid', 'Ugyldig kompetansekrav.');
     $krav = array_values(array_unique($krav));
@@ -135,6 +142,78 @@ final class Opplaering {
     Db::q('INSERT INTO opplaering_oppsett (landingsplass_id, data, endret_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE data=VALUES(data), endret_at=VALUES(endret_at)', [$aid, J($data), naa()]);
     Logg::skriv('opplaering.oppsett', 'opplaering', $aid, ['intervall' => $intervall, 'av' => $av, 'krav' => $krav], $me);
     return self::oppsett($aid);
+  }
+
+  /* ---------- Lokale opplæringer ---------- */
+
+  /** Lokale opplæringer på plassen: [id => modul]. Arkiverte tas bare med når $medArkiverte (kvitteringer på dem vises fortsatt). */
+  public static function lokale(string $aid, bool $medArkiverte = false): array {
+    $ut = [];
+    foreach (Db::rader('SELECT id, data, arkivert FROM opplaering_lokal WHERE landingsplass_id=? ORDER BY laget_at', [$aid]) as $r) {
+      if ($r['arkivert'] && !$medArkiverte) continue;
+      $m = json_decode($r['data'], true, 64, JSON_THROW_ON_ERROR); $m['id'] = $r['id'];
+      $m = self::sjekkModul($m); $m['lokal'] = true; $m['arkivert'] = (bool)$r['arkivert']; $m['videoRef'] = is_string($m['videoRef'] ?? null) ? $m['videoRef'] : '';
+      $ut[$r['id']] = $m;
+    }
+    return $ut;
+  }
+  /** De sentrale modulene og plassens egne. */
+  public static function alleModuler(string $aid, bool $medArkiverte = false): array { return self::katalog() + self::lokale($aid, $medArkiverte); }
+
+  private static function tekst($x, string $k, int $maks, bool $pakrevd = true): string {
+    $v = felt($x, $k, ''); if (!is_string($v)) feil('invalid', 'Ugyldig verdi: ' . $k);
+    $v = trim($v); if ($pakrevd && $v === '') feil('invalid', 'Fyll ut ' . $k . '.');
+    if (mb_strlen($v) > $maks) feil('invalid', 'For lang tekst: ' . $k . ' (høyst ' . $maks . ' tegn).');
+    return $v;
+  }
+
+  /** De lokale opplæringene med riktige svar, til Safety Manager som redigerer dem. */
+  public static function lokaleRediger(array $me, string $aid): array {
+    Tilgang::krevLese($me, $aid);
+    if (!self::styrer($me, $aid)) nekt('Bare Safety Manager lager og endrer lokale opplæringer.');
+    $ut = []; foreach (self::lokale($aid, true) as $m) $ut[] = ['id' => $m['id'], 'tittel' => $m['tittel'], 'innhold' => (string)($m['innhold'] ?? ''), 'versjon' => $m['versjon'], 'gjelder' => $m['gjelder'], 'krav' => $m['krav'],
+      'videoRef' => $m['videoRef'], 'arkivert' => $m['arkivert'], 'sporsmal' => array_map(fn($q) => ['id' => $q['id'], 'tekst' => $q['tekst'], 'valg' => $q['valg'], 'riktig' => $q['riktig']], $m['sporsmal'])];
+    return $ut;
+  }
+
+  /** Lager eller endrer en lokal opplæring. En endring av teksten, spørsmålene eller videoen gir ny versjon. kreverNy = alle må ta den på nytt. */
+  public static function lagreLokal(array $me, string $aid, $x): array {
+    Tilgang::krevSkrive($me, $aid);
+    if (!self::styrer($me, $aid)) nekt('Bare Safety Manager lager og endrer lokale opplæringer.');
+    if (!er_obj($x)) feil('invalid', 'Opplæringen mangler.');
+    $id = felt($x, 'id'); if ($id !== null && (!is_string($id) || !preg_match('/^lok-[a-z0-9]{1,30}$/', $id))) feil('invalid', 'Ugyldig opplæring.');
+    $tittel = self::tekst($x, 'tittel', 120); $innhold = self::tekst($x, 'innhold', 6000, false);
+    $gjelder = felt($x, 'gjelder', []); if (!is_array($gjelder) || !$gjelder || count($gjelder) > 30) feil('invalid', 'Velg hvem opplæringen gjelder for.');
+    foreach ($gjelder as $g) if (!self::gyldigGjelder($g)) feil('invalid', 'Ugyldig valg av hvem opplæringen gjelder for.');
+    $krav = felt($x, 'krav', []); if (!is_array($krav) || count($krav) > 20) feil('invalid', 'Ugyldig liste over kompetansekrav.');
+    foreach ($krav as $k) if (!is_string($k) || !preg_match(self::KRAV_ID, $k)) feil('invalid', 'Ugyldig kompetansekrav.');
+    $ref = felt($x, 'videoRef', ''); if (!is_string($ref)) feil('invalid', 'Ugyldig video.');
+    if ($ref !== '' && !Db::verdi('SELECT 1 FROM filer WHERE ref=? AND landingsplass_id=?', [$ref, $aid])) feil('invalid', 'Videoen finnes ikke på landingsplassen. Last den opp på nytt.');
+    $qs = felt($x, 'sporsmal', []); if (!is_array($qs) || count($qs) < 1 || count($qs) > 15) feil('invalid', 'Lag mellom 1 og 15 kontrollspørsmål.');
+    $sporsmal = []; $n = 0;
+    foreach ($qs as $q) {
+      if (!er_obj($q)) feil('invalid', 'Ugyldig kontrollspørsmål.');
+      $valg = felt($q, 'valg', []); if (!is_array($valg) || count($valg) < 2 || count($valg) > 5) feil('invalid', 'Hvert spørsmål har 2 til 5 svaralternativer.');
+      $valg = array_map(function ($v) { if (!is_string($v) || trim($v) === '' || mb_strlen($v) > 200) feil('invalid', 'Fyll ut alle svaralternativene (høyst 200 tegn).'); return trim($v); }, array_values($valg));
+      $riktig = felt($q, 'riktig'); if (!is_int($riktig) || $riktig < 0 || $riktig >= count($valg)) feil('invalid', 'Velg riktig svar på hvert spørsmål.');
+      $sporsmal[] = ['id' => 'q' . (++$n), 'tekst' => self::tekst($q, 'tekst', 300), 'valg' => $valg, 'riktig' => $riktig];
+    }
+    $arkivert = (bool)felt($x, 'arkivert', false); $kreverNy = (bool)felt($x, 'kreverNy', false);
+    return Db::tx(function () use ($me, $aid, $id, $tittel, $innhold, $gjelder, $krav, $ref, $sporsmal, $arkivert, $kreverNy) {
+      $gml = $id !== null ? Db::rad('SELECT data FROM opplaering_lokal WHERE id=? AND landingsplass_id=? FOR UPDATE', [$id, $aid]) : null;
+      if ($id !== null && !$gml) feil('not_found', 'Opplæringen finnes ikke.', 404);
+      $g = $gml ? json_decode($gml['data'], true) : null;
+      $innholdEndret = !$g || $g['innhold'] !== $innhold || $g['tittel'] !== $tittel || J($g['sporsmal']) !== J($sporsmal) || ($g['videoRef'] ?? '') !== $ref;
+      $versjon = $g ? (int)$g['versjon'] + ($innholdEndret ? 1 : 0) : 1;
+      $krever = $g ? ($kreverNy && $innholdEndret ? $versjon : (int)($g['kreverVersjon'] ?? 1)) : 1;
+      $d = ['tittel' => $tittel, 'innhold' => $innhold, 'versjon' => $versjon, 'kreverVersjon' => $krever, 'gjelder' => array_values(array_unique($gjelder)), 'profil' => [], 'kapittel' => null,
+        'krav' => array_values(array_unique($krav)), 'henvisning' => [], 'videoRef' => $ref, 'sporsmal' => $sporsmal, 'endretAv' => $me['navn']];
+      $nyId = $id ?? 'lok-' . substr(ny_id('x'), 2);
+      if ($gml) Db::q('UPDATE opplaering_lokal SET data=?, arkivert=?, endret_at=? WHERE id=?', [J($d), $arkivert ? 1 : 0, naa(), $nyId]);
+      else Db::q('INSERT INTO opplaering_lokal (id, landingsplass_id, data, arkivert, laget_at, endret_at) VALUES (?,?,?,?,?,?)', [$nyId, $aid, J($d), $arkivert ? 1 : 0, naa(), naa()]);
+      Logg::skriv($gml ? 'opplaering.lokal.endre' : 'opplaering.lokal.ny', 'opplaering', $aid . '|' . $nyId, ['versjon' => $versjon, 'kreverVersjon' => $krever, 'arkivert' => $arkivert], $me);
+      return ['id' => $nyId, 'versjon' => $versjon];
+    });
   }
 
   /* ---------- Status ---------- */
@@ -203,7 +282,7 @@ final class Opplaering {
   /** Modulen slik nettleseren får den: uten riktige svar. */
   private static function pub(array $m, array $videoer, array $profil = []): array {
     return ['id' => $m['id'], 'tittel' => $m['tittel'], 'versjon' => $m['versjon'], 'innhold' => (string)($m['innhold'] ?? ''), 'henvisning' => self::henvisning($m, $profil), 'krav' => $m['krav'],
-      'kapittel' => $m['kapittel'], 'video' => $m['kapittel'] !== null && isset($videoer[$m['kapittel']]), 'minutter' => (int)($m['minutter'] ?? 0),
+      'kapittel' => $m['kapittel'], 'video' => ($m['kapittel'] !== null && isset($videoer[$m['kapittel']])) || !empty($m['videoRef']), 'videoRef' => (string)($m['videoRef'] ?? ''), 'lokal' => !empty($m['lokal']), 'minutter' => (int)($m['minutter'] ?? 0),
       'sporsmal' => array_map(fn($q) => ['id' => $q['id'], 'tekst' => $q['tekst'], 'valg' => array_values($q['valg'])], $m['sporsmal'])];
   }
 
@@ -226,7 +305,7 @@ final class Opplaering {
     $depts = SmsLager::samling($aid, 'depts'); $led = self::ledelse($me, $aid);
     $mine = []; foreach ($depts as $d) if (self::lederAv($d, $me['id'])) $mine[] = $d;
     if (!$led && !$mine) nekt('Bare ledelsen og avdelingsledere ser opplæringen til andre.');
-    $o = self::oppsett($aid); $kv = self::kvitteringer($aid); $kat = self::katalog(); $personer = [];
+    $o = self::oppsett($aid); $kv = self::kvitteringer($aid); $kat = self::alleModuler($aid); $personer = [];
     foreach (Brukere::alle() as $u) {
       if ($u['rolle'] === 'admin' || $u['disabled'] || !Tilgang::har($u, $aid)) continue;
       if (!$led) { $inn = false; foreach ($mine as $d) if (self::iAvdeling($d, $u['id'])) $inn = true; if (!$inn) continue; }
@@ -236,7 +315,7 @@ final class Opplaering {
     }
     usort($personer, fn($a, $b) => strcoll($a['navn'], $b['navn']));
     $pr = self::profilAv($aid); $mods = [];
-    foreach ($kat as $id => $m) if (!$m['profil'] || array_intersect($m['profil'], $pr)) $mods[] = ['id' => $id, 'tittel' => $m['tittel'], 'versjon' => $m['versjon'], 'gjelder' => $m['gjelder'], 'krav' => $m['krav'], 'henvisning' => self::henvisning($m, $pr), 'av' => in_array($id, $o['av'], true)];
+    foreach ($kat as $id => $m) if (!$m['profil'] || array_intersect($m['profil'], $pr)) $mods[] = ['id' => $id, 'tittel' => $m['tittel'], 'versjon' => $m['versjon'], 'gjelder' => $m['gjelder'], 'krav' => $m['krav'], 'henvisning' => self::henvisning($m, $pr), 'av' => in_array($id, $o['av'], true), 'lokal' => !empty($m['lokal'])];
     return ['personer' => $personer, 'moduler' => $mods, 'oppsett' => $o, 'kjede' => $led ? self::sjekkKjede($aid) : null, 'styrer' => self::styrer($me, $aid), 'alle' => $led];
   }
 
@@ -291,7 +370,7 @@ final class Opplaering {
       $ok = false; foreach (SmsLager::samling($aid, 'depts') as $d) if (self::lederAv($d, $me['id']) && self::iAvdeling($d, $r['bruker_id'])) $ok = true;
       if (!$ok) nekt('Du kan bare se dine egne kvitteringer.');
     }
-    $kat = self::katalog(); $m = $kat[$r['modul']] ?? null; $a = Landingsplasser::hent($aid);
+    $kat = self::alleModuler($aid, true); $m = $kat[$r['modul']] ?? null; $a = Landingsplasser::hent($aid);
     $sporsmal = $m && (int)$m['versjon'] === (int)$r['versjon'] ? array_map(fn($q) => $q['tekst'], $m['sporsmal']) : [];
     return ['id' => $r['id'], 'landingsplass' => (string)felt($a, 'name', $aid), 'icao' => (string)felt($a, 'icao', ''), 'navn' => $r['bruker_navn'], 'modul' => $r['modul'], 'tittel' => $r['tittel'],
       'versjon' => (int)$r['versjon'], 'kanal' => $r['kanal'], 'riktige' => (int)$r['riktige'], 'antall' => (int)$r['antall'], 'forsok' => (int)$r['forsok'], 'tid' => $r['fullfort_at'], 'dato' => $r['dato'],

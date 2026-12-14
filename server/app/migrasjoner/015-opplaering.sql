@@ -28,3 +28,14 @@ CREATE TABLE IF NOT EXISTS opplaering_oppsett (
   data TEXT NOT NULL,
   endret_at VARCHAR(30) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+;
+-- Lokale opplæringer som Safety Manager lager for plassen (for eksempel vaktfunksjon på helipad). Arkiveres, slettes aldri.
+CREATE TABLE IF NOT EXISTS opplaering_lokal (
+  id VARCHAR(40) NOT NULL PRIMARY KEY,
+  landingsplass_id VARCHAR(60) NOT NULL,
+  data MEDIUMTEXT NOT NULL,
+  arkivert TINYINT NOT NULL DEFAULT 0,
+  laget_at VARCHAR(30) NOT NULL,
+  endret_at VARCHAR(30) NOT NULL,
+  KEY opplaering_lokal_plass (landingsplass_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
