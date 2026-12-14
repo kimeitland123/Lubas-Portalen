@@ -1,5 +1,5 @@
 {
-  "merknad": "Opplæring i styringssystemet (1.101.0). Hver modul peker til et kapittel i veiledningen og har kontrollspørsmål. «riktig» er indeksen til riktig svar (fra 0) og sendes aldri til nettleseren. Øk «versjon» når innholdet endres. Sett «kreverVersjon» lik «versjon» når alle må ta modulen på nytt. «gjelder»: alle, skriv, les, leder, ledelse, sm, lps, am, cmm. «profil»: tom = alle plasser, ellers mil, easa, bsl. «krav»: kompetansekravene modulen er bevis for. «henvisning» per profil.",
+  "merknad": "Opplæring i styringssystemet (1.103.0). Hver modul peker til et kapittel i veiledningen og har kontrollspørsmål. «riktig» er indeksen til riktig svar (fra 0) og sendes aldri til nettleseren. Øk «versjon» når innholdet endres. Sett «kreverVersjon» lik «versjon» når alle må ta modulen på nytt. «gjelder»: alle, skriv, les, leder, ledelse, sm, lps, am, cmm. «profil»: tom = alle plasser, ellers mil, easa, bsl. «krav»: kompetansekravene modulen er bevis for. «henvisning» per profil.",
   "moduler": [
     {
       "id": "sms-grunnlag",

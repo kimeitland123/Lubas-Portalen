@@ -169,6 +169,33 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(/Sporbarhet/.test(risikoTekst) && risikoTekst.includes(kj.r), 'Kjeden: risikovurderingen viser saken under Sporbarhet');
   ok(await fr.evaluate(k => myTasks().some(t => t.id === 'rmove:' + k), kj.k), 'Kjeden: Safety Manager får oppgaven «Risiko: bekreft ny plassering»');
 
+  // Kompetanse når en bruker opprettes (1.102.0): det personen har fra før registreres med grunnlag, resten får oppfølging (gult), ikke «Mangler».
+  await fr.evaluate(async () => { S.depts.push({id:'d-komp', name:'Kurs', members:[], duties:[], reqs:[{id:'kp-t1', name:'Testkurs 1', validMonths:24}, {id:'kp-t2', name:'Testkurs 2', validMonths:12}]}); save('Test: avdeling med krav'); await saveChain; });
+  await mk('komp@test.no', 'Kim Kompetanse', 'user', [nord], []);
+  const kid = await sm.evaluate(async aid => { await refreshStaff(); return ((S.staff[aid] || []).find(x => x.name === 'Kim Kompetanse') || {}).id; }, nord);
+  const komp = await sm.evaluate(async ([aid, uid]) => { await UserOrg.load(true); const o = { dept: 'd-komp', roles: [], comp: { 'kp-t1': { date: '2026-01-05' } }, basis: '' };
+    const reqs = UserOrg.reqsFrom(UserOrg.depts[aid], UserOrg.roles[aid], o).map(x => x.q.id), html = UserOrg.compBlock(aid, o), utenGrunnlag = UserOrg.compProblems({ [aid]: o });
+    o.basis = 'Kursbevis sett, kopi i personalmappen'; const medGrunnlag = UserOrg.compProblems({ [aid]: o }); await UserOrg.apply(uid, { [aid]: o });
+    const d = await Store.smsGet(aid), c1 = d.comps.find(x => x.id === uid + ':kp-t1'), c2 = d.comps.find(x => x.id === uid + ':kp-t2');
+    return { reqs, felt: /Testkurs 1/.test(html) && /Grunnlag/.test(html), utenGrunnlag, medGrunnlag, c1: c1 && c1.prior && c1.prior.byId === ME().id && c1.prior.basis, c2: c2 && !c2.date && c2.due === lppDay(30),
+      journal: (d.journal || []).some(j => j.kind === 'opprettelse' && /Testkurs 1/.test(j.text) && /Kursbevis sett/.test(j.text)) }; }, [nord, kid]);
+  ok(komp.reqs.join() === 'kp-t1,kp-t2' && komp.felt, 'Ny bruker: kompetansekravene i avdelingen vises i skjemaet ' + JSON.stringify(komp.reqs));
+  ok(/grunnlaget/.test(komp.utenGrunnlag) && komp.medGrunnlag === '', 'Ny bruker: dato uten grunnlag stoppes før brukeren opprettes');
+  ok(komp.c1 === 'Kursbevis sett, kopi i personalmappen' && komp.journal, 'Ny bruker: kompetansen fra før er lagret med grunnlag, stemplet av serveren og ført i journalen');
+  ok(komp.c2, 'Ny bruker: krav uten dato får oppfølging om 30 dager');
+  const kst2 = await fr.evaluate(async uid => { await new Promise(r => setTimeout(r, 300)); const d = await BR.load(); S = JSON.parse(JSON.stringify(d)); ensureDepts(S); BASE = JSON.parse(JSON.stringify(d)); NEEDS0 = compNeeds(S.depts, S.roles);
+    const q1 = reqById('kp-t1'), q2 = reqById('kp-t2'); return [compStatus(compOf(uid, 'kp-t1'), q1)[1], compStatus(compOf(uid, 'kp-t2'), q2)[1]]; }, kid).catch(e => String(e));
+  ok(Array.isArray(kst2) && kst2[0] === 'ok' && kst2[1] === 'warn', 'Ny bruker: ingenting er rødt dag 1 (gyldig og oppfølging) ' + JSON.stringify(kst2));
+  const nyRolle = await fr.evaluate(async uid => { const d = S.depts.find(x => x.id === 'd-komp'); d.reqs.push({id:'kp-t3', name:'Testkurs 3'}); save('Test: nytt krav'); await saveChain;
+    const fr0 = compOf(uid, 'kp-t3'); const nyttKrav = !!fr0 && fr0.due === addDays(today(), 30); const ny = (CTX.people || [])[0]; if (!ny) return 'ingen personer'; d.members = [...(d.members || []), ny.id]; save('Test: ny i avdelingen'); await saveChain;
+    const c = compOf(ny.id, 'kp-t3'); return { nyttKrav, ny: !!c && c.due === addDays(today(), 30) && compStatus(c, reqById('kp-t3'))[1] === 'warn' }; }, kid);
+  ok(nyRolle.nyttKrav && nyRolle.ny, 'Nytt krav i avdelingen eller ny i avdelingen i SMS: krav som mangler, får oppfølging (gult) ' + JSON.stringify(nyRolle));
+  const fp = await fr.evaluate(async () => { const c = {id:'k-test-for', title:'Testkontroll før LuBaS', service:'', ref:'', intervalDays:30, freq:'Hver måned', source:'lokal', active:true, records:[]}; S.checks.push(c); save('Test: ny kontroll'); await saveChain;
+    const ny = checkStatus(c); if (ny.tone === 'crit' || !/^Første innen/.test(ny.label)) return 'ny kontroll er rød: ' + JSON.stringify(ny);
+    c.records.push({id:uid(), date:addDays(today(), -3), by:MY_NAME, result:'Utført', note:'Utført før LuBaS. Grunnlag: Protokoll', prior:{basis:'Protokoll i tidligere system'}, due:'', onTime:null}); save('Test: før LuBaS'); await saveChain;
+    const d = await BR.load(), r = d.checks.find(x => x.id === c.id).records[0]; return r.prior && r.prior.byId === U.id && checkStatus(c).tone !== 'crit' ? 'ok' : JSON.stringify(r); });
+  ok(fp === 'ok', 'Kontroll: ny kontroll er ikke rød dag 1, og sist utført før LuBaS lagres, stemples på serveren og gir neste frist ' + fp);
+
   // 3 Bruker på Sør ser ikke Nord
   const us = await page('Bruker Sør');
   await first(us, 'sor@test.no', pw.sor);
@@ -313,6 +340,19 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
       S.checks = S.checks.filter(c => !/^Lokal kontroll /.test(c.title)); }, 400); })) : {};
   ok(onbNy.on && onbNy.paa.active === true && onbNy.paa.onb && onbNy.paa.onb.state === 'on' && onbNy.jr, 'Oppstart: en ny kontroll som krysses av for «I bruk», blir stående i bruk etter ny lasting, og valget står i journalen');
   ok(onbNy.av && onbNy.av.active === false && !onbNy.av.onb, 'Oppstart: en ny kontroll uten avkrysning venter på valg i oppstarten');
+  // Bytte av regelverk (Liam 14.12.2026): ny oppstartsrunde. Kontroller fra det gamle regelverket settes til ikke i bruk, det som fortsatt gjelder, står i bruk.
+  const regB = df ? await df.evaluate(() => { const k = JSON.parse(JSON.stringify(S)), naa = [...CTX.profile.regs].sort().join(',');
+    k.onboard = {startedAt:'2026-01-01', doneAt:'2026-01-02', doneBy:'Test'}; k.regelverk = naa === 'easa' ? 'mil' : 'easa';
+    k.checks.push({id:'k-gml-1', title:'Gammel kontroll', source:'lokal', fra:'sentral', active:true, onb:{state:'on', from:'2026-01-01'}, records:[{date:'2026-01-05', result:'Utført'}], intervalDays:30});
+    k.checks.push({id:'k-egen-1', title:'Egen kontroll', source:'lokal', active:true, records:[], intervalDays:30});
+    const j0 = (k.journal || []).length; ensureDepts(k); const f = id => k.checks.find(c => c.id === id) || {};
+    const r = {grunn:k.onboard.grunn, fra:k.onboard.fra, til:k.onboard.til, forrige:!!(k.onboard.forrige && k.onboard.forrige.doneAt), regelverk:k.regelverk === naa, gml:[f('k-gml-1').active, !!f('k-gml-1').onb, f('k-gml-1').fraRegelverk, (f('k-gml-1').records || []).length],
+      egen:[f('k-egen-1').active, f('k-egen-1').onb && f('k-egen-1').onb.state], jr:(k.journal || []).length === j0 + 1 && /Regelverket er endret fra .* til .*Ny oppstartsrunde/.test(k.journal[0].text) };
+    const j1 = k.journal.length; ensureDepts(k); r.engang = k.journal.length === j1 && k.onboard.grunn === 'regelverk';
+    const ny = JSON.parse(JSON.stringify(S)); delete ny.regelverk; ensureDepts(ny); r.forste = ny.regelverk === naa && !(ny.onboard && ny.onboard.grunn === 'regelverk'); return r; }) : {};
+  ok(regB.grunn === 'regelverk' && regB.regelverk && regB.forrige && regB.jr && regB.engang, 'Bytte av regelverk: ny oppstartsrunde med regelverket fra før i journalen, én gang ' + JSON.stringify(regB));
+  ok(regB.gml && regB.gml[0] === false && !regB.gml[1] && !!regB.gml[2] && regB.gml[3] === 1 && regB.egen[0] === true && regB.egen[1] === 'on', 'Bytte av regelverk: kontroller fra det gamle regelverket er ikke i bruk og venter på valg, registreringene står, og det som fortsatt gjelder, er i bruk');
+  ok(regB.forste, 'Bytte av regelverk: første gang lagres bare regelverket, uten ny runde');
   // Endringer og arbeid på EASA-plass (ADR.OR.B.040 og ADR.OPS.B.070)
   const chg = df ? await df.evaluate(() => { const c = {id:'END-T', step:'Risikovurdert', easaCat:'forhand', status:'Utkast'}; const o = {};
     o.f = chNext(c); c.parties = 'Lufttrafikktjenesten'; c.compliance = 'CS-ADR-DSN vurdert'; o.aff = chNext(c); c.affected = 'Vilkår 3 i sertifikatet'; o.ok = chNext(c);
@@ -822,8 +862,8 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(dTypes.length && !dTypes.includes('Standing Orders Flying (SOF)') && !dTypes.includes('Årsrapport til MLFM'), 'Bare EASA: ingen militære dokumenttyper');
   ok(dSms.wha === 'Hyppighet settes lokalt', 'Kontroll uten sentral hyppighet ber om lokal hyppighet');
   // Lokal hyppighet: bare strengere
-  const loc = df ? await df.evaluate(async () => { const c = S.checks.find(x => x.id === 'k-e-ins7'); c.localDays = 3; c.active = true; await save('test'); return checkStatus(c).label; }) : '';
-  ok(loc === 'Ikke registrert', 'Lokal hyppighet lagres og brukes');
+  const loc = df ? await df.evaluate(async () => { const c = S.checks.find(x => x.id === 'k-e-ins7'); c.localDays = 3; c.active = true; await save('test'); const st = checkStatus(c); return st.due === addDays(today(), 3) && /^Første innen/.test(st.label) && st.tone !== 'crit' ? 'ok' : JSON.stringify(st); }) : '';
+  ok(loc === 'ok', 'Lokal hyppighet lagres og brukes, og første frist regnes fra dagen kontrollen tas i bruk (1.102.0) ' + loc);
   await ds.evaluate(() => { location.hash = 'samsvar'; }); await ds.waitForTimeout(2000);
   const dKr = await ds.textContent('#main');
   ok(dKr.includes('Kravregister (131 punkter)') && !dKr.includes('ADR.OR.F.015') && !dKr.includes('ADR.OPS.B.036') && dKr.includes('ADR.OPS.B.040'), 'Samsvarsovervåking viser kravregisteret, uten lavsikt, vinterbane og forplasstjeneste når plassen ikke har dem');

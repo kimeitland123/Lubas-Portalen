@@ -214,7 +214,7 @@ function viewMer() {
     <p class="hint" style="margin-top:12px">LuBaS APP __VER__</p>`;
 }
 
-/* ---------- Opplæring i styringssystemet (1.101.0): samme opplæring som i portalen, med kvittering som registreres som kanal «app».
+/* ---------- Opplæring i styringssystemet (1.103.0): samme opplæring som i portalen, med kvittering som registreres som kanal «app».
    Serveren velger modulene for rollene og plassprofilen og retter kontrollspørsmålene. ---------- */
 const OPL = { aid: '', data: null, feil: '', aktiv: '', svar: {}, galt: [], sender: false };
 const OPL_UI = { knapp: 'ghost', hoved: 'big opl-hoved', kort: 'card', chip: (t, tone) => `<span class="chip ${tone === 'ok' ? 'c-ok' : tone === 'crit' ? 'c-crit' : tone === 'warn' ? 'c-warn' : 'c-muted'}"><i></i>${esc(t)}</span>` };
@@ -641,7 +641,7 @@ function settStatus() {
         lukk(); toast('Status er lagret.'); render(); } catch (er) { toast(errMsg(er)); } });
   });
 }
-/* 1.101.0 (Liam 14.12.2026): lokale opplæringer kan kreves for vakten. Mangler bestått opplæring, advarer appen. Vakten kan likevel startes;
+/* 1.103.0 (Liam 14.12.2026): lokale opplæringer kan kreves for vakten. Mangler bestått opplæring, advarer appen. Vakten kan likevel startes;
    serveren logger det og gir Safety Manager en oppgave. */
 async function vaktStartSjekk(knapp, likevel) {
   knapp.disabled = true;

@@ -1,4 +1,4 @@
-/* Opplæring i styringssystemet (1.101.0): felles for portalen og LuBaS APP.
+/* Opplæring i styringssystemet (1.103.0): felles for portalen og LuBaS APP.
    Serveren (lib/opplaering.php) velger modulene for rollene og plassprofilen, retter kontrollspørsmålene og lager kvitteringen.
    Nettleseren får aldri de riktige svarene. Her vises listen, kontrollspørsmålene, kvitteringen og oversikten for ledelsen.
    ui gir klassene for portalen eller appen: { knapp, hoved, kort, chip(tekst, tone) }. */

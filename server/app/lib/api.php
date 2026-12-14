@@ -50,7 +50,7 @@ final class Api {
       case 'klient': { $j = @file_get_contents(LPP_APP . '/klient.json'); if ($j === false) feil('unavailable', 'Portalen er ikke ferdig installert. Filen klient.json mangler i lpp-app.', 503); return json_decode($j); }
       /* 1.100.0: veiledningene for brukerens roller og plassprofiler. Serveren velger veiledninger og kapitler. */
       case 'veiledning': return Veiledning::hent($me);
-      /* 1.101.0: opplæring i styringssystemet. Riktige svar på kontrollspørsmålene sendes aldri til nettleseren. */
+      /* 1.103.0: opplæring i styringssystemet. Riktige svar på kontrollspørsmålene sendes aldri til nettleseren. */
       case 'oplMine': return Opplaering::mine($me, self::s($a, 'aid', 60));
       case 'oplFullfor': return Opplaering::fullfor($me, self::s($a, 'aid', 60), self::s($a, 'modul', 60), felt($a, 'svar'), self::s($a, 'kanal', 10));
       case 'oplOversikt': return Opplaering::oversikt($me, self::s($a, 'aid', 60));

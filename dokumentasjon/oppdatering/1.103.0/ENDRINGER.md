@@ -1,6 +1,6 @@
-# LuBaS 1.101.0: endringer
+# LuBaS 1.103.0: endringer
 
-Opplæring i styringssystemet (Liam 14.12.2026). Alt i 1.100.0 er med.
+Opplæring i styringssystemet (Liam 14.12.2026). Alt i 1.100.0 og 1.102.0 er med.
 
 ## Egen side for opplæring
 

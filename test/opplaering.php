@@ -1,5 +1,5 @@
 <?php
-/* Opplæring i styringssystemet (1.101.0). Sjekker hvem som får hvilke moduler, at riktige svar aldri sendes ut, at bare riktige svar gir kvittering,
+/* Opplæring i styringssystemet (1.103.0). Sjekker hvem som får hvilke moduler, at riktige svar aldri sendes ut, at bare riktige svar gir kvittering,
    at kvitteringene ikke kan endres uten at kjeden brytes, fornyelse og ny versjon, koblingen til kompetansekravene og tilgangen til oversikten.
    Bruk: php test/opplaering.php (kjøres av test/kjor-tester.sh mot testdatabasen). */
 declare(strict_types=1);

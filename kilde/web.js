@@ -509,7 +509,7 @@ SmsHost.bridge = function (aid, key, extraCtx) {
     const D = samDeler(), ned = h => String(h).replace(/<(\/?)h2>/g, '<$1h3>');
     return { regelverk: D.regs.map(r => SAM_REG[r].label).join(' og '), sum: ned(D.sum), revFunn: ned(D.revFunn), gamleFunn: Sam.arr('funn').some(x => x.status !== 'Lukket') ? ned(D.gamleFunn) : '', avvik: ned(D.avvik), krav: ned(D.krav) };
   };
-  /* 1.101.0: opplæring i styringssystemet. Kompetanseoversikten i SMS viser fullført opplæring som bevis på kravene. Serveren sjekker tilgangen. */
+  /* 1.103.0: opplæring i styringssystemet. Kompetanseoversikten i SMS viser fullført opplæring som bevis på kravene. Serveren sjekker tilgangen. */
   if (SERVER) br.opplaering = { mine: () => Api.call('oplMine', { aid }), oversikt: () => Api.call('oplOversikt', { aid }), apne: () => { location.hash = 'opplaering'; } };
   /* 1.33.0: måling av sikkerhetskultur. Bare på serveren: svarene lagres anonymt som summer, og serveren sjekker tilgangen. */
   if (SERVER) br.kultur = { list: () => Api.call('kulturList', { aid }), ny: x => Api.call('kulturNew', { aid, x }), lukk: id => Api.call('kulturClose', { id }), svar: (id, svar) => Api.call('kulturAnswer', { id, svar }) };
@@ -1030,7 +1030,7 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.101.0 (testfase)', date: '14.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.103.0 (testfase)', date: '14.12.2026', items: [
   'Ny side Opplæring under landingsplassen, i portalen og i appen. Opplæringen velges etter rollen og plassprofilen.',
   'Hver opplæring har tekst, lenke til kapitlet i veiledningen, video når den finnes, og kontrollspørsmål. Alle svarene må være riktige.',
   'Bestått opplæring gir en kvittering som ikke kan endres eller slettes. Kvitteringene er lenket med kontrollsum, så endringer i databasen synes.',
@@ -1039,6 +1039,12 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.101.0 (testfase)', date: '14.12.2026', item
   'Safety Manager kan lage lokale opplæringer med egen video og egne spørsmål, for eksempel vaktfunksjon på helipad.',
   'HeliAPP advarer når vakten startes uten bestått opplæring som kreves for vakten. Vakten kan startes likevel. Det logges, og Safety Manager får en oppgave.',
   'Appen minner om opplæring som gjenstår, på Start.'] },
+{ v: 'LuBaS 1.102.0 (testfase)', date: '14.12.2026', items: [
+  'Ny bruker: alle kompetansekravene i avdelingen og rollene vises. Fyll inn dato tatt og grunnlag for det personen har fra før. Krav uten dato får oppfølging innen en frist og vises gult, ikke som avvik.',
+  'Ny rolle eller avdeling i SMS: krav som ikke er registrert, får oppfølging om 30 dager i stedet for «Mangler».',
+  'Kontroller og møteforum som tas i bruk, får første frist fra dagen de ble tatt i bruk. Sist utført eller gjennomført før LuBaS kan registreres med dato og grunnlag.',
+  'Registreringer fra før LuBaS sjekkes og stemples på serveren og føres i journalen. Grunnlaget kan ikke endres.',
+  'Kompetanse lagres bare fra ledelsen og lederen for avdelingen personen er i, også når noen går utenom skjermbildet.'] },
 { v: 'LuBaS 1.100.0 (testfase)', date: '14.12.2026', items: [
   'Veiledningene er skrevet om for 1.99.1, med nye veiledninger for lesetilgang og for ansvarlig leder og leder for samsvarsovervåking.',
   'Søk i veiledningene i portalen og appen. Treffet åpner kapitlet.',
@@ -1052,6 +1058,7 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.101.0 (testfase)', date: '14.12.2026', item
   'En kontroll som tas i bruk mens oppstarten pågår, blir stående i bruk. Før ble den satt tilbake til «Ikke aktivert» neste gang SMS ble åpnet.',
   'Meld fra krever tittel, fagområde, dato, beskrivelse og alvorlighet, likt i portalen og appen. Saker fra appen går til avdelingen som har fagområdet.',
   'Feltene i plassprofilen blir tatt vare på når regelverket byttes, og kommer tilbake når det krysses av igjen.',
+  'Bytte av regelverk gir en ny oppstartsrunde. Kontrollene fra det gamle regelverket settes til ikke i bruk, og Safety Manager velger kontrollene på nytt.',
   'Midlertidige kjøretillatelser viser ikke lenger en EASA-henvisning på plasser uten EASA.',
   'heli.eitlandgruppen.no svarer «borte» i stedet for å vise portalen, også om adressen fortsatt peker til webhotellet.',
   'Stopper oppdateringen av databasen fordi portalen ble åpnet før alle filene var lastet opp, sier meldingen nå at du skal vente et minutt og laste siden på nytt.'] },
@@ -1443,7 +1450,7 @@ window.addEventListener('hashchange', () => { if (location.hash === '#samsvar' &
   WebGate.start();
 })();
 
-/* ---- Opplæring i styringssystemet (1.101.0, Liam 14.12.2026) ----
+/* ---- Opplæring i styringssystemet (1.103.0, Liam 14.12.2026) ----
    Egen side under landingsplassen: opplæringen for rollene og plassprofilen, med video, kapittel i veiledningen og kontrollspørsmål.
    Bestått gir en kvittering som ikke kan endres, og er bevis på kompetansekravene opplæringen er koblet til.
    Ledelsen ser oversikten og setter fornyelse og krav. Safety Manager lager lokale opplæringer (for eksempel vaktfunksjon på helipad).

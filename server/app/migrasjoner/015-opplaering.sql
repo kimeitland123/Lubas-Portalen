@@ -1,4 +1,4 @@
--- Migrasjon 15 (LuBaS 1.101.0): opplæring i styringssystemet (Liam 14.12.2026). Bare tillegg.
+-- Migrasjon 15 (LuBaS 1.103.0): opplæring i styringssystemet (Liam 14.12.2026). Bare tillegg.
 -- opplaering_kvittering: én rad per fullført opplæring (alle kontrollspørsmål riktige). Kan ikke endres eller slettes i portalen.
 -- Radene er lenket med SHA-256 per landingsplass (forrige_hash, hash). Navnet er ikke med i lenken, så anonymisering bryter den ikke.
 -- opplaering_oppsett: intervallet for fornyelse og modulene plassen har slått av.

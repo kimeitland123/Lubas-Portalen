@@ -57,7 +57,7 @@ final class Tjenester {
     foreach (['sms', 'adm', 'samsvar'] as $m) $ut[$m] = self::hentModul($me, $m, $aid);
     $ut['luftfartstilsynet'] = array_map(fn($r) => JD($r['data']), Db::rader("SELECT data FROM mlfm_saker WHERE landingsplass_id=? AND myndighet='LT'", [$aid]));
     $ut['sikkerhetskultur'] = Kultur::eksport($aid); /* 1.33.0: bare summer, ikke hvem som har svart */
-    $ut['opplaering'] = Opplaering::eksport($aid); /* 1.101.0: kvitteringene for opplæringen, med kjeden */
+    $ut['opplaering'] = Opplaering::eksport($aid); /* 1.103.0: kvitteringene for opplæringen, med kjeden */
     Db::tx(function () use ($aid, $me) {
       $r = Db::rad('SELECT doc FROM landingsplasser WHERE id=? FOR UPDATE', [$aid]); if (!$r) return;
       $d = JD($r['doc']); $d->eksportert = (object)['at' => naa(), 'av' => $me['navn'], 'avId' => $me['id']];
@@ -642,7 +642,7 @@ final class Personvern {
           if ($antall !== $for) Db::q("UPDATE $tab SET data=? WHERE $nok=?", [J($d), $r['k']]);
         }
       }
-      $antall += Opplaering::anonymiser($t['id'], self::ERSTATT); /* 1.101.0: navnet på kvitteringene for opplæringen */
+      $antall += Opplaering::anonymiser($t['id'], self::ERSTATT); /* 1.103.0: navnet på kvitteringene for opplæringen */
       Db::q('DELETE FROM tilgang WHERE bruker_id=?', [$t['id']]); Roller::rydd($t['id']);
       Db::q('UPDATE epostbytte SET ny_epost=?, utloper=0 WHERE bruker_id=?', [self::ERSTATT, $t['id']]);
       Db::q('UPDATE brukere SET navn=?, epost=?, telefon=NULL, totp_secret=NULL, totp_last=0, pw_hash=?, must_change=1, disabled=1, full_meny=NULL WHERE id=?',

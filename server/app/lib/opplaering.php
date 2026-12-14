@@ -1,5 +1,5 @@
 <?php
-/* Opplæring i styringssystemet (1.101.0, Liam 14.12.2026). Fullført opplæring i veiledningene og videoene, i portalen og i LuBaS APP,
+/* Opplæring i styringssystemet (1.103.0, Liam 14.12.2026). Fullført opplæring i veiledningene og videoene, i portalen og i LuBaS APP,
    dokumenteres som kompetanse på styringssystemet.
    - Opplæringskravene (modulene) står i innhold/opplaering.json. Hver modul gjelder for bestemte roller og plassprofiler, og peker til
      et kapittel i veiledningen (og videoen til kapitlet når den finnes).

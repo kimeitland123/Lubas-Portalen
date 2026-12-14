@@ -89,4 +89,4 @@ Godkjent av systemeier 12.12.2026, etter ADR.OR.D.035. De samme tidene gjelder f
 
 - Portalen sletter ikke selv. Ledelsen får varsel når poster når oppbevaringstiden på fem år.
 - Fra 1.40.0 tar serveren vare på en kompetanseregistrering som endres eller fjernes. Historikken kan ikke endres eller slettes.
-- Fra 1.101.0 lagres en kvittering når en opplæring i LuBaS er bestått. Kvitteringen kan ikke endres eller slettes, og har samme oppbevaringstid som opplæring og kompetanse. Ved anonymisering byttes navnet på kvitteringen. Svarene på kontrollspørsmålene lagres ikke, bare at alle var riktige og hvor mange forsøk som ikke var bestått.
+- Fra 1.103.0 lagres en kvittering når en opplæring i LuBaS er bestått. Kvitteringen kan ikke endres eller slettes, og har samme oppbevaringstid som opplæring og kompetanse. Ved anonymisering byttes navnet på kvitteringen. Svarene på kontrollspørsmålene lagres ikke, bare at alle var riktige og hvor mange forsøk som ikke var bestått.
