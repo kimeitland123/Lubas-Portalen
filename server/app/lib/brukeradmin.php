@@ -127,6 +127,13 @@ final class Brukeradmin {
     if (property_exists($b, 'full') && !property_exists($b, 'role')) {
       if ($me['rolle'] !== 'admin' && !Tilgang::isUserAdmin($me)) nekt('Bare Administrator gir full SMS-meny.');
       $f = er_obj($b->full) && felt($b->full, 'on') ? (object)['on' => true, 'from' => (string)felt($b->full, 'from', ''), 'to' => (string)felt($b->full, 'to', '')] : null;
+      /* Rollemodellen steg 2 (Liam 14.12.2026): Full SMS-meny fases ut. Ingen får den på nytt, og den kan ikke forlenges.
+         Den som har den, beholder den til Administrator har valgt en rolle og tatt den bort. Ingen data slettes. */
+      if ($f) {
+        $g = $t['full_meny']; $gTil = er_obj($g) ? (string)felt($g, 'to', '') : '';
+        if (!er_obj($g) || felt($g, 'on') === false) feil('invalid', 'Full SMS-meny gis ikke lenger. Gi personen en rolle i stedet.');
+        if ($gTil !== '' && ($f->to === '' || $f->to > $gTil)) feil('invalid', 'Full SMS-meny kan ikke forlenges. Gi personen en rolle i stedet.');
+      }
       Db::q('UPDATE brukere SET full_meny=? WHERE id=?', [$f ? J($f) : null, $id]);
       Logg::skriv('user.update', 'users', $id, ['full' => $f], $me);
       return ['user' => Brukere::pub(Brukere::hent($id))];

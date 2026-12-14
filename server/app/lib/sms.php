@@ -194,6 +194,10 @@ final class Sms {
       if ($b && $b['rolle'] === 'reader') feil('invalid', $b['navn'] . ' har lesetilgang og kan ikke være ' . $hva . '. Gi personen tilgang som bruker først.', 400);
     }
   }
+  private static function ingenNySeAlle($gammel, $ny): void {
+    $for = array_flip(array_filter((array)felt($gammel, 'seeAll', []), 'is_string'));
+    foreach ((array)felt($ny, 'seeAll', []) as $id) if (is_string($id) && !isset($for[$id])) feil('invalid', '«Se alle saker» gis ikke lenger. Gi personen en rolle i stedet.', 400);
+  }
   public static function endre(array $u, string $aid, $patch, bool $adminOp): array {
     Fletting::gyldig($patch);
     $admin = $u['rolle'] === 'admin' && $adminOp;
@@ -245,6 +249,8 @@ final class Sms {
       if (!$admin) Rollekombinasjoner::sjekkRegister($u, $aid, $gammel, $resultat);
       /* Pilottest 14.12.2026: lesetilgang kan ikke bli leder, stedfortreder eller stedfortreder for en ledelsesfunksjon. Bare nye valg stoppes. */
       if (!$admin) self::lesetilgangSomLeder($gammel, $resultat);
+      /* Rollemodellen steg 2 (Liam 14.12.2026): «Se alle saker» fases ut. Ingen nye legges til. De som står der, kan tas bort. */
+      if (!$admin) self::ingenNySeAlle($gammel, $resultat);
       /* Aksept, godkjenning og lukking: rollen sjekkes, og navn og tid settes her (K1, K4). */
       if (!$admin && !$ny) Signatur::sjekk($u, $aid, $gammel, $resultat, $ledelse, $leder);
       /* Tilgang på serveren, steg 2 (1.17.0): en vanlig bruker endrer bare poster som er hens egne. */

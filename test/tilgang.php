@@ -1071,6 +1071,17 @@ T::nektet($adm, 'userCreate', ['b' => ['email' => 'cmm.bsl@test.no', 'name' => '
 T::tillatt($adm, 'userCreate', ['b' => ['email' => 'am.bsl@test.no', 'name' => 'Am Bsl', 'role' => 'mgmt', 'airportIds' => ['lp-d'], 'funcs' => ['am'], 'henvisning' => 'Test']], 'BSL-plass: ansvarlig leder kan gis');
 T::tillatt($adm, 'userCreate', ['b' => ['email' => 'cmm.c@test.no', 'name' => 'Cmm Charlie', 'role' => 'mgmt', 'airportIds' => ['lp-c'], 'funcs' => ['cmm'], 'henvisning' => 'Test']], 'militær og EASA: leder for samsvarsovervåking kan gis');
 
+echo "== Full SMS-meny og «Se alle saker» fases ut (rollemodellen steg 2)\n";
+$uAid = $uA->user['id'];
+T::nektet($smA, 'userUpdate', ['id' => $uAid, 'b' => ['full' => ['on' => true]]], 'Full SMS-meny gis ikke på nytt', 400);
+$pdo->prepare("UPDATE brukere SET full_meny=? WHERE id=?")->execute([json_encode(['on' => true, 'from' => '', 'to' => '2099-01-31']), $uAid]);
+T::nektet($smA, 'userUpdate', ['id' => $uAid, 'b' => ['full' => ['on' => true, 'from' => '', 'to' => '2099-06-30']]], 'Full SMS-meny kan ikke forlenges', 400);
+T::nektet($smA, 'userUpdate', ['id' => $uAid, 'b' => ['full' => ['on' => true, 'from' => '', 'to' => '']]], 'Full SMS-meny kan ikke gjøres uten sluttdato', 400);
+T::tillatt($smA, 'userUpdate', ['id' => $uAid, 'b' => ['full' => ['on' => true, 'from' => '', 'to' => '2099-01-15']]], 'Full SMS-meny kan kortes ned');
+T::tillatt($smA, 'userUpdate', ['id' => $uAid, 'b' => ['full' => ['on' => false]]], 'Administrator tar bort Full SMS-meny');
+T::sjekk($pdo->query("SELECT full_meny FROM brukere WHERE id=" . $pdo->quote($uAid))->fetchColumn() === null, 'Full SMS-meny er borte, brukeren står');
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['seeAll' => ['t' => 'set', 'v' => [$uAid]]])], '«Se alle saker» gis ikke på nytt', 400);
+
 echo "== Regelverksrollene følger profilen (rollemodellen 14.12.2026)\n";
 $rolle = fn(string $e, string $aid, array $f) => ['b' => ['email' => $e, 'name' => 'Rolle ' . $aid, 'role' => 'mgmt', 'airportIds' => [$aid], 'funcs' => $f, 'henvisning' => 'Test']];
 foreach (['ops' => 'operative tjenester', 'mnt' => 'vedlikehold', 'trm' => 'opplæringsleder'] as $f => $navn) {

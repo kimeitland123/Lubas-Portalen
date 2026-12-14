@@ -1483,8 +1483,8 @@ function viewDepts() {
         ${id ? depPeriodFields('f:' + f, per, ed ? '' : 'disabled') + `<div>${depBadge(id, per)}</div>` : ''}</div>`; }).join('')}</div></section>
   ${smPanel()}
   <div class="grid gap-4 xl:grid-cols-2">${S.depts.filter(d => ed || canEditDept(d) || !P.dlead).map(d => deptCard(d, canEditDept(d), ed)).join('') || '<p class="muted">Ingen avdelinger.</p>'}</div>
-  <section class="panel mt-4"><div class="panel-head"><h2>Tilgang til alle saker</h2><span class="text-xs muted">Safety Manager og landingsplassjef ser alltid alt</span></div>
-    <div class="panel-body flex flex-wrap gap-1">${ppl.map(p => `<button type="button" class="chip" aria-pressed="${S.seeAll.includes(p.id)}" data-seeall="${esc(p.id)}" ${ed ? '' : 'disabled'}>${esc(p.name)}</button>`).join('') || '<span class="muted text-sm">Ingen brukere.</span>'}</div></section>`;
+  ${S.seeAll.length ? `<section class="panel mt-4"><div class="panel-head"><h2>Tilgang til alle saker fases ut</h2><span class="text-xs muted">Gi personen en rolle, og fjern tilgangen etterpå</span></div>
+    <div class="panel-body flex flex-wrap gap-2">${S.seeAll.map(id => `<span class="chip">${esc(personName(id) || 'Ukjent person')}</span>${ed ? `<button type="button" class="btn btn-sm" data-seeall="${esc(id)}">Fjern tilgangen for ${esc(personName(id) || 'personen')}</button>` : ''}`).join('')}</div></section>` : ''}`;
 }
 /* Safety Manager (K11 og SM-punktene i K19): tittelen i regelverket, Luftfartstilsynets aksept på BSL-plass og overlevering. */
 function smPanel() {
@@ -1669,7 +1669,8 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-dparea],[data-dpmem],[data-dpdutydel],[data-dpduty],[data-dpdel],[data-dpren],[data-seeall],[data-mdept]'); if (!t || t.disabled) return;
   const ds = t.dataset;
   if (ds.mdept != null) return mDeptForm(+ds.mdept);
-  if (ds.seeall) { const id = ds.seeall; S.seeAll = S.seeAll.includes(id) ? S.seeAll.filter(x => x !== id) : [...S.seeAll, id]; save('Tilgang til alle saker endret', personName(id)); render(); return; }
+  /* Rollemodellen steg 2 (Liam 14.12.2026): «Se alle saker» fases ut. Knappen tar bare bort. Serveren stopper nye. */
+  if (ds.seeall) { const id = ds.seeall; S.seeAll = S.seeAll.filter(x => x !== id); save('Tilgang til alle saker endret', personName(id)); render(); return; }
   if (ds.dpren) return deptNameForm(deptById(ds.dpren));
   if (ds.dpdel) { if (!arm(t)) return; const d = deptById(ds.dpdel); S.depts = S.depts.filter(x => x !== d); S.checks.forEach(c => { if (c.dept === d.id) c.dept = ''; }); save('Avdeling slettet', d.name); render(); return; }
   if (ds.dpduty) { const [id, k, pid] = ds.dpduty.split(':'), d = deptById(id), u = d && d.duties.find(x => x.id === k); if (!u) return; const on = u.holders.includes(pid);

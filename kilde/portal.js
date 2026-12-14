@@ -1645,12 +1645,14 @@ function usersHead() {
 /* Nettversjonen: brukeren logger inn med e-post. */
 const UNL = () => 'E-post';
 const USERNAME_RX = { test: s => /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(String(s)) && String(s).length <= 190 };
-/* «Full SMS-meny» på brukerraden: settes av Safety Manager, med valgfri fra–til. Gjelder landingsplassbrukere og ledelsen, ikke Master Admin eller lesetilgang. */
+/* «Full SMS-meny» på brukerraden: fases ut (rollemodellen steg 2). Før satt av Safety Manager, med valgfri fra–til. Gjelder landingsplassbrukere og ledelsen, ikke Master Admin eller lesetilgang. */
 function fullLine(x) {
   if (!['user', 'mgmt'].includes(x.role)) return '';
   const me = ME() || {}, can = canUsersFull() && x.id !== me.id, f = x.full || {}, on = hasFull(x);
   if (!can) return on ? `<div class="text-xs mt-1"><span class="chip tone-info">Full SMS-meny</span>${f.to ? ` <span class="text-muted">til ${esc(fmtDate(f.to))}</span>` : ''}</div>` : '';
-  return `<div class="flex flex-wrap items-center gap-2 text-xs mt-1"><label class="flex items-center gap-1"><input type="checkbox" data-change="userFull" data-id="${esc(x.id)}" data-k="on" ${f.on ? 'checked' : ''}> Full SMS-meny</label>${f.on ? `<span class="text-muted">fra</span><input class="input !w-auto text-xs" type="date" data-change="userFull" data-id="${esc(x.id)}" data-k="from" value="${esc(f.from || '')}"><span class="text-muted">til</span><input class="input !w-auto text-xs" type="date" data-change="userFull" data-id="${esc(x.id)}" data-k="to" value="${esc(f.to || '')}">${on ? '' : '<span class="chip tone-na">ikke aktiv nå</span>'}` : ''}</div>`;
+  /* Rollemodellen steg 2 (Liam 14.12.2026): Full SMS-meny fases ut. Den gis ikke på nytt og kan ikke forlenges. Administrator velger en rolle og tar den bort. */
+  if (!f.on) return '';
+  return `<div class="flex flex-wrap items-center gap-2 text-xs mt-1"><span class="chip tone-warn">Full SMS-meny fases ut</span>${f.to ? `<span class="text-muted">til ${esc(fmtDate(f.to))}</span>` : ''}${on ? '' : '<span class="chip tone-na">ikke aktiv nå</span>'}<button type="button" class="btn btn-sm" data-act="userFullOff" data-id="${esc(x.id)}">Fjern Full SMS-meny</button></div>`;
 }
 function viewUsers() {
   const u = S.ui.users, local = u.authMode === 'local', tab = usersTab();
@@ -1736,7 +1738,10 @@ function viewUsers() {
   const warn = isAdm && local && u.list && u.list.filter(x => x.role === 'admin' && !x.disabled).length < 2 ? '<section class="card p-4 text-sm" style="border-color:rgb(var(--warn))"><b>Bare én Master Admin.</b> Opprett minst én Master Admin til. Hvis den eneste Master Admin glemmer passordet, kan ingen gi nytt passord.</section>' : '';
   /* lokal administrator ser loggen nederst under Brukere; fanen Logg er borte. */
   const logBelow = !isAdm ? `<div class="mt-4">${auditSection(u)}</div>` : '';
-  return `${usersHead()}${reserveWarn()}${warn}${secret}${secrets}${form}${rowsForm}${usersTable()}${logBelow}`;
+  /* Rollemodellen steg 2 (Liam 14.12.2026): listen over dem som fortsatt har Full SMS-meny. Administrator gir dem en rolle og fjerner den. */
+  const fullOld = smFull ? (u.list || []).filter(x => x.full && x.full.on) : [];
+  const fullWarn = fullOld.length ? `<div class="card p-4 text-sm"><b>Full SMS-meny fases ut.</b> ${fullOld.length === 1 ? 'Én person har' : fullOld.length + ' personer har'} den fortsatt: ${fullOld.map(x => esc(x.name || x.username || x.email)).join(', ')}. Gi hver av dem en rolle, og trykk «Fjern Full SMS-meny» på raden. Ingen data slettes.</div>` : '';
+  return `${usersHead()}${reserveWarn()}${warn}${fullWarn}${secret}${secrets}${form}${rowsForm}${usersTable()}${logBelow}`;
 }
 const userRowsProbsHtml = probs => probs.length ? `<div class="flex flex-col gap-1">${probs.map(p => `<span class="chip tone-bad whitespace-normal self-start">${esc(p)}</span>`).join('')}</div>` : '';
 /* Feilene oppdateres mens du skriver, uten at skjemaet tegnes på nytt (da ville markøren forsvinne). */
@@ -1941,6 +1946,7 @@ const Actions = {
   gateCancel() { Gate.enter(); },
   gateChangeOpen() { Store.unsub && Store.unsub(); Store.unsub = null; Gate.change('', false); },
   usersReload() { S.ui.users.list = null; S.ui.users.error = null; UserOrg.depts = {}; UserOrg.loaded = false; renderMain(); },
+  async userFullOff(el) { const x = (S.ui.users.list || []).find(y => y.id === el.dataset.id); if (!x) return; try { const j = await UserSvc.update(x.id, { full: { on: false } }); S.ui.users.list = S.ui.users.list.map(y => y.id === x.id ? j.user : y); Toast.ok('Full SMS-meny fjernet. Personen har nå tilgangen fra rollen sin.'); await refreshStaff(); renderMain(); } catch (e) { Toast.err(dbMsg(e)); } },
   usersTab(el) { S.ui.users.tab = el.dataset.v; if (el.dataset.v === 'avd' || el.dataset.v === 'innst') { UserOrg.depts = {}; UserOrg.loaded = false; } renderAll(); },
   userPickNone() { S.ui.users.picked = []; S.ui.users.confirmBulk = false; renderMain(); },
   userBulkAsk() { S.ui.users.confirmBulk = true; renderMain(); },

@@ -25,12 +25,20 @@ Dato: 14.12.2026. Bygger på rollemodellen i 1.111.0.
 - Opplæringslederen endrer oppsettet for opplæringen og lager lokale opplæringer sammen med Safety Manager. Opplæringer kan rettes mot hver av de nye rollene.
 - Tilsynsmappen og Organisasjon → Oversikt viser de nye rollene.
 
+## Steg 2: Full SMS-meny og «Se alle saker» fases ut
+
+- Serveren gir ikke Full SMS-meny på nytt og lar den ikke forlenges. Den kan kortes ned eller tas bort (`Brukeradmin::endre`).
+- Serveren legger ikke til nye personer i «Se alle saker». De som står der, kan tas bort (`Sms::ingenNySeAlle`).
+- Under Brukere viser portalen hvem som fortsatt har Full SMS-meny, med knappen «Fjern Full SMS-meny» på raden.
+- I SMS viser Organisasjon bare dem som fortsatt har «Se alle saker», med en knapp for å fjerne tilgangen.
+- De som har tilgangen i dag, beholder den til Administrator har gitt dem en rolle og fjernet den.
+
 ## Data
 
 Ingen migrering. Ingen data endres eller slettes. Særskilt ansvar i avdelingene virker som før.
 
 ## Tester
 
-- `test/tilgang.php`: profilen styrer de nye rollene.
+- `test/tilgang.php`: profilen styrer de nye rollene. Full SMS-meny og «Se alle saker» gis ikke på nytt, men kan tas bort.
 - `test/opplaering.php`: opplæringslederen styrer opplæringen. Innsyn og oppgaver for de nye rollene.
 - `test/nett.js`: menyen for leder for operative tjenester og opplæringsleder.
