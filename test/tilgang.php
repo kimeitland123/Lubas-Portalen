@@ -974,6 +974,25 @@ T::nektet($adm, 'userCreate', ['b' => ['email' => 'cmm.bsl@test.no', 'name' => '
 T::tillatt($adm, 'userCreate', ['b' => ['email' => 'am.bsl@test.no', 'name' => 'Am Bsl', 'role' => 'mgmt', 'airportIds' => ['lp-d'], 'funcs' => ['am'], 'henvisning' => 'Test']], 'BSL-plass: ansvarlig leder kan gis');
 T::tillatt($adm, 'userCreate', ['b' => ['email' => 'cmm.c@test.no', 'name' => 'Cmm Charlie', 'role' => 'mgmt', 'airportIds' => ['lp-c'], 'funcs' => ['cmm'], 'henvisning' => 'Test']], 'militær og EASA: leder for samsvarsovervåking kan gis');
 
+echo "== Bytte av regelverk tar vare på feltene i plassprofilen (pilottest 14.12.2026)\n";
+$hent = fn($id) => $adm->kall('start')->airports->{$id};
+$send = function ($a, array $reg, array $ekstra = []) use ($adm, $best) { $a = json_decode(json_encode($a)); $a->regelverk = $reg; unset($a->mil, $a->easa); foreach ($ekstra as $k => $v) $a->$k = $v; $a->bestilling = $best;
+  return T::tillatt($adm, 'airportsPut', ['items' => [$a]], 'regelverk ' . implode(' og ', $reg) . ' lagret'); };
+$d0 = $hent('lp-d');
+$send($d0, ['easa']); $dE = $hent('lp-d');
+T::sjekk(!isset($dE->flytyper) && !isset($dE->godkjenning) && isset($dE->hvilende->flytyper) && ($dE->hvilende->plasstype ?? '') === 'heli' && $dE->plasstype === 'fly', 'BSL tatt bort: feltene for BSL og helikopterplass er tatt vare på, ikke slettet');
+/* Portalen fyller inn plasstypen fra før når EASA tas bort. Her sendes den ikke, så serveren henter den. */
+$tilM = json_decode(json_encode($dE)); unset($tilM->plasstype);
+$send($tilM, ['mil'], ['hvilende' => ['flytyper' => [], 'plasstype' => 'fly']]); $dM = $hent('lp-d');
+T::sjekk(isset($dM->hvilende->flytyper) && json_encode($dM->hvilende->flytyper) === json_encode($d0->flytyper), 'verdier for «hvilende» fra nettleseren brukes ikke');
+T::sjekk($dM->plasstype === 'heli', 'EASA tatt bort: helikopterplass kommer tilbake');
+$uten = json_decode(json_encode($dM)); foreach (['flytyper', 'godkjenning', 'konsesjonTil', 'godkjenningTil', 'lysanlegg'] as $k) unset($uten->$k);
+$send($uten, ['bsl']); $dB = $hent('lp-d');
+T::sjekk($dB->godkjenning === $d0->godkjenning && $dB->konsesjonTil === $d0->konsesjonTil && $dB->lysanlegg === $d0->lysanlegg && json_encode($dB->flytyper) === json_encode($d0->flytyper) && $dB->plasstype === 'heli' && !isset($dB->hvilende->flytyper, $dB->hvilende->godkjenning), 'BSL krysset av igjen: feltene kommer tilbake (BSL, EASA og militær i alle rekkefølger)');
+$send($dB, ['mil', 'bsl'], ['lysanlegg' => !$d0->lysanlegg]); $dMB = $hent('lp-d');
+T::sjekk($dMB->lysanlegg === !$d0->lysanlegg, 'verdien som sendes ved lagring, gjelder foran den som var tatt vare på');
+$send($dMB, ['bsl'], ['lysanlegg' => $d0->lysanlegg]);
+
 echo "== Fase 3: egne tabeller og testdata\n";
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM sms_poster WHERE landingsplass_id='lp-a' AND samling='reports'")->fetchColumn() > 0, 'sakene på Alfa har egne rader i sms_poster');
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM sms_register")->fetchColumn() === 0 && (int)$pdo->query("SELECT COUNT(*) FROM sms_plass")->fetchColumn() > 0, 'K18: SMS lagres bare i egne tabeller, ikke i registeret som JSON');

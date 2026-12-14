@@ -50,7 +50,7 @@ BSL slås på med **Slå på BSL** hos Master Admin før du lager Delta.
 
 ## 4. Meld fra og saksgang
 
-- [ ] **Meld fra** på mobil: tre påkrevde felt og bilde fra kamera.
+- [ ] **Meld fra** på mobil: fem påkrevde felt (tittel, fagområde, dato, beskrivelse og alvorlighet). Alvorligheten må velges. Dato og klokkeslett er fylt ut. Bilde fra kamera er valgfritt.
 - [ ] Saken går rett til avdelingen. Safety Manager får samtidig en oppgave om å klassifisere den innen 2 dager.
 - [ ] Velg «Konfidensielt». Bare Safety Manager og stedfortreder ser navnet.
 - [ ] Merk saken som rapportpliktig. Bravo og Delta viser frist på 72 timer. Alfa viser forskriften § 16, med frist satt lokalt.
@@ -113,6 +113,13 @@ Ta en stikkprøve. Hver modul skal åpne, lagre og vise henvisning til regelverk
 - [ ] Ingen henvisninger til EASA eller BSL.
 - [ ] Endringsmelding og **Lag årsrapport** etter § 16 virker, og årsrapporten kan skrives ut.
 
+## 10b. Bytte av regelverk (Master Admin)
+
+- [ ] Endre Delta fra BSL til EASA, så til militær, og tilbake til BSL. Konsesjon, flytyper, lufttrafikktjeneste og luftrutetrafikk er som før.
+- [ ] Gjør det samme i en annen rekkefølge. Saker, risikovurderinger, journal og oppgaver er der etter hvert bytte.
+- [ ] Myndigheten følger regelverket: MLFM på militær plass, Luftfartstilsynet på EASA og BSL.
+- [ ] BSL og EASA sammen stoppes.
+
 ## 11. Skille mellom plasser og kunder
 
 - [ ] En bruker med rolle bare på Bravo ser bare Bravo.
@@ -137,7 +144,7 @@ Gjør punktene med én vanlig bruker og én Safety Manager, på Bravo (EASA), Ch
 - [ ] **Inspeksjon → Registrer inspeksjon** på en kontroll med sjekkpunkter. Hvert punkt må vurderes. Sett ett punkt til **Avvik**. Avviket blir en sak med punktet i merknaden.
 - [ ] Registrer samme kontroll igjen. Avviket fra forrige gang vises øverst.
 - [ ] Status på flyplass vises i toppen, men endres i portalen (med sjekklistene for EASA og BSL).
-- [ ] **Meld fra** med bilde. Saken kommer i SMS med deg som rapportør.
+- [ ] **Meld fra** krever det samme som i portalen: tittel, fagområde, dato, beskrivelse og alvorlighet. Legg ved et bilde. Saken kommer i SMS med deg som rapportør, og den går til avdelingen som har fagområdet.
 - [ ] Skriv litt, lukk appen og åpne igjen. Utkastet er der.
 - [ ] Slå på flymodus og send en melding. Slå av flymodus. Meldingen sendes én gang.
 - [ ] **Dokumenter** åpner et godkjent dokument. Et dokument som må leses, står også i «Venter på deg».

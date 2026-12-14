@@ -46,6 +46,7 @@ final class Landingsplasser {
     if ($p['bsl'] && $p['easa']) feil('invalid', 'En plass kan ikke være både EASA-sertifisert og ha nasjonal godkjenning (BSL). BSL E 1-2, E 3-2 og A 1-9 gjelder ikke EASA-sertifiserte plasser.');
     if ($p['bsl'] && !Sentralt::bslPaa() && !($gammel && self::profil($gammel)['bsl'])) feil('invalid', 'Nasjonal godkjenning (BSL) er ikke slått på. Master Admin slår det på under Sikkerhetskopi og lagring.');
     $o->regelverk = array_keys(array_filter($p));
+    self::hvilende($o, $gammel, $p);
     self::rensProfil($o, $p);
     if ($p['bsl']) self::rensBsl($o); else foreach (self::BSL_FELT as $k) if ($k !== 'plasstype') unset($o->$k);
     /* Plasstype gjelder alle regelverk (K16): flyplass eller helikopterplass. EASA-sertifisert plass er alltid flyplass. */
@@ -71,6 +72,26 @@ final class Landingsplasser {
       if (!property_exists($o, 'easaAuto')) $o->easaAuto = !$gammel || (bool)felt($gammel, 'easa', false);
     }
     return $o;
+  }
+  /* 1.99.1 (pilottest 14.12.2026): felt som bare gjelder ett regelverk, ble fjernet når regelverket ble tatt bort, og var borte om det ble krysset av igjen.
+     Nå tas de vare på under «hvilende» og kommer tilbake når regelverket krysses av igjen, hvis lagringen ikke sender egne verdier. Ingen data slettes.
+     Bare serveren skriver «hvilende». Verdier fra nettleseren brukes ikke. */
+  public const HVILENDE = ['bsl' => self::BSL_FELT, 'easa' => self::EASA_PROFIL, 'mil' => ['sivilFlyplass']];
+  private static function hvilende(object $o, ?object $gammel, array $p): void {
+    unset($o->hvilende);
+    $hv = $gammel && er_obj(felt($gammel, 'hvilende')) ? (array)$gammel->hvilende : [];
+    $pg = $gammel ? self::profil($gammel) : ['mil' => false, 'easa' => false, 'bsl' => false];
+    $har = fn($x, string $k) => $x && property_exists($x, $k) && $x->$k !== null && $x->$k !== '';
+    foreach (self::HVILENDE as $r => $felt) {
+      if ($pg[$r] && !$p[$r]) { foreach ($felt as $k) if ($har($gammel, $k)) $hv[$k] = $gammel->$k; }
+      elseif ($p[$r]) foreach ($felt as $k) if (array_key_exists($k, $hv)) { if (!$har($o, $k)) $o->$k = $hv[$k]; unset($hv[$k]); }
+    }
+    /* Brannkategorien lagres ikke på BSL-plasser (regnes ut fra flytypene). Plasstypen blir «fly» på EASA-plasser. */
+    if ($p['bsl'] && !$pg['bsl'] && $har($gammel, 'rffKategori')) $hv['rffKategori'] = $gammel->rffKategori;
+    elseif (!$p['bsl'] && array_key_exists('rffKategori', $hv)) { if (!$har($o, 'rffKategori')) $o->rffKategori = $hv['rffKategori']; unset($hv['rffKategori']); }
+    if ($p['easa'] && !$pg['easa'] && $gammel && felt($gammel, 'plasstype') === 'heli') $hv['plasstype'] = 'heli';
+    elseif (!$p['easa'] && array_key_exists('plasstype', $hv)) { if (!$har($o, 'plasstype')) $o->plasstype = $hv['plasstype']; unset($hv['plasstype']); }
+    if ($hv) $o->hvilende = (object)$hv;
   }
   /* Felles plassprofil med ICAO-begreper (fra 1.4.0), for alle plasser. Tomme felt fjernes ikke fra plasser som har dem; de settes til tomt. */
   public const EASA_PROFIL = ['lavsikt', 'vinterbane', 'ams', 'heliPaaFlyplass'];

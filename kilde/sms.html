@@ -3405,7 +3405,7 @@ function reportForm(r) {
   MODAL_OK = true;
   const isNew = !r || !!r.__new, orig = r && !r.__new ? S.reports.find(x => x.id === r.id) : null;
   if (isNew && !(r && r.__keep)) { const u = draftGet(); if (u) r = {...u.v, ...(r || {}), __new: true, __draftAt: u.at}; }
-  r = {date: today(), time: new Date().toTimeString().slice(0, 5), type:'Hendelse', area:'', severity:'C', anonymous:false, significant:false, ...(r || {})};
+  r = {date: today(), time: new Date().toTimeString().slice(0, 5), type:'Hendelse', area:'', severity:'', anonymous:false, significant:false, ...(r || {})};
   if (UI.posPend !== undefined) { r.pos = UI.posPend; UI.posPend = undefined; }
   const types = REPORT_TYPES.map(t => Array.isArray(t) ? t[0] : t);
   /* K15: skjemaet kan vises på engelsk. Valget huskes på enheten. Verdiene som lagres, er de samme. */
@@ -3420,6 +3420,7 @@ function reportForm(r) {
         ${fld(T('Kort tittel', 'Short title'), inp('title', r.title, 'text', `maxlength="140" placeholder="${T('Hva skjedde?', 'What happened?')}"`), '', 'sm:col-span-2')}
         ${fld(T('Fagområde', 'Area'), sel('area', [['', T('Velg fagområde …', 'Choose area …')], ...atmAreas().map(a => [a[0], a[1]])], r.area), `<span id="rEx">${T('Saken går til lederen for avdelingen som har fagområdet. Velg «Annet / usikker» hvis du ikke vet.', 'The case goes to the manager of the department that owns the area. Choose «Annet / usikker» (other / unsure) if you do not know.')}</span>`, 'sm:col-span-2')}
         <div class="r-wild sm:col-span-2">${fld(T('Art', 'Species'), inp('species', r.species || '', 'text', `maxlength="60" placeholder="${T('F.eks. måke, rådyr. Skriv «ukjent» hvis du ikke vet.', 'E.g. gull, deer. Write «unknown» if you do not know.')}"`), T('Brukes i analysen per art under Fugl og vilt.', 'Used in the analysis per species.'))}</div>
+        ${fld(T('Alvorlighet', 'Severity'), sel('severity', [['', T('Velg alvorlighet …', 'Choose severity …')], ...'ABCDE'.split('').map(k => [k, `${k} – ${SL(k)}`])], r.severity || ''), T('Slik du opplever det: verste troverdige utfall. Safety Manager kan endre den.', 'As you see it: worst credible outcome. The Safety Manager can change it.'), 'sm:col-span-2')}
         ${fld(T('Dato', 'Date'), inp('date', r.date, 'date'))}
         ${fld(T('Klokkeslett (lokal tid)', 'Time (local)'), inp('time', r.time, 'time'), '', 'r-more')}
         ${mapHas() ? `<div class="fld sm:col-span-2 r-more"><span class="fld-l">${T('Sted', 'Place')}</span><div class="flex flex-wrap items-center gap-2"><span id="rPosTxt" class="text-sm">${r.pos ? T('Markert på kartet', 'Marked on the map') : T('Ikke markert', 'Not marked')}</span><button type="button" class="btn btn-sm${r.pos ? '' : ' btn-primary'}" id="rPosPick">${r.pos ? T('Flytt', 'Move') : T('Marker på kart', 'Mark on map')}</button></div>${r.pos ? '' : `<span class="fld-h">${T('Marker på kartet, eller skriv stedet under.', 'Mark it on the map, or write the place below.')}</span>`}</div>` : ''}
@@ -3427,10 +3428,9 @@ function reportForm(r) {
       </div>
       ${fld(T('Beskrivelse', 'Description'), txt('desc', r.desc, 5, 'required'), `<span class="np">${T('Beskriv fakta. Unngå å fordele skyld.', 'Describe the facts. Avoid placing blame.')}</span><span class="pp">${T('Beskriv forslaget: hva bør endres, og hvorfor?', 'Describe the proposal: what should change, and why?')}</span>`, 'sm:col-span-2')}
       ${isNew ? `<div class="np sm:col-span-2 fld"><span class="fld-l">${T('Bilde', 'Photo')}</span><div class="flex flex-wrap items-center gap-2"><label class="btn" id="rPhotoBtn">${lppIco('report')} ${T('Ta bilde eller velg', 'Take or choose a photo')}<input type="file" id="rPhoto" accept="image/*" capture="environment" hidden></label><span class="fld-h" id="rPhotoH"></span></div><div class="r-photos" id="rPhotos"></div></div>
-      <div class="np sm:col-span-2"><button type="button" class="btn r-more-btn" id="rMore">${T('Vis flere felt (sted, klokkeslett, strakstiltak, alvorlighet)', 'Show more fields (place, time, immediate action, severity)')}</button></div>` : ''}
+      <div class="np sm:col-span-2"><button type="button" class="btn r-more-btn" id="rMore">${T('Vis flere felt (sted, klokkeslett, strakstiltak)', 'Show more fields (place, time, immediate action)')}</button></div>` : ''}
       <div class="np sm:col-span-2 grid gap-4 sm:grid-cols-2 r-more">
         ${fld(T('Strakstiltak', 'Immediate action'), txt('immediate', r.immediate, 2), T('Hva ble gjort umiddelbart?', 'What was done immediately?'), 'sm:col-span-2')}
-        ${fld(T('Din vurdering av alvorlighet', 'Your assessment of severity'), sel('severity', 'ABCDE'.split('').map(k => [k, `${k} – ${SL(k)}`]), r.severity), T('Verste troverdige utfall', 'Worst credible outcome'))}
       </div>
       <div class="np sm:col-span-2 flex flex-col gap-3">
           <label class="check"><input type="checkbox" id="f-anonymous" name="anonymous" ${r.anonymous ? 'checked' : ''}><span>${T('<b>Rapporter konfidensielt.</b> Navnet ditt lagres kryptert. Bare Safety Manager og stedfortreder kan se det. Alle andre, også Master Admin, ser «Konfidensiell rapportør».', '<b>Report confidentially.</b> Your name is stored encrypted. Only the Safety Manager and deputy can see it. Everyone else, also the Master Admin, sees «Konfidensiell rapportør» (confidential reporter).')}</span></label>
@@ -3441,6 +3441,8 @@ function reportForm(r) {
     </form>`, {onMount: b => {
       const mode = () => { const p = $('#f-type', b).value === 'Forbedringsforslag'; $$('.np', b).forEach(x => { x.style.display = p ? 'none' : ''; }); $$('.pp', b).forEach(x => { x.style.display = p ? '' : 'none'; });
         $('#f-title', b).required = !p; $('#f-area', b).required = !p; $('#f-date', b).required = !p;
+        /* 1.99.1 (Liam 14.12.2026): alvorligheten er påkrevd i nye meldinger, i portalen og i appen. Eldre saker uten alvorlighet kan fortsatt endres. */
+        $('#f-severity', b).required = isNew && !p;
         const rw = $('.r-wild', b); if (rw) rw.style.display = !p && $('#f-area', b).value === 'wild' ? '' : 'none';
         const ex = atmAll().find(a => a[0] === $('#f-area', b).value), rx = $('#rEx', b); if (rx && ex) rx.textContent = 'Eksempler: ' + ex[2];
         const to = $('#rTo', b); if (to) { const d = deptForArea($('#f-area', b).value); to.textContent = !$('#f-area', b).value ? 'velg fagområde' : d && d.leader ? `${personName(d.leader)} (leder ${d.name})` : 'Safety Manager' + (d ? ` (${d.name} har ingen leder)` : ''); } };
