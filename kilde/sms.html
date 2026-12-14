@@ -2361,15 +2361,20 @@ function indPanel() {
 /* ================= 01 Oversikt ================= */
 /* Oppgaver der jeg (navnet mitt, funksjonen min eller rollen min i SMS) er ansvarlig. */
 let MY_TASKS = [];
+/* 1.98.0: ny frist for en oppgave. Den gamle fristen tas vare på i dueLog (hvem, når, fra, til og hvorfor). For tiltak i en sak skrives det også i sakens historikk. */
+function dueMove(o, d, why, r) {
+  const fra = o.due || ''; o.due = d; (o.dueLog = o.dueLog || []).push({from:fra, to:d, at:lppStamp(), by:MY_NAME || ME(), why});
+  if (r) (r.flow = r.flow || []).push({at:lppStamp(), by:ME(), what:`Frist for tiltaket «${o.action || o.text || ''}» flyttet fra ${fra ? fmtD(fra) : 'ingen frist'} til ${fmtD(d)}. Begrunnelse: ${why}`});
+}
 function myTasks() {
   const out = [], done = st => st === 'Fullført' || st === 'Verifisert';
-  S.reports.forEach(r => (r.capa || []).forEach(c => { if (!done(c.status) && isMineOwner(c.owner)) out.push({id:'capa:' + c.id, kind:'Tiltak i sak', owner:c.owner, text:c.action, due:c.due, ref:r.id, open:`report:${r.id}`, set:() => { c.status = 'Fullført'; c.doneBy = MY_NAME || ME(); c.doneAt = today(); }}); }));
-  S.meetings.forEach(m => (m.goals || []).forEach(x => { if (!x.done && isMineOwner(x.owner)) out.push({id:'goal:' + x.id, kind:'Mål fra møte ' + m.board, owner:x.owner, text:x.text, due:x.due, ref:m.id, open:`meeting:${m.id}`, set:() => { x.done = true; }}); }));
-  S.meetings.forEach(m => (m.actions || []).forEach(x => { if (!x.done && isMineOwner(x.owner)) out.push({id:'mact:' + x.id, kind:'Oppgave fra møte ' + m.board, owner:x.owner, text:x.text, due:x.due, ref:m.id, open:`meeting:${m.id}`, set:() => { x.done = true; }}); }));
-  S.risks.forEach(k => (k.hazards || []).forEach(h => (h.controls || []).forEach(c => { if (!['Implementert', 'Verifisert', 'Ineffektiv'].includes(c.status) && c.status !== 'Foreslått' && isMineOwner(c.owner)) out.push({id:'ctl:' + k.id + ':' + c.id, kind:'Tiltak i risikovurdering', owner:c.owner, text:c.text, due:c.due || '', ref:k.id, open:`risk:${k.id}`, set:null}); })));
-  (S.inbox || []).forEach(m => { if (m.status === 'Oppgave' && m.task && !m.task.done && isMineOwner(m.task.owner)) out.push({id:'inbox:' + m.id, kind:'Sikkerhetsmelding fra ' + (m.fromName || 'annen landingsplass'), owner:m.task.owner, text:m.title, due:m.task.due, ref:'', open:`inbox:${m.id}`, set:() => { m.task.done = true; }}); });
-  (S.revs || []).forEach(v => (v.findings || []).forEach(f => { if (f.kind === 'Observasjon' && f.owner && !f.done && isMineOwner(f.owner)) out.push({id:'revf:' + f.id, kind:'Oppgave fra revisjon', owner:f.owner, text:f.text, due:f.due, ref:v.id, open:`rev:${v.id}`, set:() => { f.done = true; }}); }));
-  (S.tasks || []).forEach(t => { if (!t.done && isMineOwner(t.owner)) out.push({id:'task:' + t.id, kind:t.src ? 'Fra prosedyre ' + t.src.title : 'Oppgave', owner:t.owner, text:t.text, due:t.due, ref:t.id, open:`task:${t.id}`, set:() => { t.done = true; t.doneAt = today(); t.doneBy = MY_NAME; }}); });
+  S.reports.forEach(r => (r.capa || []).forEach(c => { if (!done(c.status) && isMineOwner(c.owner)) out.push({id:'capa:' + c.id, kind:'Tiltak i sak', owner:c.owner, text:c.action, due:c.due, ref:r.id, open:`report:${r.id}`, set:() => { c.status = 'Fullført'; c.doneBy = MY_NAME || ME(); c.doneAt = today(); }, move:(d, why) => dueMove(c, d, why, r)}); }));
+  S.meetings.forEach(m => (m.goals || []).forEach(x => { if (!x.done && isMineOwner(x.owner)) out.push({id:'goal:' + x.id, kind:'Mål fra møte ' + m.board, owner:x.owner, text:x.text, due:x.due, ref:m.id, open:`meeting:${m.id}`, set:() => { x.done = true; }, move:(d, why) => dueMove(x, d, why)}); }));
+  S.meetings.forEach(m => (m.actions || []).forEach(x => { if (!x.done && isMineOwner(x.owner)) out.push({id:'mact:' + x.id, kind:'Oppgave fra møte ' + m.board, owner:x.owner, text:x.text, due:x.due, ref:m.id, open:`meeting:${m.id}`, set:() => { x.done = true; }, move:(d, why) => dueMove(x, d, why)}); }));
+  S.risks.forEach(k => (k.hazards || []).forEach(h => (h.controls || []).forEach(c => { if (!['Implementert', 'Verifisert', 'Ineffektiv'].includes(c.status) && c.status !== 'Foreslått' && isMineOwner(c.owner)) out.push({id:'ctl:' + k.id + ':' + c.id, kind:'Tiltak i risikovurdering', owner:c.owner, text:c.text, due:c.due || '', ref:k.id, open:`risk:${k.id}`, set:null, move:(d, why) => dueMove(c, d, why)}); })));
+  (S.inbox || []).forEach(m => { if (m.status === 'Oppgave' && m.task && !m.task.done && isMineOwner(m.task.owner)) out.push({id:'inbox:' + m.id, kind:'Sikkerhetsmelding fra ' + (m.fromName || 'annen landingsplass'), owner:m.task.owner, text:m.title, due:m.task.due, ref:'', open:`inbox:${m.id}`, set:() => { m.task.done = true; }, move:(d, why) => dueMove(m.task, d, why)}); });
+  (S.revs || []).forEach(v => (v.findings || []).forEach(f => { if (f.kind === 'Observasjon' && f.owner && !f.done && isMineOwner(f.owner)) out.push({id:'revf:' + f.id, kind:'Oppgave fra revisjon', owner:f.owner, text:f.text, due:f.due, ref:v.id, open:`rev:${v.id}`, set:() => { f.done = true; }, move:(d, why) => dueMove(f, d, why)}); }));
+  (S.tasks || []).forEach(t => { if (!t.done && isMineOwner(t.owner)) out.push({id:'task:' + t.id, kind:t.src ? 'Fra prosedyre ' + t.src.title : 'Oppgave', owner:t.owner, text:t.text, due:t.due, ref:t.id, open:`task:${t.id}`, set:() => { t.done = true; t.doneAt = today(); t.doneBy = MY_NAME; }, move:(d, why) => dueMove(t, d, why)}); });
   if (P.sm) { const f = frister();
     S.reports.forEach(r => { if (r.date >= FB_FRA && !(r.feedback || {}).date && (r.reporter || r.reporterId)) out.push({id:'fb:' + r.id, kind:'Gi tilbakemelding til den som meldte', owner:'f:smgr', text:r.title, due:addDays(r.date, f.feedback), ref:r.id, open:`report:${r.id}`});
       (r.capa || []).forEach(c => { if (c.status === 'Fullført' && c.doneAt && c.doneAt >= FB_FRA) out.push({id:'eff:' + c.id, kind:'Vurder om tiltaket virket', owner:'f:smgr', text:c.action, due:addDays(c.doneAt, f.effect), ref:r.id, open:`report:${r.id}`, set:() => { c.status = 'Verifisert'; c.verifiedBy = MY_NAME || ME(); c.verifiedAt = today(); }}); }); }); }
@@ -2609,7 +2614,7 @@ document.addEventListener('click', e => { if (!e.target.closest) return;
 function myPanels() {
   MY_TASKS = myTasks(); if (lpsOnly()) MY_TASKS = MY_TASKS.filter(a => LPS_KINDS.test(a.kind)); const wait = waitingForMe(); loadDocs();
   const t = today();
-  const taskRows = MY_TASKS.map((a, i) => `<div class="row" style="cursor:default"><span class="stripe" style="background:var(--${isOverdue(a.due) ? 'crit' : a.due && a.due <= addDays(t, 14) ? 'warn' : 'line'})"></span>
+  const taskRows = MY_TASKS.map((a, i) => `<div class="row" style="cursor:default">${wlSelOk(a) ? `<label class="shrink-0 flex items-center" style="padding-right:4px" title="Velg for å melde fullført eller flytte frist for flere samtidig"><input type="checkbox" data-wlsel="${esc(a.id)}" aria-label="Velg ${esc(a.text)}" ${(UI.wlSel || []).includes(a.id) ? 'checked' : ''}></label>` : ''}<span class="stripe" style="background:var(--${isOverdue(a.due) ? 'crit' : a.due && a.due <= addDays(t, 14) ? 'warn' : 'line'})"></span>
     <button type="button" class="min-w-0 flex-1 text-left" data-open="${esc(a.open)}" style="background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit"><span class="title block">${esc(a.text)}</span><span class="text-xs muted">${esc(a.kind)} <span class="mono">${esc(a.ref)}</span>${a.owner && a.owner[0] !== 'u' ? ' · gitt til ' + whoText(a.owner) : ''}</span></button>
     <span class="text-right shrink-0 flex flex-col items-end gap-1"><span class="mono text-xs">${fmtD(a.due)}</span>${isOverdue(a.due) ? pill('Over frist', 'crit') : ''}${CTX.canEdit && a.set ? `<button type="button" class="btn btn-sm" data-taskdone="${i}">${esc(a.btn || 'Meld fullført')}</button>` : ''}</span></div>`);
   const esk = S.reports.filter(r => isEskMine(r) && !wait.some(w => w.id === r.id));
@@ -2657,8 +2662,55 @@ function workListHtml(items) {
   const vis = items.filter(it => !cat || it.cat === cat), over = items.filter(it => it.grp === 0).length, uke = items.filter(it => it.grp === 1).length;
   const chips = `<div class="panel-body flex flex-wrap items-center gap-1" style="border-bottom:1px solid var(--line)"><span class="text-sm mr-2">${over ? pill(over + ' over frist', 'crit') : pill('Ingen over frist', 'ok')}${uke ? ' ' + pill(uke + ' de neste 7 dagene', 'warn') : ''}</span>
     <button type="button" class="btn btn-sm ${cat ? '' : 'btn-primary'}" data-wlcat="" aria-pressed="${!cat}">Alle ${items.length}</button>${WL_CATS.filter(([k]) => cnt(k)).map(([k, l]) => `<button type="button" class="btn btn-sm ${cat === k ? 'btn-primary' : ''}" data-wlcat="${k}" aria-pressed="${cat === k}">${esc(l)} ${cnt(k)}</button>`).join('')}</div>`;
-  return chips + `<div id="wlList">${WL_GROUPS.map((g, i) => { const xs = vis.filter(it => it.grp === i); return xs.length ? `<div class="wl-grp text-xs font-semibold" data-wlgrp="${i}" style="padding:6px 16px;background:var(--surface-2);color:var(--${i === 0 ? 'crit' : i === 1 ? 'warn' : 'muted'})">${g} (${xs.length})</div>${xs.map(it => it.html).join('')}` : ''; }).join('')}</div>`;
+  return chips + wlBulkBar() + `<div id="wlList">${WL_GROUPS.map((g, i) => { const xs = vis.filter(it => it.grp === i); return xs.length ? `<div class="wl-grp text-xs font-semibold" data-wlgrp="${i}" style="padding:6px 16px;background:var(--surface-2);color:var(--${i === 0 ? 'crit' : i === 1 ? 'warn' : 'muted'})">${g} (${xs.length})</div>${xs.map(it => it.html).join('')}` : ''; }).join('')}</div>`;
 }
+/* ===== Flere oppgaver samtidig (1.98.0) =====
+   Velg oppgaver i arbeidslisten og meld dem fullført, eller flytt fristen med begrunnelse (bare ledelsen).
+   Bare oppgaver som har en egen knapp for å melde fullført, eller en frist som er lagret på oppgaven, kan velges.
+   Hver endring logges som før, og den gamle fristen tas vare på. */
+const wlBulkDone = a => !!a.set && !a.btn;
+const wlCanMove = a => !!a.move && P.lead;
+const wlSelOk = a => CTX.canEdit && (wlBulkDone(a) || wlCanMove(a));
+const wlCatNow = () => UI.wlCat && MY_TASKS.some(a => wlCat(a.id) === UI.wlCat) ? UI.wlCat : '';
+const wlPickable = () => MY_TASKS.filter(a => wlSelOk(a) && (!wlCatNow() || wlCat(a.id) === wlCatNow()));
+const wlSelected = () => { const ids = new Set(UI.wlSel || []); return wlPickable().filter(a => ids.has(a.id)); }; /* bare det som vises, så ingenting skjult endres */
+function wlBulkBar() {
+  const ok = wlPickable(); if (!ok.length) return '';
+  const sel = wlSelected(), nDone = sel.filter(wlBulkDone).length, nMove = sel.filter(wlCanMove).length, alle = ok.every(a => sel.includes(a));
+  return `<div class="panel-body flex flex-wrap items-center gap-2" id="wlBulk" style="border-bottom:1px solid var(--line)"><label class="check text-sm"><input type="checkbox" id="wlSelAll" ${alle ? 'checked' : ''}><span>Velg alle ${wlCatNow() ? 'oppgavene som vises' : 'oppgaver'} (${ok.length})</span></label>
+    ${sel.length ? `<span class="text-sm font-semibold">${sel.length} valgt</span>${nDone ? `<button type="button" class="btn btn-sm btn-primary" id="wlDone">Meld ${nDone} fullført</button>` : ''}${nMove ? `<button type="button" class="btn btn-sm" id="wlMove">Flytt frist for ${nMove}</button>` : ''}<button type="button" class="btn btn-sm btn-ghost" id="wlClear">Fjern valget</button>` : '<span class="text-xs muted">Velg oppgaver for å melde dem fullført eller flytte fristen for flere samtidig.</span>'}</div>`;
+}
+function wlBulkDoneRun() {
+  const sel = wlSelected().filter(wlBulkDone); if (!sel.length) return;
+  sel.forEach(a => { a.set(); logEntry(`Oppgave meldt fullført: ${a.text}`, a.ref); });
+  UI.wlSel = []; save(`${sel.length} oppgaver meldt fullført`); render();
+}
+function wlMoveForm() {
+  const sel = wlSelected().filter(wlCanMove); if (!sel.length) return; MODAL_OK = true;
+  const sen = sel.map(a => a.due).filter(Boolean).sort().at(-1) || today(), forslag = addDays(sen < today() ? today() : sen, 14);
+  openModal(`Flytt frist for ${sel.length} oppgaver`, `<form id="wlMoveF" class="grid gap-3 sm:grid-cols-2">
+    <div class="sm:col-span-2 text-sm"><ul style="margin:0;padding-left:18px">${sel.map(a => `<li>${esc(a.text)} <span class="muted">(${esc(a.kind)}${a.due ? ', frist ' + fmtD(a.due) : ''})</span></li>`).join('')}</ul></div>
+    ${fld('Ny frist', `<input class="inp" type="date" id="f-wlDue" name="wlDue" min="${today()}" value="${forslag}" required>`)}
+    <div class="flex items-end gap-1 flex-wrap">${[7, 14, 30].map(n => `<button type="button" class="btn btn-sm" data-wlplus="${n}">Sett om ${n} dager</button>`).join('')}</div>
+    ${fld('Begrunnelse', `<textarea class="inp" id="f-wlWhy" name="wlWhy" rows="3" required placeholder="Hvorfor flyttes fristen? Begrunnelsen lagres i historikken."></textarea>`, 'Påkrevd. Den gamle fristen tas vare på.', 'sm:col-span-2')}
+    <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Flytt fristen</button></div></form>`, {onMount: b => {
+      b.addEventListener('click', e => { const p = e.target.closest('[data-wlplus]'); if (p) $('#f-wlDue', b).value = addDays(today(), +p.dataset.wlplus); });
+      $('#wlMoveF', b).addEventListener('submit', e => { e.preventDefault(); const d = $('#f-wlDue', b).value, why = $('#f-wlWhy', b).value.trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < today()) return toast('Velg en ny frist fra i dag eller senere.');
+        if (why.length < 3) return toast('Skriv en begrunnelse.');
+        sel.forEach(a => { a.move(d, why); logEntry(`Frist flyttet fra ${a.due ? fmtD(a.due) : 'ingen frist'} til ${fmtD(d)}: ${a.text}. Begrunnelse: ${why}`, a.ref); });
+        UI.wlSel = []; closeModal(); save(`Frist flyttet for ${sel.length} oppgaver`); render(); }); }});
+}
+document.addEventListener('change', e => {
+  const c = e.target.closest && e.target.closest('[data-wlsel]');
+  if (c) { const s = new Set(UI.wlSel || []); c.checked ? s.add(c.dataset.wlsel) : s.delete(c.dataset.wlsel); UI.wlSel = [...s]; render(); return; }
+  if (e.target.id === 'wlSelAll') { UI.wlSel = e.target.checked ? wlPickable().map(a => a.id) : []; render(); }
+});
+document.addEventListener('click', e => { if (!e.target.closest) return;
+  if (e.target.closest('#wlClear')) { UI.wlSel = []; render(); return; }
+  if (e.target.closest('#wlMove')) return wlMoveForm();
+  const d = e.target.closest('#wlDone'); if (d) { if (!arm(d)) return; wlBulkDoneRun(); }
+});
 function workListCsv() {
   const cell = v => { const t = String(v ?? '').replace(/"/g, '""'); return /[";\n\r]/.test(t) ? `"${t}"` : t; }, cl = Object.fromEntries(WL_CATS);
   let tasks = myTasks(); if (lpsOnly()) tasks = tasks.filter(a => LPS_KINDS.test(a.kind));
