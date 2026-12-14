@@ -1,0 +1,169 @@
+{
+  "merknad": "Opplæring i styringssystemet (1.101.0). Hver modul peker til et kapittel i veiledningen og har kontrollspørsmål. «riktig» er indeksen til riktig svar (fra 0) og sendes aldri til nettleseren. Øk «versjon» når innholdet endres. Sett «kreverVersjon» lik «versjon» når alle må ta modulen på nytt. «gjelder»: alle, skriv, les, leder, ledelse, sm, lps, am, cmm. «profil»: tom = alle plasser, ellers mil, easa, bsl. «krav»: kompetansekravene modulen er bevis for. «henvisning» per profil.",
+  "moduler": [
+    {
+      "id": "sms-grunnlag",
+      "tittel": "Styringssystemet og ditt ansvar",
+      "versjon": 1,
+      "minutter": 5,
+      "gjelder": ["alle"],
+      "profil": [],
+      "kapittel": null,
+      "krav": ["kp-sms"],
+      "henvisning": {
+        "easa": "ADR.OR.D.005(b)(8) og GM1 ADR.OR.D.005(b)(8)",
+        "bsl": "BSL A 1-1 § 4 d) og § 5 m)",
+        "mil": "FOR-2025-11-25-2328 § 6"
+      },
+      "innhold": "Styringssystemet (SMS) er måten landingsplassen holder risikoen så lav som praktisk mulig. Det bygger på fire ting: en sikkerhetspolicy fra ledelsen, risikostyring, oppfølging av at tiltakene virker, og opplæring og informasjon. En fare er et forhold eller en gjenstand som kan føre til en ulykke eller hendelse. Risiko er hvor sannsynlig det er at faren gir en skade, og hvor alvorlig skaden blir. Ditt ansvar er å følge prosedyrene, melde fra om farer og hendelser, og gjøre oppgavene du får. Landingsplassen praktiserer rettferdig kultur: ærlige feil som meldes, straffes ikke. Grov uaktsomhet og forsett er ikke akseptert.",
+      "sporsmal": [
+        {"id": "q1", "tekst": "Hva er en fare?", "valg": ["En ulykke som har skjedd", "Et forhold eller en gjenstand som kan føre til en ulykke eller hendelse", "En regel i flyplasshåndboken"], "riktig": 1},
+        {"id": "q2", "tekst": "Hva er risiko?", "valg": ["Hvor sannsynlig det er at en fare gir en skade, og hvor alvorlig skaden blir", "Antall saker som er meldt i år", "Det samme som en fare"], "riktig": 0},
+        {"id": "q3", "tekst": "Du gjør en feil som kunne gått ut over sikkerheten, men ingen så det. Hva gjør du?", "valg": ["Ingenting, det gikk bra", "Sier det til en kollega", "Melder fra, så landingsplassen kan lære av det"], "riktig": 2},
+        {"id": "q4", "tekst": "Hva betyr rettferdig kultur?", "valg": ["Ærlige feil som meldes, straffes ikke, men grov uaktsomhet og forsett er ikke akseptert", "Ingen får noen gang reaksjoner", "Den som melder fra, må alltid være anonym"], "riktig": 0}
+      ]
+    },
+    {
+      "id": "meld-fra",
+      "tittel": "Meld fra om en hendelse, nestenulykke eller farlig forhold",
+      "versjon": 1,
+      "minutter": 4,
+      "gjelder": ["skriv"],
+      "profil": [],
+      "kapittel": "meld-fra",
+      "krav": ["kp-sms"],
+      "henvisning": {
+        "easa": "GM1 ADR.OR.D.005(b)(8) og ADR.OR.D.030",
+        "bsl": "BSL A 1-3 og BSL A 1-1 § 5 m)",
+        "mil": "FOR-2025-11-25-2328 § 6"
+      },
+      "innhold": "Meld fra om alt som kan ha betydning for sikkerheten, også det som ikke gikk galt. Tittel, fagområde, dato, beskrivelse og alvorlighet er påkrevd. Fagområdet avgjør hvilken avdeling som får saken. Beskriv fakta i den rekkefølgen det skjedde, uten å fordele skyld. Det du skriver, lagres som utkast på enheten til meldingen er sendt. Velger du konfidensiell rapport, lagres navnet ditt kryptert, og bare Safety Manager og stedfortrederen ser det. Saken går til avdelingslederen (Tiltak), så til Safety Manager (Evaluering), og lukkes av landingsplassjefen. Kan du ikke bruke portalen eller appen der og da, melder du muntlig til lederen din og rapporterer så snart du kan.",
+      "sporsmal": [
+        {"id": "q1", "tekst": "Hvilke felt er påkrevd når du melder fra?", "valg": ["Bare tittel", "Tittel, fagområde, dato, beskrivelse og alvorlighet", "Alle feltene, også bilde og sted"], "riktig": 1},
+        {"id": "q2", "tekst": "Hva avgjør hvilken avdeling som får saken?", "valg": ["Fagområdet du velger", "Hvem som er på jobb", "Alvorligheten"], "riktig": 0},
+        {"id": "q3", "tekst": "Hvem ser navnet ditt når du melder konfidensielt?", "valg": ["Alle i avdelingen", "Ingen, navnet lagres ikke", "Bare Safety Manager og stedfortrederen"], "riktig": 2},
+        {"id": "q4", "tekst": "Hvordan skriver du beskrivelsen?", "valg": ["Fakta i den rekkefølgen det skjedde, uten å fordele skyld", "Hvem som hadde skylden", "Så kort som mulig, helst ett ord"], "riktig": 0},
+        {"id": "q5", "tekst": "Du får ikke brukt portalen eller appen der og da. Hva gjør du?", "valg": ["Venter til neste møte", "Melder muntlig til lederen din og rapporterer så snart du kan", "Lar det være"], "riktig": 1}
+      ]
+    },
+    {
+      "id": "oppgaver",
+      "tittel": "Oppgaver, kontroller og sikkerhetsmeldinger",
+      "versjon": 1,
+      "minutter": 3,
+      "gjelder": ["skriv"],
+      "profil": [],
+      "kapittel": "oppgaver",
+      "krav": ["kp-sms"],
+      "henvisning": {
+        "easa": "GM1 ADR.OR.D.005(b)(8)",
+        "bsl": "BSL A 1-1 § 5 m)",
+        "mil": "FOR-2025-11-25-2328 § 6"
+      },
+      "innhold": "Tiltak, kontroller, møteoppgaver og sikkerhetsmeldinger du skal gjøre, står på Min oversikt og under Venter på deg i appen. Gjør tiltaket og trykk Meld fullført. En kontroll registreres med dato, utført av og resultat. Utført med avvik blir en sak av seg selv. Sikkerhetsmeldinger og dokumenter du skal lese, bekrefter du med Lest og forstått. Bare godkjente versjoner av dokumentene gjelder.",
+      "sporsmal": [
+        {"id": "q1", "tekst": "Du har gjort et tiltak du er ansvarlig for. Hva gjør du i LuBaS?", "valg": ["Sletter tiltaket", "Trykker Meld fullført", "Ingenting, lederen ser det selv"], "riktig": 1},
+        {"id": "q2", "tekst": "Du registrerer en kontroll som Utført med avvik. Hva skjer?", "valg": ["Avviket blir en sak av seg selv", "Ingenting, avviket står bare i kontrollen", "Kontrollen slettes"], "riktig": 0},
+        {"id": "q3", "tekst": "Hvordan bekrefter du en sikkerhetsmelding eller et dokument du skal lese?", "valg": ["Svarer på e-post", "Skriver ut dokumentet", "Trykker Lest og forstått"], "riktig": 2},
+        {"id": "q4", "tekst": "En ny versjon av en prosedyre venter på godkjenning. Gjelder den?", "valg": ["Ja, fra den er lagt inn", "Nei, bare godkjente versjoner gjelder", "Ja, hvis lederen sier det"], "riktig": 1}
+      ]
+    },
+    {
+      "id": "app",
+      "tittel": "LuBaS APP",
+      "versjon": 1,
+      "minutter": 3,
+      "gjelder": ["skriv"],
+      "profil": [],
+      "kapittel": "app",
+      "krav": [],
+      "henvisning": {},
+      "innhold": "LuBaS APP bruker samme innlogging og tofaktor som portalen. Start viser status for plassen og Venter på deg. Meld fra fungerer som i portalen. Det du skriver, lagres som utkast på telefonen. En melding som ikke kommer fram fordi du er uten nett, lagres på telefonen og sendes når det er nett igjen.",
+      "sporsmal": [
+        {"id": "q1", "tekst": "Hvordan logger du inn i appen?", "valg": ["Med egen kode fra lederen", "Med samme e-post, passord og tofaktor som i portalen", "Uten innlogging"], "riktig": 1},
+        {"id": "q2", "tekst": "Du sender en melding uten nett. Hva skjer?", "valg": ["Meldingen lagres på telefonen og sendes når det er nett", "Meldingen forsvinner", "Du må skrive den på nytt i portalen"], "riktig": 0},
+        {"id": "q3", "tekst": "Hvor ser du oppgavene som venter på deg i appen?", "valg": ["Under Dokumenter", "Bare i portalen", "Under Venter på deg på Start"], "riktig": 2}
+      ]
+    },
+    {
+      "id": "lesetilgang",
+      "tittel": "Lesetilgang i LuBaS",
+      "versjon": 1,
+      "minutter": 2,
+      "gjelder": ["les"],
+      "profil": [],
+      "kapittel": "lesetilgang",
+      "krav": ["kp-sms"],
+      "henvisning": {},
+      "innhold": "Med lesetilgang ser du det landingsplassen har gitt deg tilgang til, men du kan ikke registrere eller endre noe. Ser du noe som kan ha betydning for sikkerheten, melder du det til Safety Manager eller lederen din, som registrerer det.",
+      "sporsmal": [
+        {"id": "q1", "tekst": "Kan du registrere saker med lesetilgang?", "valg": ["Ja, som alle andre", "Nei, du ser, men endrer ikke", "Ja, men bare konfidensielt"], "riktig": 1},
+        {"id": "q2", "tekst": "Du ser noe som kan ha betydning for sikkerheten. Hva gjør du?", "valg": ["Melder det til Safety Manager eller lederen din", "Ingenting, du har bare lesetilgang", "Skriver det i en kommentar"], "riktig": 0}
+      ]
+    },
+    {
+      "id": "avdelingsleder",
+      "tittel": "En ny sak til avdelingen",
+      "versjon": 1,
+      "minutter": 4,
+      "gjelder": ["leder"],
+      "profil": [],
+      "kapittel": "en-ny-sak-til-avdelingen",
+      "krav": [],
+      "henvisning": {
+        "easa": "ADR.OR.D.005(b)(3) og (4)",
+        "bsl": "BSL A 1-1 § 4",
+        "mil": "FOR-2025-11-25-2328 § 6"
+      },
+      "innhold": "En sak i steget Tiltak er avdelingslederens. Beskriv årsaken og legg inn minst ett tiltak med ansvarlig og frist før saken sendes videre. Et tiltak kan være et engangstiltak, en ny kontroll eller øvelse, et nytt kompetansekrav, en ny eller endret prosedyre eller et nytt sikkerhetsmål. Går fristen ut, eskaleres saken til Safety Manager og så til landingsplassjefen.",
+      "sporsmal": [
+        {"id": "q1", "tekst": "Hva må være på plass før du sender saken videre fra Tiltak?", "valg": ["Årsaken er beskrevet og minst ett tiltak er lagt inn", "Saken er lukket", "Rapportøren har godkjent"], "riktig": 0},
+        {"id": "q2", "tekst": "Hva har hvert tiltak?", "valg": ["Bare en tekst", "Ansvarlig og frist", "Et saksnummer fra myndigheten"], "riktig": 1},
+        {"id": "q3", "tekst": "Hva skjer når fristen i et steg går ut?", "valg": ["Saken lukkes", "Ingenting", "Saken eskaleres til Safety Manager og så til landingsplassjefen"], "riktig": 2}
+      ]
+    },
+    {
+      "id": "saksflyt",
+      "tittel": "Saksflyten for Safety Manager og landingsplassjef",
+      "versjon": 1,
+      "minutter": 6,
+      "gjelder": ["sm", "lps"],
+      "profil": [],
+      "kapittel": "saksflyten-steg-for-steg",
+      "krav": [],
+      "henvisning": {
+        "easa": "ADR.OR.D.005(b)(3), (4) og (5)",
+        "bsl": "BSL A 1-1 § 4",
+        "mil": "FOR-2025-11-25-2328 § 6"
+      },
+      "innhold": "En sak går gjennom Tiltak (avdelingslederen), Evaluering (Safety Manager), Til lukking (landingsplassjefen) og Lukket. I Evaluering verifiserer Safety Manager hvert tiltak, vurderer effekten og setter restrisiko. Alle tiltak må være verifisert før saken sendes til lukking. Saken kobles til en risikovurdering, eller Safety Manager skriver hvorfor den ikke gir en risiko å registrere. Saker med alvorlighet A eller B merkes i Sikkerhetsbildet, og Safety Manager vurderer om de skal meldes til myndigheten. Bare Safety Manager kan slette en sak, med årsak, og saken telles fortsatt i statistikken.",
+      "sporsmal": [
+        {"id": "q1", "tekst": "Hva må Safety Manager gjøre før saken sendes til lukking?", "valg": ["Verifisere alle tiltakene", "Ingenting, saken går videre av seg selv", "Få godkjenning fra Master Admin"], "riktig": 0},
+        {"id": "q2", "tekst": "Hvem lukker saken?", "valg": ["Rapportøren", "Landingsplassjefen", "Master Admin"], "riktig": 1},
+        {"id": "q3", "tekst": "En sak har alvorlighet A. Hva gjør Safety Manager i tillegg?", "valg": ["Sletter den", "Ingenting ekstra", "Vurderer om den skal meldes til myndigheten og kobles til en risikovurdering"], "riktig": 2},
+        {"id": "q4", "tekst": "Hva skjer med en sak Safety Manager sletter som duplikat?", "valg": ["Den forsvinner fra listene, men telles i statistikken", "Den er borte for godt", "Den går tilbake til rapportøren"], "riktig": 0}
+      ]
+    },
+    {
+      "id": "risiko",
+      "tittel": "Risikovurdering og fareregister",
+      "versjon": 1,
+      "minutter": 6,
+      "gjelder": ["sm", "lps"],
+      "profil": [],
+      "kapittel": "risiko",
+      "krav": [],
+      "henvisning": {
+        "easa": "ADR.OR.D.005(b)(3) og (4)",
+        "bsl": "BSL A 1-1 § 4",
+        "mil": "FOR-2025-11-25-2328 § 6"
+      },
+      "innhold": "En risikovurdering har fem trinn: identifiser farene, vurder dem og kalkuler risiko, utvikle tiltak og ta beslutning, iverksett tiltakene, og overvåk og evaluer. Sannsynlighet og alvorlighet gir en klasse i matrisen. Høy og intolerabel restrisiko krever begrunnelse, og intolerabel krever eskalering til øverste nivå eller stans. Hvem som kan akseptere restrisikoen, følger akseptansenivåene i matrisen. Fareregisteret samler farene fra alle risikovurderingene med høyeste restrisiko.",
+      "sporsmal": [
+        {"id": "q1", "tekst": "Hva gir klassen i risikomatrisen?", "valg": ["Antall farer", "Sannsynlighet og alvorlighet", "Hvem som eier vurderingen"], "riktig": 1},
+        {"id": "q2", "tekst": "Restrisikoen er intolerabel. Hva kreves?", "valg": ["Ingenting, den kan aksepteres av alle", "Bare en kommentar", "Eskalering til øverste nivå eller stans"], "riktig": 2},
+        {"id": "q3", "tekst": "Hvem kan akseptere restrisikoen?", "valg": ["Den som følger av akseptansenivåene i matrisen", "Den som laget vurderingen", "Alle med tilgang"], "riktig": 0}
+      ]
+    }
+  ]
+}
