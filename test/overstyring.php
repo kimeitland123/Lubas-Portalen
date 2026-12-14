@@ -1,5 +1,5 @@
 <?php
-/* Bevisst overstyring (1.105.0, område 3, 4 og 6 fra 1.108.0, område 5, 7 og 8 fra 1.109.0). Sjekker at reglene stopper uten begrunnelse og at ingenting da lagres, at overstyringen lagres med logg og oppgave,
+/* Bevisst overstyring (1.105.0, område 3, 4 og 6 fra 1.108.0, område 5, 7 og 8 fra 1.109.0, utstyr fra 1.110.0). Sjekker at reglene stopper uten begrunnelse og at ingenting da lagres, at overstyringen lagres med logg og oppgave,
    at stemplene settes på serveren, at en regel kan gjøres om til sperre, tilgangen til rapporten og vurderingen.
    Bruk: php test/overstyring.php (kjøres av test/kjor-tester.sh mot testdatabasen). */
 declare(strict_types=1);
@@ -240,6 +240,32 @@ Register::lagre('adm', $aid, $o($dok(idag(30), ['archived' => true])));
 sjekk(Overstyring::dokumentFunn($aid, $reg()->checks[0]) === ['«Inspeksjonsprosedyre» er trukket tilbake eller slettet'], 'prosedyre trukket tilbake: funn');
 Register::lagre('adm', $aid, $o($dok(idag(30))));
 sjekk(kode(fn() => Sms::endre($sm, $aid, $sett(['checks' => [$ck(array_merge((array)kopi($reg()->checks[0]->records), [$rec('r3')]), $ref)]]), false)) === 'ok' && $rader() === $fra + 1, 'gyldig prosedyre: ingen overstyring');
+
+echo "== Utstyr: kontroll med utstyr som er forfalt eller ute av drift (område 5, 1.110.0)\n";
+$fra = $rader();
+$utst = fn(array $mer = []) => array_merge(['id' => 'UT-1', 'name' => 'Friksjonsmåler', 'active' => true, 'months' => 12, 'next' => idag(-2), 'us' => false, 'recs' => []], $mer);
+$c0 = $reg()->checks[0]; $eqRef = ['equip' => ['UT-1']];
+$ckE = fn(array $records) => $ck($records, ['id' => 'ck-eq', 'title' => 'Friksjonsmåling'] + $eqRef);
+Sms::endre($sm, $aid, $sett(['checks' => [$c0, $ckE([])], 'equipment' => [$utst()]]), false);
+sjekk(Overstyring::utstyrFunn($o($ckE([])), $reg(), idag()) === ['«Friksjonsmåler» er forfalt for kontroll (frist ' . idag(-2) . ')'], 'utstyr forfalt for kontroll: funn');
+sjekk(Overstyring::utstyrFunn($o($ckE([])), $reg(), idag(-3)) === [], 'kontroll gjort før fristen: ingen funn');
+sjekk(kode(fn() => Sms::endre($sm, $aid, $sett(['checks' => [$c0, $ckE([$rec('e1')])], 'equipment' => [$utst()]]), false)) === 'krever_overstyring', 'kontroll med forfalt utstyr, uten begrunnelse: stoppes');
+sjekk(count($reg()->checks[1]->records) === 0 && $rader() === $fra, 'ingenting er lagret');
+sjekk(kode(fn() => Sms::endre($br, $aid, $sett(['checks' => [$c0, $ckE([$rec('e1', ['ov' => ['why' => 'Reservemåler er i bruk.']])])], 'equipment' => [$utst()]]), false)) === 'ok', 'bruker med begrunnelse: registreres');
+$e1 = $reg()->checks[1]->records[0];
+sjekk(Db::verdi('SELECT regel FROM overstyring WHERE id=?', [$e1->ovId]) === 'kontroll.utstyr' && $e1->ov->by === 'Bente Overstyring' && $rader() === $fra + 1, 'overstyringen føres under kontroll.utstyr og stemples på gjennomføringen');
+$ckNa = $reg()->checks[1];
+sjekk(kode(fn() => Sms::endre($sm, $aid, $sett(['checks' => [$c0, $ckE(array_merge((array)kopi($ckNa->records), [$rec('e2')]))], 'equipment' => [$utst(['us' => true, 'next' => idag(300)])]]), false)) === 'krever_overstyring', 'utstyr ute av drift: stoppes');
+sjekk(kode(fn() => Sms::endre($sm, $aid, $sett(['checks' => [$c0, $ckE(array_merge((array)kopi($ckNa->records), [$rec('e2')]))], 'equipment' => [$utst(['active' => false])]]), false)) === 'ok' && $rader() === $fra + 1, 'utfaset utstyr: ingen overstyring');
+$ckNa = $reg()->checks[1];
+Register::lagre('adm', $aid, $o($dok(idag(-1))));
+$both = fn(array $records) => $ck($records, ['id' => 'ck-eq', 'title' => 'Friksjonsmåling'] + $eqRef + $ref);
+Sms::endre($sm, $aid, $sett(['checks' => [$c0, $both((array)kopi($ckNa->records))], 'equipment' => [$utst()]]), false);
+sjekk(kode(fn() => Sms::endre($sm, $aid, $sett(['checks' => [$c0, $both(array_merge((array)kopi($ckNa->records), [$rec('e3', ['ov' => ['why' => 'Begge forhold er kjent.']])]))], 'equipment' => [$utst()]]), false)) === 'ok', 'prosedyre og utstyr: én begrunnelse dekker begge');
+$e3 = end($reg()->checks[1]->records);
+sjekk(count($e3->ovIds) === 2 && count($e3->ov->missing) === 2 && $rader() === $fra + 3, 'hver regel føres for seg');
+Register::lagre('adm', $aid, $o($dok(idag(30))));
+sjekk(Overstyring::henvisning('kontroll.utstyr', ['easa']) === 'AMC1 ADR.OPS.C.005' && Overstyring::henvisning('kontroll.utstyr', ['mil']) === 'Forskriften § 9', 'henvisning for EASA og militær plass');
 
 echo $feil ? "Overstyring: $feil FEIL\n" : "Overstyring: alle tester bestått\n";
 exit($feil ? 1 : 0);

@@ -39,6 +39,10 @@ final class Overstyring {
       'henvisning' => ['easa' => 'ADR.OR.C.030', 'bsl' => '(EU) 376/2014', 'mil' => 'Forskriften § 16']],
     'dokument.bruk' => ['omrade' => 8, 'tittel' => 'Kontroll registrert etter prosedyre som er utløpt for revisjon eller ikke godkjent',
       'henvisning' => ['easa' => 'ADR.OR.E.005(g)(1)']],
+    /* 1.110.0: område 5, utstyr med frist for kontroll. EASA fra EAR-filen (AMC1 ADR.OPS.C.005(a)(1) og (2)(ii)), militær fra forskriften (§ 9 vedlikehold).
+       Kravregisteret for BSL har ingen generell regel om kontroll av utstyr, så henvisningen er regelen i styringssystemet. */
+    'kontroll.utstyr' => ['omrade' => 5, 'tittel' => 'Kontroll registrert med utstyr som er forfalt for kontroll eller ute av drift',
+      'henvisning' => ['easa' => 'AMC1 ADR.OPS.C.005', 'mil' => 'Forskriften § 9']],
   ];
   /* Saker fra myndigheten. De lukkes først når lukkedatoen fra myndigheten er registrert (sperre, ikke regel). */
   const MYNDIGHET_KILDER = ['Tilsyn fra militær luftfartsmyndighet', 'Tilsyn fra myndigheten'];
@@ -282,6 +286,22 @@ final class Overstyring {
     }
     return $ut;
   }
+  /** Område 5 (1.110.0): utstyret en kontroll bruker (equip), som er ute av drift eller forfalt for kontroll på datoen kontrollen er gjort. Utfaset utstyr telles ikke. */
+  public static function utstyrFunn($c, $reg, string $dato): array {
+    $ider = array_values(array_filter((array)felt($c, 'equip', []), 'is_string'));
+    if (!$ider) return [];
+    $alle = self::etterId(felt($reg, 'equipment', [])); $ut = [];
+    if ($dato === '') $dato = idag();
+    foreach ($ider as $id) {
+      $q = $alle[$id] ?? null;
+      if (!er_obj($q) || felt($q, 'active') === false) continue;
+      $navn = '«' . (string)felt($q, 'name', $id) . '»'; $neste = self::dato(felt($q, 'next'));
+      if (felt($q, 'us') === true) $ut[] = $navn . ' er ute av drift';
+      elseif ($neste !== '' && $neste < $dato) $ut[] = $navn . ' er forfalt for kontroll (frist ' . $neste . ')';
+    }
+    return $ut;
+  }
+  /** Område 8 (prosedyren) og område 5 (utstyret) for en ny registrering av en kontroll. Én begrunnelse dekker begge, men hver regel føres for seg. */
   private static function dokumentBruk(array $u, string $aid, $gammel, object $resultat): void {
     $for = self::etterId(felt($gammel, 'checks', [])); $adm = false;
     foreach ((array)felt($resultat, 'checks', []) as $c) {
@@ -290,19 +310,25 @@ final class Overstyring {
       foreach ((array)felt($c, 'records', []) as $x) {
         if (!er_obj($x) || !is_string(felt($x, 'id'))) continue;
         $why = self::why(felt($x, 'ov')); $f = $gml[$x->id] ?? null;
-        foreach (['ov', 'ovId'] as $k) self::behold($x, $f, $k);
+        foreach (['ov', 'ovId', 'ovIds'] as $k) self::behold($x, $f, $k);
         /* Utført før LuBaS (prior) er ikke en ny gjennomføring etter prosedyren. */
         if ($f || !$gc || felt($x, 'prior') !== null) continue;
-        if ($adm === false) $adm = Register::data('adm', $aid);
-        $grunner = self::dokumentFunn($aid, $c, $adm);
-        if (!$grunner) continue;
-        $navn = (string)felt($c, 'title', $c->id);
-        $funn = array_map(fn($g) => $navn . ': prosedyren ' . $g, $grunner);
-        self::sjekkSperre($aid, 'dokument.bruk', $funn);
-        $why = self::begrunnelse($why, 'dokument.bruk', $funn);
-        $x->ovId = self::registrer($u, $aid, 'dokument.bruk', 'kontroll:' . $c->id . '|' . $x->id,
-          'Registrerte ' . $navn . ' ' . self::dato(felt($x, 'date')) . '. Prosedyren ' . implode('; ', $grunner) . '.', $why, $resultat);
-        $x->ov = (object)['why' => $why, 'by' => $u['navn'], 'at' => naa(), 'missing' => $funn];
+        $navn = (string)felt($c, 'title', $c->id); $dato = self::dato(felt($x, 'date'));
+        if ($adm === false && felt($c, 'docRefs') !== null) $adm = Register::data('adm', $aid);
+        $regler = array_filter([
+          'dokument.bruk' => array_map(fn($g) => 'prosedyren ' . $g, self::dokumentFunn($aid, $c, $adm === false ? null : $adm)),
+          'kontroll.utstyr' => array_map(fn($g) => 'utstyret ' . $g, self::utstyrFunn($c, $resultat, $dato)),
+        ]);
+        if (!$regler) continue;
+        $alle = [];
+        foreach ($regler as $regel => $grunner) { $funn = array_map(fn($g) => $navn . ': ' . $g, $grunner); self::sjekkSperre($aid, $regel, $funn); $alle = array_merge($alle, $funn); }
+        $why = self::begrunnelse($why, array_key_first($regler), $alle);
+        $ider = [];
+        foreach ($regler as $regel => $grunner) $ider[] = self::registrer($u, $aid, $regel, 'kontroll:' . $c->id . '|' . $x->id,
+          'Registrerte ' . $navn . ' ' . $dato . '. ' . self::stor(implode('; ', $grunner)) . '.', $why, $resultat);
+        $x->ovId = $ider[0];
+        if (count($ider) > 1) $x->ovIds = $ider;
+        $x->ov = (object)['why' => $why, 'by' => $u['navn'], 'at' => naa(), 'missing' => $alle];
       }
     }
   }

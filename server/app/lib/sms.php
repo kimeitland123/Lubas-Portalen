@@ -27,17 +27,21 @@ final class Sms {
     if ($hist || property_exists($resultat, 'compsHist')) $resultat->compsHist = $hist;
   }
 
-  /* Kjøretøy (1.49.0, ADR.OPS.C.007(b)(3)): vedlikeholdsregistreringene kan ikke endres eller slettes, og et kjøretøy med registreringer kan ikke fjernes. */
+  /* Kjøretøy (1.49.0, ADR.OPS.C.007(b)(3)): vedlikeholdsregistreringene kan ikke endres eller slettes, og et kjøretøy med registreringer kan ikke fjernes.
+     Utstyr med frist for kontroll (1.110.0) følger samme regel: utstyr med kontrollregistreringer kan ikke slettes. Det fases ut i stedet. */
   private static function vedlikeholdslogg($gammel, $resultat): void {
     if (!er_obj($resultat)) return;
-    $etter = []; foreach ((array)felt($resultat, 'vehicles', []) as $v) if (er_obj($v) && is_string(felt($v, 'id'))) $etter[$v->id] = $v;
-    foreach ((array)felt($gammel, 'vehicles', []) as $v) {
-      if (!er_obj($v) || !is_string(felt($v, 'id'))) continue;
-      $for = []; foreach ((array)felt($v, 'recs', []) as $r) if (er_obj($r) && is_string(felt($r, 'rid'))) $for[$r->rid] = J($r);
-      if (!$for) continue;
-      if (!isset($etter[$v->id])) feil('kjoretoy', 'Et kjøretøy med vedlikeholdsregistreringer kan ikke slettes.', 409);
-      $na = []; foreach ((array)felt($etter[$v->id], 'recs', []) as $r) if (er_obj($r) && is_string(felt($r, 'rid'))) $na[$r->rid] = J($r);
-      foreach ($for as $rid => $t) if (!isset($na[$rid]) || $na[$rid] !== $t) feil('kjoretoy', 'Vedlikeholdsregistreringer kan ikke endres eller slettes.', 409);
+    foreach ([['vehicles', 'kjoretoy', 'Et kjøretøy med vedlikeholdsregistreringer kan ikke slettes.', 'Vedlikeholdsregistreringer kan ikke endres eller slettes.'],
+              ['equipment', 'utstyr', 'Utstyr med kontrollregistreringer kan ikke slettes. Fas det ut i stedet.', 'Kontrollregistreringer for utstyr kan ikke endres eller slettes.']] as [$liste, $kode, $slett, $endre]) {
+      $etter = []; foreach ((array)felt($resultat, $liste, []) as $v) if (er_obj($v) && is_string(felt($v, 'id'))) $etter[$v->id] = $v;
+      foreach ((array)felt($gammel, $liste, []) as $v) {
+        if (!er_obj($v) || !is_string(felt($v, 'id'))) continue;
+        $for = []; foreach ((array)felt($v, 'recs', []) as $r) if (er_obj($r) && is_string(felt($r, 'rid'))) $for[$r->rid] = J($r);
+        if (!$for) continue;
+        if (!isset($etter[$v->id])) feil($kode, $slett, 409);
+        $na = []; foreach ((array)felt($etter[$v->id], 'recs', []) as $r) if (er_obj($r) && is_string(felt($r, 'rid'))) $na[$r->rid] = J($r);
+        foreach ($for as $rid => $t) if (!isset($na[$rid]) || $na[$rid] !== $t) feil($kode, $endre, 409);
+      }
     }
   }
 
@@ -67,6 +71,8 @@ final class Sms {
     ['wildAssess', 'id', null, false, 'wildAssess', 'En vurdering av viltfaren kan ikke endres eller slettes. Gjør en ny vurdering.'],
     /* Vedlikehold av kjøretøy (1.49.0, ADR.OPS.C.007(b)(3)). At kjøretøyet ikke kan fjernes, sjekkes i vedlikeholdslogg(). */
     ['vehicles', 'id', 'recs', false, 'kjoretoy', 'Vedlikeholdsregistreringer kan ikke endres eller slettes.'],
+    /* Utstyr med frist for kontroll (1.110.0). At utstyret ikke kan fjernes, sjekkes i vedlikeholdslogg(). */
+    ['equipment', 'id', 'recs', false, 'utstyr', 'Kontrollregistreringer for utstyr kan ikke endres eller slettes.'],
   ];
   /* Postene i en låst liste: [nøkkel => [json, …]]. En nøkkel kan forekomme flere ganger, så kopier med samme id blir synlige. */
   private static function laastePoster($reg, string $liste, string $idk, ?string $under): array {
@@ -350,7 +356,7 @@ final class Innsyn {
 final class Skrivetilgang {
   const KOMPETANSE = ['comps', 'compsExt'];
   const NAVN = ['reports' => 'saker', 'deletedReports' => 'slettede saker', 'checks' => 'kontroller', 'tasks' => 'oppgaver', 'works' => 'arbeid', 'risks' => 'risikovurderinger',
-    'changes' => 'endringer', 'meetings' => 'møter', 'revs' => 'revisjoner', 'lessons' => 'sikkerhetsmeldinger', 'comps' => 'kompetanse', 'compsExt' => 'kompetanse', 'msgReads' => 'lest og forstått', 'vehicles' => 'kjøretøy'];
+    'changes' => 'endringer', 'meetings' => 'møter', 'revs' => 'revisjoner', 'lessons' => 'sikkerhetsmeldinger', 'comps' => 'kompetanse', 'compsExt' => 'kompetanse', 'msgReads' => 'lest og forstått', 'vehicles' => 'kjøretøy', 'equipment' => 'utstyr'];
 
   /* 1.102.0: kompetansen til en person kan endres av lederen (eller stedfortrederen) for en avdeling personen er i, også når det er lederen selv.
      Før gjaldt den vanlige regelen for egne poster, og en bruker kunne legge inn kompetanse på seg selv eller andre gjennom API-et. */
@@ -410,7 +416,7 @@ final class Skrivetilgang {
     $gml = array_values((array)felt($for, 'revisions', [])); $nye = array_values((array)felt($etter, 'revisions', []));
     return count($nye) >= count($gml) && J(array_slice($nye, 0, count($gml))) === J($gml);
   }
-  /* Et kjøretøy (1.49.0): alle som kan skrive, kan melde det ute av drift eller i drift og registrere vedlikehold. Resten endres av den som registrerte det, og ledelsen. */
+  /* Et kjøretøy (1.49.0) og utstyr (1.110.0): alle som kan skrive, kan melde det ute av drift eller i drift og registrere vedlikehold eller kontroll. Resten endres av den som registrerte det, og ledelsen. */
   private static function bareDrift($for, $etter): bool {
     $a = kopi($for); $b = kopi($etter); foreach ([$a, $b] as $o) unset($o->recs, $o->next, $o->us, $o->usSince, $o->usNote, $o->placard, $o->editBy, $o->editAt);
     return J($a) === J($b);
@@ -479,7 +485,7 @@ final class Skrivetilgang {
           'reports' => Innsyn::sak($for[$id], $u, $aid, $gammel) || self::egenKonfidensiell($fortrolig[$id] ?? null, $uid),
           'checks' => self::bareNyRegistrering($for[$id], $x) || self::egen($for[$id], $u, $aid, $gammel),
           'risks' => self::bareInformert($for[$id], $x) || self::egen($for[$id], $u, $aid, $gammel),
-          'vehicles' => self::bareDrift($for[$id], $x) || self::egen($for[$id], $u, $aid, $gammel),
+          'vehicles', 'equipment' => self::bareDrift($for[$id], $x) || self::egen($for[$id], $u, $aid, $gammel),
           'deletedReports', 'msgReads', 'compsExt' => false,
           'comps' => self::kompetanseLeder($for[$id], $u, $aid, $gammel) && self::kompetanseLeder($x, $u, $aid, $ny),
           default => self::egen($for[$id], $u, $aid, $gammel),

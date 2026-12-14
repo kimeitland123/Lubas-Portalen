@@ -1380,6 +1380,7 @@ function LPP_open(ref) {
   if (kind === 'notam') { UI.sikTab = 'notam'; LPP_go('sikring'); return id ? notamForm(id) : undefined; }
   if (kind === 'ovl') { UI.sikTab = 'overlast'; LPP_go('sikring'); return id ? overloadForm(id) : undefined; }
   if (kind === 'veh') { UI.sikTab = 'kjoretoy'; LPP_go('sikring'); return vehicleForm(id); }
+  if (kind === 'eq') { UI.sikTab = 'utstyr'; LPP_go('sikring'); return id ? equipmentForm(id) : undefined; }
   if (kind === 'rffs') { UI.sikTab = 'rffs'; LPP_go('sikring'); return id ? rffsForm(id) : undefined; }
   if (kind === 'vilt') { UI.sikTab = 'vilt'; LPP_go('sikring'); return; }
   if (kind === 'snow') { UI.sikTab = 'vinter'; return LPP_go('sikring'); }
@@ -2441,7 +2442,7 @@ function myTasks() {
   if (P.sm) { const f = frister();
     S.reports.forEach(r => { if (r.date >= FB_FRA && !(r.feedback || {}).date && (r.reporter || r.reporterId)) out.push({id:'fb:' + r.id, kind:'Gi tilbakemelding til den som meldte', owner:'f:smgr', text:r.title, due:addDays(r.date, f.feedback), ref:r.id, open:`report:${r.id}`});
       (r.capa || []).forEach(c => { if (c.status === 'Fullført' && c.doneAt && c.doneAt >= FB_FRA) out.push({id:'eff:' + c.id, kind:'Vurder om tiltaket virket', owner:'f:smgr', text:c.action, due:addDays(c.doneAt, f.effect), ref:r.id, open:`report:${r.id}`, set:() => { c.status = 'Verifisert'; c.verifiedBy = MY_NAME || ME(); c.verifiedAt = today(); }}); }); }); }
-  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks(), ...supTasks(), ...authTasks(), ...fodTasks(), ...snowTasks(), ...lvpTasks(), ...rffsTasks(), ...wildTasks(), ...vehTasks(), ...ovlTasks(), ...rcrTasks(), ...notamTasks(), ...lightTasks(), ...hsTasks(), ...sgTasks(), ...procTasks(), ...csTasks(), ...drvTasks(), ...actTasks());
+  out.push(...fmTasks(), ...docRefTasks(), ...goalTasks(), ...drillTasks(), ...supTasks(), ...authTasks(), ...fodTasks(), ...snowTasks(), ...lvpTasks(), ...rffsTasks(), ...wildTasks(), ...vehTasks(), ...eqTasks(), ...ovlTasks(), ...rcrTasks(), ...notamTasks(), ...lightTasks(), ...hsTasks(), ...sgTasks(), ...procTasks(), ...csTasks(), ...drvTasks(), ...actTasks());
   /* risiko – bekreft ny plassering etter verifiserte tiltak, og revurdering som har forfalt. */
   (S.risks || []).forEach(k => { if (k.temp || ['Avsluttet', 'Avvist'].includes(k.status)) return; const mine = (k.owner && isMineOwner(k.owner)) || (!k.owner && P.sm);
     if (k.movePend && (mine || P.sm)) out.push({id:'rmove:' + k.id, kind:'Risiko: bekreft ny plassering', owner:k.owner || 'f:smgr', text:`Tiltakene i ${k.movePend.from} er verifisert. Vurder om ${k.id} skal flyttes i matrisen.`, due:k.movePend.at, ref:k.id, open:`risk:${k.id}`, set:() => { revise(k, `Ingen endring i plassering etter tiltakene i ${k.movePend.from}`); delete k.movePend; }});
@@ -4760,9 +4761,9 @@ function showRisk(id) {
 /* ================= 04 Sikkerhetssikring ================= */
 const recLabel = r => r.result === 'Utført' ? 'Utført uten avvik' : 'Utført med avvik';
 function viewAssurance() {
-  if (!['kontroller', 'arkiv', 'fod', 'vilt', 'vinter', 'lvp', 'rffs', 'kjoretoy', 'overlast', 'baneforhold', 'notam', 'hotspot', 'omgivelser', 'lys', 'prosedyrer', 'bevegelser'].includes(UI.sikTab)) UI.sikTab = 'kontroller';
+  if (!['kontroller', 'arkiv', 'fod', 'vilt', 'vinter', 'lvp', 'rffs', 'kjoretoy', 'utstyr', 'overlast', 'baneforhold', 'notam', 'hotspot', 'omgivelser', 'lys', 'prosedyrer', 'bevegelser'].includes(UI.sikTab)) UI.sikTab = 'kontroller';
   return pageHead(isEasa() ? 'ADR.OPS' : 'Faste kontroller', 'Kontroller og øvelser', ((P.adm || P.sm || P.op || P.lps || P.dlead) && CTX.canEdit ? '<button class="btn" data-new="check">Lag egen kontroll eller øvelse</button>' : '') + (P.lead ? '<button type="button" class="btn" data-tpl="check" title="Word-skjema for personell uten tilgang til portalen. Sendes bare på samme lukkede nett.">Kontrollmal (e-post)</button>' : ''),
-    'Faste kontroller, tester og øvelser. Påkrevde er alltid i bruk; valgfrie tas i bruk av landingsplassen. Hver gjennomføring går til arkivet; avvik ved kontroll registreres som sak.') + tabs('sikTab', [['kontroller', 'Kontroller'], ['arkiv', 'Arkiv og statistikk'], ['fod', 'FOD-funn'], ['vilt', 'Fugl og vilt'], ['kjoretoy', 'Kjøretøy'], ['bevegelser', 'Flybevegelser'], ...(isEasa() ? [['rffs', 'Brann og redning'], ['baneforhold', 'Baneforhold'], ['vinter', 'Snøplan'], ['lvp', 'Lavsikt'], ['overlast', 'Overlast'], ['notam', 'NOTAM'], ['hotspot', 'Hot spots'], ['omgivelser', 'Omgivelser'], ['lys', 'Lysstatus'], ['prosedyrer', 'Prosedyrer']] : isBsl() ? [['rffs', 'Brann og redning'], ['omgivelser', 'Omgivelser'], ['lys', 'Lysstatus']] : [])]) + (UI.sikTab === 'arkiv' ? viewCheckArchive() : UI.sikTab === 'fod' ? viewFod() : UI.sikTab === 'vilt' ? viewWild() : UI.sikTab === 'kjoretoy' ? viewVehicles() : UI.sikTab === 'bevegelser' ? viewMoves() : UI.sikTab === 'vinter' && isEasa() ? viewSnow() : UI.sikTab === 'lvp' && isEasa() ? viewLvp() : UI.sikTab === 'rffs' && isEasa() ? viewRffs() : UI.sikTab === 'rffs' && isBsl() ? viewRffsBsl() : UI.sikTab === 'overlast' && isEasa() ? viewOverload() : UI.sikTab === 'baneforhold' && isEasa() ? viewRcr() : UI.sikTab === 'notam' && isEasa() ? viewNotam() : UI.sikTab === 'lys' && lightOn() ? viewLights() : UI.sikTab === 'hotspot' && isEasa() ? viewHotspots() : UI.sikTab === 'omgivelser' && sgOn() ? viewSafeguard() : UI.sikTab === 'prosedyrer' && isEasa() ? viewProcs() : viewChecks());
+    'Faste kontroller, tester og øvelser. Påkrevde er alltid i bruk; valgfrie tas i bruk av landingsplassen. Hver gjennomføring går til arkivet; avvik ved kontroll registreres som sak.') + tabs('sikTab', [['kontroller', 'Kontroller'], ['arkiv', 'Arkiv og statistikk'], ['fod', 'FOD-funn'], ['vilt', 'Fugl og vilt'], ['kjoretoy', 'Kjøretøy'], ['utstyr', 'Utstyr'], ['bevegelser', 'Flybevegelser'], ...(isEasa() ? [['rffs', 'Brann og redning'], ['baneforhold', 'Baneforhold'], ['vinter', 'Snøplan'], ['lvp', 'Lavsikt'], ['overlast', 'Overlast'], ['notam', 'NOTAM'], ['hotspot', 'Hot spots'], ['omgivelser', 'Omgivelser'], ['lys', 'Lysstatus'], ['prosedyrer', 'Prosedyrer']] : isBsl() ? [['rffs', 'Brann og redning'], ['omgivelser', 'Omgivelser'], ['lys', 'Lysstatus']] : [])]) + (UI.sikTab === 'arkiv' ? viewCheckArchive() : UI.sikTab === 'fod' ? viewFod() : UI.sikTab === 'vilt' ? viewWild() : UI.sikTab === 'kjoretoy' ? viewVehicles() : UI.sikTab === 'utstyr' ? viewEquipment() : UI.sikTab === 'bevegelser' ? viewMoves() : UI.sikTab === 'vinter' && isEasa() ? viewSnow() : UI.sikTab === 'lvp' && isEasa() ? viewLvp() : UI.sikTab === 'rffs' && isEasa() ? viewRffs() : UI.sikTab === 'rffs' && isBsl() ? viewRffsBsl() : UI.sikTab === 'overlast' && isEasa() ? viewOverload() : UI.sikTab === 'baneforhold' && isEasa() ? viewRcr() : UI.sikTab === 'notam' && isEasa() ? viewNotam() : UI.sikTab === 'lys' && lightOn() ? viewLights() : UI.sikTab === 'hotspot' && isEasa() ? viewHotspots() : UI.sikTab === 'omgivelser' && sgOn() ? viewSafeguard() : UI.sikTab === 'prosedyrer' && isEasa() ? viewProcs() : viewChecks());
 }
 /* 1.43.0: FOD-funn (ADR.OPS.B.016(b)(3) og (b)(4), AMC1 ADR.OPS.B.016(c), GM1 ADR.OPS.B.016(c)). Alle funn registreres med sted, type og kilde.
    Fordelingen per type og område sammenlignes med året før, så kilder og trender kan følges opp. Flydeler gir oppgave om å varsle flyoperatøren. */
@@ -5398,6 +5399,78 @@ function vehicleForm(id) {
         closeModal(); save(v0 ? 'Kjøretøy oppdatert' : 'Kjøretøy registrert'); render(); });
     }});
 }
+/* 1.110.0 (Liam 14.12.2026): utstyr med frist for kontroll. Et register over utstyr, anlegg og installasjoner som skal kontrolleres jevnlig,
+   med hyppighet fra vedlikeholdsprogrammet (AMC1 ADR.OPS.C.005 på EASA-plass), ellers satt lokalt. Hver kontroll av utstyret registreres og kan ikke
+   endres eller slettes (serveren). En kontroll i Kontroller kan kobles til utstyret den bruker. Registreres kontrollen mens utstyret er forfalt
+   for kontroll eller ute av drift, er det en bevisst overstyring (område 5). */
+const eqAll = () => ((S && S.equipment) || []).filter(x => x && x.id);
+const eqRef = s => isEasa() ? ' (' + s + ')' : '';
+const EQ_RES = [['ok', 'Godkjent'], ['avvik', 'Avvik']];
+const eqState = q => q.active === false ? ['muted', 'Utfaset'] : q.us ? ['crit', 'Ute av drift'] : !q.next ? ['warn', 'Frist ikke satt'] : q.next < today() ? ['crit', 'Kontroll forfalt'] : q.next <= addDays(today(), 30) ? ['warn', 'Kontroll snart'] : ['ok', 'I orden'];
+/* Utstyret en kontroll bruker, som ikke er i orden på datoen kontrollen gjøres (samme regel som på serveren). */
+const eqFunn = (c, dato) => (c.equip || []).map(id => eqAll().find(q => q.id === id)).filter(q => q && q.active !== false).map(q => q.us ? `${q.name} er ute av drift` : q.next && q.next < (dato || today()) ? `${q.name} er forfalt for kontroll (frist ${fmtD(q.next)})` : '').filter(Boolean);
+const eqPick = sel0 => { const L = eqAll().filter(q => q.active !== false || sel0.includes(q.id)); return `<fieldset class="fld sm:col-span-2"><legend class="fld-l">Utstyr som brukes i kontrollen</legend>${L.length ? `<div class="flex flex-wrap gap-x-4 gap-y-1">${L.map(q => `<label class="check"><input type="checkbox" name="eq" value="${esc(q.id)}" ${sel0.includes(q.id) ? 'checked' : ''} ${CTX.canEdit ? '' : 'disabled'}><span>${esc(q.name)} ${pill(eqState(q)[1], eqState(q)[0], 'nodot')}</span></label>`).join('')}</div>` : '<p class="text-sm muted">Ingen utstyr registrert. Registrer utstyr under Kontroller → Utstyr.</p>'}<span class="fld-h">Er utstyret forfalt for kontroll eller ute av drift når kontrollen registreres, må den som registrerer begrunne det.</span></fieldset>`; };
+function eqTasks() {
+  const out = [], t30 = addDays(today(), 30);
+  eqAll().filter(q => q.active !== false).forEach(q => { const owner = q.owner || 'f:smgr'; if (!(isMineOwner(owner) || (P.sm && !q.owner))) return;
+    if (q.us) out.push({id:'eq-us:' + q.id, kind:'Utstyr', owner, text:`${q.name} er ute av drift. Rett feilen, eller ta utstyret ut av bruk.`, due:q.usSince || '', ref:q.id, open:'eq:' + q.id});
+    else if (q.next && q.next <= t30) out.push({id:'eq-next:' + q.id, kind:'Utstyr', owner, text:`${q.name}: kontroll ${q.next < today() ? 'er forfalt' : 'forfaller snart'}.`, due:q.next, ref:q.id, open:'eq:' + q.id}); });
+  return out;
+}
+function viewEquipment() {
+  const L = eqAll().slice().sort((a, b) => (a.active === false) - (b.active === false) || String(a.next || '9').localeCompare(String(b.next || '9')) || String(a.name).localeCompare(String(b.name), 'nb')), akt = L.filter(q => q.active !== false);
+  const forf = akt.filter(q => eqState(q)[0] === 'crit').length;
+  return `<div class="flex flex-wrap gap-2 items-center mb-4">${pill(`${akt.length} utstyr`, 'accent')}${forf ? pill(`${forf} forfalt eller ute av drift`, 'crit') : ''}<span class="flex-1"></span>${CTX.canEdit ? '<button type="button" class="btn btn-primary" data-eqnew="1">Registrer utstyr</button>' : ''}</div>
+    <p class="text-sm muted mb-4">Utstyr, anlegg og installasjoner som skal kontrolleres jevnlig${eqRef('AMC1 ADR.OPS.C.005')}. Hyppigheten hentes fra vedlikeholdsprogrammet. Er den ikke fastsatt, settes den lokalt. Koble utstyret til kontrollene som bruker det under Kontroller.</p>
+    <section class="panel"><div class="panel-head"><h2>Utstyr (${L.length})</h2><span class="text-xs muted">Nærmeste frist først</span></div>${L.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Utstyr</th><th>Plassering</th><th>Ansvarlig</th><th>Hyppighet</th><th>Siste kontroll</th><th>Neste kontroll</th><th>Status</th></tr></thead><tbody>
+    ${L.map(q => { const last = (q.recs || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))[0], st = eqState(q);
+      return `<tr${q.active === false ? ' class="muted"' : ''}><td class="text-sm"><button type="button" class="link" data-eq="${esc(q.id)}">${esc(q.name)}</button>${q.kind ? '<div class="text-xs muted">' + esc(q.kind) + '</div>' : ''}</td><td class="text-sm">${esc(q.place || '—')}</td><td class="text-sm">${q.owner ? whoHtml(q.owner) : '<span class="muted">Safety Manager</span>'}</td><td class="text-sm">${q.months ? q.months + ' mnd' : 'Settes lokalt'}</td><td class="mono text-xs">${last ? fmtD(last.date) : '—'}</td><td class="mono text-xs">${q.next ? fmtD(q.next) : '—'}</td><td>${pill(st[1], st[0], 'nodot')}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="panel-body text-sm muted">Ingen utstyr registrert.</p>'}</section>`;
+}
+function equipmentForm(id) {
+  const q0 = id ? eqAll().find(x => x.id === id) : null; if (id && !q0) return toast('Utstyret finnes ikke.');
+  const ed = !!CTX.canEdit, full = ed && (!q0 || q0.createdBy === U.id || P.sm || P.op || P.lps || P.adm), dis = full ? '' : 'disabled', dd = ed ? '' : 'disabled';
+  const d = q0 || {name:'', kind:'', place:'', serial:'', owner:'', months:'', next:'', us:false, usSince:'', usNote:'', recs:[], active:true};
+  const recs = (d.recs || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date))), brukt = (S.checks || []).filter(c => (c.equip || []).includes(d.id));
+  MODAL_OK = true;
+  openModal(q0 ? q0.name : 'Registrer utstyr', `<form id="eqForm" class="grid gap-4 sm:grid-cols-2">
+    ${fld('Utstyr', inp('eqName', d.name, 'text', 'required maxlength="80" placeholder="F.eks. Brannslukker plattform A, PAPI bane 07" ' + dis))}${fld('Type', inp('eqKind', d.kind || '', 'text', 'maxlength="80" placeholder="F.eks. slokkeutstyr, lys, måleutstyr" ' + dis))}
+    ${fld('Plassering', inp('eqPlace', d.place || '', 'text', 'maxlength="120" ' + dis))}${fld('Serienummer eller merking', inp('eqSerial', d.serial || '', 'text', 'maxlength="80" ' + dis))}
+    ${fld('Ansvarlig', whoSel('eqOwner', d.owner || ''), 'Får oppgave på Min oversikt når kontrollen forfaller. Uten ansvarlig: Safety Manager.')}${fld('Hyppighet i måneder', inp('eqMonths', d.months || '', 'number', 'min="1" max="120" step="1" ' + dis), 'Fra vedlikeholdsprogrammet' + eqRef('AMC1 ADR.OPS.C.005') + '. Tom: settes lokalt.')}
+    ${fld('Neste kontroll', inp('eqNext', d.next || '', 'date', dd), 'Regnes ut når en kontroll registreres og hyppigheten er satt.')}${q0 ? fld('Status', sel('eqActive', [['1', 'I bruk'], ['0', 'Utfaset']], d.active === false ? '0' : '1', dis)) : '<span></span>'}
+    <fieldset class="fld sm:col-span-2"><legend class="fld-l">Ute av drift</legend><div class="grid gap-3 sm:grid-cols-2">
+      <label class="check sm:col-span-2"><input type="checkbox" id="f-eqUs" ${d.us ? 'checked' : ''} ${dd}><span>Utstyret er ute av drift og skal ikke brukes</span></label>
+      <div id="eqUsW" class="grid gap-3 sm:grid-cols-2 sm:col-span-2">${fld('Fra', inp('eqUsSince', d.usSince || today(), 'date', dd))}${fld('Feil', inp('eqUsNote', d.usNote || '', 'text', 'maxlength="200" ' + dd))}</div></div></fieldset>
+    ${q0 ? `<div class="sm:col-span-2 text-sm"><b>Brukes i:</b> ${brukt.length ? brukt.map(c => esc(c.title)).join(', ') : '<span class="muted">Ingen kontroller.</span>'}</div>
+    <div class="sm:col-span-2"><div class="fld-l mb-1">Kontroller av utstyret (${recs.length})</div>${recs.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dato</th><th>Resultat</th><th>Merknad</th><th>Utført av</th></tr></thead><tbody>${recs.map(r => `<tr><td class="mono text-xs">${fmtD(r.date)}</td><td>${pill(vehLbl(EQ_RES, r.result), r.result === 'ok' ? 'ok' : 'crit', 'nodot')}</td><td class="text-sm">${esc(r.note || '')}</td><td class="text-sm">${esc(r.who || r.by || '')}</td></tr>`).join('')}</tbody></table></div>` : '<p class="text-sm muted">Ingen ennå.</p>'}<p class="text-xs muted mt-1">Registreringene kan ikke endres eller slettes.</p></div>` : ''}
+    ${ed ? `<fieldset class="fld sm:col-span-2"><legend class="fld-l">Registrer kontroll av utstyret</legend><div class="grid gap-3 sm:grid-cols-2">
+      ${fld('Dato', inp('erDate', '', 'date', `max="${today()}"`))}${fld('Resultat', sel('erRes', EQ_RES, 'ok'))}${fld('Utført av', inp('erWho', MY_NAME || '', 'text', 'maxlength="80"'))}<span></span>
+      ${fld('Merknad', txt('erNote', '', 2, 'maxlength="500"'), 'Påkrevd ved avvik. Ved avvik settes utstyret ute av drift.', 'sm:col-span-2')}</div></fieldset>` : ''}
+    <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-close>${ed ? 'Avbryt' : 'Lukk'}</button>${ed ? '<button class="btn btn-primary">Lagre utstyr</button>' : ''}</div></form>`, {onMount: b => {
+      const show = () => { $('#eqUsW', b).style.display = $('#f-eqUs', b).checked ? '' : 'none'; };
+      $('#f-eqUs', b).addEventListener('change', show); show();
+      $('#eqForm', b).addEventListener('submit', e => { e.preventDefault(); if (!ed) return; const v = k => String(($('#f-' + k, b) || {}).value || '').trim(), c = k => !!($('#f-' + k, b) || {}).checked, t = today();
+        if (!v('eqName')) return toast('Skriv navnet på utstyret.');
+        const mnd = v('eqMonths') === '' ? '' : Math.round(+v('eqMonths')); if (mnd !== '' && !(mnd >= 1 && mnd <= 120)) return toast('Hyppigheten må være mellom 1 og 120 måneder.');
+        if ([v('eqUsSince'), v('erDate')].some(x => x && x > t)) return toast('Datoene kan ikke være frem i tid.');
+        const rec = v('erDate') ? {rid:'ER-' + uid(), date:v('erDate'), result:v('erRes') === 'avvik' ? 'avvik' : 'ok', note:v('erNote').slice(0, 500), who:v('erWho').slice(0, 80), by:MY_NAME, at:t} : null;
+        if (rec && !rec.who) return toast('Skriv hvem som utførte kontrollen.');
+        if (rec && rec.result === 'avvik' && !rec.note) return toast('Skriv hva som var feil.');
+        if (!rec && v('erNote')) return toast('Skriv datoen for kontrollen.');
+        let next = v('eqNext'), us = c('eqUs'), usSince = us ? v('eqUsSince') : '', usNote = us ? v('eqUsNote').slice(0, 200) : '';
+        if (rec && mnd && (!q0 || next === (q0.next || ''))) next = addMonths(rec.date, mnd);
+        if (rec && rec.result === 'avvik') { us = true; usSince = rec.date; usNote = rec.note.slice(0, 200); }
+        const fullD = {name:v('eqName').slice(0, 80), kind:v('eqKind').slice(0, 80), place:v('eqPlace').slice(0, 120), serial:v('eqSerial').slice(0, 80), owner:v('eqOwner'), months:mnd, active:q0 ? v('eqActive') !== '0' : true};
+        const drift = {next, us, usSince, usNote};
+        if (q0) { if (full) Object.assign(q0, fullD); Object.assign(q0, drift, {editBy:MY_NAME, editAt:t}); if (rec) q0.recs = [...(q0.recs || []), rec]; }
+        else (S.equipment = S.equipment || []).push({id:'UT-' + uid(), ...fullD, ...drift, recs:rec ? [rec] : [], by:MY_NAME, createdBy:U.id || '', at:t});
+        if (rec) jAdd('kontroll', `Utstyr ${fullD.name}: kontroll ${rec.result === 'ok' ? 'godkjent' : 'med avvik'} ${fmtD(rec.date)}${rec.note ? '. ' + rec.note : ''}`, '');
+        closeModal(); save(q0 ? 'Utstyr oppdatert' : 'Utstyr registrert'); render(); });
+    }});
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-eqnew]')) return equipmentForm();
+  const x = e.target.closest('[data-eq]'); if (x) return equipmentForm(x.dataset.eq);
+});
 document.addEventListener('click', e => {
   if (e.target.closest('[data-vehnew]')) return vehicleForm();
   const x = e.target.closest('[data-veh]'); if (x) return vehicleForm(x.dataset.veh);
@@ -6208,6 +6281,7 @@ function checkForm(c) {
       ${fld('Intervall i dager', inp('intervalDays', d.intervalDays ?? '', 'number', `${lock || CTX.masterMode ? '' : 'required'} min="0.25" step="0.25" ${dl}`), d.intervalDays == null && lock ? (d.eventDriven ? 'Hendelsesstyrt: gjennomføres ved behov' : 'Ikke fastsatt sentralt. Sett hyppigheten lokalt under.') : '0,5 = to ganger per døgn')}${lock && !CTX.masterMode ? fld('Lokal hyppighet i dager', inp('localDays', d.localDays || '', 'number', `min="0.25" step="0.25" ${d.intervalDays != null ? `max="${d.intervalDays}"` : ''} ${CTX.canEdit ? '' : 'disabled'}`), d.intervalDays != null ? 'Kan bare være lik eller strengere enn det sentrale kravet. Tomt = sentralt krav.' : 'Settes av landingsplassen.') : ''}${fld('Frekvens (tekst)', inp('freq', d.freq, 'text', dl))}
       ${CTX.masterMode ? '' : fld('Avdeling', sel('dept', [['', 'Ingen avdeling'], ...(S.depts || []).map(x => [x.id, x.name])], d.dept || ''), 'Alle i avdelingen ser kontrollen på Min oversikt')}
       ${fld('Ansvarlig rolle eller person', whoSel('owner', d.owner), 'Alle i avdelingen ser kontrollen. Ansvarlig får varsel når den forfaller.')}${fld('Dokumenteres også i', inp('docWhere', d.docWhere, 'text', 'placeholder="F.eks. daglig logg, SAP"'))}${docRefLine(d)}
+      ${CTX.masterMode ? '' : eqPick(d.equip || [])}
       ${CTX.masterMode ? `<label class="check sm:col-span-2"><input type="checkbox" name="required" ${d.required ? 'checked' : ''}><span><b>Påkrevd</b>: i bruk på alle landingsplasser automatisk. Uten avkrysning er den valgfri, og landingsplassen tar den i bruk selv.</span></label>`
         : d.required ? '<p class="text-sm sm:col-span-2"><b>Påkrevd</b>: i bruk på alle landingsplasser.</p>' : `<label class="check sm:col-span-2"><input type="checkbox" name="active" ${d.active ? 'checked' : ''}><span>I bruk på landingsplassen (valgfri)</span></label>`}
       <label class="check sm:col-span-2"><input type="checkbox" name="debrief" ${d.debrief ? 'checked' : ''} ${dl}><span>Krever evaluering og debrief etter gjennomføring</span></label>
@@ -6221,7 +6295,7 @@ function checkForm(c) {
         <span class="flex gap-2"><button type="button" class="btn" data-close>Avbryt</button>${!isNew ? `<button type="button" class="btn" data-checkrec="${d.id}">Registrer gjennomføring</button>` : ''}<button class="btn btn-primary">Lagre</button></span></div>
     </form>${ownerList('ownerListC')}`, {onMount: b => {
       $('#ckForm', b).addEventListener('submit', e => { e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
-        const loc = {owner:fd.owner.trim(), docWhere:fd.docWhere.trim()}; if (!CTX.masterMode) { loc.dept = fd.dept || ''; loc.active = !!fd.active; }
+        const loc = {owner:fd.owner.trim(), docWhere:fd.docWhere.trim()}; if (!CTX.masterMode) { loc.dept = fd.dept || ''; loc.active = !!fd.active; loc.equip = $$('input[name="eq"]:checked', b).map(x => x.value); }
         if (!CTX.masterMode && fd.localPts !== undefined) { const old = d.localPts || []; loc.localPts = String(fd.localPts).split('\n').map(x => x.trim().slice(0, 200)).filter(Boolean).slice(0, 40).map(l => { const o = old.find(([, x]) => x === l); return [o ? o[0] : 'L-' + uid(), l]; }); }
         if (lock && !CTX.masterMode && fd.localDays !== undefined) { const ld = fd.localDays === '' ? null : +fd.localDays; if (ld != null && (!(ld > 0) || (d.intervalDays != null && ld > +d.intervalDays))) { toast('Lokal hyppighet kan bare være lik eller strengere enn det sentrale kravet.'); return; } loc.localDays = ld; }
         const full = lock ? {} : {title:fd.title.trim(), service:fd.service, ref:fd.ref.trim(), intervalDays:+fd.intervalDays, freq:fd.freq.trim(), debrief:!!fd.debrief};
@@ -6255,19 +6329,23 @@ function recordForm(c) {
     </form>`, {narrow:true, onMount: b => {
       $('#f-result', b).addEventListener('change', e => $('#rcNote', b).hidden = e.target.value === 'Utført'); manualWire(b, 'k');
       /* 1.109.0: prosedyren kontrollen er innført av, er utløpt for revisjon eller ikke godkjent (område 8, samme regler som på serveren). */
-      let docF = [];
-      if ((c.docRefs || []).length && BR && BR.docList) BR.docList().then(ds => { if (!(ds || []).length) return; docF = docFunn(c, ds); const box = $('#rcDoc', b); if (!box || !docF.length) return;
-        box.innerHTML = `<div class="notice warn text-sm"><b>Prosedyren for kontrollen er ikke gyldig.</b><ul style="margin:4px 0 0;padding-left:18px">${docF.map(x => `<li>${esc(cap1(x))}</li>`).join('')}</ul></div>${fld('Begrunnelse for å registrere likevel', txt('rcWhy', '', 2, 'placeholder="Hvorfor er kontrollen gjort etter denne prosedyren nå?"'), 'Dette er en bevisst overstyring. Den logges med navnet ditt, og Safety Manager får en oppgave.')}`; }).catch(() => {});
+      let docF = [], eqF = eqFunn(c, $('#f-date', b) ? $('#f-date', b).value : today());
+      const visOv = () => { const box = $('#rcDoc', b); if (!box) return; const L = [...eqF, ...docF]; if (!L.length) { box.innerHTML = ''; return; } const why = ($('#f-rcWhy', b) || {}).value || '';
+        box.innerHTML = `<div class="notice warn text-sm"><b>${eqF.length && !docF.length ? 'Utstyret i kontrollen er ikke i orden.' : !eqF.length ? 'Prosedyren for kontrollen er ikke gyldig.' : 'Utstyret eller prosedyren for kontrollen er ikke i orden.'}</b><ul style="margin:4px 0 0;padding-left:18px">${L.map(x => `<li>${esc(cap1(x))}</li>`).join('')}</ul></div>${fld('Begrunnelse for å registrere likevel', txt('rcWhy', why, 2, 'placeholder="Hvorfor er kontrollen gjort med dette nå?"'), 'Dette er en bevisst overstyring. Den logges med navnet ditt, og Safety Manager får en oppgave.')}`; };
+      visOv();
+      /* 1.110.0: utstyret vurderes på datoen kontrollen er gjort (samme regel som på serveren). */
+      if ((c.equip || []).length) $('#f-date', b).addEventListener('change', e => { eqF = eqFunn(c, e.target.value || today()); visOv(); });
+      if ((c.docRefs || []).length && BR && BR.docList) BR.docList().then(ds => { if (!(ds || []).length) return; docF = docFunn(c, ds); if (docF.length) visOv(); }).catch(() => {});
       $$('#rcPts select', b).forEach(x => x.addEventListener('change', () => { if ($$('#rcPts select', b).some(y => y.value === 'avvik')) { $('#f-result', b).value = 'Avvik'; $('#rcNote', b).hidden = false; } }));
       $('#rcForm', b).addEventListener('submit', e => { e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
         const pts = {}, bad = []; ckPoints(c).forEach(([k, l]) => { const v = fd['pt:' + k]; pts[k] = CK_PT.some(([x]) => x && x === v) ? v : ''; if (pts[k] === 'avvik') bad.push(l); });
         if (ckPoints(c).length && Object.values(pts).some(v => !v)) return toast('Vurder alle sjekkpunktene.');
-        const rcWhy = String(fd.rcWhy || '').trim(); if (docF.length && !rcWhy) return toast('Skriv en begrunnelse for å registrere kontrollen etter en prosedyre som ikke er gyldig.');
+        const rcWhy = String(fd.rcWhy || '').trim(), ovL = eqF.length + docF.length; if (ovL && !rcWhy) return toast('Skriv en begrunnelse for å registrere kontrollen likevel.');
         if (bad.length) { fd.result = 'Avvik'; fd.note = `Avvik på: ${bad.join('; ')}.${fd.note.trim() ? ' ' + fd.note.trim() : ''}`; }
         const due0 = (checkStatus(c) || {}).due || '';
         const man = manualGet(b, 'k'); if (man) fd.by = man.name;
-        c.records.push({id: uid(), ...(man ? {manual:man} : {}), ...(ckPoints(c).length ? {pts} : {}), date:fd.date, by:fd.by.trim(), result:fd.result === 'Utført' ? 'Utført' : 'Avvik', note:fd.note.trim(), debrief:(fd.debrief || '').trim(), due:due0, onTime:!due0 || fd.date <= due0, ...(docF.length ? {ov:{why:rcWhy}} : {})});
-        save(`${c.title}: gjennomføring registrert` + (docF.length ? ' (bevisst overstyring)' : ''), c.service); toast(`${c.title} er registrert (${fd.result === 'Utført' ? 'utført uten avvik' : 'utført med avvik'}) og lagt i arkivet.`); render();
+        c.records.push({id: uid(), ...(man ? {manual:man} : {}), ...(ckPoints(c).length ? {pts} : {}), date:fd.date, by:fd.by.trim(), result:fd.result === 'Utført' ? 'Utført' : 'Avvik', note:fd.note.trim(), debrief:(fd.debrief || '').trim(), due:due0, onTime:!due0 || fd.date <= due0, ...(ovL ? {ov:{why:rcWhy}} : {})});
+        save(`${c.title}: gjennomføring registrert` + (ovL ? ' (bevisst overstyring)' : ''), c.service); toast(`${c.title} er registrert (${fd.result === 'Utført' ? 'utført uten avvik' : 'utført med avvik'}) og lagt i arkivet.`); render();
         /* avvik ved kontroll gir en sak automatisk (systembeskrivelsen). Saken går til avdelingen som eier kontrollen, med rapportøren som den som registrerte. */
         if (fd.result !== 'Utført') {
           const dep = (S.depts || []).find(d => d.id === c.dept) || null, area = dep && (dep.areas || [])[0] || 'other';
@@ -7619,7 +7697,7 @@ const DIR_TYPE = 'Sikkerhetsdirektiv fra myndigheten';
 const AUDIT_TYPES = ['Intern', 'Ekstern', AUTH_TYPE, DIR_TYPE];
 const AUDIT_STD = [{id:'rv-sms', name:'Intern revisjon av SMS', type:'Intern', freqMonths:12, ref:'', required:false}];
 const MASTER_KEYS = [['roles', 'id'], ['boards', 'code'], ['checks', 'id'], ['hazLib', 'id']];
-const LOCAL_FIELDS = {roles:[], checks:['owner', 'docWhere', 'records', 'dept', 'active', 'docRefs', 'localDays', 'onb', 'localPts'], boards:['active', 'docRefs', 'localMonths', 'onb'], hazLib:[]};
+const LOCAL_FIELDS = {roles:[], checks:['owner', 'docWhere', 'records', 'dept', 'active', 'docRefs', 'localDays', 'onb', 'localPts', 'equip'], boards:['active', 'docRefs', 'localMonths', 'onb'], hazLib:[]};
 /* ---- Roller hører til en standardavdeling og har kompetansekrav. Ferdighetssjekker (forskriften § 6) legges inn som krav, med gyldighet som settes lokalt.
    Eldre master-innstillinger (roller uten avdeling, «roller i avdelingen» som tekst, skillCheck) gjøres om til denne formen. ---- */
 const ROLE_DEPT = {lps:'d-led', sm:'d-led', el:'d-fbel', lpt:'d-plass', broy:'d-plass', wild:'d-plass', ppers:'d-plass', marsh:'d-plass', lbr:'d-br', url:'d-br', rdl:'d-br', brp:'d-br', bvf:'d-br'};

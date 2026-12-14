@@ -301,6 +301,18 @@ T::nektet($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch([
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['vehicles' => $arr(array_merge($vhU, ['recs' => [array_merge($vr1, ['items' => 'Endret']), $vr2]]), $vhU)])], 'vedlikeholdsregistreringer kan ikke endres, heller ikke av Safety Manager', 409);
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['vehicles' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['VEH-T1'], 'nw' => [], 'order' => []]])], 'kjøretøy med vedlikeholdsregistreringer kan ikke slettes', 409);
 
+echo "== Utstyr med frist for kontroll (1.110.0)\n";
+$er1 = ['rid' => 'ER-1', 'date' => '2026-12-01', 'result' => 'ok', 'note' => '', 'who' => 'Sara', 'by' => 'Sara', 'at' => '2026-12-01'];
+$eq = ['id' => 'UT-T1', 'name' => 'Brannslukker A', 'kind' => 'Slokkeutstyr', 'place' => 'Plattform', 'serial' => 'BS-1', 'owner' => '', 'months' => 12, 'active' => true, 'next' => '2027-12-01', 'us' => false, 'usSince' => '', 'usNote' => '', 'recs' => [$er1], 'by' => 'Sara', 'createdBy' => $smA->user['id'], 'at' => '2026-12-01'];
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['equipment' => $arr($eq)])], 'Safety Manager registrerer utstyr med kontroll');
+$er2 = ['rid' => 'ER-2', 'date' => '2026-12-12', 'result' => 'avvik', 'note' => 'Lav trykk', 'who' => 'Bjørn', 'by' => 'Bjørn', 'at' => '2026-12-12'];
+$eqU = array_merge($eq, ['us' => true, 'usSince' => '2026-12-12', 'usNote' => 'Lav trykk', 'recs' => [$er1, $er2], 'editBy' => 'Bjørn', 'editAt' => '2026-12-12']);
+T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['equipment' => $arr($eqU, $eq)])], 'bruker registrerer kontroll med avvik og melder utstyret ute av drift');
+T::nektet($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['equipment' => $arr(array_merge($eqU, ['months' => 24]), $eqU)])], 'bruker endrer ikke hyppigheten for utstyr andre har registrert');
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['equipment' => $arr(array_merge($eqU, ['recs' => [array_merge($er1, ['result' => 'avvik']), $er2]]), $eqU)])], 'kontrollregistreringer for utstyr kan ikke endres, heller ikke av Safety Manager', 409);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['equipment' => ['t' => 'arr', 'id' => 'id', 'up' => [], 'rm' => ['UT-T1'], 'nw' => [], 'order' => []]])], 'utstyr med kontrollregistreringer kan ikke slettes', 409);
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['equipment' => $arr(array_merge($eqU, ['active' => false]), $eqU)])], 'Safety Manager faser ut utstyret');
+
 echo "== Rapporter om baneforhold (1.54.0)\n";
 $rc = ['id' => 'RCR-T1', 'at' => '2026-12-12T06:10', 'rwy' => '07', 'width' => '', 'thirds' => [['code' => 5, 'cov' => 100, 'depth' => 3, 'desc' => 'WET SNOW']], 'remarks' => '', 'ats' => true, 'ais' => true, 'notam' => false, 'by' => 'Bjørn', 'createdBy' => $uA->user['id'], 'saved' => naa()];
 T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['rcr' => $arr($rc)])], 'bruker registrerer en rapport om baneforhold');
