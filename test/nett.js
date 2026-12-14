@@ -492,6 +492,29 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     } finally { window.printHtml = p0; }
     UI.riskTab = 'srm'; return o; }) : {};
   ok(sporb.rader && sporb.mangler && sporb.krav && sporb.filter && sporb.csv && sporb.utskrift, 'Sporbarhet (1.96.0): kjeden per fare med mangler, filter, eksport og sporbarhetsrapport ' + JSON.stringify(sporb));
+  // Arbeidslisten og hurtigsøket (1.97.0)
+  const arbl = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {};
+    S.tasks = S.tasks || []; const t1 = {id:'twl1', text:'Arbeidsliste over frist', owner:'u:' + U.id, due:addDays(today(), -3), done:false}, t2 = {id:'twl2', text:'Arbeidsliste neste uke', owner:'u:' + U.id, due:addDays(today(), 4), done:false};
+    S.tasks.push(t1, t2); UI.wlCat = ''; LPP_go('oversikt'); await vent(600);
+    const it = workItems(waitingForMe(), myTasks(), [], myTasks().map(() => ''));
+    o.grupper = it.some(x => x.key === 'task:twl1' && x.grp === 0) && it.some(x => x.key === 'task:twl2' && x.grp === 1) && it.every((x, i) => !i || it[i - 1].grp <= x.grp);
+    const v = document.getElementById('gjorNa'); o.vist = !!v && /Over frist \(/.test(v.textContent) && /Neste 7 dager \(/.test(v.textContent) && v.querySelector('[data-wlcat=""]') !== null;
+    const kat = [...v.querySelectorAll('[data-wlcat]')].map(b => b.dataset.wlcat).find(k => k && k !== 'annet') || 'annet', btn = v.querySelector(`[data-wlcat="${kat}"]`); btn.click(); await vent(300);
+    o.filter = [...document.querySelectorAll('#wlList .row')].length === workItems(waitingForMe(), myTasks(), notesUnread().filter(x => !/^(step|task):/.test(x.key)), myTasks().map(() => '')).filter(x => x.cat === kat).length && document.querySelector(`[data-wlcat="${kat}"]`).getAttribute('aria-pressed') === 'true';
+    UI.wlCat = ''; const csv = workListCsv().split('\r\n'); o.csv = /^\ufeffPrioritet;Frist;Område;Hva/.test(csv[0]) && csv.some(l => /^Over frist;.*Arbeidsliste over frist/.test(l));
+    const feilK = [...document.querySelectorAll('#gjorNa button.btn')].filter(b => !b.hasAttribute('data-wlcat')).map(b => b.textContent.trim()).filter(t => !/^(Merk|Eksporter|Meld|Bekreft|Registrer|Vurder|Gi|Lukk|Godkjenn|Åpne|Les|Send|Planlegg|Start|Fullfør|Utfør|Kvitter|Opprett)/.test(t));
+    o.knapper = !feilK.length; if (feilK.length) o.feilK = feilK;
+    const h = allHaz()[0]; const ord = String((h && h.hazard) || '').split(/\s+/).filter(w => w.length > 2);
+    o.sokOrd = !h || ord.length < 2 || searchAll(ord.slice(0, 2).reverse().join(' ')).some(x => x.open === 'risk:' + h.k.id);
+    o.sokNr = searchAll(S.risks[0] ? S.risks[0].id : 'xx').length === 0 || searchAll(S.risks[0].id)[0].code.toLowerCase().startsWith(S.risks[0].id.toLowerCase());
+    document.dispatchEvent(new KeyboardEvent('keydown', {key:'k', ctrlKey:true, bubbles:true})); await vent(200);
+    const q = document.getElementById('qSearch'); o.apnet = !!q && !document.getElementById('modal').hidden;
+    if (q) { q.value = 'Arbeidsliste over'; q.dispatchEvent(new Event('input', {bubbles:true})); await vent(100);
+      o.treff = [...document.querySelectorAll('#qSearchOut .row')].some(r => /Arbeidsliste over frist/.test(r.textContent));
+      q.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowDown', bubbles:true})); o.pil = document.activeElement && document.activeElement.matches('#qSearchOut .row'); }
+    closeModal(); o.knapp = /data-qsearch/.test(viewMine());
+    S.tasks = S.tasks.filter(x => !['twl1', 'twl2'].includes(x.id)); UI.gq = ''; return o; }) : {};
+  ok(arbl.grupper && arbl.vist && arbl.filter && arbl.csv && arbl.knapper && arbl.sokOrd && arbl.sokNr && arbl.apnet && arbl.treff && arbl.pil && arbl.knapp, 'Arbeidsliste og hurtigsøk (1.97.0): prioritet etter frist, filter per område, eksport, Ctrl+K og søk på flere ord ' + JSON.stringify(arbl));
   // Kjøretillatelser for førere (1.63.0, ADR.OPS.B.024)
   const dvt = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, før = S.drvAuth, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);

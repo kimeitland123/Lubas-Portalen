@@ -450,6 +450,7 @@ body.lim [data-new]:not([data-new=report]):not([data-new=proposal]):not([data-ne
         <div class="brand-mark">SMS<span>-</span>AD</div>
         <div class="text-xs mt-1" style="color:var(--ink-muted)" id="siteName">Sikkerhetsstyring landingsplass</div>
       </div>
+      <button type="button" class="side-btn" id="qSearchBtn" style="display:flex;justify-content:space-between;gap:8px" title="Søk i SMS (Ctrl+K)"><span>Søk i SMS</span><span class="text-xs" style="opacity:.7">Ctrl+K</span></button>
       <nav class="nav" aria-label="Moduler" id="nav"></nav>
       <div class="side-foot">
         <div id="userLine"></div>
@@ -1340,7 +1341,7 @@ function pageHead(eyebrow, title, actions = '', lead = '') {
       <h1 class="text-4xl font-bold">${title}</h1>
       ${lead ? `<p class="muted max-w-3xl">${lead}</p>` : ''}
     </div>
-    <div class="flex flex-wrap gap-2">${actions}</div>
+    <div class="flex flex-wrap gap-2">${actions}${S && !CTX.orgMode && !CTX.masterMode ? '<button type="button" class="btn btn-ghost" data-qsearch title="Søk i saker, risiko, kontroller, dokumenter og krav (Ctrl+K)">Søk i SMS</button>' : ''}</div>
   </header>`;
 }
 const tabs = (key, items) => `<div class="tabs mb-4" role="tablist">${items.map(([k, l]) => `<button type="button" role="tab" aria-selected="${UI[key] === k}" data-tab="${key}:${k}">${l}</button>`).join('')}</div>`;
@@ -2476,19 +2477,19 @@ function loadDocs(force) {
 const seenKey = k => (U.id || 'x') + '|' + k;
 function notesAll() {
   if (!S || !U.id) return [];
-  const out = [], t = today(), add = (key, title, sub, open, tone = 'info') => out.push({key, title, sub, open, tone});
+  const out = [], t = today(), add = (key, title, sub, open, tone = 'info', due = '') => out.push({key, title, sub, open, tone, due});
   waitingForMe().forEach(r => add(`step:${r.id}:${r.status}`, `${r.id} ${r.title || ''}`, r.status === 'Tiltak' ? 'Ny sak til avdelingen din' : `Saken er i ditt steg: ${r.status}`, `report:${r.id}`, 'warn'));
   myTasks().forEach(a => add('task:' + a.id, a.text, `Du er ansvarlig: ${a.kind} ${a.ref}${a.due ? ' · frist ' + fmtD(a.due) : ''}`, a.open));
   const ids = new Set(myDepts().map(d => d.id));
   S.checks.filter(c => c.active && ((c.dept && ids.has(c.dept)) || isMineOwner(c.owner))).forEach(c => { const st = checkStatus(c); if (st.tone === 'ok' || c.intervalDays < 7) return;
-    add(`ck:${c.id}:${st.due}:${st.tone}`, c.title, st.tone === 'crit' ? `Kontrollen har forfalt (${st.label.toLowerCase()})` : `Kontrollen forfaller ${fmtD(st.due)}`, `check:${c.id}`, st.tone); });
+    add(`ck:${c.id}:${st.due}:${st.tone}`, c.title, st.tone === 'crit' ? `Kontrollen har forfalt (${st.label.toLowerCase()})` : `Kontrollen forfaller ${fmtD(st.due)}`, `check:${c.id}`, st.tone, st.due || ''); });
   (DOCS || []).forEach(d => { if (d.read) add(`doc:${d.id}:${d.vid}`, d.title, `Dokumentet må leses (lest og forstått), versjon ${d.v}`, `doc:${d.id}`, 'warn');
-    if (d.review) add(`rev:${d.id}:${d.review}`, d.title, `Du er ansvarlig for revisjon av dokumentet, frist ${fmtD(d.review)}`, `doc:${d.id}`, d.review < t ? 'crit' : 'warn'); });
+    if (d.review) add(`rev:${d.id}:${d.review}`, d.title, `Du er ansvarlig for revisjon av dokumentet, frist ${fmtD(d.review)}`, `doc:${d.id}`, d.review < t ? 'crit' : 'warn', d.review); });
   S.reports.filter(r => r.status === 'Lukket' && isMyReport(r)).forEach(r => { const at = ((r.flow || []).slice(-1)[0] || {}).at || r.date; if (String(at).slice(0, 10) < addDays(t, -30)) return;
     add(`closed:${r.id}`, `${r.id} ${r.title || ''}`, `Saken din er lukket${r.decision ? ' – ' + r.decision.toLowerCase() : ''}${r.closedBy ? ' av ' + r.closedBy : ''}${r.closeNote ? ': ' + r.closeNote : r.evaluation ? ': ' + r.evaluation : ''}. Den ligger nå i arkivet.`, `report:${r.id}`, 'ok'); });
   /* rapportøren får også beskjed når saken slettes. */
   (S.deletedReports || []).filter(r => isMyReport(r) && String((r.deleted || {}).at || '').slice(0, 10) >= addDays(t, -30)).forEach(r => { const lbl = (DEL_REASONS.find(x => x[0] === (r.deleted || {}).reason) || [])[1] || 'annet'; add(`deleted:${r.id}`, `${r.id} ${r.title || ''}`, `Saken din er slettet av ${(r.deleted || {}).byName || 'Safety Manager'} (${lbl.toLowerCase()}). Den telles fortsatt i statistikken.`, 'none:', 'warn'); });
-  S.meetings.filter(m => m.status === 'Planlagt' && m.date >= t && (m.parts || []).includes(U.id)).forEach(m => add(`meet:${m.id}:${m.date}`, `${boardBy(m.board).name} ${fmtD(m.date)}`, 'Møteinnkalling: du er innkalt', `meeting:${m.id}`));
+  S.meetings.filter(m => m.status === 'Planlagt' && m.date >= t && (m.parts || []).includes(U.id)).forEach(m => add(`meet:${m.id}:${m.date}`, `${boardBy(m.board).name} ${fmtD(m.date)}`, 'Møteinnkalling: du er innkalt', `meeting:${m.id}`, 'info', m.date));
   if (P.sm) (S.inbox || []).filter(m => m.status === 'Ny').forEach(m => add(`inbox:${m.id}`, m.title, `Sikkerhetsmelding fra ${m.fromName || 'annen landingsplass'}: avvis, videresend eller registrer som oppgave`, `inbox:${m.id}`, 'warn'));
   S.lessons.filter(l => msgMust(l, U.id)).forEach(l => add(`msg:${l.id}`, l.title, 'Sikkerhetsmelding: les og bekreft «lest og forstått»', `lesson:${l.id}`, 'warn'));
   if (P.lps) S.risks.filter(k => k.status === 'Til akseptanse').forEach(k => add(`orm:${k.id}:${(k.revisions || []).length}`, `${k.id} ${k.title}`, 'Risikovurdering venter på aksept', `risk:${k.id}`, 'warn'));
@@ -2545,10 +2546,15 @@ function deputyNotice() {
 /* Søk på tvers av SMS: saker, risikovurdering, møter, revisjoner, sikkerhetsmeldinger og personer. Vises på Min oversikt. */
 function searchAll(q) {
   q = String(q || '').trim().toLowerCase(); if (q.length < 2) return [];
-  const hit = (...xs) => xs.filter(Boolean).join(' ').toLowerCase().includes(q), out = [];
+  /* 1.97.0: alle ordene i søket må finnes, i hvilken som helst rekkefølge. Treff på nummer og tittel kommer først. */
+  const terms = q.split(/\s+/).filter(Boolean), hit = (...xs) => { const h = xs.filter(Boolean).join(' ').toLowerCase(); return terms.every(w => h.includes(w)); }, out = [];
   S.reports.filter(reportVisible).forEach(r => { if (hit(r.id, r.title, r.location, r.desc, AREA(r.area), repName(r), deptName(r.dept))) out.push({open:`report:${r.id}`, code:r.id, title:r.title, sub:`${r.type} · ${r.status} · ${fmtD(r.date)}`}); });
   if (P.seeAll) {
     (S.risks || []).forEach(k => { if (hit(k.id, k.title, k.operation, whoName(k.owner))) out.push({open:`risk:${k.id}`, code:k.id, title:k.title, sub:`Risikovurdering · ${k.status}`}); });
+    /* 1.97.0: farer og tiltak i risikovurderingene. */
+    (S.risks || []).forEach(k => (k.hazards || []).forEach((h, i) => { const code = hzCode(k, i);
+      if (hit(code, h.hazard, h.cause, h.consequence)) out.push({open:`risk:${k.id}`, code, title:h.hazard || '', sub:`Fare i ${k.id} ${k.title || ''}`});
+      (h.controls || []).forEach(c => { if (hit(c.text, whoName(c.owner))) out.push({open:`risk:${k.id}`, code, title:c.text || '', sub:`Tiltak i risikovurdering · ${c.status || ''}${c.due ? ' · frist ' + fmtD(c.due) : ''}`}); }); }));
     (S.meetings || []).forEach(m => { if (hit(m.id, m.board, boardBy(m.board).name, ...(m.decisions || []), ...(m.actions || []).map(a => a.text))) out.push({open:`meeting:${m.id}`, code:m.id, title:boardBy(m.board).name + ' ' + fmtD(m.date), sub:`Møte · ${m.status}`}); });
     (S.revs || []).forEach(v => { if (hit(v.id, v.name, v.summary, ...(v.findings || []).map(f => f.text))) out.push({open:`rev:${v.id}`, code:v.id, title:v.name, sub:`Revisjon · ${v.status}`}); });
     supAll().forEach(x => { if (hit(x.id, x.name, x.service, x.approval, x.note)) out.push({open:`supplier:${x.id}`, code:x.id, title:x.name, sub:`Leverandør${x.service ? ' · ' + x.service : ''}`}); });
@@ -2560,39 +2566,113 @@ function searchAll(q) {
   (DOCLIST || []).forEach(d => { if (hit(d.title, d.type, d.ref)) out.push({doc:d.id, code:'', title:d.title || '', sub:`Dokument${d.type ? ' · ' + d.type : ''}`}); });
   (CTX.krav || []).forEach(k => { if (hit(k.punkt, k.tittel)) out.push({mod:'samsvar', code:k.punkt, title:k.tittel || '', sub:'Kravpunkt i samsvarsovervåkingen'}); });
   (S.lessons || []).forEach(l => { if (hit(l.id, l.title, l.lesson)) out.push({open:`lesson:${l.id}`, code:l.id, title:l.title, sub:'Sikkerhetsmelding'}); });
+  (S.tasks || []).forEach(t => { if ((P.seeAll || isMineOwner(t.owner)) && hit(t.text, t.src && t.src.title, whoName(t.owner))) out.push({open:`task:${t.id}`, code:'', title:t.text || '', sub:`Oppgave · ${t.done ? 'fullført' : 'åpen'}${t.due ? ' · frist ' + fmtD(t.due) : ''}`}); });
   (CTX.people || []).forEach(p => { if (hit(p.name, p.username)) { const d = myDeptsOf(p.id); out.push({nav:'organisasjon', code:'', title:p.name, sub:['Person', ...(p.funcs || []).map(f => WHO_F[f] || f), ...d.map(x => x.name)].join(' · ')}); } });
-  return out.slice(0, 40);
+  const rank = x => { const c = String(x.code || '').toLowerCase(), ti = String(x.title || '').toLowerCase(); return c === q ? 0 : c && c.startsWith(q) ? 1 : ti.startsWith(q) ? 2 : ti.includes(q) ? 3 : 4; };
+  return out.map((x, i) => [rank(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]).slice(0, 60);
 }
 const myDeptsOf = id => (S.depts || []).filter(d => inDeptU(d, id));
 function searchPanel() {
   /* 1.30.0: søket er for alle. Hver bruker får bare treff i det hen har tilgang til. */
   loadDocStat();
-  return `<div class="panel mb-6"><div class="panel-body flex items-center gap-3"><input class="inp" id="gSearch" type="search" placeholder="Søk i saker, risikovurderinger, endringer, kontroller, dokumenter, krav og personer …" aria-label="Søk i SMS" value="${esc(UI.gq || '')}"></div><div id="gSearchOut">${searchResults()}</div></div>`;
+  return `<div class="panel mb-6"><div class="panel-body flex items-center gap-3"><input class="inp" id="gSearch" type="search" placeholder="Søk i saker, risikovurderinger, farer, tiltak, kontroller, dokumenter, krav og personer …" aria-label="Søk i SMS" value="${esc(UI.gq || '')}"><span class="text-xs muted shrink-0" style="white-space:nowrap" title="Søket kan åpnes fra alle sider i SMS">Ctrl+K</span></div><div id="gSearchOut">${searchResults()}</div></div>`;
 }
-function searchResults() {
-  const q = UI.gq || ''; if (q.trim().length < 2) return '';
+function searchResults(q = UI.gq || '') {
+  if (q.trim().length < 2) return '';
   const res = searchAll(q);
   return res.length ? res.map(x => `<button type="button" class="row" ${x.open ? `data-open="${esc(x.open)}"` : x.doc ? `data-opendoc="${esc(x.doc)}"` : x.mod ? `data-gomod="${esc(x.mod)}"` : `data-nav="${esc(x.nav)}"`}><span class="min-w-0 flex-1"><span class="title block">${x.code ? `<span class="code">${esc(x.code)}</span> ` : ''}${esc(x.title)}</span><span class="text-xs muted">${esc(x.sub)}</span></span></button>`).join('') : '<p class="panel-body muted">Ingen treff.</p>';
 }
 document.addEventListener('click', e => { const d = e.target.closest && e.target.closest('[data-opendoc]'); if (d && BR && BR.openDoc) BR.openDoc(d.dataset.opendoc); });
 document.addEventListener('input', e => { if (e.target.id !== 'gSearch') return; UI.gq = e.target.value; const o = $('#gSearchOut'); if (o) o.innerHTML = searchResults(); });
+/* ===== Hurtigsøk (1.97.0) =====
+   Ctrl+K (Cmd+K på Mac), eller / utenfor et skrivefelt, åpner søket fra alle sider i SMS. Piltastene velger treff, Enter åpner.
+   Søket bruker bare dataene for den åpne landingsplassen som brukeren har tilgang til. */
+function quickSearch() {
+  if (!S || CTX.orgMode) return; loadDocStat(); MODAL_OK = true;
+  openModal('Søk i SMS', `<div class="flex flex-col gap-3"><input class="inp" id="qSearch" type="search" autocomplete="off" placeholder="Skriv minst to tegn: nummer, tittel, fare, tiltak, kontroll, dokument, krav eller person" aria-label="Søk i SMS" aria-controls="qSearchOut" value="${esc(UI.gq || '')}">
+    <div id="qSearchOut" aria-label="Treff">${searchResults()}</div>
+    <p class="text-xs muted">Alle ordene må finnes. Piltastene velger treff, Enter åpner, Esc lukker.</p></div>`, {onMount: b => { const i = $('#qSearch', b); setTimeout(() => { i.focus(); i.select(); }, 40); }});
+}
+window.LPP_search = quickSearch;
+document.addEventListener('input', e => { if (e.target.id !== 'qSearch') return; UI.gq = e.target.value; const o = $('#qSearchOut'); if (o) o.innerHTML = searchResults(); });
+document.addEventListener('keydown', e => {
+  const k = String(e.key || '').toLowerCase(), skriv = e.target.closest && e.target.closest('input,textarea,select,[contenteditable="true"]');
+  if (((e.ctrlKey || e.metaKey) && k === 'k' && !e.altKey) || (k === '/' && !skriv && !e.ctrlKey && !e.metaKey && $('#modal').hidden)) { if (!S || CTX.orgMode) return; e.preventDefault(); quickSearch(); return; }
+  if (!['arrowdown', 'arrowup'].includes(k) || !e.target.closest || !e.target.closest('#qSearch,#qSearchOut')) return;
+  const rows = [...document.querySelectorAll('#qSearchOut .row')]; if (!rows.length) return; e.preventDefault();
+  const i = rows.indexOf(document.activeElement), n = k === 'arrowdown' ? Math.min(rows.length - 1, i + 1) : i - 1;
+  if (n < 0) $('#qSearch').focus(); else rows[n].focus();
+});
+document.addEventListener('click', e => { if (!e.target.closest) return;
+  if (e.target.closest('#qSearchBtn,[data-qsearch]')) return quickSearch();
+  if (e.target.closest('#qSearchOut [data-opendoc],#qSearchOut [data-gomod]')) closeModal(); });
 function myPanels() {
   MY_TASKS = myTasks(); if (lpsOnly()) MY_TASKS = MY_TASKS.filter(a => LPS_KINDS.test(a.kind)); const wait = waitingForMe(); loadDocs();
   const t = today();
   const taskRows = MY_TASKS.map((a, i) => `<div class="row" style="cursor:default"><span class="stripe" style="background:var(--${isOverdue(a.due) ? 'crit' : a.due && a.due <= addDays(t, 14) ? 'warn' : 'line'})"></span>
     <button type="button" class="min-w-0 flex-1 text-left" data-open="${esc(a.open)}" style="background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit"><span class="title block">${esc(a.text)}</span><span class="text-xs muted">${esc(a.kind)} <span class="mono">${esc(a.ref)}</span>${a.owner && a.owner[0] !== 'u' ? ' · gitt til ' + whoText(a.owner) : ''}</span></button>
-    <span class="text-right shrink-0 flex flex-col items-end gap-1"><span class="mono text-xs">${fmtD(a.due)}</span>${isOverdue(a.due) ? pill('Over frist', 'crit') : ''}${CTX.canEdit && a.set ? `<button type="button" class="btn btn-sm" data-taskdone="${i}">${esc(a.btn || 'Meld fullført')}</button>` : ''}</span></div>`).join('');
+    <span class="text-right shrink-0 flex flex-col items-end gap-1"><span class="mono text-xs">${fmtD(a.due)}</span>${isOverdue(a.due) ? pill('Over frist', 'crit') : ''}${CTX.canEdit && a.set ? `<button type="button" class="btn btn-sm" data-taskdone="${i}">${esc(a.btn || 'Meld fullført')}</button>` : ''}</span></div>`);
   const esk = S.reports.filter(r => isEskMine(r) && !wait.some(w => w.id === r.id));
   const eskPanel = esk.length ? `<section class="panel mb-6" style="border-color:rgb(var(--crit) / .5)"><div class="panel-head"><h2>Eskalert til deg</h2><span class="text-xs muted">Fristen i steget er passert. Den som har saken, beholder den – du følger opp</span></div><div>${esk.map(reportRow).join('')}</div></section>` : '';
   /* «Gjør nå» (grunnlaget, fase 5): én liste med saker i ditt steg og oppgavene dine, det som haster først. */
   /* D4: Varsler og «Gjør nå» er slått sammen til én liste. Varsler som også er en sak eller oppgave her, vises bare én gang. */
+  /* 1.97.0: arbeidslisten. Alt som venter på deg i SMS og i de andre modulene, gruppert etter frist og filtrert etter område. */
   const ns = notesUnread().filter(x => !/^(step|task):/.test(x.key)); pushBadge();
-  const noteRows = ns.map(x => `<button type="button" class="row" data-note="${esc(x.key)}" data-noteopen="${esc(x.open)}"><span class="stripe" style="background:var(--${x.tone === 'info' ? 'accent' : x.tone})"></span>
-      <span class="min-w-0 flex-1 flex flex-col gap-1"><span class="title">${esc(x.title)}</span><span class="text-xs muted">${esc(x.sub)}</span></span></button>`).join('');
-  const n = wait.length + MY_TASKS.length + ns.length;
-  return deputyNotice() + eskPanel + `<section class="panel mb-6" id="gjorNa"><div class="panel-head"><h2>Venter på deg${n ? ` (${n})` : ''}</h2><span class="flex items-center gap-2"><span class="text-xs muted">Saker i ditt steg, oppgaver og varsler</span>${ns.length && CTX.canEdit ? '<button type="button" class="btn btn-sm btn-ghost" id="notesAll">Merk varsler som lest</button>' : ''}</span></div>
-      <div>${wait.map(reportRow).join('')}${taskRows}${noteRows}${n ? '' : '<p class="panel-body muted">Ingenting venter på deg nå.</p>'}</div></section>`;
+  const items = workItems(wait, MY_TASKS, ns, taskRows), n = items.length;
+  return deputyNotice() + eskPanel + `<section class="panel mb-6" id="gjorNa"><div class="panel-head"><h2>Venter på deg${n ? ` (${n})` : ''}</h2><span class="flex flex-wrap items-center gap-2"><span class="text-xs muted">Saker i ditt steg, oppgaver og varsler${(P.lead || P.seeAll) ? ', også fra de andre modulene' : ''}</span>${ns.length && CTX.canEdit ? '<button type="button" class="btn btn-sm btn-ghost" id="notesAll">Merk varsler som lest</button>' : ''}${n ? '<button type="button" class="btn btn-sm btn-ghost" id="wlCsv">Eksporter arbeidslisten</button>' : ''}</span></div>
+      ${workListHtml(items)}</section>`;
 }
+/* ===== Arbeidslisten (1.97.0) =====
+   Én liste med prioritet og frist på tvers av saker, risiko, kontroller, dokumenter, møter og de andre modulene.
+   Alt bygges av dataene brukeren allerede har tilgang til. Serveren sender bare data for den åpne landingsplassen. */
+const WL_CATS = [['sak', 'Saker'], ['risiko', 'Risiko'], ['drift', 'Drift og kontroller'], ['dok', 'Dokumenter'], ['mote', 'Møter og revisjoner'], ['modul', 'Andre moduler'], ['annet', 'Øvrige']];
+const WL_GROUPS = ['Over frist', 'Neste 7 dager', 'Neste 30 dager', 'Senere', 'Uten frist'];
+const WL_PREFIX = {step:'sak', capa:'sak', fb:'sak', eff:'sak', inbox:'sak', closed:'sak', deleted:'sak',
+  ctl:'risiko', rmove:'risiko', rrev:'risiko', orm:'risiko',
+  ck:'drift', veh:'drift', rffs:'drift', rcr:'drift', notam:'drift', light:'drift', fod:'drift', drill:'drift', snow:'drift', lvp:'drift', wild:'drift', hs:'drift', sg:'drift', drv:'drift', act:'drift', cs:'drift', ovl:'drift',
+  doc:'dok', rev:'dok', dref:'dok', proc:'dok', msg:'dok',
+  goal:'mote', mact:'mote', revf:'mote', meet:'mote'};
+const wlCat = key => WL_PREFIX[String(key || '').split(/[:-]/)[0]] || 'annet';
+function wlGroup(it, t = today()) {
+  if (!it.due) return it.tone === 'crit' ? 0 : 4;
+  return it.due < t ? 0 : it.due <= addDays(t, 7) ? 1 : it.due <= addDays(t, 30) ? 2 : 3;
+}
+function workItems(wait, tasks, notes, taskRows) {
+  const out = [];
+  wait.forEach(r => { const si = stepInfo(r) || {}; out.push({key:'step:' + r.id, cat:'sak', due:si.due || '', tone:si.over ? 'crit' : '', text:`${r.id} ${r.title || ''}`, kind:'Sak i ditt steg: ' + r.status, ref:r.id, owner:'', html:reportRow(r)}); });
+  tasks.forEach((a, i) => out.push({key:a.id, cat:wlCat(a.id), due:a.due || '', tone:'', text:a.text || '', kind:a.kind || '', ref:a.ref || '', owner:a.owner ? whoText(a.owner) : '', html:taskRows[i]}));
+  notes.forEach(x => out.push({key:x.key, cat:wlCat(x.key), due:x.due || '', tone:x.tone, text:x.title || '', kind:x.sub || '', ref:'', owner:'', html:`<button type="button" class="row" data-note="${esc(x.key)}" data-noteopen="${esc(x.open)}"><span class="stripe" style="background:var(--${x.tone === 'info' ? 'accent' : x.tone})"></span>
+      <span class="min-w-0 flex-1 flex flex-col gap-1"><span class="title">${esc(x.title)}</span><span class="text-xs muted">${esc(x.sub)}</span></span>${x.due ? `<span class="text-right shrink-0 flex flex-col items-end gap-1"><span class="mono text-xs">${fmtD(x.due)}</span>${isOverdue(x.due) ? pill('Over frist', 'crit') : ''}</span>` : ''}</button>`}));
+  if (P.lead || P.seeAll) { loadModTasks(); (MOD_TASKS || []).forEach((m, i) => out.push({key:'mod:' + i, cat:'modul', due:m.due || '', tone:'', text:m.text || '', kind:m.mod || '', ref:m.ref || '', owner:m.owner || '',
+    html:`<div class="row" style="cursor:default"><span class="stripe" style="background:var(--${isOverdue(m.due) ? 'crit' : m.due && m.due <= addDays(today(), 14) ? 'warn' : 'line'})"></span>
+    <button type="button" class="min-w-0 flex-1 text-left" data-gomod="${esc(m.to)}" style="background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit"><span class="title block">${esc(m.text)}</span><span class="text-xs muted">${esc(m.mod)}${m.ref ? ' · <span class="mono">' + esc(m.ref) + '</span>' : ''}${m.owner ? ' · ' + esc(m.owner) : ''}</span></button>
+    <span class="text-right shrink-0 flex flex-col items-end gap-1"><span class="mono text-xs">${m.due ? fmtD(m.due) : ''}</span>${isOverdue(m.due) ? pill('Over frist', 'crit') : ''}</span></div>`})); }
+  const t = today();
+  out.forEach(it => { it.grp = wlGroup(it, t); });
+  return out.sort((x, y) => x.grp - y.grp || (x.due || '9').localeCompare(y.due || '9') || (x.cat === 'sak' ? -1 : 0) - (y.cat === 'sak' ? -1 : 0));
+}
+function workListHtml(items) {
+  if (!items.length) return '<p class="panel-body muted">Ingenting venter på deg nå.</p>';
+  const cat = WL_CATS.some(([k]) => k === UI.wlCat) && items.some(it => it.cat === UI.wlCat) ? UI.wlCat : '', cnt = k => items.filter(it => it.cat === k).length;
+  const vis = items.filter(it => !cat || it.cat === cat), over = items.filter(it => it.grp === 0).length, uke = items.filter(it => it.grp === 1).length;
+  const chips = `<div class="panel-body flex flex-wrap items-center gap-1" style="border-bottom:1px solid var(--line)"><span class="text-sm mr-2">${over ? pill(over + ' over frist', 'crit') : pill('Ingen over frist', 'ok')}${uke ? ' ' + pill(uke + ' de neste 7 dagene', 'warn') : ''}</span>
+    <button type="button" class="btn btn-sm ${cat ? '' : 'btn-primary'}" data-wlcat="" aria-pressed="${!cat}">Alle ${items.length}</button>${WL_CATS.filter(([k]) => cnt(k)).map(([k, l]) => `<button type="button" class="btn btn-sm ${cat === k ? 'btn-primary' : ''}" data-wlcat="${k}" aria-pressed="${cat === k}">${esc(l)} ${cnt(k)}</button>`).join('')}</div>`;
+  return chips + `<div id="wlList">${WL_GROUPS.map((g, i) => { const xs = vis.filter(it => it.grp === i); return xs.length ? `<div class="wl-grp text-xs font-semibold" data-wlgrp="${i}" style="padding:6px 16px;background:var(--surface-2);color:var(--${i === 0 ? 'crit' : i === 1 ? 'warn' : 'muted'})">${g} (${xs.length})</div>${xs.map(it => it.html).join('')}` : ''; }).join('')}</div>`;
+}
+function workListCsv() {
+  const cell = v => { const t = String(v ?? '').replace(/"/g, '""'); return /[";\n\r]/.test(t) ? `"${t}"` : t; }, cl = Object.fromEntries(WL_CATS);
+  let tasks = myTasks(); if (lpsOnly()) tasks = tasks.filter(a => LPS_KINDS.test(a.kind));
+  const ns = notesUnread().filter(x => !/^(step|task):/.test(x.key)), items = workItems(waitingForMe(), tasks, ns, tasks.map(() => ''));
+  const head = ['Prioritet', 'Frist', 'Område', 'Hva', 'Type', 'Referanse', 'Ansvarlig'];
+  return '﻿' + [head, ...items.map(it => [WL_GROUPS[it.grp], it.due || '', cl[it.cat] || '', it.text, it.kind, it.ref, it.owner])].map(x => x.map(cell).join(';')).join('\r\n');
+}
+document.addEventListener('click', e => { if (!e.target.closest) return;
+  const c = e.target.closest('[data-wlcat]'); if (c) { UI.wlCat = c.dataset.wlcat; render(); return; }
+  if (!e.target.closest('#wlCsv')) return;
+  const csv = workListCsv(), name = `arbeidsliste-${String(S.site || 'landingsplass').replace(/[^\wæøåÆØÅ-]+/g, '_')}-${today()}.csv`;
+  if (BR && BR.download) BR.download(name, csv, 'text/csv;charset=utf-8'); else { const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'})); const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); }
+  toast(`${csv.split('\r\n').length - 1} oppgaver lastet ned`);
+});
 function viewRevs() {
   const yr = +(UI.revYear || today().slice(0, 4)), list = S.revs.filter(v => +String(v.date).slice(0, 4) === yr).sort((a, b) => a.date.localeCompare(b.date));
   const defs = auditDefs(), use = defs.filter(defInUse), lib = defs.filter(a => !defInUse(a)), years = [...new Set([yr, +today().slice(0, 4), ...S.revs.map(v => +String(v.date).slice(0, 4))])].sort();
@@ -2966,7 +3046,7 @@ function viewMine() {
   const W = { vaer: weatherPanel, kalender: startCalPanel, meldinger: () => mineRep, inspeksjon: startInspPanel, ledelse: startLedPanel }, cfg = startCfg();
   const vis = id => cfg.some(x => x.id === id && x.on), widgets = cfg.filter(x => x.on && W[x.id]).map(x => W[x.id]()).join('');
   return pageHead(`${esc(S.site)} · ${fmtD(today())}`, 'Min oversikt', `<button class="btn btn-primary btn-big" data-new="report">${lppIco('report')} Meld fra</button><button class="btn" data-new="proposal">${lppIco('bulb')} Forbedringsforslag</button>${P.lead ? `<button class="btn" data-new="orm">${lppIco('shield')} Ny risikovurdering</button>` : ''}<button class="btn" data-new="work">${lppIco('hard')} Arbeid</button>${CTX.masterMode ? '' : `<button class="btn" data-gomod="adm" title="Dokumentasjon: instrukser, prosedyrer, håndbøker og rapporter">${lppIco('doc')} Dokumentasjon</button>`}`,
-    'Det som venter på deg: saker i ditt steg, oppgaver, varsler, avdelingens kontroller og dokumenter du må lese.') + (onbOn(S) && onbCan() ? onbPanel() : '') + welcomePanel() + kulturNotice() + searchPanel() + myPanels() + modTasksPanel() + healthLine() + widgets + drillPanel() + (lpsOnly() ? '' : myChecksPanel() + deptCompPanel()) + myCompPanel() + docsPanel() + mgmtLinksPanel() +
+    'Det som venter på deg: saker i ditt steg, oppgaver, varsler, avdelingens kontroller og dokumenter du må lese.') + (onbOn(S) && onbCan() ? onbPanel() : '') + welcomePanel() + kulturNotice() + searchPanel() + myPanels() + healthLine() + widgets + drillPanel() + (lpsOnly() ? '' : myChecksPanel() + deptCompPanel()) + myCompPanel() + docsPanel() + mgmtLinksPanel() +
   (() => { const mr = S.risks.filter(k => U.id && k.createdBy === U.id); return mr.length ? `<section class="panel mb-6"><div class="panel-head"><h2>Mine risikovurderinger</h2></div><div>${mr.map(srmRow).join('')}</div></section>` : ''; })() +
   (vis('meldinger') ? '' : `<p class="text-sm muted mb-4">Mine rapporter er skjult på startsiden. Du finner dem under Saker.</p>`) +
   `<p class="text-sm"><button type="button" class="btn btn-sm btn-ghost" id="startTilpass">Tilpass startsiden</button></p>`;
