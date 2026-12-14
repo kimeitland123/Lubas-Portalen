@@ -27,7 +27,7 @@ const Opplaering = (() => {
     return `<p class="opl-tall">${n} av ${L.length} fullført${d.intervall ? `. Opplæringen fornyes hvert ${d.intervall === 12 ? 'år' : d.intervall + '. måned'}` : ''}.</p>
       <ul class="opl-liste">${L.map(m => `<li class="${ui.kort} opl-modul">
         <div class="opl-topp"><h3 class="opl-tittel">${esc(m.tittel)}</h3>${ui.chip(m.status.kode === 'ok' ? 'Fullført' : m.status.tekst, m.status.tone)}</div>
-        <p class="opl-meta">${esc(statusTekst(m.status))}${m.minutter ? ` · ca. ${m.minutter} min` : ''}${m.henvisning ? ` · ${esc(m.henvisning)}` : ''}</p>
+        <p class="opl-meta">${[m.status.kode !== 'mangler' ? esc(statusTekst(m.status)) : '', m.minutter ? `ca. ${m.minutter} min` : '', m.lokal ? 'Lokal opplæring' : '', esc(m.henvisning || '')].filter(Boolean).join(' · ')}</p>
         <div class="opl-knapper">
           ${m.video ? `<button type="button" class="${ui.knapp}" data-act="oplVideo" data-kap="${esc(m.kapittel)}">Se videoen</button>` : ''}
           ${m.kapittel && opt.kapittel && opt.kapittel(m.kapittel) ? `<button type="button" class="${ui.knapp}" data-act="oplKapittel" data-kap="${esc(m.kapittel)}">Les kapitlet</button>` : ''}

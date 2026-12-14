@@ -1430,6 +1430,7 @@ async function oplLast(alt) {
   const o = oplO(), a = curAirport(); if (!a) return;
   if (o.aid !== a.id) Object.assign(o, { aid: a.id, data: null, ov: null, lok: null, sms: null, aktiv: '', svar: {}, galt: [], red: null, fane: 'mine' });
   o.laster = true; o.feil = '';
+  if (!Veiledning.lastet()) Api.call('veiledning').then(v => { if (!Veiledning.lastet()) Veiledning.sett(v); if (S.view === 'opplaering') renderMain(); }).catch(() => { /* uten lenke til kapitlet */ });
   try {
     o.data = await Api.call('oplMine', { aid: a.id });
     if (alt && o.data.oversikt) o.ov = await Api.call('oplOversikt', { aid: a.id });
@@ -1527,7 +1528,9 @@ async function oplSpillVideo(el) {
   const boks = el.closest('.opl-video') || (el.closest('.opl-modul') || document).querySelector('.opl-video'); if (!boks) return;
   el.disabled = true; el.textContent = 'Henter videoen …';
   try {
-    const blob = m.videoRef ? await Api.download(o.aid, m.videoRef) : await Store.veiledningVideo(kap);
+    let blob;
+    if (m.videoRef) blob = await Api.download(o.aid, m.videoRef);
+    else { const res = await Api.raw('veiledningVideo', { id: kap }); if (!res.ok) { const j = await res.json().catch(() => ({})); throw { code: j.code || 'error', message: j.message || 'Videoen kunne ikke hentes.' }; } blob = await res.blob(); }
     boks.innerHTML = `<video controls autoplay playsinline preload="auto" src="${URL.createObjectURL(blob)}" aria-label="Opplæringsvideo" style="width:100%;max-height:60vh;border-radius:6px;background:#000"></video>`;
   } catch (e) { el.disabled = false; el.textContent = 'Se videoen'; Toast.err(dbMsg(e)); }
 }
@@ -1600,4 +1603,6 @@ Object.assign(Actions, {
     o.sender = false; renderMain();
   }
 });
+MODULES.push({ id: 'opplaering', short: 'SMS', name: 'SMS – Opplæring', status: 'aktiv', inSms: true, desc: 'Opplæring i styringssystemet med video, kontrollspørsmål og kvittering. Bevis på kompetansekravene.' });
 ROUTES.opplaering = { group: 'client', label: 'Opplæring' };
+MOD_CLS.opplaering = 'm-sms'; ROUTE_MOD.opplaering = 'sms';
