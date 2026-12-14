@@ -1375,6 +1375,16 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await ap.evaluate(() => { S.view = 'mer'; render(); }); await ap.click('[data-act="profil"]'); await ap.waitForSelector('#pfF');
   await ap.fill('#pfT', '+47 911 22 333'); await ap.click('#pfF [type=submit]'); await ap.waitForSelector('#pfF', { state: 'detached' });
   ok(await ap.evaluate(() => S.user.phone === '+47 911 22 333' && document.querySelector('#main').textContent.includes('+47 911 22 333')), 'Min profil: telefon lagres fra appen');
+  // 1.107.0: Logg ut spør før utkast og meldinger som ikke er sendt, slettes fra telefonen. Gamle utkast ryddes bort.
+  await ap.evaluate(() => { localStorage.setItem('lubas-app-utkast-' + S.aid + '-' + S.user.id, JSON.stringify({ desc: 'Utkast fra testen', at: Date.now() })); localStorage.setItem('lubas-app-utkast-gammel-x', JSON.stringify({ desc: 'Gammelt', at: Date.now() - 20 * 864e5 })); Utkast.rydd(); });
+  ok(await ap.evaluate(() => localStorage.getItem('lubas-app-utkast-gammel-x') === null && !!Utkast.get()), 'Appen (1.107.0): utkast eldre enn 14 dager ryddes bort, nye står');
+  await ap.evaluate(() => { S.view = 'mer'; render(); }); await ap.click('#main [data-act="logout"]'); await ap.waitForSelector('#luSlett', { timeout: 10000 });
+  const luTxt = await ap.textContent('.sheet');
+  ok(luTxt.includes('utkast som ikke er sendt') && luTxt.includes('slettes det fra telefonen'), 'Appen (1.107.0): Logg ut spør før et utkast slettes fra telefonen');
+  await ap.click('.sheet [data-lukk]');
+  ok(await ap.evaluate(() => !!S.user && !!Utkast.get() && !document.querySelector('.sheet')), 'Appen (1.107.0): Avbryt beholder innloggingen og utkastet');
+  ok(await ap.evaluate(() => { const u = S.user.id; localStorage.setItem('lubas-app-utkast-annen-plass-' + u, JSON.stringify({ desc: 'x', at: Date.now() })); localStorage.setItem('lubas-app-utkast-' + S.aid + '-annen-bruker', JSON.stringify({ desc: 'y', at: Date.now() }));
+    Utkast.slettAlle(u); const igjen = Utkast.nokler(''); localStorage.removeItem('lubas-app-utkast-' + S.aid + '-annen-bruker'); return igjen.length === 1 && igjen[0].endsWith('-annen-bruker'); }), 'Appen (1.107.0): utlogging sletter bare brukerens egne utkast, på alle plasser');
   ok(ap.errs.length === 0, 'Appen: ingen feil i konsollen ' + JSON.stringify(ap.errs));
   await ap.close();
 

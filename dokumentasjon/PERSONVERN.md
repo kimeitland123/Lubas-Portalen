@@ -27,6 +27,7 @@ Ansatte og andre som kunden gir tilgang til LuBaS. Personer som er nevnt i saker
 | Bevisste overstyringer (hvem, når, regel, hva, begrunnelse, vurdering) | Egen tabell, og loggen med kjede | Oppfølging av sikkerheten i styringssystemet, underlag for ledelsens gjennomgang |
 | «Lest og forstått» per dokument | Dokumentasjonen | Dokumentstyring |
 | Hvem som vurderte et krav | Samsvarsovervåkingen | Samsvarsovervåking |
+| Utkast til «Meld fra» og meldinger som venter på nett, med bilder | Bare på brukerens telefon, i appen | Så en melding ikke går tapt uten nett. Sendes når det er nett. Utkast slettes etter 14 dager. Ved utlogging spør appen før det som ikke er sendt, slettes (1.107.0) |
 
 LuBaS skal ikke brukes til helseopplysninger eller andre særlige kategorier. Informasjon som må skjermes, holdes utenfor.
 
