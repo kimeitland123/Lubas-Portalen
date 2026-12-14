@@ -1036,6 +1036,15 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.111.0 (testfase)', date: '14.12.2026', item
   'Menyen følger rollen. Landingsplassjef, ansvarlig leder, leder for samsvarsovervåking og avdelingsleder ser sidene for sine oppgaver. Ledelse uten rolle ser hele SMS.',
   'En avdelingsleder endrer bare medlemmer og roller i sin egen avdeling. Serveren stopper endringer i andre avdelinger.',
   'Bare Master Admin og Administrator oppretter brukere.'] },
+{ v: 'LuBaS 1.109.0 (testfase)', date: '14.12.2026', items: [
+  'Bevisst overstyring for status: landingsplassen som settes i drift igjen mens en påkrevd kontroll er forfalt, eller et avvik fra en kontroll er åpent, krever en begrunnelse. Gjelder også i LuBaS APP og når et arbeid avsluttes.',
+  'Bevisst overstyring for rapportering: en sak med rapportplikt som lukkes før den er registrert som rapportert til myndigheten, krever en begrunnelse.',
+  'Bevisst overstyring for dokumenter: en kontroll som registreres etter en prosedyre som er utløpt for revisjon, ikke godkjent eller trukket tilbake, krever en begrunnelse. Gjelder også i LuBaS APP.'] },
+{ v: 'LuBaS 1.108.0 (testfase)', date: '14.12.2026', items: [
+  'Bevisst overstyring for risiko: et tiltak i en risikovurdering som settes som verifisert uten å være implementert, eller uten plan for å kontrollere effekten, krever en begrunnelse.',
+  'Bevisst overstyring for saker: lukking uten årsak, med tiltak som ikke er verifisert, eller uten vurdert effekt krever en begrunnelse. Det samme gjør tredje gang fristen for et tiltak flyttes.',
+  'Bevisst overstyring for endringer: en endring som innføres før risikovurderingen er akseptert, tiltakene er gjort, dokumentene er revidert eller arbeidet er ferdig, krever en begrunnelse.',
+  'Sak fra myndigheten lukkes fortsatt ikke før lukkedatoen fra myndigheten er registrert. Det sjekkes nå også på serveren.'] },
 { v: 'LuBaS 1.107.0 (testfase)', date: '14.12.2026', items: [
   'Logg ut i LuBaS APP prøver først å sende meldinger som venter på nett. Er noe igjen, eller finnes et utkast, spør appen før det slettes fra telefonen.',
   'Utkast eldre enn 14 dager slettes fra telefonen når appen åpnes. Før ble de bare skjult.',
