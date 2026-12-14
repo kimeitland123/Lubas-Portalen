@@ -418,6 +418,17 @@ function ark(html, onMount) {
   const lukk = () => s.remove(); s.addEventListener('click', e => { if (e.target === s || e.target.closest('[data-lukk]')) lukk(); });
   onMount && onMount(s.firstElementChild, lukk); (s.querySelector('button,input') || s).focus(); return lukk;
 }
+/* 1.109.0: bevisst overstyring i appen. Svarer serveren at handlingen krever en begrunnelse, vises det som mangler. Brukeren kan avbryte,
+   eller sende handlingen på nytt med begrunnelsen. Serveren sjekker regelen igjen, logger overstyringen og gir Safety Manager en oppgave. */
+function ovArk(er, igjen) {
+  if (!er || er.code !== 'krever_overstyring') return false;
+  ark(`<h2 style="margin:0">Fortsett likevel?</h2><div class="note warn" role="alert">${esc(er.message || '')}</div>
+    <form id="ovF" class="f" style="gap:12px"><div class="f"><label class="lbl" for="ovW">Begrunnelse</label><textarea id="ovW" class="fld" rows="3" required placeholder="Hvorfor er dette riktig nå?"></textarea>
+    <p class="hint" style="margin:0">Overstyringen logges med navnet ditt, og Safety Manager får en oppgave.</p></div>
+    <button type="submit" class="big">Fortsett likevel</button><button type="button" class="ghost" data-lukk>Avbryt</button></form>`, (b, lukk) => {
+    const f = $('#ovF', b); f.addEventListener('submit', async e => { e.preventDefault(); const why = $('#ovW', b).value.trim(); if (!why) return toast('Skriv en begrunnelse.'); lukk(); await igjen(why); }); });
+  return true;
+}
 function profil() {
   const u = S.user;
   ark(`<h2 style="margin:0">Min profil</h2><form id="pfF" class="f" style="gap:12px">
@@ -559,17 +570,18 @@ function registrer(cid) {
       if (pts.length && Object.values(vp).some(x => !x)) return toast('Vurder alle sjekkpunktene.');
       if (bad.length) { v.result = 'Avvik'; v.note = `Avvik på: ${bad.join('; ')}.${String(v.note || '').trim() ? ' ' + String(v.note).trim() : ''}`; }
       knapp.disabled = true;
-      try {
+      const kjor = async why => { try {
         await lagreSms(d => { const k = (d.checks || []).find(x => x.id === c.id); if (!k) throw { code: 'error', message: 'Kontrollen finnes ikke lenger.' }; k.records = k.records || [];
           const due0 = checkStatus(k).due || '', note = String(v.note || '').trim();
-          k.records.push({ id: nyId().slice(-6), ...(pts.length ? { pts: vp } : {}), date: v.date, by: navn(), result: v.result === 'Utført' ? 'Utført' : 'Avvik', note, debrief: String(v.debrief || '').trim(), due: due0, onTime: !due0 || v.date <= due0 });
+          k.records.push({ id: nyId().slice(-6), ...(pts.length ? { pts: vp } : {}), date: v.date, by: navn(), result: v.result === 'Utført' ? 'Utført' : 'Avvik', note, debrief: String(v.debrief || '').trim(), due: due0, onTime: !due0 || v.date <= due0, ...(why ? { ov: { why } } : {}) });
           if (v.result !== 'Utført') { const dep = (d.depts || []).find(x => x.id === k.dept) || null, id = nesteRap(d); sak = id;
             d.reports.push({ id, type: 'Farlig forhold/avvik', title: `Avvik ved ${String(k.title).toLowerCase()}`.slice(0, 90), desc: note || `Avvik funnet ved ${k.title} ${fmtD(v.date)}.`, area: dep && (dep.areas || [])[0] || 'other', date: v.date, time: new Date().toTimeString().slice(0, 5), location: '', immediate: '', severity: 'C', anonymous: false, significant: false,
               source: 'Kontroll', check: k.id, status: 'Tiltak', dept: dep ? dep.id : (((d.depts || []).find(x => (x.areas || []).includes('other'))) || {}).id || '', reporter: navn(), reporterId: S.user.id, createdBy: S.user.id, jc: { cls: '', note: '', q: {} }, capa: [], riskIds: [], inv: {}, feedback: {}, flow: [{ at: new Date().toISOString().slice(0, 16), by: navn(), what: `Avvik ved kontrollen ${k.title} (LuBaS APP)` }] }); }
           jPost(d, 'kontroll', `${k.title}: ${v.result === 'Utført' ? 'utført uten avvik' : 'utført med avvik'}`, k.id);
         }, `${c.title}: gjennomføring registrert`, c.id);
         lukk(); toast(sak ? `${c.title} er registrert. Avviket er sak ${sak}.` : `${c.title} er registrert.`); render();
-      } catch (er) { knapp.disabled = false; toast(errMsg(er)); } });
+      } catch (er) { knapp.disabled = false; if (!why && ovArk(er, kjor)) return; toast(errMsg(er)); } };
+      await kjor(''); });
   });
 }
 
@@ -642,10 +654,11 @@ function settStatus() {
     f.addEventListener('change', mode); mode();
     f.addEventListener('submit', async e => { e.preventDefault(); if (!f.reportValidity()) return; const v = Object.fromEntries(new FormData(f));
       if (v.state === 'open' && cur === 'open') return toast('Plassen er allerede i drift.');
-      try { await lagreSms(d => { const prev = (d.opStatus || { state: 'open' }).state, reason = String(v.reason || '').trim(), inv = String(v.inv || '').trim(), act = String(v.act || '').trim();
-          d.opStatus = { state: v.state, reason: v.state === 'open' ? '' : reason, since: new Date().toISOString(), by: navn(), src: null, ...(v.state === 'open' && prev !== 'open' ? { inv, act } : {}) };
-          jPost(d, 'status', v.state === 'open' ? `I drift${prev !== 'open' ? `. Undersøkelse: ${inv}. Tiltak: ${act}` : ''}` : `${OPS[v.state][0]}: ${reason}`, ''); }, 'Status for landingsplassen: ' + OPS[v.state][0]);
-        lukk(); toast('Status er lagret.'); render(); } catch (er) { toast(errMsg(er)); } });
+      const kjor = async why => { try { await lagreSms(d => { const prev = (d.opStatus || { state: 'open' }).state, reason = String(v.reason || '').trim(), inv = String(v.inv || '').trim(), act = String(v.act || '').trim();
+          d.opStatus = { state: v.state, reason: v.state === 'open' ? '' : reason, since: new Date().toISOString(), by: navn(), src: null, ...(v.state === 'open' && prev !== 'open' ? { inv, act } : {}), ...(why ? { ov: { why } } : {}) };
+          jPost(d, 'status', (v.state === 'open' ? `I drift${prev !== 'open' ? `. Undersøkelse: ${inv}. Tiltak: ${act}` : ''}` : `${OPS[v.state][0]}: ${reason}`) + (why ? ` Bevisst overstyring: ${why}` : ''), ''); }, 'Status for landingsplassen: ' + OPS[v.state][0]);
+        lukk(); toast('Status er lagret.'); render(); } catch (er) { if (!why && ovArk(er, kjor)) return; toast(errMsg(er)); } };
+      await kjor(''); });
   });
 }
 /* 1.103.0 (Liam 14.12.2026): lokale opplæringer kan kreves for vakten. Mangler bestått opplæring, advarer appen. Vakten kan likevel startes;
@@ -755,7 +768,9 @@ function arbeid(D, docs) {
 
   /* Oppgaver der jeg er ansvarlig. */
   const tasks = [], done = st => st === 'Fullført' || st === 'Verifisert';
-  reports.forEach(r => (r.capa || []).forEach(c => { if (!done(c.status) && isMineOwner(c.owner)) tasks.push({ key: 'capa:' + c.id, kind: 'Tiltak i sak', text: c.action, due: c.due, ref: r.id, set: () => { c.status = 'Fullført'; c.doneBy = navn(); c.doneAt = today(); }, move: (d, w) => moveDue(c, d, w, r) }); }));
+  /* 1.108.0: tredje gang fristen for et tiltak i en sak flyttes, er en bevisst overstyring. Serveren teller (dueN). */
+  const flyttet = c => typeof c.dueN === 'number' ? c.dueN : (c.dueLog || []).filter(x => x && x.from).length;
+  reports.forEach(r => (r.capa || []).forEach(c => { if (!done(c.status) && isMineOwner(c.owner)) tasks.push({ key: 'capa:' + c.id, kind: 'Tiltak i sak', text: c.action, due: c.due, ref: r.id, ov: c.due && flyttet(c) + 1 >= 3 ? flyttet(c) + 1 : 0, set: () => { c.status = 'Fullført'; c.doneBy = navn(); c.doneAt = today(); }, move: (d, w) => moveDue(c, d, w, r) }); }));
   (D.meetings || []).forEach(m => (m.goals || []).forEach(x => { if (!x.done && isMineOwner(x.owner)) tasks.push({ key: 'goal:' + x.id, kind: 'Mål fra møte ' + m.board, text: x.text, due: x.due, ref: m.id, set: () => { x.done = true; }, move: (d, w) => moveDue(x, d, w) }); }));
   (D.meetings || []).forEach(m => (m.actions || []).forEach(x => { if (!x.done && isMineOwner(x.owner)) tasks.push({ key: 'mact:' + x.id, kind: 'Oppgave fra møte ' + m.board, text: x.text, due: x.due, ref: m.id, set: () => { x.done = true; }, move: (d, w) => moveDue(x, d, w) }); }));
   (D.risks || []).forEach(k => (k.hazards || []).forEach(h => (h.controls || []).forEach(c => { if (!['Implementert', 'Verifisert', 'Ineffektiv', 'Foreslått'].includes(c.status) && isMineOwner(c.owner)) tasks.push({ key: 'ctl:' + k.id + ':' + c.id, kind: 'Tiltak i risikovurdering', text: c.text, due: c.due || '', ref: k.id, set: null, move: (d, w) => moveDue(c, d, w) }); })));
@@ -833,6 +848,7 @@ async function wlKjor(keys, hva, dato, why) {
 function wlFlytt(keys) {
   const { items } = arbeid(S.sms, S.docs), L = items.filter(a => keys.includes(a.key)), sen = L.map(a => a.due).filter(Boolean).sort().at(-1) || today(), forslag = addDays(sen < today() ? today() : sen, 14);
   ark(`<h2 style="margin:0">Flytt frist for ${L.length} ${L.length === 1 ? 'oppgave' : 'oppgaver'}</h2><ul style="margin:0;padding-left:18px">${L.map(a => `<li>${esc(a.text)} <span class="meta">(${a.due ? 'frist ' + fmtD(a.due) : 'ingen frist'})</span></li>`).join('')}</ul>
+    ${L.some(a => a.ov) ? `<p class="note warn">Bevisst overstyring: fristen flyttes for tredje gang eller mer for ${L.filter(a => a.ov).map(a => `«${esc(a.text)}» (${a.ov}. gang)`).join(', ')}. Begrunnelsen logges med navnet ditt, og Safety Manager får en oppgave.</p>` : ''}
     <form id="wmF" class="f" style="gap:12px"><div class="f"><label class="lbl" for="wmD">Ny frist</label><input id="wmD" name="due" type="date" class="fld" min="${today()}" value="${forslag}" required></div>
     <div class="f"><label class="lbl" for="wmW">Begrunnelse</label><textarea id="wmW" name="why" class="fld" rows="3" minlength="3" required placeholder="Hvorfor flyttes fristen? Begrunnelsen lagres i historikken."></textarea></div>
     <button type="submit" class="big">Flytt fristen</button><button type="button" class="ghost" data-lukk>Avbryt</button></form>`, (b, lukk) => {

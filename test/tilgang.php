@@ -196,7 +196,7 @@ T::sjekk($a && $a->by === 'Sara Alfa' && $a->informedHow === 'Brief', 'aksepten 
 $sk = ['id' => 'RAP-2026-090', 'title' => 'Test', 'status' => 'Tiltak', 'type' => 'Hendelse'];
 T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr($sk)])], 'bruker melder en sak');
 T::nektet($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr(array_merge($sk, ['status' => 'Lukket', 'closedBy' => 'Meg']), $sk)])], 'bruker kan ikke lukke en sak');
-$r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr(array_merge($sk, ['status' => 'Lukket', 'closedBy' => 'Noen Andre']), $sk)])], 'Safety Manager lukker saken');
+$r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['reports' => $arr(array_merge($sk, ['status' => 'Lukket', 'closedBy' => 'Noen Andre', 'closeOv' => ['why' => 'Testsak. Lukkes uten årsak (1.108.0: bevisst overstyring).']]), $sk)])], 'Safety Manager lukker saken');
 $l = array_values(array_filter($r->data->reports, fn($x) => $x->id === 'RAP-2026-090'))[0] ?? null;
 T::sjekk($l && $l->closedBy === 'Sara Alfa' && $l->closedAt === (new DateTime('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d'), 'serveren setter hvem som lukket og når');
 
@@ -205,7 +205,7 @@ T::tillatt($smB, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-b', 'patch' => $patch
 $hs = ['id' => 'RAP-2026-091', 'title' => 'Høy rest', 'status' => 'Tiltak', 'type' => 'Hendelse', 'res' => ['p' => 3, 's' => 'C']];
 T::tillatt($smB, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-b', 'patch' => $patch(['reports' => $arr($hs)])], 'Safety Manager melder en sak med høy restrisiko');
 T::nektet($smB, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-b', 'patch' => $patch(['reports' => $arr(array_merge($hs, ['status' => 'Lukket']), $hs)])], 'Safety Manager kan ikke lukke en sak med høy restrisiko');
-$r = T::tillatt($amB, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-b', 'patch' => $patch(['reports' => $arr(array_merge($hs, ['status' => 'Lukket']), $hs)])], 'ansvarlig leder lukker saken med høy restrisiko');
+$r = T::tillatt($amB, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-b', 'patch' => $patch(['reports' => $arr(array_merge($hs, ['status' => 'Lukket', 'closeOv' => ['why' => 'Testsak.']]), $hs)])], 'ansvarlig leder lukker saken med høy restrisiko');
 $l = array_values(array_filter($r->data->reports, fn($x) => $x->id === 'RAP-2026-091'))[0] ?? null;
 T::sjekk($l && $l->closedBy === 'Arne Bravo', 'serveren fører ansvarlig leder som den som lukket');
 $en = ['id' => 'END-1', 'title' => 'Ny taksebane', 'step' => 'Til godkjenning'];
@@ -423,7 +423,8 @@ T::nektet($adm, 'userMoveWork', ['id' => $uA->user['id'], 'aid' => 'lp-a', 'to' 
 $r = T::tillatt($adm, 'userMoveWork', ['id' => $uA->user['id'], 'aid' => 'lp-a', 'to' => 'u:' . $smA->user['id']], 'Master Admin flytter oppgavene');
 T::sjekk(!isset($r->data), 'flyttingen sender ikke SMS-dataene tilbake');
 $d = $smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data;
-T::sjekk(($d->tasks[0]->owner ?? '') === 'u:' . $smA->user['id'] && ($d->tasks[0]->text ?? '') === 'Hemmelig oppgave', 'oppgaven har ny eier, og ingenting ble slettet');
+$t1 = current(array_filter((array)($d->tasks ?? []), fn($t) => ($t->id ?? '') === 'T-1')) ?: null; /* 1.108.0: lukkingen over gir også en oppgave om overstyringen */
+T::sjekk(($t1->owner ?? '') === 'u:' . $smA->user['id'] && ($t1->text ?? '') === 'Hemmelig oppgave', 'oppgaven har ny eier, og ingenting ble slettet');
 T::sjekk(count($adm->kall('userOpenWork', ['id' => $uA->user['id']])) === 0, 'brukeren har ingen åpne oppgaver igjen');
 T::nektet($adm, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'adminOp' => true, 'patch' => $patch(['tasks' => ['t' => 'arr', 'id' => 'id', 'up' => [$opp], 'rm' => [], 'nw' => [], 'order' => ['T-1']]])], 'Master Admin skriver ikke i SMS, heller ikke med adminOp');
 
