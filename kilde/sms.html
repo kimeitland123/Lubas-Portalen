@@ -1106,6 +1106,22 @@ const deptRolesOf = id => (S.depts || []).filter(d => (d.reqs || []).length && i
 const userRoles = id => (S.roles || []).filter(r => holdersOf(r.id).includes(id)).concat(deptRolesOf(id));
 const reqById = qid => [...(S.roles || []).flatMap(r => r.reqs || []), ...(S.depts || []).flatMap(d => d.reqs || [])].find(q => q.id === qid);
 const compOf = (uid, qid) => (S.comps || []).find(x => x.id === uid + ':' + qid);
+/* 1.101.0: fullført opplæring i LuBaS er bevis på kravene den er koblet til (Liam 14.12.2026). Serveren regner ut hvilke krav som er oppfylt,
+   og gir bare egne tall, eller tallene for personene ledelsen og avdelingslederen ser. compEff gir den nyeste av registreringen og opplæringen. */
+let OPL_KRAV = {}, OPL_AT = 0;
+function loadOpl(force) {
+  if (!BR || !BR.opplaering || CTX.masterMode || (!force && Date.now() - OPL_AT < 60000)) return; OPL_AT = Date.now();
+  const sett = k => { if (JSON.stringify(k) !== JSON.stringify(OPL_KRAV)) { OPL_KRAV = k; if (S && view === 'org' && $('#modal').hidden) render(); } };
+  BR.opplaering.mine().then(m => { const k = {}; if (U.id) k[U.id] = (m && m.krav) || {};
+    if (m && m.oversikt) return BR.opplaering.oversikt().then(o => { ((o && o.personer) || []).forEach(p => { k[p.id] = p.krav || {}; }); sett(k); });
+    sett(k); }).catch(() => {});
+}
+const oplKrav = (uid, qid) => { const x = (OPL_KRAV[uid] || {})[qid]; return x && x.fullfort ? x : null; };
+function compEff(uid, qid) {
+  const c = compOf(uid, qid), t = oplKrav(uid, qid); if (!t) return c;
+  if (c && c.date && c.date >= t.dato) return c;
+  return {id:uid + ':' + qid, user:uid, req:qid, date:t.dato, exp:t.utloper || '', via:'opplæring i LuBaS', at:t.dato, opl:true};
+}
 /* 1.38.0: språkferdighet (ADR.OPS.B.029). Nivået styrer ny vurdering etter (d): operativt nivå hvert 4. år, utvidet nivå hvert 6. år, ekspertnivå ingen.
    Under operativt nivå oppfyller ikke kravet (a). Sertifikatet viser språk, nivå, dato og hvem som vurderte (c). */
 const LANG_LVL = {3:['Under operativt nivå (1–3)', 0], 4:['Operativt nivå (4)', 48], 5:['Utvidet nivå (5)', 72], 6:['Ekspertnivå (6)', 0]};
@@ -1122,8 +1138,9 @@ function compStatus(c, q = {}) {
   return ['Gyldig', 'ok'];
 }
 function personStatus(p) {
+  loadOpl();
   const seen = new Set();
-  const list = userRoles(p.id).flatMap(r => (r.reqs || []).map(q => ({r, q, c:compOf(p.id, q.id), st:compStatus(compOf(p.id, q.id), q)}))).filter(x => !seen.has(x.q.id) && seen.add(x.q.id));
+  const list = userRoles(p.id).flatMap(r => (r.reqs || []).map(q => ({r, q, c:compEff(p.id, q.id), st:compStatus(compEff(p.id, q.id), q)}))).filter(x => !seen.has(x.q.id) && seen.add(x.q.id));
   const req = list.filter(x => x.q.required !== false);
   return {list, req, bad:req.filter(x => x.st[1] === 'crit'), warn:req.filter(x => x.st[1] === 'warn')};
 }
@@ -1132,7 +1149,7 @@ const allReqStatus = () => (CTX.people || []).flatMap(p => personStatus(p).req.m
 function roleStatus(r) {
   const h = peopleIn(r), req = (r.reqs || []).filter(q => q.required !== false);
   if (!h.length) return {h, tone:'crit', label:'Ingen har rollen', bad:0, warn:0};
-  const sts = h.flatMap(p => req.map(q => compStatus(compOf(p.id, q.id), q)[1])), bad = sts.filter(t => t === 'crit').length, warn = sts.filter(t => t === 'warn').length;
+  const sts = h.flatMap(p => req.map(q => compStatus(compEff(p.id, q.id), q)[1])), bad = sts.filter(t => t === 'crit').length, warn = sts.filter(t => t === 'warn').length;
   return {h, bad, warn, tone:bad ? 'crit' : warn ? 'warn' : 'ok', label:bad ? `${bad} mangler eller utløpt` : warn ? `${warn} utløper snart` : 'Oppfylt'};
 }
 /* Hyppigheten som gjelder: lokal (bare strengere enn sentral) eller sentral. null = ikke fastsatt (settes lokalt) eller hendelsesstyrt. */
@@ -1880,6 +1897,7 @@ function supplierForm(x) {
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-supnew]')) supplierForm(null); });
 document.addEventListener('click', e => { const t = e.target.closest('[data-openusers]'); if (t && BR && BR.openUsers) BR.openUsers(t.dataset.openusers); });
+document.addEventListener('click', e => { if (e.target.closest('[data-oplapne]') && BR && BR.opplaering) BR.opplaering.apne(); });
 function viewComp() {
   const dp = UI.kdept || '', dept = deptById(dp), all = CTX.people || [];
   /* avdelingsleder ser bare egen avdeling; Safety Manager og lokal administrator ser alle. */
@@ -1900,6 +1918,7 @@ function viewComp() {
   ${noDept.length ? `<div class="notice warn mb-4">Disse rollene hører til en avdeling landingsplassen ikke har, og kan ikke gis til noen: ${noDept.map(r => esc(r.title)).join(', ')}.</div>` : ''}
   <div class="flex gap-1 flex-wrap mb-4" role="group" aria-label="Filtrer på avdeling">${[['', 'Alle'], ...(S.depts || []).map(d => [d.id, d.name])].map(([v, l]) => `<button type="button" class="btn btn-sm ${dp === v ? 'btn-primary' : ''}" data-kdept="${esc(v)}">${esc(l)}</button>`).join('')}</div>
   ${isEasa() && !mineOnly ? drvPanel() : ''}
+  ${BR && BR.opplaering && !CTX.masterMode ? `<div class="notice mb-4 flex flex-wrap items-center gap-3 justify-between"><span>Fullført opplæring i LuBaS (video og kontrollspørsmål) er bevis på kravene den er koblet til. Status og kvitteringer står under Opplæring.</span><button type="button" class="btn btn-sm" data-oplapne="1">Åpne opplæringen</button></div>` : ''}
   <section class="panel mb-4"><div class="panel-head"><h2>Personer</h2><span class="text-xs muted">Kravene kommer fra rollene. Klikk for å se eller registrere kompetanse.</span></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Navn</th><th>Roller</th><th>Krav oppfylt</th><th>Status</th></tr></thead><tbody>
     ${ppl.map(({p, st, rs}) => `<tr class="click" data-kuser="${esc(p.id)}" tabindex="0"><td class="font-semibold" style="white-space:nowrap">${esc(p.name)}</td>
@@ -2025,7 +2044,7 @@ function compForm(id) {
   MODAL_OK = true;
   const ed = canComp(id), dis = ed ? '' : 'disabled', seen = new Set(), rs = userRoles(id);
   const groups = rs.map(r => [r, (r.reqs || []).filter(q => !seen.has(q.id) && seen.add(q.id))]);
-  const row = q => { const c = compOf(id, q.id), st = compStatus(c, q);
+  const row = q => { const c = compOf(id, q.id), st = compStatus(compEff(id, q.id), q), opl = oplKrav(id, q.id);
     return `<div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px_150px] items-end" style="border-bottom:1px dashed var(--line);padding-bottom:8px">
       <div class="text-sm min-w-0"><div>${esc(q.name)}${q.required === false ? ' <span class="text-xs muted">(anbefalt)</span>' : ''}</div><div class="text-xs muted">${esc(q.ref || '')}${q.validMonths ? ` · gyldig ${q.validMonths} mnd` : ''}${c && c.via ? ` · overført fra ${esc(c.via)} ${fmtD(c.at)}` : c && c.by ? ` · registrert av ${esc(c.by)} ${fmtD(c.at)}` : ''}</div><div class="mt-1">${pill(st[0], st[1])}</div></div>
       <label class="fld"><span class="fld-l">Dato tatt</span><input class="inp" type="date" name="d:${esc(q.id)}" value="${esc(c ? c.date : '')}" data-vm="${q.validMonths || ''}" ${dis} aria-label="Dato tatt: ${esc(q.name)}"></label>
@@ -2035,6 +2054,7 @@ function compForm(id) {
         <label class="fld"><span class="fld-l">Vurdert av</span><input class="inp" name="i:${esc(q.id)}" value="${esc(c && c.issuer ? c.issuer : '')}" maxlength="160" placeholder="Organisasjonen som utstedte sertifikatet" ${dis} aria-label="Vurdert av: ${esc(q.name)}"></label>
         <span class="fld-h sm:col-span-3">Dato tatt er datoen for vurderingen. Utløpet regnes fra nivået: operativt hvert 4. år, utvidet hvert 6. år, ekspert uten ny vurdering (ADR.OPS.B.029(d)). Står flere språk på sertifikatet, skriv alle og velg det laveste nivået.</span></div>` : ''}
       ${compHistHtml(id, q)}
+      ${(() => { const x = (OPL_KRAV[id] || {})[q.id]; if (!x) return ''; return `<div class="text-xs sm:col-span-3">${x.fullfort ? `Bevis fra opplæring i LuBaS: fullført ${fmtD(x.dato)}${x.utloper ? `, fornyes innen ${fmtD(x.utloper)}` : ''}` : `Opplæring i LuBaS: ${x.ferdige} av ${x.moduler} fullført`} (${esc((x.titler || []).join(', '))}).</div>`; })()}
       ${!(c && c.date) ? `<label class="fld sm:col-span-3"><span class="fld-l">Ikke tatt ennå: oppfølging innen</span><input class="inp" type="date" name="f:${esc(q.id)}" value="${esc(c && c.due ? c.due : '')}" ${dis} style="max-width:200px" aria-label="Oppfølging innen: ${esc(q.name)}"><span class="fld-h">Settes når kravet ikke er oppfylt. Vises som «Oppfølging innen» til kurset er registrert; etter datoen blir det rødt.</span></label>` : ''}</div>`; };
   openModal(`Kompetanse · ${esc(p.name)}`, `<form id="kForm" class="flex flex-col gap-3">
     ${ed ? '' : '<div class="notice">Kompetansen registreres av lederen for avdelingen eller Safety Manager (eller stedfortrederne deres).</div>'}
@@ -2918,7 +2938,7 @@ function mappeOrg() {
 }
 function mappeKomp() {
   const roles = rolesInUse(), mangler = [];
-  roles.forEach(r => peopleIn(r).forEach(p => (r.reqs || []).filter(q => q.required !== false).forEach(q => { const c = compOf(p.id, q.id), st = compStatus(c, q); if (st[1] !== 'ok') mangler.push([esc(p.name), esc(r.title), esc(q.name || q.id), esc(st[0]), fmtD(compExp(q, c)) || '—']); })));
+  roles.forEach(r => peopleIn(r).forEach(p => (r.reqs || []).filter(q => q.required !== false).forEach(q => { const c = compEff(p.id, q.id), st = compStatus(c, q); if (st[1] !== 'ok') mangler.push([esc(p.name), esc(r.title), esc(q.name || q.id), esc(st[0]), fmtD(compExp(q, c)) || '—']); })));
   const ok = roles.filter(r => roleStatus(r).tone === 'ok').length;
   return `<p>${ok} av ${roles.length} roller i bruk har kompetansen i orden.</p>${tbl(['Rolle', 'Avdeling', 'Har rollen', 'Status'], roles.map(r => { const st = roleStatus(r); return [esc(r.title), esc(deptName(r.dept)) || '—', st.h.map(p => esc(p.name)).join(', ') || '—', esc(st.label)]; }))}
     <h3>Kompetanse som mangler, er utløpt eller utløper innen 30 dager (${mangler.length})</h3>${tbl(['Person', 'Rolle', 'Krav', 'Status', 'Gyldig til'], mangler)}`;
@@ -3590,7 +3610,7 @@ function riskMoveSuggest(r) { (r.riskIds || []).forEach(rid => { const k = (S.ri
    Gis rollen til noen som mangler den, må det begrunnes og ha en sluttdato (gult, logges). Mangler eller utløper kompetansen uten unntak,
    blir det rødt og én oppgave hos avdelingslederen (og landingsplassjefen når noe er utløpt): stopp fullmakten eller gi unntak. Portalen stopper aldri selv. */
 function fmGaps(pid, roleId) { const r = (S.roles || []).find(x => x.id === roleId); if (!r) return [];
-  return (r.reqs || []).filter(q => q.required !== false).map(q => ({q, st:compStatus(compOf(pid, q.id), q)})).filter(x => x.st[1] === 'crit'); }
+  return (r.reqs || []).filter(q => q.required !== false).map(q => ({q, st:compStatus(compEff(pid, q.id), q)})).filter(x => x.st[1] === 'crit'); }
 const fmExc = (u, pid) => { const e = (u.exc || {})[pid]; return e && e.until >= today() ? e : null; };
 function fmState(u, pid) { const g = fmGaps(pid, u.id); if (!g.length) return null; const e = fmExc(u, pid); return {gaps:g, exc:e, tone:e ? 'warn' : 'crit', expired:g.some(x => /Utløpt|forfalt/.test(x.st[0]))}; }
 function fmExcForm(d, u, pid, after) {
