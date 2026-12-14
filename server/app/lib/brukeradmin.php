@@ -46,6 +46,14 @@ final class Brukeradmin {
       if (in_array('opadm', $g, true) !== in_array('opadm', $n, true) && $me['rolle'] !== 'admin' && !in_array('opadm', Roller::paa($me, $a), true)) nekt('Bare Master Admin og en administrator på plassen kan gi eller ta bort funksjonen Administrator.');
       if (array_diff($n, $g)) $ny = true;
     }
+    /* Pilottest 14.12.2026: profilen styrer rollene (prosjektgrunnlaget). Ansvarlig leder finnes bare på EASA- og BSL-plasser,
+       leder for samsvarsovervåking bare på EASA-plasser. Portalen viser dem ikke ellers, og serveren stopper det samme. Bare nye roller stoppes. */
+    foreach ($plan as $a => $f) {
+      $p = Landingsplasser::profil(Landingsplasser::hent((string)$a)); $navn = (string)(felt(Landingsplasser::hent((string)$a), 'name') ?: $a);
+      $nye = array_diff($f, array_values($for[$a] ?? []));
+      if (in_array('cmm', $nye, true) && !$p['easa']) feil('invalid', "Leder for samsvarsovervåking (Compliance Monitoring Manager) finnes bare på EASA-sertifiserte plasser. $navn er ikke EASA-sertifisert.");
+      if (in_array('am', $nye, true) && !$p['easa'] && !$p['bsl']) feil('invalid', "Ansvarlig leder finnes bare på EASA-sertifiserte plasser og plasser med nasjonal godkjenning (BSL). På $navn er landingsplassjefen øverste leder (forskriften § 6).");
+    }
     /* K10: en rolle registreres med henvisning til dokumentet der den er utpekt (manual, utnevnelse eller bestilling). */
     if ($ny && trim((string)felt($b, 'henvisning', '')) === '') feil('invalid', 'Skriv hvilket dokument rollen er utpekt i, for eksempel «Flyplassmanual kap. 1.3».');
     return $plan;
