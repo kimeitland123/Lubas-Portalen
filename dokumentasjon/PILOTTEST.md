@@ -1,8 +1,8 @@
-# Testliste for første pilot (LuBaS 1.97.0)
+# Testliste for første pilot (LuBaS 1.99.0)
 
 Kryss av etter hvert. Skriv ned det som ikke virker, med plass, rolle og hva du trykket på. Bruk gjerne skjermbilder. Ingen passord eller innloggingsdata i det du sender.
 
-Gjør oppdateringen etter `OPPDATERING.md` først. Nederst i menyen skal det stå **LuBaS 1.97.0 (testfase)**.
+Gjør oppdateringen etter `OPPDATERING.md` først. Nederst i menyen skal det stå **LuBaS 1.99.0 (testfase)**.
 
 ## Før du starter
 
@@ -123,17 +123,33 @@ Ta en stikkprøve. Hver modul skal åpne, lagre og vise henvisning til regelverk
 
 ## 12. LuBaS APP (`eitlandgruppen.no/intern/app/`)
 
-- [ ] Logg inn på telefonen og legg appen på hjemskjermen.
-- [ ] Startsiden viser status og «Venter på deg».
+Gjør punktene med én vanlig bruker og én Safety Manager, på Bravo (EASA), Charlie (militær og EASA) og Delta (BSL). Alfa (heli) testes i neste avsnitt.
+
+- [ ] Logg inn på telefonen med e-post, passord og tofaktor. Legg appen på hjemskjermen.
+- [ ] Under **Mer** står **LuBaS APP 1.99.0**. Står det et eldre nummer, lukker du appen helt og åpner den igjen.
+- [ ] Startsiden viser status og «Venter på deg». Lange lister kan rulles, og ingenting er kuttet.
+- [ ] Åpne **Min oversikt** i portalen på PC-en for samme bruker og plass. «Venter på deg» i appen har de samme oppgavene og de samme gruppene (Over frist, Neste 7 dager osv.). Ledelsen ser i tillegg lenken til portalen for oppgaver i andre moduler.
+- [ ] Trykk et område (for eksempel **Saker**). Bare det området vises.
+- [ ] Kryss av to egne oppgaver og trykk **Meld 2 fullført**, så en gang til for å bekrefte. Oppgavene er borte fra listen, og saksloggen i portalen har én linje per oppgave.
+- [ ] Som Safety Manager: kryss av en oppgave og trykk **Flytt frist for 1**. Uten begrunnelse stopper det. Med begrunnelse flyttes fristen, og den gamle står i historikken.
+- [ ] Som lesetilgang: «Venter på deg» vises, men uten avkrysning, «Meld fra» og «Meld fullført».
+- [ ] Fanene **Start**, **Inspeksjon**, **Kalender**, **Dokumenter** og **Mer** vises på alle plassene.
+- [ ] **Inspeksjon → Registrer inspeksjon** på en kontroll med sjekkpunkter. Hvert punkt må vurderes. Sett ett punkt til **Avvik**. Avviket blir en sak med punktet i merknaden.
+- [ ] Registrer samme kontroll igjen. Avviket fra forrige gang vises øverst.
+- [ ] Status på flyplass vises i toppen, men endres i portalen (med sjekklistene for EASA og BSL).
 - [ ] **Meld fra** med bilde. Saken kommer i SMS med deg som rapportør.
 - [ ] Skriv litt, lukk appen og åpne igjen. Utkastet er der.
 - [ ] Slå på flymodus og send en melding. Slå av flymodus. Meldingen sendes én gang.
+- [ ] **Dokumenter** åpner et godkjent dokument. Et dokument som må leses, står også i «Venter på deg».
 
 ## 13. Heli-utgaven (`eitlandgruppen.no/intern/heli/`)
 
 - [ ] Appen åpner på Alfa med merket «Heli».
 - [ ] **Start vakten**. Vakten står i journalen i portalen. **Avslutt vakten**.
 - [ ] **Sett status** til «I drift med restriksjoner» med årsak. Portalen viser samme status.
+- [ ] Som vanlig bruker uten vakten: **Sett status** sier at bare ledelsen eller den som har vakten kan endre status. Serveren stopper det også (1.99.0).
+- [ ] Som vanlig bruker: **Sektorer** viser sektorene, men ingen knapp for å endre dem.
+- [ ] En annen bruker trykker **Ta over vakten**. Den første ser at vakten er tatt over og kan ikke lenger endre status.
 - [ ] **Registrer inspeksjon** med avvik. Avviket blir en sak.
 - [ ] **Før flyging** viser status, sektorer, siste inspeksjon og vær, og at LuBaS ikke gir klarering.
 

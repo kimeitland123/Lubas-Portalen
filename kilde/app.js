@@ -64,7 +64,7 @@ const Utkast = {
 };
 
 /* ---------- Tilstand ---------- */
-const S = { user: null, airports: {}, aid: '', sms: null, ver: '', view: 'start', cal: null, docs: null, weather: null, ko: 0, msg: '', loading: false };
+const S = { user: null, airports: {}, staff: {}, meta: {}, aid: '', sms: null, ver: '', view: 'start', cal: null, docs: null, weather: null, ko: 0, msg: '', loading: false };
 const FUNC_LED = ['smgr', 'lpsjef', 'am', 'cmm'];
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
@@ -107,7 +107,7 @@ function header() {
 function footer() {
   const tab = (v, l, p) => `<button type="button" class="tab" data-go="${v}" ${S.view === v ? 'aria-current="page"' : ''}>${ico(p)}${l}</button>`;
   return `<div class="foot">${canWrite() ? `<button type="button" class="big" data-act="meld">${ico(I.pluss, 'var(--accent)')}Meld fra</button>` : ''}
-    <nav class="tabs" aria-label="Hovedmeny">${tab('start', 'Start', I.start)}${heli() ? tab('inspeksjon', 'Inspeksjon', I.ok) : ''}${tab('kalender', 'Kalender', I.cal)}${heli() ? '' : tab('dok', 'Dokumenter', I.doc)}${tab('mer', 'Mer', I.mer)}</nav></div>`;
+    <nav class="tabs" aria-label="Hovedmeny">${tab('start', 'Start', I.start)}${tab('inspeksjon', 'Inspeksjon', I.ok)}${tab('kalender', 'Kalender', I.cal)}${tab('dok', 'Dokumenter', I.doc)}${tab('mer', 'Mer', I.mer)}</nav></div>`;
 }
 function render() {
   if (!S.user) return;
@@ -135,11 +135,11 @@ function wVaer() {
     <div class="meta">Bare til orientering. Kilde: ${esc(w.kilde || 'Meteorologisk institutt')}</div></div>`;
 }
 function wKalender() {
-  const t = today(), xs = calHere().filter(x => x.date > t && x.date <= addDays(t, 14)).slice(0, 6);
+  const t = today(), xs = calHere().filter(x => x.date > t && x.date <= addDays(t, 14));
   return `<h2>Kalender · neste 14 dager</h2>${xs.length ? xs.map(calCard).join('') : '<p class="empty">Ingenting de neste 14 dagene.</p>'}`;
 }
 function wMeldinger() {
-  const xs = mineRapporter().filter(r => r.status !== 'Lukket').slice(0, 5), q = S.ko;
+  const xs = mineRapporter().filter(r => r.status !== 'Lukket'), q = S.ko;
   return `<h2>Mine meldinger</h2>${q ? `<div class="note warn">${q} ${q === 1 ? 'melding venter' : 'meldinger venter'} på nett. ${q === 1 ? 'Den sendes' : 'De sendes'} når telefonen har nett.</div>` : ''}
     ${xs.length ? xs.map(r => { const s = RST[r.status] || [r.status, 'c-muted']; return `<div class="card"><div class="t"><strong>${esc(r.title || r.type)}</strong><span class="chip ${s[1]}">${esc(s[0])}</span></div><div class="meta">${esc(r.id)} · meldt ${fmtD(r.date)}</div></div>`; }).join('') : '<p class="empty">Ingen meldinger under behandling.</p>'}`;
 }
@@ -158,11 +158,10 @@ function wLedelse() {
 function viewStart() {
   if (!S.sms) return S.loading ? '<p class="empty">Henter …</p>' : `<p class="empty">${esc(S.msg || 'Ingen data for landingsplassen ennå.')}</p>`;
   const t = today(), u = Utkast.get();
-  const venter = calHere().filter(x => x.date <= addDays(t, 2));
   const W = { vaer: wVaer, kalender: wKalender, meldinger: wMeldinger, inspeksjon: wInspeksjon, ledelse: wLedelse };
   return (u && canWrite() ? `<button type="button" class="note" data-act="meld" style="border:0;text-align:left;cursor:pointer">${ico(I.doc, '#1D3447', 18)}Du har et utkast fra ${fmtD(new Date(u.at).toISOString())}. Trykk for å fortsette.</button>` : '')
     + (heli() ? heliStart() : '')
-    + `<h2>Venter på deg</h2>${venter.length ? venter.map(calCard).join('') : '<p class="empty">Ingenting venter på deg nå.</p>'}`
+    + wlHtml()
     + startCfg().filter(x => x.on && W[x.id]).map(x => W[x.id]()).join('')
     + `<button type="button" class="ghost" data-act="tilpass" style="align-self:flex-start;margin-top:8px">Tilpass startsiden</button>`;
 }
@@ -190,7 +189,7 @@ function viewMer() {
     <h2 class="gh">Min profil</h2><div class="grp"><button type="button" class="ln" data-act="profil">Navn og telefon<span>${esc(u.phone || 'Ingen telefon')}</span></button><a class="ln" href="../index.php">Endre e-post<span>I portalen, under Min profil</span></a></div>
     <h2 class="gh">Startsiden</h2><div class="grp"><button type="button" class="ln" data-act="tilpass">Tilpass startsiden<span>${startCfg().filter(x => x.on).length} valgt</span></button></div>
     <h2 class="gh">Varsler på e-post</h2><div class="grp">${u.mailPrefs ? APP_MAIL_PREFS.filter(x => !x[2] || u.role === 'mgmt').map(([k, t]) => `<button type="button" class="ln" data-act="mailPref" data-t="${esc(k)}" role="switch" aria-checked="${u.mailPrefs[k] !== false}">${esc(t)}<div class="sw ${u.mailPrefs[k] === false ? 'off' : ''}"></div></button>`).join('') : `<button type="button" class="ln" data-act="mailNotify" role="switch" aria-checked="${u.mailNotify !== false}">E-post dagen før en frist<div class="sw ${u.mailNotify === false ? 'off' : ''}"></div></button>`}</div><p class="hint">Høyst én e-post om dagen. Den sier ikke hva saken gjelder.</p>
-    ${heli() ? `<h2 class="gh">Heli</h2><div class="grp"><button type="button" class="ln" data-act="natt" role="switch" aria-checked="${NATT}">Nattmodus<div class="sw ${NATT ? '' : 'off'}"></div></button><button type="button" class="ln" data-go="dok">Dokumenter</button><button type="button" class="ln" data-go="sektorer">Sektorer</button></div>` : ''}
+    ${heli() ? `<h2 class="gh">Heli</h2><div class="grp"><button type="button" class="ln" data-act="natt" role="switch" aria-checked="${NATT}">Nattmodus<div class="sw ${NATT ? '' : 'off'}"></div></button><button type="button" class="ln" data-go="sektorer">Sektorer</button></div>` : ''}
     <h2 class="gh">Konto</h2><div class="grp"><button type="button" class="ln" data-act="spraak">Språk i «Meld fra»<span>${EN ? 'English' : 'Norsk'}</span></button><a class="ln" href="../index.php">Åpne hele portalen<span>Bytt passord, veiledning</span></a></div>
     <h2 class="gh">Hjelp</h2><div class="grp"><a class="ln" href="../index.php#hjelp">Veiledning</a><button type="button" class="ln red" data-act="logout">Logg ut</button></div>
     <p class="hint" style="margin-top:12px">LuBaS APP __VER__</p>`;
@@ -334,7 +333,7 @@ const settNatt = () => { document.documentElement.classList.toggle('natt', NATT)
 const navn = () => S.user.name || S.user.email;
 const vakt = () => (S.sms && S.sms.heliVakt && S.sms.heliVakt.uid) ? S.sms.heliVakt : null;
 const harVakt = () => { const v = vakt(); return !!v && v.uid === S.user.id; };
-const kanStatus = () => canWrite() && (isLed() || harVakt());
+const kanStatus = () => canWrite() && heli() && (isLed() || harVakt()); /* Flyplass: status endres i portalen, med sjekklistene for EASA og BSL */
 const fmtDT = v => { if (!v) return ''; const d = new Date(v); return isNaN(d) ? String(v) : d.toLocaleString('nb-NO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
 const daysSince = d => Math.round((new Date(today() + 'T12:00:00') - new Date(d + 'T12:00:00')) / 864e5);
 const nyId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -416,24 +415,36 @@ function viewInspeksjon() {
   return `<h2>Inspeksjon</h2><p class="hint">Kontrollene for plassen. Det som haster, står først.</p>${xs.length ? xs.map(({ c, s }) => `<div class="card"><div class="t"><strong>${esc(c.title)}</strong><span class="chip ${chip[s.tone]}">${esc(s.label)}</span></div>
     <div class="meta">${s.last ? 'Sist ' + fmtD(s.last) : 'Ikke registrert'}${s.due ? ' · frist ' + fmtD(s.due) : ''}</div>${canWrite() ? `<button type="button" class="ghost" data-reg="${esc(c.id)}" style="align-self:flex-start">Registrer inspeksjon</button>` : ''}</div>`).join('') : '<p class="empty">Ingen kontroller er satt opp ennå. Det gjøres i portalen.</p>'}`;
 }
+/* 1.99.0: sjekkpunktene (1.84.0) og avvikene fra forrige gjennomføring (1.85.0) også i appen, på alle profiler. Samme regel som i SMS:
+   hvert punkt vurderes, og avvik på et punkt gir avvik på kontrollen og en sak, med punktene i merknaden. */
+const CK_PT = [['', 'Velg'], ['ok', 'I orden'], ['avvik', 'Avvik'], ['na', 'Ikke aktuelt']];
+const ckPoints = c => [...((c && c.points) || []), ...((c && c.localPts) || [])].filter(p => Array.isArray(p) && p[0] && p[1]);
 function registrer(cid) {
   const c = kontroller().find(x => x.id === cid); if (!c || !canWrite()) return;
+  const pts = ckPoints(c), L = [...(c.records || [])].filter(r => r.pts).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0], bad0 = L ? pts.filter(([k]) => L.pts[k] === 'avvik').map(([, l]) => l) : [];
   ark(`<h2 style="margin:0">${esc(c.title)}</h2><form id="rgF" class="f" style="gap:12px">
     <div class="f"><label class="lbl" for="rgD">Dato</label><input id="rgD" name="date" type="date" class="fld" value="${today()}" max="${today()}" required></div>
+    ${bad0.length ? `<div class="note warn">Forrige gjennomføring ${fmtD(L.date)} hadde avvik på: ${esc(bad0.join('; '))}. Se om det er rettet.</div>` : ''}
+    ${pts.length ? `<fieldset class="f box" id="rgPts" style="gap:10px"><legend class="lbl">Sjekkpunkter</legend>${pts.map(([k, l], i) => `<div class="f" style="gap:4px"><label class="lbl" style="font-weight:400" for="rgP${i}">${esc(l)}</label><select id="rgP${i}" class="fld" name="pt:${esc(k)}" required>${CK_PT.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>`).join('')}</fieldset>` : ''}
     <div class="f"><span class="lbl">Resultat</span><label class="box chk"><input type="radio" name="result" value="Utført" checked>Utført uten avvik</label><label class="box chk"><input type="radio" name="result" value="Avvik">Utført med avvik</label></div>
     <div class="note warn" id="rgAv" hidden>Avviket blir en sak automatisk. Skriv hva du fant.</div>
     <div class="f"><label class="lbl" for="rgN">Merknad</label><textarea id="rgN" name="note" class="fld" rows="3"></textarea></div>
     ${c.debrief ? '<div class="f"><label class="lbl" for="rgDb">Evaluering og debrief</label><textarea id="rgDb" name="debrief" class="fld" rows="3" required></textarea></div>' : ''}
     <button type="submit" class="big">Registrer</button><button type="button" class="ghost" data-lukk>Avbryt</button></form>`, (b, lukk) => {
-    const f = $('#rgF', b); f.addEventListener('change', () => { const av = f.result.value === 'Avvik'; $('#rgAv', b).hidden = !av; $('#rgN', b).required = av; });
-    f.addEventListener('submit', async e => { e.preventDefault(); if (!f.reportValidity()) return; const v = Object.fromEntries(new FormData(f)), knapp = f.querySelector('[type=submit]'); knapp.disabled = true; let sak = '';
+    const f = $('#rgF', b); f.addEventListener('change', e => { if (e.target.name && e.target.name.startsWith('pt:') && e.target.value === 'avvik') f.result.value = 'Avvik';
+      const av = f.result.value === 'Avvik'; $('#rgAv', b).hidden = !av; $('#rgN', b).required = av && !$$('#rgPts select', b).some(x => x.value === 'avvik'); });
+    f.addEventListener('submit', async e => { e.preventDefault(); if (!f.reportValidity()) return; const v = Object.fromEntries(new FormData(f)), knapp = f.querySelector('[type=submit]'); let sak = '';
+      const vp = {}, bad = []; pts.forEach(([k, l]) => { const x = v['pt:' + k]; vp[k] = CK_PT.some(([y]) => y && y === x) ? x : ''; if (vp[k] === 'avvik') bad.push(l); });
+      if (pts.length && Object.values(vp).some(x => !x)) return toast('Vurder alle sjekkpunktene.');
+      if (bad.length) { v.result = 'Avvik'; v.note = `Avvik på: ${bad.join('; ')}.${String(v.note || '').trim() ? ' ' + String(v.note).trim() : ''}`; }
+      knapp.disabled = true;
       try {
         await lagreSms(d => { const k = (d.checks || []).find(x => x.id === c.id); if (!k) throw { code: 'error', message: 'Kontrollen finnes ikke lenger.' }; k.records = k.records || [];
           const due0 = checkStatus(k).due || '', note = String(v.note || '').trim();
-          k.records.push({ id: nyId().slice(-6), date: v.date, by: navn(), result: v.result === 'Utført' ? 'Utført' : 'Avvik', note, debrief: String(v.debrief || '').trim(), due: due0, onTime: !due0 || v.date <= due0 });
+          k.records.push({ id: nyId().slice(-6), ...(pts.length ? { pts: vp } : {}), date: v.date, by: navn(), result: v.result === 'Utført' ? 'Utført' : 'Avvik', note, debrief: String(v.debrief || '').trim(), due: due0, onTime: !due0 || v.date <= due0 });
           if (v.result !== 'Utført') { const dep = (d.depts || []).find(x => x.id === k.dept) || null, id = nesteRap(d); sak = id;
             d.reports.push({ id, type: 'Farlig forhold/avvik', title: `Avvik ved ${String(k.title).toLowerCase()}`.slice(0, 90), desc: note || `Avvik funnet ved ${k.title} ${fmtD(v.date)}.`, area: dep && (dep.areas || [])[0] || 'other', date: v.date, time: new Date().toTimeString().slice(0, 5), location: '', immediate: '', severity: 'C', anonymous: false, significant: false,
-              source: 'Kontroll', check: k.id, status: 'Tiltak', dept: dep ? dep.id : '', reporter: navn(), reporterId: S.user.id, createdBy: S.user.id, jc: { cls: '', note: '', q: {} }, capa: [], riskIds: [], inv: {}, feedback: {}, flow: [{ at: new Date().toISOString().slice(0, 16), by: navn(), what: `Avvik ved kontrollen ${k.title} (LuBaS APP)` }] }); }
+              source: 'Kontroll', check: k.id, status: 'Tiltak', dept: dep ? dep.id : (((d.depts || []).find(x => (x.areas || []).includes('other'))) || {}).id || '', reporter: navn(), reporterId: S.user.id, createdBy: S.user.id, jc: { cls: '', note: '', q: {} }, capa: [], riskIds: [], inv: {}, feedback: {}, flow: [{ at: new Date().toISOString().slice(0, 16), by: navn(), what: `Avvik ved kontrollen ${k.title} (LuBaS APP)` }] }); }
           jPost(d, 'kontroll', `${k.title}: ${v.result === 'Utført' ? 'utført uten avvik' : 'utført med avvik'}`, k.id);
         }, `${c.title}: gjennomføring registrert`, c.id);
         lukk(); toast(sak ? `${c.title} er registrert. Avviket er sak ${sak}.` : `${c.title} er registrert.`); render();
@@ -523,6 +534,165 @@ async function vaktEndre(start) {
     toast(start ? 'Du har vakten.' : 'Vakten er avsluttet.'); render(); } catch (er) { toast(errMsg(er)); }
 }
 
+/* ---------- Arbeidslisten «Venter på deg» (1.99.0): samme liste som Min oversikt i portalen (1.97.0 og 1.98.0) ----------
+   Samme kilder, nøkler, områder, grupper etter frist og rekkefølge som i SMS (waitingForMe, myTasks og varslene i kilde/sms.html).
+   Listen bygges av dataene serveren sender for den åpne plassen med brukerens egen tilgang. Endringer lagres med modPatch, og serveren sjekker tilgangen.
+   Oppgavene som bare gjelder ledelsens drift (NOTAM, kjøretøy, FOD, fullmakter, prosedyrer, oppgaver i andre moduler og lignende) vises i portalen. */
+const WL_CATS = [['sak', 'Saker'], ['risiko', 'Risiko'], ['drift', 'Drift og kontroller'], ['dok', 'Dokumenter'], ['mote', 'Møter og revisjoner'], ['modul', 'Andre moduler'], ['annet', 'Øvrige']];
+const WL_GROUPS = ['Over frist', 'Neste 7 dager', 'Neste 30 dager', 'Senere', 'Uten frist'];
+const WL_PREFIX = { step: 'sak', capa: 'sak', fb: 'sak', eff: 'sak', inbox: 'sak', closed: 'sak', deleted: 'sak', ctl: 'risiko', rmove: 'risiko', rrev: 'risiko', orm: 'risiko',
+  ck: 'drift', drill: 'drift', doc: 'dok', rev: 'dok', msg: 'dok', goal: 'mote', mact: 'mote', revf: 'mote', meet: 'mote' };
+const wlCat = key => WL_PREFIX[String(key || '').split(/[:-]/)[0]] || 'annet';
+const wlGroup = (it, t = today()) => !it.due ? (it.tone === 'crit' ? 0 : 4) : it.due < t ? 0 : it.due <= addDays(t, 7) ? 1 : it.due <= addDays(t, 30) ? 2 : 3;
+const FRIST_STD = { mottak: 2, tiltak: 30, eval: 14, close: 14, chain: 1, propEval: 30, propClose: 14, feedback: 14, effect: 90 };
+const FB_FRA = '2026-12-11', MOTTAK_FRA = '2026-12-12';
+const LPS_KINDS = /godkjenning|Sikkerhetsmål|Fullmakt|Varslingsøvelse|Risiko|aksept|Prosedyre trukket|Ny versjon/i;
+const T_NAME = { I: 'Intolerabel', H: 'Høy', T: 'Tolerabel', A: 'Akseptabel' };
+const stamp = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+const inPer = p => { const t = today(); return !p || ((!p.from || p.from <= t) && (!p.to || p.to >= t)); };
+let WL_UI = { cat: '', sel: [] };
+
+/* Bygger listen av ett SMS-register (D). Brukes både til visning og på nyeste data rett før lagring. */
+function arbeid(D, docs) {
+  D = D || {}; const U = S.user || {}, uid = U.id || '', t = today(), out = [], ppl = ((S.staff || {})[S.aid]) || [], UF = funcsHere();
+  const reports = D.reports || [], depts = D.depts || [];
+  const depOn = (id, per) => !!id && inPer(per);
+  const deptDep = d => d && depOn(d.deputy, { from: d.deputyFrom, to: d.deputyTo }) ? d.deputy : '';
+  const funcDep = f => { const id = (D.deputies || {})[f]; return depOn(id, (D.deputiesP || {})[f]) ? id : ''; };
+  const isDep = f => !!uid && funcDep(f) === uid;
+  const ledDepts = () => depts.filter(d => uid && (d.leader === uid || deptDep(d) === uid));
+  const myDepts = () => depts.filter(d => uid && ((d.members || []).includes(uid) || d.leader === uid || d.deputy === uid || (d.duties || []).some(u => (u.holders || []).includes(uid))));
+  const inDeptU = (d, id) => !!d && ((d.members || []).includes(id) || d.leader === id || d.deputy === id || (d.duties || []).some(u => (u.holders || []).includes(id)));
+  const fu = U.full, full = !!fu && fu.on !== false && inPer(fu);
+  const sm = UF.includes('smgr') || isDep('smgr'), lps = UF.includes('lpsjef') || isDep('lpsjef'), am = UF.includes('am') || isDep('am'), cmm = UF.includes('cmm') || isDep('cmm'), dlead = ledDepts().length > 0;
+  const P = { sm, lps, am, cmm, dlead, full, adm: sm, lead: sm || lps || am || cmm || dlead || full };
+  const deptById = id => depts.find(d => d.id === id);
+  const airside = () => [...new Set(depts.filter(d => d.airside).flatMap(d => [d.leader, d.deputy, ...(d.members || []), ...(d.duties || []).flatMap(u => u.holders || [])]).filter(Boolean))];
+  const holdersOf = id => id === 'c-airside' ? airside() : id === 'c-e-alle' ? ppl.map(p => p.id) : [...new Set(depts.flatMap(d => (d.duties || []).filter(u => u.id === id).flatMap(u => u.holders || [])))];
+  const isRef = v => /^[urfld]:./.test(String(v || ''));
+  function whoUsers(v) {
+    if (!isRef(v)) return []; const k = v[0], id = v === 'f:opsjef' ? 'smgr' : v.slice(2), o = new Set();
+    const addUser = u => { if (!u) return; o.add(u); depts.forEach(d => { if (d.leader === u && deptDep(d)) o.add(deptDep(d)); }); const p = ppl.find(x => x.id === u); (p && p.funcs || []).forEach(f => { if (funcDep(f)) o.add(funcDep(f)); }); };
+    if (k === 'u') addUser(id);
+    else if (k === 'r') holdersOf(id).forEach(u => o.add(u));
+    else if (k === 'f') { ppl.filter(p => (p.funcs || []).includes(id)).forEach(p => o.add(p.id)); if (funcDep(id)) o.add(funcDep(id)); }
+    else if (k === 'd') { const d = deptById(id); if (d) [d.leader, deptDep(d), ...(d.members || []), ...(d.duties || []).flatMap(u => u.holders || [])].filter(Boolean).forEach(u => o.add(u)); }
+    else (id === '*' ? depts.filter(d => !d.mgmt) : [deptById(id)]).forEach(d => { if (d) { if (d.leader) o.add(d.leader); if (deptDep(d)) o.add(deptDep(d)); } });
+    return [...o];
+  }
+  const isMineOwner = o => !!o && !!uid && isRef(o) && whoUsers(o).includes(uid);
+  const isMyReport = r => !!((uid && (r.reporterId === uid || r.createdBy === uid)) || (!r.reporterId && U.name && r.reporter === U.name));
+  const hasFunc = f => ppl.some(p => (p.funcs || []).includes(f)) || !!(D.deputies || {})[f];
+  const isLead = d => !!d && !!uid && (d.leader === uid || deptDep(d) === uid);
+  const isProp = r => r.type === 'Forbedringsforslag';
+  const repDept = r => r.dept ? deptById(r.dept) : null;
+  const takenByMe = r => !!uid && r.takenBy === uid;
+  const tol = (p, s) => T_NAME[((D.matrix || {}).cells || {})[p + s]] || 'Tolerabel';
+  const isHigh = r => !!(r.res && r.res.p && r.res.s) && ['Høy', 'Intolerabel'].includes(tol(r.res.p, r.res.s));
+  const isTop = () => !!(P.lps || P.am);
+  const canTiltak = r => { if (takenByMe(r)) return true; const d = repDept(r); return isLead(d) || (P.sm && !(d && d.leader)); };
+  const canCloseR = r => { if (isHigh(r)) return isTop(); if (takenByMe(r) || isTop()) return true; if (!hasFunc('lpsjef') && P.sm) return true; const d = repDept(r); return !isProp(r) && !!d && d.canClose && isLead(d); };
+  const needsMottak = r => !r.mottak && !isProp(r) && r.status !== 'Lukket' && String(r.date || '') >= MOTTAK_FRA;
+  const frister = () => ({ ...FRIST_STD, ...(((S.meta || {}).smsmaster || {}).frist || {}) });
+  const stepInfo = r => { if (r.status === 'Lukket') return null; const fl = r.flow || [], at0 = [...fl].reverse().find(x => x.status) || fl[0] || {}, f = frister(), at = String(at0.at || r.date || t).slice(0, 10), prop = isProp(r);
+    const days = r.status === 'Mottak' ? f.mottak : r.status === 'Tiltak' ? f.tiltak : r.status === 'Evaluering' ? (prop ? f.propEval : f.eval) : (prop ? f.propClose : f.close); let due = addDays(at, days);
+    if (r.status === 'Tiltak') { const late = (r.capa || []).map(c => c.due).filter(Boolean).sort().at(-1); if (late && late > due) due = late; } return { due, over: due < t }; };
+  const moveDue = (o, d, why, r) => { const fra = o.due || ''; o.due = d; (o.dueLog = o.dueLog || []).push({ from: fra, to: d, at: stamp(), by: navn(), why });
+    if (r) (r.flow = r.flow || []).push({ at: stamp(), by: navn(), what: `Frist for tiltaket «${o.action || o.text || ''}» flyttet fra ${fra ? fmtD(fra) : 'ingen frist'} til ${fmtD(d)}. Begrunnelse: ${why}` }); };
+
+  /* Saker som venter på mitt steg i rapportflyten. */
+  reports.filter(r => ((r.status === 'Mottak' || needsMottak(r)) && P.sm) || (r.status === 'Tiltak' && canTiltak(r)) || (r.status === 'Evaluering' && P.sm) || (r.status === 'Til lukking' && canCloseR(r)))
+    .sort((a, b) => String(a.date + a.time).localeCompare(String(b.date + b.time)))
+    .forEach(r => { const si = stepInfo(r) || {}; out.push({ key: 'step:' + r.id, due: si.due || '', tone: si.over ? 'crit' : '', text: `${r.id} ${r.title || ''}`, kind: 'Sak i ditt steg: ' + r.status, ref: r.id }); });
+
+  /* Oppgaver der jeg er ansvarlig. */
+  const tasks = [], done = st => st === 'Fullført' || st === 'Verifisert';
+  reports.forEach(r => (r.capa || []).forEach(c => { if (!done(c.status) && isMineOwner(c.owner)) tasks.push({ key: 'capa:' + c.id, kind: 'Tiltak i sak', text: c.action, due: c.due, ref: r.id, set: () => { c.status = 'Fullført'; c.doneBy = navn(); c.doneAt = today(); }, move: (d, w) => moveDue(c, d, w, r) }); }));
+  (D.meetings || []).forEach(m => (m.goals || []).forEach(x => { if (!x.done && isMineOwner(x.owner)) tasks.push({ key: 'goal:' + x.id, kind: 'Mål fra møte ' + m.board, text: x.text, due: x.due, ref: m.id, set: () => { x.done = true; }, move: (d, w) => moveDue(x, d, w) }); }));
+  (D.meetings || []).forEach(m => (m.actions || []).forEach(x => { if (!x.done && isMineOwner(x.owner)) tasks.push({ key: 'mact:' + x.id, kind: 'Oppgave fra møte ' + m.board, text: x.text, due: x.due, ref: m.id, set: () => { x.done = true; }, move: (d, w) => moveDue(x, d, w) }); }));
+  (D.risks || []).forEach(k => (k.hazards || []).forEach(h => (h.controls || []).forEach(c => { if (!['Implementert', 'Verifisert', 'Ineffektiv', 'Foreslått'].includes(c.status) && isMineOwner(c.owner)) tasks.push({ key: 'ctl:' + k.id + ':' + c.id, kind: 'Tiltak i risikovurdering', text: c.text, due: c.due || '', ref: k.id, set: null, move: (d, w) => moveDue(c, d, w) }); })));
+  (D.inbox || []).forEach(m => { if (m.status === 'Oppgave' && m.task && !m.task.done && isMineOwner(m.task.owner)) tasks.push({ key: 'inbox:' + m.id, kind: 'Sikkerhetsmelding fra ' + (m.fromName || 'annen landingsplass'), text: m.title, due: m.task.due, ref: '', set: () => { m.task.done = true; }, move: (d, w) => moveDue(m.task, d, w) }); });
+  (D.revs || []).forEach(v => (v.findings || []).forEach(f => { if (f.kind === 'Observasjon' && f.owner && !f.done && isMineOwner(f.owner)) tasks.push({ key: 'revf:' + f.id, kind: 'Oppgave fra revisjon', text: f.text, due: f.due, ref: v.id, set: () => { f.done = true; }, move: (d, w) => moveDue(f, d, w) }); }));
+  (D.tasks || []).forEach(x => { if (!x.done && isMineOwner(x.owner)) tasks.push({ key: 'task:' + x.id, kind: x.src ? 'Fra prosedyre ' + x.src.title : 'Oppgave', text: x.text, due: x.due, ref: x.id, set: () => { x.done = true; x.doneAt = today(); x.doneBy = U.name || ''; }, move: (d, w) => moveDue(x, d, w) }); });
+  if (P.sm) { const f = frister();
+    reports.forEach(r => { if (r.date >= FB_FRA && !(r.feedback || {}).date && (r.reporter || r.reporterId)) tasks.push({ key: 'fb:' + r.id, kind: 'Gi tilbakemelding til den som meldte', text: r.title, due: addDays(r.date, f.feedback), ref: r.id });
+      (r.capa || []).forEach(c => { if (c.status === 'Fullført' && c.doneAt && c.doneAt >= FB_FRA) tasks.push({ key: 'eff:' + c.id, kind: 'Vurder om tiltaket virket', text: c.action, due: addDays(c.doneAt, f.effect), ref: r.id, set: () => { c.status = 'Verifisert'; c.verifiedBy = navn(); c.verifiedAt = today(); } }); }); }); }
+  /* Varslingsøvelse: alle som er med, bekrefter at de mottar oppgaver. */
+  const drill = (D.notifyDrills || []).find(x => !x.closed && x.until >= t);
+  if (drill && uid && (drill.targets || []).some(g => (g.users || []).includes(uid)) && !(drill.acks || {})[uid]) tasks.push({ key: 'drill:' + drill.id, kind: 'Varslingsøvelse', text: `Øvelse: bekreft at du mottar oppgaver som ${drill.targets.filter(g => (g.users || []).includes(uid)).map(g => g.label).join(', ')}`, due: drill.until, ref: drill.id, btn: 'Bekreft mottatt', set: () => { drill.acks = drill.acks || {}; drill.acks[uid] = stamp(); } });
+  (D.risks || []).forEach(k => { if (k.temp || ['Avsluttet', 'Avvist'].includes(k.status)) return; const mine = (k.owner && isMineOwner(k.owner)) || (!k.owner && P.sm);
+    if (k.movePend && (mine || P.sm)) tasks.push({ key: 'rmove:' + k.id, kind: 'Risiko: bekreft ny plassering', text: `Tiltakene i ${k.movePend.from} er verifisert. Vurder om ${k.id} skal flyttes i matrisen.`, due: k.movePend.at, ref: k.id, portal: true });
+    else if (k.reviewDate && k.reviewDate < t && mine) tasks.push({ key: 'rrev:' + k.id, kind: 'Risiko: revurdering forfalt', text: k.title, due: k.reviewDate, ref: k.id }); });
+  const lpsOnly = !!(P.lps && !P.sm && !P.full && !ledDepts().some(d => !d.mgmt));
+  tasks.sort((a, b) => (a.due || '9').localeCompare(b.due || '9')).filter(a => !lpsOnly || LPS_KINDS.test(a.kind)).forEach(a => out.push({ ...a, tone: '' }));
+
+  /* Varsler som ikke er lest (samme nøkler som i SMS, «lest» lagres i S.seen). */
+  const seen = new Set((D.seen || []).map(x => x.id)), note = (key, text, kind, tone = 'info', due = '', extra = {}) => { if (!seen.has(uid + '|' + key)) out.push({ key, text, kind, tone, due, ref: '', note: true, ...extra }); };
+  const ids = new Set(myDepts().map(d => d.id));
+  (D.checks || []).filter(c => c.active && ((c.dept && ids.has(c.dept)) || isMineOwner(c.owner))).forEach(c => { const st = checkStatus(c); if (st.tone === 'ok' || c.intervalDays < 7) return;
+    note(`ck:${c.id}:${st.due}:${st.tone}`, c.title, st.tone === 'crit' ? `Kontrollen har forfalt (${st.label.toLowerCase()})` : `Kontrollen forfaller ${fmtD(st.due)}`, st.tone, st.due || '', { ck: c.id }); });
+  const curV = d => { const l = (d.versions || []).filter(v => v && (!v.status || v.status === 'Godkjent')); return l[l.length - 1] || null; };
+  const hasF = f => UF.includes(f) || isDep(f), leads = depts.filter(d => uid && (d.leader === uid || d.deputy === uid)).map(d => d.id);
+  (Array.isArray(docs) ? docs : []).filter(d => !d.archived).forEach(d => { const v = curV(d); if (!v) return;
+    const readers = (d.readDepts || []).length ? ppl.filter(p => d.readDepts.some(did => inDeptU(deptById(did), p.id))) : ppl;
+    if (d.readReq && uid && readers.some(p => p.id === uid) && !((d.reads || {})[v.id] || {})[uid]) note(`doc:${d.id}:${v.id}`, d.title, `Dokumentet må leses (lest og forstått), versjon ${v.v}`, 'warn', '', { doc: d.id });
+    const mine = d.owner === 'dept' ? !!d.dept && leads.includes(d.dept) : hasF(d.owner === 'opsjef' ? 'smgr' : d.owner);
+    if (mine && d.review && d.review <= addDays(t, 30)) note(`rev:${d.id}:${d.review}`, d.title, `Du er ansvarlig for revisjon av dokumentet, frist ${fmtD(d.review)}`, d.review < t ? 'crit' : 'warn', d.review, { doc: d.id }); });
+  reports.filter(r => r.status === 'Lukket' && isMyReport(r)).forEach(r => { const at = ((r.flow || []).slice(-1)[0] || {}).at || r.date; if (String(at).slice(0, 10) < addDays(t, -30)) return;
+    note(`closed:${r.id}`, `${r.id} ${r.title || ''}`, `Saken din er lukket${r.decision ? ' – ' + String(r.decision).toLowerCase() : ''}${r.closedBy ? ' av ' + r.closedBy : ''}${r.closeNote ? ': ' + r.closeNote : r.evaluation ? ': ' + r.evaluation : ''}. Den ligger nå i arkivet.`, 'ok'); });
+  (D.deletedReports || []).filter(r => isMyReport(r) && String((r.deleted || {}).at || '').slice(0, 10) >= addDays(t, -30)).forEach(r => note(`deleted:${r.id}`, `${r.id} ${r.title || ''}`, `Saken din er slettet av ${(r.deleted || {}).byName || 'Safety Manager'}. Den telles fortsatt i statistikken.`, 'warn'));
+  (D.meetings || []).filter(m => m.status === 'Planlagt' && m.date >= t && (m.parts || []).includes(uid)).forEach(m => note(`meet:${m.id}:${m.date}`, `${((D.boards || []).find(b => b.code === m.board) || {}).name || m.board} ${fmtD(m.date)}`, 'Møteinnkalling: du er innkalt', 'info', m.date));
+  if (P.sm) (D.inbox || []).filter(m => m.status === 'Ny').forEach(m => note(`inbox:${m.id}`, m.title, `Sikkerhetsmelding fra ${m.fromName || 'annen landingsplass'}: avvis, videresend eller registrer som oppgave`, 'warn'));
+  (D.lessons || []).filter(l => { if (!l.readReq || !uid) return false; const rd = (l.depts || []).length ? ppl.filter(p => l.depts.some(d => inDeptU(deptById(d), p.id))) : ppl;
+    return rd.some(p => p.id === uid) && !(D.msgReads || []).some(x => x.id === l.id + '|' + uid); }).forEach(l => note(`msg:${l.id}`, l.title, 'Sikkerhetsmelding: les og bekreft «lest og forstått» i portalen', 'warn'));
+  if (P.lps) (D.risks || []).filter(k => k.status === 'Til akseptanse').forEach(k => note(`orm:${k.id}:${(k.revisions || []).length}`, `${k.id} ${k.title}`, 'Risikovurdering venter på aksept', 'warn'));
+
+  out.forEach(it => { it.cat = wlCat(it.key); it.grp = wlGroup(it, t); });
+  out.sort((x, y) => x.grp - y.grp || (x.due || '9').localeCompare(y.due || '9') || (x.cat === 'sak' ? -1 : 0) - (y.cat === 'sak' ? -1 : 0));
+  return { items: out, P };
+}
+const wlDone = a => !!a.set && !a.btn;
+const wlMove = (a, P) => !!a.move && P.lead;
+const wlPick = (a, P) => canWrite() && (wlDone(a) || wlMove(a, P));
+function wlHtml() {
+  if (!S.sms) return '';
+  const { items, P } = arbeid(S.sms, S.docs), n = items.length, cat = WL_CATS.some(([k]) => k === WL_UI.cat) && items.some(i => i.cat === WL_UI.cat) ? WL_UI.cat : '';
+  const vis = items.filter(i => !cat || i.cat === cat), over = items.filter(i => i.grp === 0).length, uke = items.filter(i => i.grp === 1).length, cnt = k => items.filter(i => i.cat === k).length;
+  const sel = new Set(WL_UI.sel), pick = vis.filter(a => wlPick(a, P)), valgt = pick.filter(a => sel.has(a.key)), nD = valgt.filter(wlDone).length, nM = valgt.filter(a => wlMove(a, P)).length;
+  const tone = { crit: 'c-crit', warn: 'c-warn', ok: 'c-ok', info: 'c-muted', '': 'c-muted' };
+  const rad = a => `<div class="card wl" data-wl="${esc(a.key)}"><div class="t">${wlPick(a, P) ? `<label class="chk" style="flex:none"><input type="checkbox" data-wlsel="${esc(a.key)}" ${sel.has(a.key) ? 'checked' : ''} aria-label="Velg ${esc(a.text)}"></label>` : ''}
+      <strong style="flex:1;min-width:0">${esc(a.text || '')}</strong>${a.due ? `<span class="chip ${a.due < today() ? 'c-crit' : a.grp === 1 ? 'c-warn' : 'c-muted'}">${a.due < today() ? 'Over frist' : fmtD(a.due)}</span>` : a.tone && a.tone !== 'info' ? `<span class="chip ${tone[a.tone]}">${a.tone === 'crit' ? 'Haster' : a.tone === 'ok' ? 'Ferdig' : 'Varsel'}</span>` : ''}</div>
+    <div class="meta">${esc(a.kind || '')}${a.ref ? ' · ' + esc(a.ref) : ''}${a.due && a.due < today() ? ' · frist ' + fmtD(a.due) : ''}</div>
+    ${canWrite() && a.set ? `<button type="button" class="ghost" data-wldone="${esc(a.key)}" style="align-self:flex-start">${esc(a.btn || 'Meld fullført')}</button>` : a.ck && canWrite() ? `<button type="button" class="ghost" data-reg="${esc(a.ck)}" style="align-self:flex-start">Registrer inspeksjon</button>` : a.doc ? '<button type="button" class="ghost" data-go="dok" style="align-self:flex-start">Åpne dokumenter</button>' : ''}</div>`;
+  return `<h2>Venter på deg${n ? ` (${n})` : ''}</h2>${n ? `<div class="row" style="flex-wrap:wrap;gap:6px">${over ? `<span class="chip c-crit">${over} over frist</span>` : '<span class="chip c-ok">Ingen over frist</span>'}${uke ? `<span class="chip c-warn">${uke} de neste 7 dagene</span>` : ''}</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px"><button type="button" class="ghost${cat ? '' : ' on'}" data-wlcat="" aria-pressed="${!cat}" style="min-height:36px">Alle ${n}</button>${WL_CATS.filter(([k]) => cnt(k)).map(([k, l]) => `<button type="button" class="ghost${cat === k ? ' on' : ''}" data-wlcat="${k}" aria-pressed="${cat === k}" style="min-height:36px">${esc(l)} ${cnt(k)}</button>`).join('')}</div>
+    ${pick.length ? `<div class="box f" style="gap:8px"><label class="chk"><input type="checkbox" id="wlAll" ${pick.every(a => sel.has(a.key)) ? 'checked' : ''}>Velg alle ${cat ? 'oppgavene som vises' : 'oppgaver'} (${pick.length})</label>
+      ${valgt.length ? `<div class="row" style="flex-wrap:wrap;gap:8px"><strong>${valgt.length} valgt</strong>${nD ? `<button type="button" class="ghost" id="wlDoneSel">Meld ${nD} fullført</button>` : ''}${nM ? `<button type="button" class="ghost" id="wlMoveSel">Flytt frist for ${nM}</button>` : ''}<button type="button" class="ghost" id="wlClear">Fjern valget</button></div>` : '<p class="hint" style="margin:0">Velg oppgaver for å melde dem fullført eller flytte fristen for flere samtidig.</p>'}</div>` : ''}
+    ${WL_GROUPS.map((g, i) => { const xs = vis.filter(a => a.grp === i); return xs.length ? `<p class="cal-d" style="color:var(--${i === 0 ? 'crit' : i === 1 ? 'warn' : 'muted'})">${g} (${xs.length})</p>${xs.map(rad).join('')}` : ''; }).join('')}`
+    : '<p class="empty">Ingenting venter på deg nå.</p>'}
+    ${P.lead ? '<p class="hint">Oppgaver i andre moduler og ledelsens driftsoppgaver (for eksempel NOTAM, kjøretøy og fullmakter) står i arbeidslisten i portalen. <a href="../index.php">Åpne portalen</a></p>' : ''}`;
+}
+/* Meld fullført eller flytt frist: gjøres på nyeste data fra serveren, med linje i saksloggen per oppgave, som i SMS. */
+async function wlKjor(keys, hva, dato, why) {
+  let n = 0;
+  await lagreSms(d => { const { items, P } = arbeid(d, S.docs), L = items.filter(a => keys.includes(a.key) && (hva === 'done' ? !!a.set : wlMove(a, P)));
+    if (!L.length) return false; n = L.length;
+    L.forEach(a => { if (hva === 'done') { a.set(); d.log = [{ ts: new Date().toISOString().slice(0, 19), user: navn(), msg: `Oppgave meldt fullført: ${a.text}`, ref: a.ref || '' }, ...(d.log || [])]; }
+      else { const fra = a.due; a.move(dato, why); d.log = [{ ts: new Date().toISOString().slice(0, 19), user: navn(), msg: `Frist flyttet fra ${fra ? fmtD(fra) : 'ingen frist'} til ${fmtD(dato)}: ${a.text}. Begrunnelse: ${why}`, ref: a.ref || '' }, ...(d.log || [])]; } });
+  }, hva === 'done' ? (keys.length === 1 ? '' : `${keys.length} oppgaver meldt fullført`) : `Frist flyttet for ${keys.length} oppgaver`);
+  WL_UI.sel = []; return n;
+}
+function wlFlytt(keys) {
+  const { items } = arbeid(S.sms, S.docs), L = items.filter(a => keys.includes(a.key)), sen = L.map(a => a.due).filter(Boolean).sort().at(-1) || today(), forslag = addDays(sen < today() ? today() : sen, 14);
+  ark(`<h2 style="margin:0">Flytt frist for ${L.length} ${L.length === 1 ? 'oppgave' : 'oppgaver'}</h2><ul style="margin:0;padding-left:18px">${L.map(a => `<li>${esc(a.text)} <span class="meta">(${a.due ? 'frist ' + fmtD(a.due) : 'ingen frist'})</span></li>`).join('')}</ul>
+    <form id="wmF" class="f" style="gap:12px"><div class="f"><label class="lbl" for="wmD">Ny frist</label><input id="wmD" name="due" type="date" class="fld" min="${today()}" value="${forslag}" required></div>
+    <div class="f"><label class="lbl" for="wmW">Begrunnelse</label><textarea id="wmW" name="why" class="fld" rows="3" minlength="3" required placeholder="Hvorfor flyttes fristen? Begrunnelsen lagres i historikken."></textarea></div>
+    <button type="submit" class="big">Flytt fristen</button><button type="button" class="ghost" data-lukk>Avbryt</button></form>`, (b, lukk) => {
+    const f = $('#wmF', b); f.addEventListener('submit', async e => { e.preventDefault(); if (!f.reportValidity()) return; const d = f.due.value, w = f.why.value.trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < today()) return toast('Velg en ny frist fra i dag eller senere.');
+      try { const n = await wlKjor(keys, 'move', d, w); lukk(); toast(n ? `Fristen er flyttet for ${n} ${n === 1 ? 'oppgave' : 'oppgaver'}.` : 'Ingenting å flytte.'); render(); } catch (er) { toast(errMsg(er)); } }); });
+}
+
 /* ---------- Data ---------- */
 async function lastPlass() {
   if (!S.aid) return; S.loading = true; S.msg = ''; const aid = S.aid;
@@ -532,7 +702,7 @@ async function lastPlass() {
   const t = today();
   Api.call('myCalendar', { from: addDays(t, -365), to: addDays(t, 60) }).then(c => { S.cal = c || []; render(); }).catch(() => { S.cal = []; });
   S.weather = null; Api.call('weather', { aid }).then(w => { if (aid === S.aid) { S.weather = w; render(); } }).catch(() => { S.weather = { feil: 'Været kunne ikke hentes.' }; });
-  S.docs = null;
+  S.docs = null; lastDok();
 }
 async function lastDok() {
   if (S.docs) return; try { const g = await Api.call('modGet', { mod: 'adm', aid: S.aid }); const d = g.data; S.docs = d && Array.isArray(d.docs) ? d.docs : false; } catch { S.docs = false; } render();
@@ -564,7 +734,7 @@ async function boot() {
   if (st.stage === 'totp') return loginSide('totp');
   if (st.stage !== 'ok') { $('#app').innerHTML = `<div class="login"><img src="${LOGO}" alt="LuBaS"><h1 style="margin:0;font:700 28px/1.1 var(--fd)">Fullfør i portalen</h1><p>Du må sette opp tofaktor eller lage nytt passord først. Det gjør du i portalen. Kom tilbake hit etterpå.</p><a class="big" href="../index.php">Åpne portalen</a></div>`; return; }
   const r = await Api.call('start');
-  S.user = r.user; S.airports = r.airports || {};
+  S.user = r.user; S.airports = r.airports || {}; S.staff = r.staff || {}; S.meta = r.meta || {};
   if (S.user.role === 'admin') { $('#app').innerHTML = `<div class="login"><img src="${LOGO}" alt="LuBaS"><h1 style="margin:0;font:700 28px/1.1 var(--fd)">Master Admin bruker portalen</h1><p>Appen er for dem som jobber på en landingsplass. Master Admin har ikke innsyn i innholdet.</p><a class="big" href="../index.php">Åpne portalen</a><button type="button" class="ghost" data-act="logout">Logg ut</button></div>`; return; }
   let lagret = ''; try { lagret = localStorage.getItem('lubas-app-plass') || ''; } catch { /* ok */ }
   const ss = sites(), hs = HELI_HOST ? ss.filter(a => a.plasstype === 'heli') : ss; S.aid = S.airports[lagret] && !S.airports[lagret].archived && (!HELI_HOST || !hs.length || S.airports[lagret].plasstype === 'heli') ? lagret : ((hs[0] || ss[0]) || {}).id || '';
@@ -581,6 +751,12 @@ document.addEventListener('click', async e => {
     if (!v || !v.file) return toast('Dokumentet har ingen fil. Åpne det i portalen.');
     try { const f = await Api.download(S.aid, v.file.ref || v.file); const u = URL.createObjectURL(f); const a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } catch (er) { toast(errMsg(er)); } return; }
   const rg = e.target.closest('[data-reg]'); if (rg) return registrer(rg.dataset.reg);
+  const wc = e.target.closest('[data-wlcat]'); if (wc) { WL_UI.cat = wc.dataset.wlcat; WL_UI.sel = []; return render(); }
+  const wd = e.target.closest('[data-wldone]'); if (wd) { wd.disabled = true; try { const n = await wlKjor([wd.dataset.wldone], 'done'); toast(n ? 'Oppgaven er meldt fullført.' : 'Oppgaven er allerede endret.'); } catch (er) { toast(errMsg(er)); } return render(); }
+  if (e.target.closest('#wlClear')) { WL_UI.sel = []; return render(); }
+  if (e.target.closest('#wlMoveSel')) return wlFlytt([...WL_UI.sel]);
+  const wds = e.target.closest('#wlDoneSel'); if (wds) { if (wds.dataset.armed !== '1') { wds.dataset.armed = '1'; wds.textContent = 'Trykk igjen for å bekrefte'; return; }
+    wds.disabled = true; try { const n = await wlKjor([...WL_UI.sel], 'done'); toast(`${n} ${n === 1 ? 'oppgave er' : 'oppgaver er'} meldt fullført.`); } catch (er) { toast(errMsg(er)); } return render(); }
   const sk = e.target.closest('[data-sek]'); if (sk) return endreSektor(sk.dataset.sek);
   const a = e.target.closest('[data-act]'); if (!a) return; const act = a.dataset.act;
   if (act === 'meld') return meldFra([]);
@@ -603,6 +779,11 @@ document.addEventListener('click', async e => {
   if (act === 'vaktStart') return vaktEndre(true);
   if (act === 'vaktSlutt') return vaktEndre(false);
   if (act === 'natt') { NATT = !NATT; try { localStorage.setItem('lubas-natt', NATT ? '1' : '0'); } catch { /* ok */ } settNatt(); return render(); }
+});
+document.addEventListener('change', e => {
+  const c = e.target.closest && e.target.closest('[data-wlsel]');
+  if (c) { const s = new Set(WL_UI.sel); c.checked ? s.add(c.dataset.wlsel) : s.delete(c.dataset.wlsel); WL_UI.sel = [...s]; return render(); }
+  if (e.target.id === 'wlAll') { WL_UI.sel = e.target.checked ? $$('[data-wlsel]').map(x => x.dataset.wlsel) : []; render(); }
 });
 window.addEventListener('online', () => sendKo());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.user) sendKo(); });

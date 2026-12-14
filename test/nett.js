@@ -1209,6 +1209,22 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await ap.goto(URL0 + 'app/'); await ap.waitForSelector('.foot .big', { timeout: 15000 });
   const st = await ap.textContent('#main');
   ok(st.includes('Venter på deg') && st.includes('Tilpass startsiden'), 'Appen: startsiden har «Venter på deg» og «Tilpass startsiden»');
+  // 1.99.0: «Venter på deg» i appen er samme liste som arbeidslisten i portalen (samme nøkler, områder og grupper) for samme bruker og plass.
+  const efW = await smsFrame(es);
+  if (efW) await efW.evaluate(async () => { (S.tasks = S.tasks || []).push({ id: 'T-APP1', text: 'Sjekk vindpølsen', owner: 'u:' + U.id, due: addDays(today(), 3), done: false }, { id: 'T-APP2', text: 'Rydd lageret', owner: 'u:' + U.id, due: addDays(today(), -2), done: false });
+    const r = S.reports.find(x => x.status !== 'Lukket'); if (r) (r.capa = r.capa || []).push({ id: 'c-app1', action: 'Bytt lyspære', owner: 'u:' + U.id, status: 'Åpen', due: addDays(today(), 20) });
+    save('test'); await new Promise(ok => setTimeout(ok, 1500)); });
+  const pW = efW ? await efW.evaluate(() => { let tk = myTasks(); if (lpsOnly()) tk = tk.filter(a => LPS_KINDS.test(a.kind)); const ns = notesUnread().filter(x => !/^(step|task):/.test(x.key));
+    return { aid: CTX.airportId, items: workItems(waitingForMe(), tk, ns, tk.map(() => '')).map(i => [i.key, i.cat, i.grp]) }; }) : null;
+  const aW = await ap.evaluate(aid => { if (aid && S.airports[aid] && S.aid !== aid) { S.aid = aid; } return { aid: S.aid }; }, pW && pW.aid);
+  if (pW && aW.aid === pW.aid) {
+    await ap.evaluate(() => lastPlass()); await ap.waitForFunction(() => !!S.sms && Array.isArray(S.docs), null, { timeout: 15000 }).catch(() => {});
+    const appW = await ap.evaluate(() => arbeid(S.sms, S.docs).items.map(i => [i.key, i.cat, i.grp]));
+    const BARE_PORTAL = /^(mod:|goal-miss|drill-due|fm:|dref:|sup|auth|fod|snow|lvp|rffs|wild|veh|ovl|rcr|notam|light|hs-|sg-|proc|cs-|drv|act-|prog-)/;
+    const pk = pW.items.filter(i => !BARE_PORTAL.test(i[0])).map(i => i.join('|')).sort(), ak = appW.map(i => i.join('|')).sort();
+    ok(ak.length >= 2 && ['task:T-APP1', 'task:T-APP2'].every(k => ak.some(x => x.startsWith(k + '|'))) && JSON.stringify(pk) === JSON.stringify(ak), `Appen (1.99.0): «Venter på deg» har samme oppgaver, områder og grupper som arbeidslisten i portalen (${ak.length} av ${pW.items.length}; ${[...new Set(pW.items.map(i => String(i[0]).split(/[:-]/)[0]))].join(',')})` + (JSON.stringify(pk) === JSON.stringify(ak) ? '' : ' portal ' + JSON.stringify(pk.filter(x => !ak.includes(x)).slice(0, 5)) + ' app ' + JSON.stringify(ak.filter(x => !pk.includes(x)).slice(0, 5))));
+  } else ok(false, 'Appen (1.99.0): portalen og appen er på samme plass ' + JSON.stringify([pW && pW.aid, aW.aid]));
+  ok(await ap.evaluate(() => ['start', 'inspeksjon', 'kalender', 'dok', 'mer'].every(v => !!document.querySelector(`.tab[data-go="${v}"]`))), 'Appen (1.99.0): fanene Inspeksjon og Dokumenter vises også på flyplass');
   ok(await ap.evaluate(() => !!document.querySelector('.top .chip') && !!document.querySelector('nav.tabs')), 'Appen: status for plassen og menyen nederst vises');
   await ap.click('.foot .big'); await ap.waitForSelector('#mfDesc');
   await ap.fill('#mfDesc', 'Glatt på apron ved gate 2\nIs etter underkjølt regn'); await ap.fill('#mfLoc', 'Apron, gate 2'); await ap.waitForTimeout(600);
