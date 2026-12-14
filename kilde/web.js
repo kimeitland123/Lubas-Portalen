@@ -1036,6 +1036,10 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.111.0 (testfase)', date: '14.12.2026', item
   'Menyen følger rollen. Landingsplassjef, ansvarlig leder, leder for samsvarsovervåking og avdelingsleder ser sidene for sine oppgaver. Ledelse uten rolle ser hele SMS.',
   'En avdelingsleder endrer bare medlemmer og roller i sin egen avdeling. Serveren stopper endringer i andre avdelinger.',
   'Bare Master Admin og Administrator oppretter brukere.'] },
+{ v: 'LuBaS 1.110.0 (testfase)', date: '14.12.2026', items: [
+  'Nytt register: Utstyr under Kontroller. Utstyr, anlegg og installasjoner får hyppighet, neste kontroll, ansvarlig og status. Kontrollene av utstyret kan ikke endres eller slettes.',
+  'Utstyr som er forfalt for kontroll eller ute av drift, gir en oppgave til den ansvarlige på Min oversikt.',
+  'Bevisst overstyring for utstyr: en kontroll som registreres med utstyr som er forfalt for kontroll eller ute av drift, krever en begrunnelse. Gjelder også i LuBaS APP.'] },
 { v: 'LuBaS 1.109.0 (testfase)', date: '14.12.2026', items: [
   'Bevisst overstyring for status: landingsplassen som settes i drift igjen mens en påkrevd kontroll er forfalt, eller et avvik fra en kontroll er åpent, krever en begrunnelse. Gjelder også i LuBaS APP og når et arbeid avsluttes.',
   'Bevisst overstyring for rapportering: en sak med rapportplikt som lukkes før den er registrert som rapportert til myndigheten, krever en begrunnelse.',
