@@ -72,7 +72,9 @@ final class Migrering {
     } catch (Feil $e) { throw $e; }
     catch (Throwable $e) {
       error_log('LPP migrering: ' . $e->getMessage());
-      feil('unavailable', 'Oppdateringen av databasen stoppet. Sikkerhetskopien fra før oppdateringen ligger i sikkerhetskopi-mappen.', 503);
+      /* Pilottest 14.12.2026: åpnes portalen mens filene lastes opp, kan gamle og nye filer blandes et øyeblikk. Da stopper oppdateringen uten å endre noe,
+         og den går gjennom ved neste forsøk når alle filene er på plass. */
+      feil('unavailable', 'Oppdateringen av databasen stoppet. Vent et minutt og last siden på nytt. Det skjer hvis portalen åpnes før alle filene er lastet opp. Sikkerhetskopien fra før oppdateringen ligger i sikkerhetskopi-mappen.', 503);
     } finally {
       @unlink(self::flagg()); flock($l, LOCK_UN); fclose($l);
     }

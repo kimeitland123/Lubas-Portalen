@@ -1,8 +1,8 @@
-# Testliste for første pilot (LuBaS 1.99.0)
+# Testliste for første pilot (LuBaS 1.99.1)
 
 Kryss av etter hvert. Skriv ned det som ikke virker, med plass, rolle og hva du trykket på. Bruk gjerne skjermbilder. Ingen passord eller innloggingsdata i det du sender.
 
-Gjør oppdateringen etter `OPPDATERING.md` først. Nederst i menyen skal det stå **LuBaS 1.99.0 (testfase)**.
+Gjør oppdateringen etter `OPPDATERING.md` først. Nederst i menyen skal det stå **LuBaS 1.99.1 (testfase)**.
 
 ## Før du starter
 
@@ -27,7 +27,7 @@ BSL slås på med **Slå på BSL** hos Master Admin før du lager Delta.
 - [ ] En ny bruker får invitasjon på e-post. Lenken virker i 48 timer og bare én gang.
 - [ ] Fem feil passord på rad gir ventetid, ikke full låsing.
 - [ ] `lubas.eitlandgruppen.no` sender deg videre til `/intern/`.
-- [ ] `heli.eitlandgruppen.no` virker ikke lenger. Det er riktig (tatt bort 12.12.2026).
+- [ ] `heli.eitlandgruppen.no` virker ikke lenger. Det er riktig (tatt bort 12.12.2026). Peker adressen fortsatt til webhotellet, får du «Gone» (410), ikke portalen.
 - [ ] Du blir ikke logget ut når du bytter mellom portalen og appen.
 - [ ] **Min profil:** endre navn og telefon. Ny e-post krever passord og en kode til den nye adressen.
 
@@ -38,7 +38,7 @@ BSL slås på med **Slå på BSL** hos Master Admin før du lager Delta.
 - [ ] Delta (BSL): ansvarlig leder og flyplassjef er to roller. Rollekombinasjonene vises.
 - [ ] En ulovlig kombinasjon stoppes, for eksempel leder for samsvarsovervåking som også leder drift på Bravo.
 - [ ] Hver rolle lagres med henvisning til dokumentet der utnevnelsen står.
-- [ ] En bruker med lesetilgang kan ikke velges som leder eller stedfortreder.
+- [ ] En bruker med lesetilgang kan ikke velges som leder eller stedfortreder. Serveren stopper det også (1.99.1).
 - [ ] Deaktiver en bruker. Oppgavene kan flyttes.
 
 ## 3. Avdelinger og fagområder
@@ -50,7 +50,7 @@ BSL slås på med **Slå på BSL** hos Master Admin før du lager Delta.
 
 ## 4. Meld fra og saksgang
 
-- [ ] **Meld fra** på mobil: tre påkrevde felt og bilde fra kamera.
+- [ ] **Meld fra** på mobil: fem påkrevde felt (tittel, fagområde, dato, beskrivelse og alvorlighet). Alvorligheten må velges. Dato og klokkeslett er fylt ut. Bilde fra kamera er valgfritt.
 - [ ] Saken går rett til avdelingen. Safety Manager får samtidig en oppgave om å klassifisere den innen 2 dager.
 - [ ] Velg «Konfidensielt». Bare Safety Manager og stedfortreder ser navnet.
 - [ ] Merk saken som rapportpliktig. Bravo og Delta viser frist på 72 timer. Alfa viser forskriften § 16, med frist satt lokalt.
@@ -113,6 +113,13 @@ Ta en stikkprøve. Hver modul skal åpne, lagre og vise henvisning til regelverk
 - [ ] Ingen henvisninger til EASA eller BSL.
 - [ ] Endringsmelding og **Lag årsrapport** etter § 16 virker, og årsrapporten kan skrives ut.
 
+## 10b. Bytte av regelverk (Master Admin)
+
+- [ ] Endre Delta fra BSL til EASA, så til militær, og tilbake til BSL. Konsesjon, flytyper, lufttrafikktjeneste og luftrutetrafikk er som før.
+- [ ] Gjør det samme i en annen rekkefølge. Saker, risikovurderinger, journal og oppgaver er der etter hvert bytte.
+- [ ] Myndigheten følger regelverket: MLFM på militær plass, Luftfartstilsynet på EASA og BSL.
+- [ ] BSL og EASA sammen stoppes.
+
 ## 11. Skille mellom plasser og kunder
 
 - [ ] En bruker med rolle bare på Bravo ser bare Bravo.
@@ -126,7 +133,7 @@ Ta en stikkprøve. Hver modul skal åpne, lagre og vise henvisning til regelverk
 Gjør punktene med én vanlig bruker og én Safety Manager, på Bravo (EASA), Charlie (militær og EASA) og Delta (BSL). Alfa (heli) testes i neste avsnitt.
 
 - [ ] Logg inn på telefonen med e-post, passord og tofaktor. Legg appen på hjemskjermen.
-- [ ] Under **Mer** står **LuBaS APP 1.99.0**. Står det et eldre nummer, lukker du appen helt og åpner den igjen.
+- [ ] Under **Mer** står **LuBaS APP 1.99.1**. Står det et eldre nummer, lukker du appen helt og åpner den igjen.
 - [ ] Startsiden viser status og «Venter på deg». Lange lister kan rulles, og ingenting er kuttet.
 - [ ] Åpne **Min oversikt** i portalen på PC-en for samme bruker og plass. «Venter på deg» i appen har de samme oppgavene og de samme gruppene (Over frist, Neste 7 dager osv.). Ledelsen ser i tillegg lenken til portalen for oppgaver i andre moduler.
 - [ ] Trykk et område (for eksempel **Saker**). Bare det området vises.
@@ -137,7 +144,7 @@ Gjør punktene med én vanlig bruker og én Safety Manager, på Bravo (EASA), Ch
 - [ ] **Inspeksjon → Registrer inspeksjon** på en kontroll med sjekkpunkter. Hvert punkt må vurderes. Sett ett punkt til **Avvik**. Avviket blir en sak med punktet i merknaden.
 - [ ] Registrer samme kontroll igjen. Avviket fra forrige gang vises øverst.
 - [ ] Status på flyplass vises i toppen, men endres i portalen (med sjekklistene for EASA og BSL).
-- [ ] **Meld fra** med bilde. Saken kommer i SMS med deg som rapportør.
+- [ ] **Meld fra** krever det samme som i portalen: tittel, fagområde, dato, beskrivelse og alvorlighet. Legg ved et bilde. Saken kommer i SMS med deg som rapportør, og den går til avdelingen som har fagområdet.
 - [ ] Skriv litt, lukk appen og åpne igjen. Utkastet er der.
 - [ ] Slå på flymodus og send en melding. Slå av flymodus. Meldingen sendes én gang.
 - [ ] **Dokumenter** åpner et godkjent dokument. Et dokument som må leses, står også i «Venter på deg».

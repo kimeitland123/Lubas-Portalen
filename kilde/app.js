@@ -97,6 +97,17 @@ const I = {
 let EN = false; try { EN = localStorage.getItem('lubas-spraak') === 'en'; } catch { /* ok */ }
 const T = (nb, en) => EN ? en : nb;
 const TYPER = [['Hendelse', 'Occurrence'], ['Nestenulykke', 'Near miss'], ['Farlig forhold/avvik', 'Hazard / non-conformity'], ['Forbedringsforslag', 'Improvement proposal']];
+/* 1.99.1 (Liam 14.12.2026): «Meld fra» i appen krever det samme som i portalen: tittel, fagområde, dato, beskrivelse og alvorlighet. Bilde og resten er valgfritt.
+   Fagområdene er de samme som i SMS: plassens egen liste, ellers listen fra Master Admin, ellers standarden. Saken går til avdelingen som har fagområdet. */
+const OMRADER_STD = [['surf', 'Bevegelsesområdet'], ['winter', 'Vinterdrift'], ['wild', 'Fugl og vilt'], ['obst', 'Hinder'], ['light', 'Plassbelysning og strøm'], ['infra', 'Dekker, bygg og infrastruktur'],
+  ['atc', 'Lufttrafikktjeneste'], ['cns', 'Navigasjon og overvåking'], ['cfr', 'Brann og redning'], ['apron', 'Oppstillingsplass og bakketjenester'], ['fuel', 'Tanking og drivstoff'], ['sec', 'Sikring og adgang'],
+  ['contract', 'Anleggsarbeid og kontraktert aktivitet'], ['other', 'Annet / usikker']];
+const omrader = () => { const lok = S.sms && Array.isArray(S.sms.atmLocal) && S.sms.atmLocal.length ? S.sms.atmLocal : null, m = ((S.meta || {}).smsmaster || {}).atm;
+  return (lok || (Array.isArray(m) && m.length ? m : OMRADER_STD)).filter(a => Array.isArray(a) && a[0] && !a[3] && a[0] !== 'rag').map(a => [String(a[0]), String(a[1] || a[0])]); };
+/* Alvorlighet A–E med navnene fra plassens risikomatrise, som i portalen. Den som melder, gir sin vurdering. Safety Manager kan endre den. */
+const ALV = { LF: ['Svært alvorlig', 'Alvorlig', 'Moderat', 'Mindre', 'Ubetydelig'], TRE: ['Katastrofal', 'Alvorlig', 'Moderat', 'Mindre', 'Ubetydelig'], ICAO: ['Katastrofal', 'Farlig', 'Betydelig', 'Mindre', 'Ubetydelig'] };
+const alvorligheter = () => { const sk = ((S.sms || {}).matrix || {}).scale, n = ALV[sk === 'A' + 'ATMP' ? 'TRE' : sk] || ALV.ICAO; return 'ABCDE'.split('').map((k, i) => [k, `${k} – ${n[i]}`]); };
+const avdFor = (d, omr) => omr ? ((d && d.depts) || []).find(x => (x.areas || []).includes(omr)) || null : null;
 
 /* ---------- Visning ---------- */
 let toastT;
@@ -241,7 +252,12 @@ function meldFra(photos) {
   $('#app').innerHTML = `<header class="top"><div class="bar"><button type="button" class="lnk" data-act="avbryt">${T('Avbryt', 'Cancel')}</button><h1>${T('Meld fra', 'Report')}</h1><span class="sub">${esc(site().name || '')}</span></div></header>
   <main><form id="mf" class="f" style="gap:18px" novalidate>
     <div class="row" style="justify-content:flex-end"><button type="button" class="ghost" data-act="lang" style="min-height:36px;font-size:14px">${EN ? 'Norsk' : 'English'}</button></div>
+    <div class="f"><label class="lbl" for="mfTitle">${T('Kort tittel', 'Short title')}</label><input id="mfTitle" name="title" class="fld" maxlength="140" value="${esc(u.title || '')}" placeholder="${T('For eksempel «Fugl nær bane 19»', 'For example «Bird near runway 19»')}"></div>
     <div class="f"><label class="lbl" for="mfDesc">${T('Hva skjedde?', 'What happened?')}</label><textarea id="mfDesc" name="desc" class="fld" rows="4" required placeholder="${T('Beskriv det du så. Skriv fakta, ikke skyld.', 'Describe what you saw. Facts, not blame.')}">${esc(u.desc || '')}</textarea></div>
+    <div class="f"><label class="lbl" for="mfArea">${T('Fagområde', 'Area')}</label><select id="mfArea" name="area" class="fld"><option value="">${T('Velg fagområde …', 'Choose area …')}</option>${omrader().map(([k, n]) => `<option value="${esc(k)}" ${u.area === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+      <p class="hint" id="mfTo">${T('Saken går til avdelingen som har fagområdet. Velg «Annet / usikker» hvis du ikke vet.', 'The case goes to the department that owns the area. Choose «Annet / usikker» (other / unsure) if you do not know.')}</p></div>
+    <div class="f"><label class="lbl" for="mfSev">${T('Alvorlighet', 'Severity')}</label><select id="mfSev" name="severity" class="fld"><option value="">${T('Velg alvorlighet …', 'Choose severity …')}</option>${alvorligheter().map(([k, n]) => `<option value="${k}" ${u.severity === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+      <p class="hint">${T('Slik du opplever det: verste troverdige utfall. Safety Manager kan endre den.', 'As you see it: worst credible outcome. The Safety Manager can change it.')}</p></div>
     <div class="f"><label class="lbl" for="mfLoc">${T('Hvor?', 'Where?')}</label><div class="row"><input id="mfLoc" name="location" class="fld" style="flex:1" value="${esc(u.location || '')}" placeholder="${T('For eksempel TWY A ved A2', 'For example TWY A at A2')}">
       <button type="button" class="ghost" data-act="pos" aria-label="${T('Bruk min posisjon', 'Use my position')}">${ico(I.pos, 'currentColor', 18)}</button></div></div>
     <div class="f"><span class="lbl">${T('Når?', 'When?')}</span><div class="row"><input name="date" type="date" class="fld" value="${esc(dato)}" max="${today()}" aria-label="${T('Dato', 'Date')}" style="flex:1.4"><input name="time" type="time" class="fld" value="${esc(tid)}" aria-label="${T('Klokkeslett', 'Time')}" style="flex:1"></div></div>
@@ -259,8 +275,11 @@ function meldFra(photos) {
   </form></main>
   <div class="foot"><button type="button" class="big" data-act="send" id="mfSend">${T('Send melding', 'Send report')}</button><p class="hint" style="text-align:center;font-size:13px">${T('Lagres på telefonen til den er sendt.', 'Kept on the phone until it is sent.')}</p></div>`;
   const f = $('#mf'); let tm;
-  const lagre = () => { clearTimeout(tm); tm = setTimeout(() => { if (!f.isConnected) return; const v = Object.fromEntries(new FormData(f)); v.anonymous = !!v.anonymous; if ((v.desc || '').trim() || (v.location || '').trim()) { Utkast.put(v); $('#mfDrop').hidden = false; } }, 400); };
+  const lagre = () => { clearTimeout(tm); tm = setTimeout(() => { if (!f.isConnected) return; const v = Object.fromEntries(new FormData(f)); v.anonymous = !!v.anonymous; if ((v.desc || '').trim() || (v.title || '').trim() || (v.location || '').trim()) { Utkast.put(v); $('#mfDrop').hidden = false; } }, 400); };
   f.addEventListener('input', lagre); f.addEventListener('change', lagre);
+  const tilAvd = () => { const a = $('#mfArea').value, d = avdFor(S.sms, a); $('#mfTo').textContent = !a ? T('Saken går til avdelingen som har fagområdet. Velg «Annet / usikker» hvis du ikke vet.', 'The case goes to the department that owns the area. Choose «Annet / usikker» (other / unsure) if you do not know.')
+    : d ? T(`Saken går til ${d.name}.`, `The case goes to ${d.name}.`) : T('Saken går til Safety Manager. Ingen avdeling har fagområdet.', 'The case goes to the Safety Manager. No department owns the area.'); };
+  $('#mfArea').addEventListener('change', tilAvd); tilAvd();
   const anon = $('#mfAnon'), cam = () => { const on = anon.checked; $('#mfFile').disabled = on || MF.photos.length >= 3; $('#mfCam').style.opacity = on ? .5 : 1; $('#mfCam').hidden = MF.photos.length >= 3;
     $('#mfPhH').textContent = on ? T('Bilder kan ikke legges ved en konfidensiell melding, fordi opplastingen lagres med navnet ditt.', 'A confidential report cannot have photos, because the upload is stored with your name.') : T('Høyst tre bilder. Bildene gjøres mindre, og posisjon og annen informasjon i bildet fjernes.', 'Up to three photos. They are made smaller, and location and other data in the photo are removed.'); };
   const vis = () => { $('#mfPhotos').innerHTML = MF.photos.map((p, i) => `<figure><img src="${p.url}" alt="${T('Bilde', 'Photo')} ${i + 1}"><button type="button" data-pdel="${i}" aria-label="${T('Fjern bilde', 'Remove photo')} ${i + 1}">×</button></figure>`).join(''); cam(); };
@@ -280,12 +299,19 @@ function krympBilde(file) {
 }
 function nyRapport(v, aid) {
   const prop = v.type === 'Forbedringsforslag', desc = String(v.desc || '').trim();
-  return { type: v.type || 'Hendelse', title: (desc.split('\n')[0] || (prop ? 'Forbedringsforslag' : 'Hendelse')).slice(0, 90), desc, area: '', severity: '', significant: false, anonymous: prop ? false : !!v.anonymous,
+  const tittel = prop ? '' : String(v.title || '').trim().slice(0, 140);
+  return { type: v.type || 'Hendelse', title: tittel || (desc.split('\n')[0] || (prop ? 'Forbedringsforslag' : 'Hendelse')).slice(0, 90), desc, area: prop ? '' : String(v.area || ''), severity: prop ? '' : String(v.severity || ''), significant: false, anonymous: prop ? false : !!v.anonymous,
     date: v.date || today(), time: v.time || '', location: prop ? '' : String(v.location || '').trim(), immediate: prop ? '' : String(v.immediate || '').trim(), pos: null, aid };
 }
 async function sendMeld() {
   const f = $('#mf'), v = Object.fromEntries(new FormData(f)); v.anonymous = !!v.anonymous;
-  if (!String(v.desc || '').trim()) { toast(T('Skriv hva som skjedde.', 'Describe what happened.')); $('#mfDesc').focus(); return; }
+  const prop = v.type === 'Forbedringsforslag', mangler = [];
+  if (!prop && !String(v.title || '').trim()) mangler.push(['#mfTitle', T('kort tittel', 'short title')]);
+  if (!String(v.desc || '').trim()) mangler.push(['#mfDesc', T('hva som skjedde', 'what happened')]);
+  if (!prop && !v.area) mangler.push(['#mfArea', T('fagområde', 'area')]);
+  if (!prop && !v.severity) mangler.push(['#mfSev', T('alvorlighet', 'severity')]);
+  if (!prop && !v.date) mangler.push(['input[name="date"]', T('dato', 'date')]);
+  if (mangler.length) { toast(T('Fyll ut ', 'Fill in ') + mangler.map(m => m[1]).join(', ') + '.'); const el = $(mangler[0][0]); if (el) el.focus(); return; }
   const btn = $('#mfSend'); btn.disabled = true; btn.textContent = T('Sender …', 'Sending …');
   const job = { key: 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), aid: S.aid, uid: S.user.id, name: S.user.name || S.user.email, r: nyRapport(v, S.aid), photos: v.anonymous ? [] : MF.photos.map(p => ({ blob: p.blob, name: p.name })), at: Date.now() };
   try { const id = await sendJobb(job); Utkast.drop(); sendt(id, false); }
@@ -305,7 +331,7 @@ async function sendJobb(job) {
     const seq = { ...(d.seq || {}) }, aar = today().slice(0, 4); let id;
     do { seq.RAP = (seq.RAP || 0) + 1; id = `RAP-${aar}-${String(seq.RAP).padStart(3, '0')}`; } while (used.has(id));
     const prop = job.r.type === 'Forbedringsforslag', stamp = new Date().toISOString().slice(0, 16);
-    const nr = { id, ...job.r, source: 'Operativt personell', status: prop ? 'Evaluering' : 'Tiltak', dept: '', reporter: job.name, reporterId: job.uid, createdBy: job.uid,
+    const nr = { id, ...job.r, source: 'Operativt personell', status: prop ? 'Evaluering' : 'Tiltak', dept: prop ? '' : ((avdFor(d, job.r.area) || {}).id || ''), reporter: job.name, reporterId: job.uid, createdBy: job.uid,
       jc: { cls: '', note: '', q: {} }, capa: [], riskIds: [], inv: {}, feedback: {}, flow: [{ at: stamp, by: job.name, what: (prop ? 'Forbedringsforslag sendt til Safety Manager' : 'Rapportert') + ' fra LuBaS APP' }] };
     delete nr.aid; if (bilder.length) nr.photos = bilder; if (['A', 'B'].includes(nr.severity)) nr.significant = true;
     const patch = { v: 1, keys: { reports: { t: 'arr', id: 'id', up: [nr], rm: [], nw: [id], order: [...d.reports.map(x => x.id), id], bs: {} }, seq: { t: 'seq', v: { RAP: seq.RAP } } } };
