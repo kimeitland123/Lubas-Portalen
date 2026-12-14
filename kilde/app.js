@@ -755,7 +755,9 @@ function arbeid(D, docs) {
 
   /* Oppgaver der jeg er ansvarlig. */
   const tasks = [], done = st => st === 'Fullført' || st === 'Verifisert';
-  reports.forEach(r => (r.capa || []).forEach(c => { if (!done(c.status) && isMineOwner(c.owner)) tasks.push({ key: 'capa:' + c.id, kind: 'Tiltak i sak', text: c.action, due: c.due, ref: r.id, set: () => { c.status = 'Fullført'; c.doneBy = navn(); c.doneAt = today(); }, move: (d, w) => moveDue(c, d, w, r) }); }));
+  /* 1.108.0: tredje gang fristen for et tiltak i en sak flyttes, er en bevisst overstyring. Serveren teller (dueN). */
+  const flyttet = c => typeof c.dueN === 'number' ? c.dueN : (c.dueLog || []).filter(x => x && x.from).length;
+  reports.forEach(r => (r.capa || []).forEach(c => { if (!done(c.status) && isMineOwner(c.owner)) tasks.push({ key: 'capa:' + c.id, kind: 'Tiltak i sak', text: c.action, due: c.due, ref: r.id, ov: c.due && flyttet(c) + 1 >= 3 ? flyttet(c) + 1 : 0, set: () => { c.status = 'Fullført'; c.doneBy = navn(); c.doneAt = today(); }, move: (d, w) => moveDue(c, d, w, r) }); }));
   (D.meetings || []).forEach(m => (m.goals || []).forEach(x => { if (!x.done && isMineOwner(x.owner)) tasks.push({ key: 'goal:' + x.id, kind: 'Mål fra møte ' + m.board, text: x.text, due: x.due, ref: m.id, set: () => { x.done = true; }, move: (d, w) => moveDue(x, d, w) }); }));
   (D.meetings || []).forEach(m => (m.actions || []).forEach(x => { if (!x.done && isMineOwner(x.owner)) tasks.push({ key: 'mact:' + x.id, kind: 'Oppgave fra møte ' + m.board, text: x.text, due: x.due, ref: m.id, set: () => { x.done = true; }, move: (d, w) => moveDue(x, d, w) }); }));
   (D.risks || []).forEach(k => (k.hazards || []).forEach(h => (h.controls || []).forEach(c => { if (!['Implementert', 'Verifisert', 'Ineffektiv', 'Foreslått'].includes(c.status) && isMineOwner(c.owner)) tasks.push({ key: 'ctl:' + k.id + ':' + c.id, kind: 'Tiltak i risikovurdering', text: c.text, due: c.due || '', ref: k.id, set: null, move: (d, w) => moveDue(c, d, w) }); })));
@@ -833,6 +835,7 @@ async function wlKjor(keys, hva, dato, why) {
 function wlFlytt(keys) {
   const { items } = arbeid(S.sms, S.docs), L = items.filter(a => keys.includes(a.key)), sen = L.map(a => a.due).filter(Boolean).sort().at(-1) || today(), forslag = addDays(sen < today() ? today() : sen, 14);
   ark(`<h2 style="margin:0">Flytt frist for ${L.length} ${L.length === 1 ? 'oppgave' : 'oppgaver'}</h2><ul style="margin:0;padding-left:18px">${L.map(a => `<li>${esc(a.text)} <span class="meta">(${a.due ? 'frist ' + fmtD(a.due) : 'ingen frist'})</span></li>`).join('')}</ul>
+    ${L.some(a => a.ov) ? `<p class="note warn">Bevisst overstyring: fristen flyttes for tredje gang eller mer for ${L.filter(a => a.ov).map(a => `«${esc(a.text)}» (${a.ov}. gang)`).join(', ')}. Begrunnelsen logges med navnet ditt, og Safety Manager får en oppgave.</p>` : ''}
     <form id="wmF" class="f" style="gap:12px"><div class="f"><label class="lbl" for="wmD">Ny frist</label><input id="wmD" name="due" type="date" class="fld" min="${today()}" value="${forslag}" required></div>
     <div class="f"><label class="lbl" for="wmW">Begrunnelse</label><textarea id="wmW" name="why" class="fld" rows="3" minlength="3" required placeholder="Hvorfor flyttes fristen? Begrunnelsen lagres i historikken."></textarea></div>
     <button type="submit" class="big">Flytt fristen</button><button type="button" class="ghost" data-lukk>Avbryt</button></form>`, (b, lukk) => {

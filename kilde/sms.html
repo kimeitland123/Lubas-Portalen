@@ -874,6 +874,17 @@ const CTRL_SIDE = [['', 'Ikke plassert'], ['pre', 'Forebygger'], ['mit', 'Begren
 const SIDE_NAME = {pre:'Forebyggende', mit:'Begrensende'};
 const ctrlOk = c => ['Implementert', 'Verifisert'].includes(c.status);
 /* legger en statusendring til historikken. o er tiltaket før endringen (eller ingenting for nytt tiltak). */
+/* 1.108.0: tiltak i risikovurdering satt som verifisert uten å være implementert, eller uten plan for å kontrollere effekten (samme regel som på serveren). */
+function ctrlVerFunn(k, c, fra) {
+  if (c.status !== 'Verifisert' || fra === 'Verifisert') return [];
+  const out = [];
+  if (fra !== 'Implementert') out.push('tiltaket er ikke registrert som implementert' + (fra ? ` (nå: ${fra})` : ''));
+  if (!String((k.monitoring || {}).effect || '').trim()) out.push('risikovurderingen har ingen plan for å kontrollere effekten (trinn 5)');
+  return out;
+}
+function ctrlOvForm(k, L, done) {
+  ovForm('Verifiser tiltaket likevel', `${L.map(([c, f]) => `«${esc(c.text || '')}»: ${esc(f.join('; '))}.`).join('<br>')} Normalt verifiseres et tiltak først når det er implementert og effekten kan kontrolleres.`, done);
+}
 function ctrlHist(c, o) {
   const h = Array.isArray(c.hist) ? c.hist.slice() : Array.isArray(o && o.hist) ? o.hist.slice() : [];
   if (!o || o.status !== c.status) h.push({st:c.status, at:today(), by:MY_NAME});
@@ -2412,13 +2423,15 @@ function indPanel() {
 /* Oppgaver der jeg (navnet mitt, funksjonen min eller rollen min i SMS) er ansvarlig. */
 let MY_TASKS = [];
 /* 1.98.0: ny frist for en oppgave. Den gamle fristen tas vare på i dueLog (hvem, når, fra, til og hvorfor). For tiltak i en sak skrives det også i sakens historikk. */
+/* 1.108.0: hvor mange ganger fristen er flyttet. Serveren teller (dueN). Tredje gang er en bevisst overstyring. */
+const DUE_OV = 3, dueMoves = o => typeof o.dueN === 'number' ? o.dueN : (o.dueLog || []).filter(x => x && x.from).length;
 function dueMove(o, d, why, r) {
   const fra = o.due || ''; o.due = d; (o.dueLog = o.dueLog || []).push({from:fra, to:d, at:lppStamp(), by:MY_NAME || ME(), why});
   if (r) (r.flow = r.flow || []).push({at:lppStamp(), by:ME(), what:`Frist for tiltaket «${o.action || o.text || ''}» flyttet fra ${fra ? fmtD(fra) : 'ingen frist'} til ${fmtD(d)}. Begrunnelse: ${why}`});
 }
 function myTasks() {
   const out = [], done = st => st === 'Fullført' || st === 'Verifisert';
-  S.reports.forEach(r => (r.capa || []).forEach(c => { if (!done(c.status) && isMineOwner(c.owner)) out.push({id:'capa:' + c.id, kind:'Tiltak i sak', owner:c.owner, text:c.action, due:c.due, ref:r.id, open:`report:${r.id}`, set:() => { c.status = 'Fullført'; c.doneBy = MY_NAME || ME(); c.doneAt = today(); }, move:(d, why) => dueMove(c, d, why, r)}); }));
+  S.reports.forEach(r => (r.capa || []).forEach(c => { if (!done(c.status) && isMineOwner(c.owner)) out.push({id:'capa:' + c.id, kind:'Tiltak i sak', owner:c.owner, text:c.action, due:c.due, ref:r.id, open:`report:${r.id}`, ov:c.due && dueMoves(c) + 1 >= DUE_OV ? dueMoves(c) + 1 : 0, set:() => { c.status = 'Fullført'; c.doneBy = MY_NAME || ME(); c.doneAt = today(); }, move:(d, why) => dueMove(c, d, why, r)}); }));
   S.meetings.forEach(m => (m.goals || []).forEach(x => { if (!x.done && isMineOwner(x.owner)) out.push({id:'goal:' + x.id, kind:'Mål fra møte ' + m.board, owner:x.owner, text:x.text, due:x.due, ref:m.id, open:`meeting:${m.id}`, set:() => { x.done = true; }, move:(d, why) => dueMove(x, d, why)}); }));
   S.meetings.forEach(m => (m.actions || []).forEach(x => { if (!x.done && isMineOwner(x.owner)) out.push({id:'mact:' + x.id, kind:'Oppgave fra møte ' + m.board, owner:x.owner, text:x.text, due:x.due, ref:m.id, open:`meeting:${m.id}`, set:() => { x.done = true; }, move:(d, why) => dueMove(x, d, why)}); }));
   S.risks.forEach(k => (k.hazards || []).forEach(h => (h.controls || []).forEach(c => { if (!['Implementert', 'Verifisert', 'Ineffektiv'].includes(c.status) && c.status !== 'Foreslått' && isMineOwner(c.owner)) out.push({id:'ctl:' + k.id + ':' + c.id, kind:'Tiltak i risikovurdering', owner:c.owner, text:c.text, due:c.due || '', ref:k.id, open:`risk:${k.id}`, set:null, move:(d, why) => dueMove(c, d, why)}); })));
@@ -2742,6 +2755,7 @@ function wlMoveForm() {
     <div class="sm:col-span-2 text-sm"><ul style="margin:0;padding-left:18px">${sel.map(a => `<li>${esc(a.text)} <span class="muted">(${esc(a.kind)}${a.due ? ', frist ' + fmtD(a.due) : ''})</span></li>`).join('')}</ul></div>
     ${fld('Ny frist', `<input class="inp" type="date" id="f-wlDue" name="wlDue" min="${today()}" value="${forslag}" required>`)}
     <div class="flex items-end gap-1 flex-wrap">${[7, 14, 30].map(n => `<button type="button" class="btn btn-sm" data-wlplus="${n}">Sett om ${n} dager</button>`).join('')}</div>
+    ${sel.some(a => a.ov) ? `<div class="notice warn sm:col-span-2 text-sm"><b>Bevisst overstyring.</b> Fristen flyttes for tredje gang eller mer for ${sel.filter(a => a.ov).map(a => `«${esc(a.text)}» (${a.ov}. gang)`).join(', ')}. Begrunnelsen under logges med navnet ditt, og Safety Manager får en oppgave.</div>` : ''}
     ${fld('Begrunnelse', `<textarea class="inp" id="f-wlWhy" name="wlWhy" rows="3" required placeholder="Hvorfor flyttes fristen? Begrunnelsen lagres i historikken."></textarea>`, 'Påkrevd. Den gamle fristen tas vare på.', 'sm:col-span-2')}
     <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Flytt fristen</button></div></form>`, {onMount: b => {
       b.addEventListener('click', e => { const p = e.target.closest('[data-wlplus]'); if (p) $('#f-wlDue', b).value = addDays(today(), +p.dataset.wlplus); });
@@ -3969,7 +3983,9 @@ function showReport(id) {
     if (!P.sm) $$('[data-capadel]', b).forEach(x => x.remove());
     $$('[data-flow]', b).forEach(x => x.addEventListener('click', () => flowAct(r, x.dataset.flow, b)));
     if ($('#resOut', b)) $('#f-resP', b).dispatchEvent(new Event('change', {bubbles:true}));
-    $('#f-rStatus', b)?.addEventListener('change', e => { const err = closeBlock(r, e.target.value); if (err) { e.target.value = r.status; toast(err); return; } r.status = e.target.value; save('Status endret til ' + r.status, r.id); showReport(id); render(); });
+    $('#f-rStatus', b)?.addEventListener('change', e => { const v = e.target.value, err = closeBlock(r, v); if (err) { e.target.value = r.status; toast(err); return; }
+      const sett = why => { r.status = v; if (why) r.closeOv = {why}; save('Status endret til ' + r.status + (why ? ' med begrunnelse (bevisst overstyring)' : ''), r.id); showReport(id); render(); };
+      if (v === 'Lukket' && r.status !== 'Lukket') { e.target.value = r.status; return closeOvForm(r, sett); } sett(''); });
     $('#mlaForm', b)?.addEventListener('submit', e => { e.preventDefault(); const v = k => ($('#f-' + k, b) || {}).value || '';
       if (v('mlaShown') && v('mlaShown') > today()) return toast('Datoen for vist gjennomføring kan ikke være frem i tid.');
       ['mlaDue', 'mlaPlan', 'mlaShown', 'mlaGh'].forEach(k => { if ($('#f-' + k, b)) r[k] = v(k); });
@@ -4012,10 +4028,21 @@ function showReport(id) {
 function closeBlock(r, v) {
   if (v !== 'Lukket' || r.type === 'Forbedringsforslag') return '';
   if (r.significant && !invOk(r)) return `Saken har betydelig sikkerhetsmessig betydning. Registrer granskningsleder, funn og dato rapportert ${chainTxt()} før saken lukkes.`;
-  const nv = r.capa.filter(c => c.status !== 'Verifisert');
-  if (nv.length) return `Avviket kan ikke lukkes før alle tiltak er verifisert. ${nv.length} tiltak gjenstår.`;
   if (isAuthSrc(r.source) && !r.mlaClosed) return 'Avvik fra tilsyn lukkes av myndigheten. Registrer lukkedato fra myndigheten først.';
   return '';
+}
+/* 1.108.0: lukking uten årsak, med tiltak som ikke er verifisert, eller uten vurdert effekt, er en bevisst overstyring (samme regler som på serveren). */
+function closeWarn(r) {
+  if (r.type === 'Forbedringsforslag') return [];
+  const out = [], nv = (r.capa || []).filter(c => c.status !== 'Verifisert').length;
+  if (!String(r.cause || '').trim() || !(r.causeGroups || []).length) out.push('årsaken er ikke registrert');
+  if (nv) out.push(nv + ' tiltak er ikke verifisert');
+  if (!String(r.evaluation || '').trim()) out.push('effekten av tiltakene er ikke vurdert');
+  return out;
+}
+function closeOvForm(r, done) {
+  const f = closeWarn(r); if (!f.length) return done('');
+  ovForm('Lukk saken likevel', `Saken ${esc(r.id)} er ikke ferdig behandlet: ${esc(f.join('; '))}. Normalt lukkes en sak først når årsaken er funnet, tiltakene er verifisert og effekten er vurdert.`, done);
 }
 /* Rapportplikt fra mottaket. 72 timer gjelder EASA (ADR.OR.C.030) og (EU) 376/2014 (EASA og BSL). Forskriften § 16 har ingen fast frist. */
 const mottak72 = () => isEasa() || isBsl();
@@ -4109,7 +4136,7 @@ function flowPanel(r) {
     <p class="text-sm">${esc((prop ? FLOW_WHO_P : FLOW_WHO)[r.status] || '')}</p>
     ${r.status === 'Til lukking' && !prop ? `<p class="text-sm">Rapportørens alvorlighet: <b>${r.severity ? r.severity + ' – ' + esc(SL(r.severity)) : '—'}</b> · Safety Managers restrisiko: <b>${resLevel(r) ? esc(clsName(resLevel(r))) + ' (' + RES_LVL(resLevel(r)).toLowerCase() + ')' : '—'}</b></p>` : ''}
     ${r.noAction ? `<p class="text-sm"><b>Ingen tiltak nødvendig:</b> ${esc(r.noAction)}</p>` : ''}
-    ${r.evaluation && r.status !== 'Evaluering' ? `<p class="text-sm"><b>${prop ? 'Vurdering' : 'Evaluering'} (Safety Manager):</b> ${esc(r.evaluation)}${r.recommend ? ` <b>Anbefaling:</b> ${esc(r.recommend)}.` : ''}</p>` : ''}${r.closeNote || r.status === 'Lukket' && r.closedBy ? `<p class="text-sm"><b>${r.decision ? esc(r.decision) : 'Lukket'}:</b> ${esc(r.closeNote || '')} (${esc(r.closedBy || '')} ${fmtD(r.closedAt)})</p>` : ''}
+    ${r.evaluation && r.status !== 'Evaluering' ? `<p class="text-sm"><b>${prop ? 'Vurdering' : 'Evaluering'} (Safety Manager):</b> ${esc(r.evaluation)}${r.recommend ? ` <b>Anbefaling:</b> ${esc(r.recommend)}.` : ''}</p>` : ''}${r.closeNote || r.status === 'Lukket' && r.closedBy ? `<p class="text-sm"><b>${r.decision ? esc(r.decision) : 'Lukket'}:</b> ${esc(r.closeNote || '')} (${esc(r.closedBy || '')} ${fmtD(r.closedAt)})</p>` : ''}${r.closeOv && r.closeOv.why ? `<p class="text-sm">${pill('Overstyrt', 'warn')} Lukket likevel: ${esc(r.closeOv.why)}${r.closeOv.by ? ` (${esc(r.closeOv.by)})` : ''}</p>` : ''}
     ${fields.join('')}
     ${btnList.length ? `<div class="flex flex-wrap items-center gap-2">${btnList.map(([k, l, c, dis]) => `<button type="button" class="btn btn-sm ${c}" data-flow="${k}" ${dis ? 'disabled' : ''}>${esc(l)}</button>${dis ? `<span class="text-xs muted">${esc(dis)}</span>` : ''}`).join('')}</div>` : (r.status !== 'Lukket' && !fields.length ? '<p class="text-xs muted">Ingenting å gjøre for deg i dette steget.</p>' : '')}
     ${log ? `<div class="flow-log">${log}</div>` : ''}</div>`;
@@ -4118,8 +4145,8 @@ document.addEventListener('change', e => { if (!e.target.matches || !e.target.ma
   o.innerHTML = p && s2 ? `${pill(clsName(tol(p, s2)), TOL_TONE[tol(p, s2)])} <span class="text-xs muted">${RES_LVL(tol(p, s2))}</span>` : ''; });
 /* 1.105.0: tiltak som verifiseres av den som fullførte det, eller uten at en annen har meldt det fullført (samme regel som på serveren). */
 const selfVerify = c => c.status !== 'Verifisert' && (c.status !== 'Fullført' || c.doneById === U.id);
-function flowAct(r, a, b) {
-  const note = id => ($('#f-' + id, b)?.value || '').trim(), prop = isProp(r);
+function flowAct(r, a, b, ov) {
+  const note = id => ov && id in ov.vals ? ov.vals[id] : ($('#f-' + id, b)?.value || '').trim(), prop = isProp(r);
   const step = (status, what) => { r.status = status; r.esk = 0; (r.flow = r.flow || []).push({at: lppStamp(), by: ME(), what, status}); };
   if (a === 'mottak') {
     if (!P.sm) return toast('Bare Safety Manager eller stedfortreder tar imot saken.');
@@ -4169,7 +4196,9 @@ function flowAct(r, a, b) {
   else if (a === 'backEval') step('Evaluering', 'Sendt tilbake til Safety Manager' + (note('closeNote') ? ': ' + note('closeNote') : ''));
   else if (a === 'close' || a === 'approve' || a === 'reject') {
     if (!canCloseR(r)) return toast('Du kan ikke lukke denne saken.');
-    if (a === 'close') { const err = closeBlock(r, 'Lukket'); if (err) return toast(err); }
+    if (a === 'close') { const err = closeBlock(r, 'Lukket'); if (err) return toast(err);
+      if (!ov && closeWarn(r).length) { const vals = {closeNote:note('closeNote')}; return closeOvForm(r, why => flowAct(r, a, b, {why, vals})); }
+      if (ov && ov.why) r.closeOv = {why:ov.why}; }
     if (a === 'reject' && !note('closeNote')) return toast('Skriv en begrunnelse for avslaget.');
     if (a === 'approve') { const o = note('propOwner'), d = note('propDue'); if (!o || !d) return toast('Velg hvem som skal innføre forbedringen, og en frist.');
       r.capa.push({id: uid(), action: 'Innfør forbedring: ' + r.title, owner: o, due: d, status: 'Åpen'}); }
@@ -4404,9 +4433,13 @@ function hazardForm(k, h, prefill = {}) {
       e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
       const data = {main:(fd.main || '').trim(), hazard:fd.hazard.trim(), cause:(fd.cause || '').trim(), consequence:fd.consequence.trim(), affected:fd.affected.trim(), phase:fd.phase, existing:fd.existing.trim(),
         np:+fd.np, ns:fd.ns, rp:+fd.rp, rs:fd.rs, alarp:fd.alarp.trim(), controls:readCtrls().filter(c => c.text).map(c => ctrlHist(c, ((h && h.controls) || []).find(x => x.id === c.id)))};
-      if (isNew) k.hazards.push({id: uid(), ...data}); else Object.assign(h, data);
-      touchSRM(k, isNew ? `Fare H${idx} lagt til` : `Fare H${idx} endret`);
-      save(isNew ? `Fare H${idx} lagt til` : `Fare H${idx} lagret`, k.id); showRisk(k.id); render();
+      const fra = c => ((((h && h.controls) || []).find(x => x.id === c.id)) || {}).status || '', ovL = data.controls.map(c => [c, ctrlVerFunn(k, c, fra(c))]).filter(x => x[1].length);
+      const lagre = why => { if (why) ovL.forEach(([c]) => { c.ov = {why}; });
+        if (isNew) k.hazards.push({id: uid(), ...data}); else Object.assign(h, data);
+        touchSRM(k, isNew ? `Fare H${idx} lagt til` : `Fare H${idx} endret`);
+        save((isNew ? `Fare H${idx} lagt til` : `Fare H${idx} lagret`) + (why ? ' (bevisst overstyring)' : ''), k.id); showRisk(k.id); render(); };
+      if (ovL.length) return ctrlOvForm(k, ovL, lagre);
+      lagre('');
     });
   }});
 }
@@ -4649,7 +4682,7 @@ function showRisk(id) {
         <div class="flex flex-wrap items-center gap-2 text-sm"><span class="muted">Risiko</span>${riskCode(h.np, h.ns)}<span class="muted">→ etter tiltak</span>${riskCode(h.rp, h.rs)}${pill(clsName(tr), TOL_TONE[tr])}</div>
         ${h.controls.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tiltak etter kostnadseffektivitet</th><th>Ansvar</th><th>Effekt / kost</th><th>Status</th></tr></thead><tbody>${sortedCtrls(h).map(c => `<tr>
           <td style="min-width:200px">${esc(c.text)}</td><td>${whoText(c.owner) || '<span class="muted">—</span>'}</td><td style="white-space:nowrap">${esc(c.eff)} / ${esc(c.cost)}</td>
-          <td>${sel(`cs-${h.id}-${c.id}`, CTRL_STATUS, c.status, `data-cstat="${i}:${c.id}" style="width:auto" aria-label="Status for tiltak"`)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="text-sm muted">Ingen tiltak.</p>'}
+          <td>${sel(`cs-${h.id}-${c.id}`, CTRL_STATUS, c.status, `data-cstat="${i}:${c.id}" style="width:auto" aria-label="Status for tiltak"`)}${c.ov && c.ov.why ? `<div class="text-xs mt-1">${pill('Overstyrt', 'warn')} ${esc(c.ov.why)}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="text-sm muted">Ingen tiltak.</p>'}
         ${needsAlarp(tr) ? (h.alarp ? `<div class="text-sm"><span class="eyebrow">Begrunnelse</span> ${esc(h.alarp)}</div>` : `<div class="notice warn">${clsName(tr)} restrisiko krever begrunnelse.</div>`) : ''}
         ${tr === 'Intolerabel' ? `<div class="notice crit">Restrisikoen er på høyeste nivå (${clsName('Intolerabel').toLowerCase()}). Legg til flere tiltak, eskaler til øverste nivå, eller stans aktiviteten.</div>` : ''}
       </div>`; }).join('') : '<p class="muted text-sm">Ingen farer registrert. Bruk farebiblioteket.</p>'}
@@ -4689,7 +4722,10 @@ function showRisk(id) {
     $('#editMon', b).addEventListener('click', () => monitorForm(k));
     $$('[data-hzedit]', b).forEach(x => x.addEventListener('click', () => hazardForm(k, k.hazards.find(h => h.id === x.dataset.hzedit))));
     $$('[data-hzdel]', b).forEach(x => x.addEventListener('click', () => { if (!arm(x)) return; k.hazards = k.hazards.filter(h => h.id !== x.dataset.hzdel); touchSRM(k, 'Fare slettet'); save('Fare slettet', k.id); showRisk(id); render(); }));
-    $$('[data-cstat]', b).forEach(s => s.addEventListener('change', () => { const [hi, cid] = s.dataset.cstat.split(":"), c = ((k.hazards[+hi] || {}).controls || []).find(c => c.id === cid); if (!c) return; const o = {...c}; c.status = s.value; ctrlHist(c, o); save(`Tiltak satt til ${s.value.toLowerCase()}`, k.id); showRisk(id); render(); }));
+    $$('[data-cstat]', b).forEach(s => s.addEventListener('change', () => { const [hi, cid] = s.dataset.cstat.split(":"), c = ((k.hazards[+hi] || {}).controls || []).find(c => c.id === cid); if (!c) return; const o = {...c};
+      const v = s.value, sett = why => { c.status = v; if (why) c.ov = {why}; ctrlHist(c, o); save(`Tiltak satt til ${v.toLowerCase()}` + (why ? ' (bevisst overstyring)' : ''), k.id); showRisk(id); render(); };
+      const f = ctrlVerFunn(k, {...c, status:v}, c.status); if (f.length) { s.value = c.status; return ctrlOvForm(k, [[c, f]], sett); }
+      sett(''); }));
     $('#opNecForm', b)?.addEventListener('submit', e => { e.preventDefault(); k.opNec = $('#f-opNec', b).checked; k.opNecText = $('#f-opNecText', b).value.trim(); touchSRM(k, 'Eskalering endret'); save('Eskalering lagret', k.id); showRisk(id); render(); });
     $('#qaForm', b)?.addEventListener('submit', e => { e.preventDefault(); k.qa = {by:MY_NAME, date:today()}; k.status = 'Til akseptanse'; k.acceptance = null;
       revise(k, `Kvalitetssikret av ${k.qa.by} og sendt til akseptanse (restrisiko ${clsName(w).toLowerCase()})`); save('Sendt til akseptanse', k.id); showRisk(id); render(); });
@@ -7160,6 +7196,7 @@ function showChange(id) {
       <div class="flex flex-wrap gap-2">${nx.to && nx.ok && (nx.approve ? canChApprove() : ed) ? `<button type="button" class="btn btn-primary btn-sm" data-chstep="${esc(nx.to)}">${esc(nx.label)}</button>` : ''}${nx.approve && canChApprove() ? '<button type="button" class="btn btn-sm" data-chreject="1">Avvis</button>' : ''}
         ${st === 'Registrert' && ed && !o ? '<button type="button" class="btn btn-sm" data-chorm="1">Lag risikovurdering for endringen</button>' : ''}${nx.mla && ed ? (isMil() ? '<button type="button" class="btn btn-sm" data-chmla="1">Lag endringsrapport til myndigheten</button>' : '<button type="button" class="btn btn-sm" data-chlt="1">Registrer kontakt med Luftfartstilsynet</button>') : ''}${nx.mla && c.status === 'Avslått' && canChApprove() ? '<button type="button" class="btn btn-sm" data-chreject="1">Avvis</button>' : ''}</div></div>` : ''}
     ${st === 'Evaluert' && c.evaluation ? `<section class="sec"><h3>Evaluering</h3><p class="text-sm">${pill(c.evaluation.ok ? 'Virket som planlagt' : 'Virket ikke som planlagt', c.evaluation.ok ? 'ok' : 'warn')} ${esc(c.evaluation.note)}</p><p class="text-xs muted">${esc(c.evaluation.by)} · ${fmtD(c.evaluation.at)}</p></section>` : ''}
+    ${c.driftOv && c.driftOv.why ? `<div class="notice warn text-sm">${pill('Overstyrt', 'warn')} Satt i drift likevel${c.driftOv.by ? ' av ' + esc(c.driftOv.by) : ''}: ${esc(c.driftOv.why)}${(c.driftOv.missing || []).length ? `<div class="text-xs muted mt-1">${esc(c.driftOv.missing.join('; '))}</div>` : ''}</div>` : ''}
     ${st === 'Avvist' && c.rejected ? `<div class="notice">Avvist av ${esc(c.rejected.by)} ${fmtD(c.rejected.at)}: ${esc(c.rejected.note)}</div>` : ''}
     <section class="sec"><h3>Arbeid og dokumenter</h3>
       <p class="text-sm">${works.length ? works.map(w => chipOpen('work', w.id) + ' ' + esc(w.title)).join('<br>') : '<span class="muted">Ingen arbeid koblet.</span>'}</p>
@@ -7222,14 +7259,30 @@ function chReject(c) {
   openModal('Avvis endring · ' + c.id, `<form id="crForm" class="grid gap-4">${fld('Grunn', txt('crWhy', '', 2, 'required'))}<div class="flex justify-end gap-2"><button type="button" class="btn" data-open="change:${esc(c.id)}">Avbryt</button><button class="btn btn-primary">Avvis</button></div></form>`, {narrow:true, onMount: b => {
     $('#crForm', b).addEventListener('submit', e => { e.preventDefault(); const why = $('#f-crWhy', b).value.trim(); c.step = 'Avvist'; c.rejected = {by:MY_NAME, at:today(), note:why}; chFlow(c, 'Avvist: ' + why); save('Endring avvist', c.id); showChange(c.id); render(); }); }});
 }
+/* 1.108.0: endring i drift før risikovurderingen er akseptert, tiltakene er implementert, dokumentene er revidert og arbeidet er ferdig (samme regler som på serveren). */
+function chDriftFunn(c) {
+  const out = [], o = chOrm(c);
+  if (!o) out.push('ingen risikovurdering er koblet til endringen');
+  else {
+    if (o.status !== 'Akseptert') out.push(`risikovurdering ${o.id} er ikke akseptert (nå: ${o.status || 'Utkast'})`);
+    const n = (o.hazards || []).reduce((s2, h) => s2 + (h.controls || []).filter(x => x.status === 'Valgt').length, 0);
+    if (n) out.push(`${n} valgte tiltak i ${o.id} er ikke implementert`);
+  }
+  const docs = (c.docs || []).filter(d => !d.done); if (docs.length) out.push('ikke revidert: ' + docs.map(d => d.title || d.id).join(', '));
+  const w = (c.workIds || []).filter(id => { const x = (S.works || []).find(y => y.id === id); return x && !['Ferdig', 'Avvist'].includes(x.status); }); if (w.length) out.push('arbeid som ikke er ferdig: ' + w.join(', '));
+  return out;
+}
 function chDoneForm(c) {
-  const open = (c.docs || []).filter(d => !d.done), wOpen = (c.workIds || []).map(w => (S.works || []).find(x => x.id === w)).filter(w => w && w.status !== 'Ferdig');
+  const funn = chDriftFunn(c);
   openModal('Endringen er innført · ' + c.id, `<form id="cdForm" class="grid gap-4">
-    ${open.length ? `<div class="notice warn">Ikke revidert ennå: ${esc(open.map(d => d.title).join(', '))}.</div>` : ''}${wOpen.length ? `<div class="notice warn">Arbeid som ikke er ferdig: ${esc(wOpen.map(w => w.id).join(', '))}.</div>` : ''}
+    ${funn.length ? `<div class="notice warn text-sm"><b>Endringen er ikke klar for drift.</b><ul style="margin:4px 0 0;padding-left:18px">${funn.map(x => `<li>${esc(cap1(x))}</li>`).join('')}</ul></div>
+    ${fld('Begrunnelse for å sette endringen i drift likevel', txt('cdWhy', '', 3, 'required placeholder="Hvorfor er det riktig å innføre endringen nå, og hvordan er risikoen håndtert?"'), 'Dette er en bevisst overstyring. Den logges med navnet ditt, og Safety Manager får en oppgave.')}` : ''}
     ${fld('Dato innført', inp('cdDate', today(), 'date', 'required'))}${fld('Merknad', txt('cdNote', '', 2))}
     <p class="text-sm muted">Endringen skal evalueres innen ${CH_EVAL_DAYS} dager. Den ansvarlige får oppgaven.</p>
-    <div class="flex justify-end gap-2"><button type="button" class="btn" data-open="change:${esc(c.id)}">Avbryt</button><button class="btn btn-primary">Registrer</button></div></form>`, {narrow:true, onMount: b => {
-      $('#cdForm', b).addEventListener('submit', e => { e.preventDefault(); c.step = 'Innført'; c.implementedAt = $('#f-cdDate', b).value; const n = $('#f-cdNote', b).value.trim(); chFlow(c, 'Innført ' + fmtD(c.implementedAt) + (n ? ': ' + n : '')); save('Endring innført', c.id); showChange(c.id); render(); }); }});
+    <div class="flex justify-end gap-2"><button type="button" class="btn" data-open="change:${esc(c.id)}">Avbryt</button><button class="btn btn-primary">${funn.length ? 'Registrer likevel' : 'Registrer'}</button></div></form>`, {narrow:true, onMount: b => {
+      $('#cdForm', b).addEventListener('submit', e => { e.preventDefault(); const why = ($('#f-cdWhy', b) || {}).value; if (funn.length && !String(why || '').trim()) return toast('Skriv en begrunnelse for å sette endringen i drift likevel.');
+        c.step = 'Innført'; c.implementedAt = $('#f-cdDate', b).value; if (funn.length) c.driftOv = {why:why.trim()}; const n = $('#f-cdNote', b).value.trim();
+        chFlow(c, 'Innført ' + fmtD(c.implementedAt) + (n ? ': ' + n : '') + (funn.length ? '. Bevisst overstyring: ' + why.trim() : '')); save('Endring innført', c.id); showChange(c.id); render(); }); }});
 }
 function chEvalForm(c) {
   const o = chOrm(c);
