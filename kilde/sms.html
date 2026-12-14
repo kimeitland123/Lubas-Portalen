@@ -608,7 +608,7 @@ const LPP_ICONS = {
 };
 function lppIco(name, cls) { const p = LPP_ICONS[name]; return p ? `<svg class="${cls || 'ico'}" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${p}</svg>` : ''; }
 /* Ikon per side i SMS (brukes i menyen i portalen og i SMS). */
-const LPP_VIEW_ICONS = { oversikt: 'home', kalender: 'calendar', bilde: 'gauge', rapporter: 'alert', risiko: 'shield', endringer: 'swap', sikring: 'check', komiteer: 'users', arbeid: 'hard', journal: 'journal', revisjoner: 'search', laering: 'megaphone', organisasjon: 'cap', produkter: 'chart' };
+const LPP_VIEW_ICONS = { oversikt: 'home', kalender: 'calendar', bilde: 'gauge', rapporter: 'alert', risiko: 'shield', endringer: 'swap', sikring: 'check', komiteer: 'users', arbeid: 'hard', journal: 'journal', revisjoner: 'search', laering: 'megaphone', organisasjon: 'cap', produkter: 'chart', oppsett: 'gauge' };
 
 <\/script>
 <\script>
@@ -1313,11 +1313,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal
 /* ================= Navigasjon ================= */
 const VIEWS = {
   oversikt:['Oversikt','01'], rapporter:['Rapportering','02'], risiko:['Risikostyring','03'], sikring:['Kontroller','04'], revisjoner:['Revisjoner','05'],
-  laering:['Sikkerhetsmeldinger','05'], komiteer:['Møter','06'], arbeid:['Arbeid','04'], journal:['Journal','07'], kalender:['Kalender','02'], endringer:['Endringer','03'], stanag:['Endringslogg','07'], organisasjon:['Organisasjon og kompetanse','08'], bilde:['Sikkerhetsbilde','09'], produkter:['Rapporter','10']
+  laering:['Sikkerhetsmeldinger','05'], komiteer:['Møter','06'], arbeid:['Arbeid','04'], journal:['Journal','07'], kalender:['Kalender','02'], endringer:['Endringer','03'], stanag:['Endringslogg','07'], organisasjon:['Organisasjon og kompetanse','08'], bilde:['Sikkerhetsbilde','09'], produkter:['Rapporter','10'], oppsett:['SMS-oppsett','11']
 };
 const FULL_VIEWS = {...VIEWS};
 const MENU_ORDER = [['oversikt', 'Min oversikt'], ['kalender', 'Kalender'], ['bilde', 'Sikkerhetsbilde'], ['rapporter', 'Saker'], ['risiko', 'Risiko'], ['endringer', 'Endringer'], ['sikring', 'Kontroller'], ['komiteer', 'Møter'],
-  ['arbeid', 'Arbeid'], ['journal', 'Journal'], ['revisjoner', 'Revisjoner'], ['laering', 'Sikkerhetsmeldinger'], ['organisasjon', 'Organisasjon og kompetanse'], ['produkter', 'Rapporter']];
+  ['arbeid', 'Arbeid'], ['journal', 'Journal'], ['revisjoner', 'Revisjoner'], ['laering', 'Sikkerhetsmeldinger'], ['organisasjon', 'Organisasjon og kompetanse'], ['produkter', 'Rapporter'], ['oppsett', 'SMS-oppsett']];
 /* Rollemodellen (Liam 14.12.2026, LuBaS 1.111.0): menyen følger ansvaret. Safety Manager, ledelse uten rolle, Full SMS-meny og lesetilgang ser hele SMS.
    Landingsplassjef, ansvarlig leder, leder for samsvarsovervåking og avdelingsleder ser sidene for sine oppgaver. Har en person flere roller, vises alle sidene.
    Bruker ser Min oversikt og Kalender. Alt som krever handling, kommer til Min oversikt. Serveren sjekker hva hver rolle kan lese og endre. */
@@ -1429,6 +1429,7 @@ function render() {
   if (view === 'komiteer') v.innerHTML = viewCommittees();
   if (view === 'stanag') v.innerHTML = viewStanag();
   if (view === 'organisasjon') v.innerHTML = viewOrg();
+  if (view === 'oppsett') v.innerHTML = viewLocalSettings('sms');
   if (view === 'bilde') v.innerHTML = viewBilde() + healthPanel(); /* Mangler i oppsettet står her, med ett tall på Min oversikt (D4) */
   if (view === 'produkter') v.innerHTML = viewProducts();
   if (view === 'arbeid') v.innerHTML = viewWorks();
@@ -1557,16 +1558,14 @@ function weatherPanel() {
       ${w.feil ? `<p class="text-sm muted">${esc(w.feil)}${w.hentet ? ' Viser siste svar.' : ''}</p>` : ''}
       <p class="text-xs muted">Bare til orientering. LuBaS gir aldri klarering. Fartøysjefen avgjør.</p></div></section>`;
 }
-function viewLocalSettings() {
-  const ed = P.uadm || P.adm || P.sm, dis = ed ? '' : 'disabled', L = S.indLocal || {}, cs = S.indCustom || [];
+function viewLocalSettings(del = 'lubas') {
+  /* Rollemodellen (1.111.0): Administrator har oppsettet av LuBaS på plassen (moduler, kart, import, fagområder og dokumenttyper).
+     Safety Manager har oppsettet av styringssystemet (frister, eskalering og indikatorer) under Styring → SMS-oppsett. */
+  const sms = del === 'sms', ed = sms ? (P.sm || P.adm) : !!P.uadm, dis = ed ? '' : 'disabled', L = S.indLocal || {}, cs = S.indCustom || [];
   const num = (k, f, v, label) => `<input class="inp" type="number" min="0" step="1" style="width:84px" data-lind="${k}:${f}" value="${esc(v ?? '')}" ${dis} aria-label="${esc(label)}">`;
-  return pageHead('Brukere og organisasjon · ' + esc(CTX.airportName), 'Innstillinger', ed ? '<button type="button" class="btn btn-primary" data-new="custind">Lag egen indikator</button>' : '',
-    'Grensene for sikkerhetsindikatorene kommer fra Master Admin og kan justeres her for landingsplassen. Egne indikatorer (topphendelser) teller valgte saker: type, fagområde og alvorlighet, med maks antall per periode. Alle vises som målere i Sikkerhetsbildet.') +
-  (ed ? '' : '<div class="notice mb-4">Endres av Administrator.</div>') + modSwitchPanel(ed) + mapSettingsPanel() + (ed ? importPanel() : '') +
-  `  ${(() => { const list = atmAll(); return `<section class="panel mb-4"><div class="panel-head"><h2>Fagområder</h2><span class="flex items-center gap-2"><span class="text-xs muted">Hvilken avdeling som mottar sakene, settes under Avdelinger og roller</span>${ed ? `<button type="button" class="btn btn-sm" data-atmnew="1">Legg til fagområde</button>${S.atmLocal ? '<button type="button" class="btn btn-sm btn-ghost" data-atmreset="1">Tilbake til standard</button>' : ''}` : ''}</span></div>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>På</th><th>Fagområde</th><th>Eksempler</th><th>Mottas av</th></tr></thead><tbody>${list.map((a, i) => { if (AREA_GONE[a[0]]) return ''; const d = deptForArea(a[0]); return `<tr class="${a[3] ? 'is-muted' : ''}"><td><input type="checkbox" data-atml="${i}:on" ${a[3] ? '' : 'checked'} ${dis} aria-label="${esc(a[1])} på"></td><td style="min-width:220px"><input class="inp" data-atml="${i}:name" value="${esc(a[1])}" ${dis} aria-label="Navn"></td><td style="min-width:260px"><input class="inp" data-atml="${i}:ex" value="${esc(a[2] || '')}" ${dis} aria-label="Eksempler"></td><td class="text-sm">${d ? esc(d.name) : '<span class="muted">Ingen avdeling</span>'}</td></tr>`; }).join('')}</tbody></table></div>
-    <p class="panel-body text-xs muted" style="border-top:1px solid var(--line)">Standardlisten kommer fra Master Admin. Et fagområde som slås av, skjules i skjemaene; saker som allerede har fagområdet, beholder det.</p></section>`; })()}
-  <section class="panel mb-4"><div class="panel-head"><h2>Saksfrister</h2><span class="text-xs muted">Settes av Master Admin under Moduler → SMS → Indikatorer og frister</span></div>
+  if (sms) return pageHead('Styring', 'SMS-oppsett', ed ? '<button type="button" class="btn btn-primary" data-new="custind">Lag egen indikator</button>' : '',
+    'Safety Manager setter opp styringssystemet her: frister, eskalering og sikkerhetsindikatorer. Grensene for sikkerhetsindikatorene kommer fra Master Admin og kan justeres her for landingsplassen. Egne indikatorer (topphendelser) teller valgte saker: type, fagområde og alvorlighet, med maks antall per periode. Alle vises som målere i Sikkerhetsbildet.') +
+    (ed ? '' : '<div class="notice mb-4">Endres av Safety Manager.</div>') + `  <section class="panel mb-4"><div class="panel-head"><h2>Saksfrister</h2><span class="text-xs muted">Settes av Master Admin under Moduler → SMS → Indikatorer og frister</span></div>
     <div class="panel-body grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">${[['mottak', 'Mottak'], ['tiltak', 'Tiltak'], ['eval', 'Evaluering'], ['close', 'Lukking'], ['propEval', 'Forslag: vurdering'], ['propClose', 'Forslag: avgjørelse'], ['chain', 'Rapportert til myndigheten']].map(([k, l]) => `<div><div class="eyebrow">${l}</div><div class="num"><span class="cnt">${frister()[k]}</span> <span class="text-xs muted">dager</span></div></div>`).join('')}</div>
     <p class="panel-body text-xs muted" style="border-top:1px solid var(--line)">Fristen gjelder fra saken kom inn i steget. Saker som har ligget lenger, telles som «over frist» i Sikkerhetsbildet.</p></section>
   ${(() => { const c = eskCfg(), n = (k, label) => `<label class="flex flex-col gap-1"><span class="eyebrow">${label}</span><span class="flex items-center gap-2"><input class="inp" type="number" min="0" step="1" style="width:84px" data-esk="${k}" value="${c[k]}" ${dis} aria-label="${esc(label)}"> <span class="text-xs muted">dager etter forrige trinn</span></span></label>`;
@@ -1582,6 +1581,13 @@ function viewLocalSettings() {
   <section class="panel mb-4"><div class="panel-head"><h2>Egne indikatorer og topphendelser</h2><span class="text-xs muted">${cs.length} definert</span></div>
     <div>${cs.map(c => `<div class="row" style="cursor:default"><span class="min-w-0 flex-1 flex flex-col gap-1"><span class="title">${esc(c.n)}</span><span class="text-xs muted">${(c.types || []).join(', ') || 'Alle typer'}${(c.areas || []).length ? ' · ' + c.areas.map(AREA).map(esc).join(', ') : ' · alle fagområder'}${(c.sev || []).length ? ' · alvorlighet ' + c.sev.join('/') : ''} · maks ${c.max} per ${c.days} dager${c.y != null && c.y !== '' ? ` · gul til ${c.y}` : ''}</span></span>
       <span class="flex gap-1 shrink-0">${pill(c.on === false ? 'Av' : 'På', c.on === false ? 'muted' : 'ok', 'nodot')}${ed ? `<button type="button" class="btn btn-sm" data-custind="${esc(c.id)}">Endre</button>` : ''}</span></div>`).join('') || '<p class="panel-body muted">Ingen egne indikatorer ennå. Eksempel: «Fugletreff» = Hendelse i fagområdet Fugl og vilt, maks 2 per 30 dager.</p>'}</div></section>
+`;
+  return pageHead('Brukere og organisasjon · ' + esc(CTX.airportName), 'Innstillinger', '',
+    'Oppsettet av LuBaS på landingsplassen: moduler, kart, import, fagområder og dokumenttyper. Frister, eskalering og indikatorer setter Safety Manager under Styring → SMS-oppsett.') +
+  (ed ? '' : '<div class="notice mb-4">Endres av Administrator.</div>') + modSwitchPanel(ed) + mapSettingsPanel() + (ed ? importPanel() : '') +
+  `  ${(() => { const list = atmAll(); return `<section class="panel mb-4"><div class="panel-head"><h2>Fagområder</h2><span class="flex items-center gap-2"><span class="text-xs muted">Hvilken avdeling som mottar sakene, settes under Avdelinger og roller</span>${ed ? `<button type="button" class="btn btn-sm" data-atmnew="1">Legg til fagområde</button>${S.atmLocal ? '<button type="button" class="btn btn-sm btn-ghost" data-atmreset="1">Tilbake til standard</button>' : ''}` : ''}</span></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>På</th><th>Fagområde</th><th>Eksempler</th><th>Mottas av</th></tr></thead><tbody>${list.map((a, i) => { if (AREA_GONE[a[0]]) return ''; const d = deptForArea(a[0]); return `<tr class="${a[3] ? 'is-muted' : ''}"><td><input type="checkbox" data-atml="${i}:on" ${a[3] ? '' : 'checked'} ${dis} aria-label="${esc(a[1])} på"></td><td style="min-width:220px"><input class="inp" data-atml="${i}:name" value="${esc(a[1])}" ${dis} aria-label="Navn"></td><td style="min-width:260px"><input class="inp" data-atml="${i}:ex" value="${esc(a[2] || '')}" ${dis} aria-label="Eksempler"></td><td class="text-sm">${d ? esc(d.name) : '<span class="muted">Ingen avdeling</span>'}</td></tr>`; }).join('')}</tbody></table></div>
+    <p class="panel-body text-xs muted" style="border-top:1px solid var(--line)">Standardlisten kommer fra Master Admin. Et fagområde som slås av, skjules i skjemaene; saker som allerede har fagområdet, beholder det.</p></section>`; })()}
   ${(() => { const l = Array.isArray(S.docTypesLocal) ? S.docTypesLocal : []; return `<section class="panel mb-4"><div class="panel-head"><h2>Egne dokumenttyper i dokumentasjonen</h2><span class="text-xs muted">I tillegg til typene Master Admin har satt</span></div>
     <div class="panel-body flex flex-wrap items-center gap-2">${l.map((t, i) => `<span class="chip" aria-pressed="true">${esc(t)}${ed ? ` <button type="button" data-doctypedel="${i}" aria-label="Fjern ${esc(t)}" style="background:none;border:0;cursor:pointer;color:inherit">✕</button>` : ''}</span>`).join('') || '<span class="muted text-sm">Ingen egne typer.</span>'}
     ${ed ? `<form class="flex gap-2 ml-auto" data-doctypeadd="1"><input class="inp" name="t" placeholder="F.eks. Snøplan" style="width:200px" aria-label="Ny dokumenttype"><button class="btn btn-sm">Legg til</button></form>` : ''}</div></section>`; })()}`;

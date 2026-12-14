@@ -291,6 +291,8 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   // Rollemodellen (1.111.0): menyen følger rollen, og Safety Manager uten fullmakten Administrator har ikke brukeradministrasjonen.
   const smMeny = df ? await df.evaluate(() => Object.keys(VIEWS)) : [];
   ok(smMeny.includes('journal') && smMeny.includes('sikring') && smMeny.includes('revisjoner'), 'Rollemodellen: Safety Manager ser hele SMS ' + JSON.stringify(smMeny));
+  const opps = df ? await df.evaluate(() => { const t = viewLocalSettings('sms'), l = viewLocalSettings(); return { sm: /Eskalering/.test(t) && /Grenser for indikatorene/.test(t) && !/Last opp kart|Fagområder<\/h2>/.test(t), lubas: !/Grenser for indikatorene|Eskalering/.test(l) }; }) : {};
+  ok(smMeny.includes('oppsett') && opps.sm && opps.lubas, 'Rollemodellen: Safety Manager har SMS-oppsett (frister, eskalering, indikatorer), Administrator har oppsettet av LuBaS ' + JSON.stringify(opps));
   ok(!(await ds.isVisible('a[href="#brukere"]')), 'Rollemodellen: Safety Manager uten Administrator har ikke Brukere i menyen');
   const amSide = await page('Ansvarlig leder Delta'); await first(amSide, 'dam@test.no', pw.dam); await amSide.waitForTimeout(2500);
   const dlf = await smsFrame(amSide), amMeny = dlf ? await dlf.evaluate(() => Object.keys(VIEWS)) : [];

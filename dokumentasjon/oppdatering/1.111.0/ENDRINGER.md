@@ -15,6 +15,11 @@ Mål: én rød tråd i roller og tilganger (rollemodellen, godkjent av Liam 14.1
 - Safety Manager har bare SMS-oppgavene, med mindre personen også er Administrator.
 - **Migrasjon 17:** alle som er Safety Manager i dag, får fullmakten Administrator på de samme plassene. Rollen registreres med henvisningen «Overgang til rollemodellen 14.12.2026» og føres i loggen. Ingen mister noe. Administrator kan ta fullmakten bort etterpå.
 
+## Safety Manager og Administrator har hvert sitt oppsett
+
+- **Administrator** har oppsettet av LuBaS på plassen under Brukere og organisasjon → Innstillinger: moduler, kart, import, fagområder og dokumenttyper.
+- **Safety Manager** har oppsettet av styringssystemet under Styring → **SMS-oppsett**: saksfrister, eskalering, grenser for sikkerhetsindikatorene og egne indikatorer. Andre i ledelsen ser siden, men endrer den ikke.
+
 ## Avdelingsleder
 
 - En avdelingsleder endrer bare medlemmer og roller (særskilt ansvar) i sin egen avdeling. Navn, leder, stedfortreder, fagområder og kompetansekrav endres av Administrator.
