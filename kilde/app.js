@@ -646,17 +646,28 @@ function settStatus() {
 /* 1.103.0 (Liam 14.12.2026): lokale opplæringer kan kreves for vakten. Mangler bestått opplæring, advarer appen. Vakten kan likevel startes;
    serveren logger det og gir Safety Manager en oppgave. */
 async function vaktStartSjekk(knapp, likevel) {
+  /* 1.105.0: bevisst overstyring. Vakten kan startes uten bestått opplæring, men bare med begrunnelse. Serveren sjekker regelen,
+     logger overstyringen og gir Safety Manager en oppgave. Er regelen satt som sperre på plassen, kan vakten ikke startes. */
+  const why = likevel ? (($('#vaktWhy') || {}).value || '').trim() : '';
+  if (likevel && why.length < 20) { const f = $('#vaktWhy'); if (f) f.focus(); return toast('Skriv en begrunnelse på minst 20 tegn.'); }
   knapp.disabled = true;
   try {
-    const r = await Api.call('oplVakt', { aid: S.aid, start: likevel });
+    const r = await Api.call('oplVakt', { aid: S.aid, start: likevel, begrunnelse: why });
     if (r.mangler.length && !likevel) {
       const boks = $('#heliVakt'); knapp.disabled = false; if (!boks) return;
       const gml = $('#vaktAdv'); if (gml) gml.remove();
-      boks.insertAdjacentHTML('beforeend', `<div id="vaktAdv" class="note warn" role="alert" style="flex-direction:column;align-items:flex-start">Du har ikke bestått opplæringen som kreves for vakten: ${esc(r.mangler.join(', '))}. Starter du likevel, logges det, og Safety Manager får beskjed.
+      boks.insertAdjacentHTML('beforeend', r.sperret
+        ? `<div id="vaktAdv" class="note crit" role="alert" style="flex-direction:column;align-items:flex-start">Du har ikke bestått opplæringen som kreves for vakten: ${esc(r.mangler.join(', '))}. Safety Manager har satt dette som sperre, så vakten kan ikke startes før opplæringen er bestått.
+        <span class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="ghost" data-go="opplaering">Ta opplæringen</button></span></div>`
+        : `<div id="vaktAdv" class="note warn" role="alert" style="flex-direction:column;align-items:stretch">Du har ikke bestått opplæringen som kreves for vakten: ${esc(r.mangler.join(', '))}. Starter du likevel, er det en bevisst overstyring. Den logges, og Safety Manager får en oppgave.
+        <label class="lbl" for="vaktWhy">Begrunnelse (minst ${r.min || 20} tegn)</label><textarea id="vaktWhy" class="fld" rows="2" minlength="20" placeholder="Hvorfor må du ta vakten nå?"></textarea>
         <span class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="ghost" data-go="opplaering">Ta opplæringen</button><button type="button" class="ghost" data-act="vaktLikevel">Start vakten likevel</button></span></div>`);
       return;
     }
-  } catch (e) { if (!likevel) { knapp.disabled = false; return toast(errMsg(e)); } }
+  } catch (e) {
+    knapp.disabled = false;
+    if (!likevel || e.code === 'krever_overstyring' || e.code === 'sperret' || e.code === 'forbidden') return toast(errMsg(e));
+  }
   return vaktEndre(true);
 }
 async function vaktEndre(start) {
@@ -836,7 +847,7 @@ async function lastPlass() {
   S.weather = null; Api.call('weather', { aid }).then(w => { if (aid === S.aid) { S.weather = w; render(); } }).catch(() => { S.weather = { feil: 'Været kunne ikke hentes.' }; });
   S.docs = null; lastDok();
 }
-/* Henter nye data når appen åpnes eller kommer fram på skjermen igjen, og når brukeren trykker «Oppdater» øverst (1.104.0, Liam 14.12.2026).
+/* Henter nye data når appen åpnes eller kommer fram på skjermen igjen, og når brukeren trykker «Oppdater» øverst (1.106.0, Liam 14.12.2026).
    Ingen jevnlig sjekk mens den står åpen. Appen spør bare om versjonsnummeret. Hele registeret hentes når noe er endret.
    Er et skjema, et ark eller et felt i bruk, venter appen til neste gang. Trykk på «Oppdater» henter alltid kalenderen og sier fra om resultatet. */
 const KALENDER_MS = 5 * 60000;

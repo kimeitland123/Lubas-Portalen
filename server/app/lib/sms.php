@@ -240,6 +240,8 @@ final class Sms {
       if (!$admin && !$ny) Skrivetilgang::sjekk($u, $aid, $gammel, $resultat, $ledelse, $f);
       /* 1.102.0: status fra før LuBaS (kompetanse, kontroller og møter): sjekkes, stemples med hvem og når, og føres i journalen. */
       if (!$admin && !$ny) Overfort::sjekk($u, $aid, $gammel, $resultat, $ledelse);
+      /* 1.105.0: bevisst overstyring. Rolle uten kompetanse og tiltak fullført og verifisert av samme person krever begrunnelse. */
+      if (!$admin && !$ny) Overstyring::sjekkSms($u, $aid, $gammel, $resultat);
 
       /* Fortrolige felt fra sakene brukeren sendte. */
       foreach ($saker as $id => $r) {

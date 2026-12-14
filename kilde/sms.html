@@ -1002,6 +1002,8 @@ function save(msg, ref) {
       if (foreign) safeRender();
     } catch (e) {
       setSaveState('Ikke lagret');
+      /* 1.105.0: handlingen krever en begrunnelse eller er sperret. Endringen tas tilbake, så den ikke sendes på nytt. */
+      if (e && (e.code === 'krever_overstyring' || e.code === 'sperret')) { Sync.adopt(JSON.parse(JSON.stringify(BASE))); toast(e.message); safeRender(); return; }
       toast('Endringen ble ikke lagret: ' + (e && e.message || e) + ' Prøv igjen.');
     }
   });
@@ -3648,13 +3650,22 @@ function fmExcForm(d, u, pid, after) {
   openModal('Fullmakt uten kompetanse', `<form id="fmForm" class="grid gap-4">
     <p class="text-sm"><b>${esc(personName(pid))}</b> mangler kompetanse for rollen <b>${esc(u.title)}</b>:</p>
     <ul class="text-sm">${g.map(x => `<li>${esc(x.q.name || x.q.title || '')} – ${pill(x.st[0], x.st[1])}</li>`).join('')}</ul>
-    ${fld('Begrunnelse', txt('fmWhy', '', 3, 'required placeholder="Hvorfor må rollen gis nå, og hvordan er risikoen håndtert?"'), 'Logges med navnet ditt.')}
+    ${fld('Begrunnelse', txt('fmWhy', '', 3, 'required minlength="20" placeholder="Hvorfor må rollen gis nå, og hvordan er risikoen håndtert?"'), 'Minst 20 tegn. Dette er en bevisst overstyring: den logges med navnet ditt, og Safety Manager får en oppgave.')}
     ${fld('Unntaket gjelder til', inp('fmUntil', addDays(today(), 30), 'date', 'required'), 'Etter denne datoen blir fullmakten rød igjen.')}
     <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Gi fullmakt med unntak</button></div></form>`, {narrow:true, onMount: b => {
     $('#fmForm', b).addEventListener('submit', e => { e.preventDefault(); const why = $('#f-fmWhy', b).value.trim(), until = $('#f-fmUntil', b).value; if (!why || !until) return;
       u.exc = {...(u.exc || {}), [pid]:{why, until, by:MY_NAME || ME(), at:new Date().toISOString(), missing:g.map(x => x.q.name || x.q.title || '')}};
       if (!(u.holders || []).includes(pid)) u.holders = [...(u.holders || []), pid];
       save(`Fullmakt med unntak: ${u.title} til ${personName(pid)} til ${fmtD(until)}. Begrunnelse: ${why}`, d.name); closeModal(); render(); after && after(); }); }});
+}
+/* 1.105.0: bevisst overstyring. Felles dialog: hva regelen sier, begrunnelse på minst 20 tegn, og «Fortsett likevel». Serveren sjekker regelen og lagrer overstyringen. */
+function ovForm(title, text, done) {
+  MODAL_OK = true;
+  openModal(title, `<form id="ovForm" class="grid gap-4">
+    <p class="text-sm">${text}</p>
+    ${fld('Begrunnelse', txt('ovWhy', '', 3, 'required minlength="20" placeholder="Hvorfor er dette riktig nå, og hvordan er risikoen håndtert?"'), 'Minst 20 tegn. Overstyringen logges med navnet ditt, og Safety Manager får en oppgave.')}
+    <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Fortsett likevel</button></div></form>`, {narrow:true, onMount: b => {
+    $('#ovForm', b).addEventListener('submit', e => { e.preventDefault(); const why = $('#f-ovWhy', b).value.trim(); if (why.length < 20) return; closeModal(); done(why); }); }});
 }
 function showFullmakt(key) {
   const [did, rid, pid] = String(key).split('|'), d = deptById(did), u = d && (d.duties || []).find(x => x.id === rid); if (!u) return;
@@ -3917,7 +3928,7 @@ function showReport(id) {
       ${r.capa.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tiltak</th><th>Ansvarlig</th><th>Frist</th><th>Status</th><th></th></tr></thead><tbody>
         ${r.capa.map(c => `<tr><td style="min-width:200px">${c.type && c.type !== 'once' ? `<span class="text-xs muted">${esc(capaTypeName(c.type))}</span><br>` : ''}${esc(c.action)}${capaMadeHtml(c)}</td><td>${whoHtml(c.owner)}</td>
         <td class="mono" style="white-space:nowrap">${fmtD(c.due)}${isOverdue(c.due, CAPA_DONE(c.status)) ? `<div>${pill('Over frist', 'crit')}</div>` : ''}</td>
-        <td>${sel('capa-' + c.id, CAPA_STATUS, c.status, `data-capa="${c.id}" style="width:auto" aria-label="Status for tiltak"`)}${c.doneBy ? `<div class="text-xs muted mt-1">Fullført av ${esc(c.doneBy)} ${fmtD(c.doneAt)}</div>` : ''}</td>
+        <td>${sel('capa-' + c.id, CAPA_STATUS, c.status, `data-capa="${c.id}" style="width:auto" aria-label="Status for tiltak"`)}${c.ov && c.ov.why ? `<div class="text-xs mt-1">${pill('Overstyrt', 'warn')} ${esc(c.ov.why)}</div>` : ''}${c.doneBy ? `<div class="text-xs muted mt-1">Fullført av ${esc(c.doneBy)} ${fmtD(c.doneAt)}</div>` : ''}</td>
         <td><button type="button" class="btn btn-sm btn-ghost btn-danger" data-capadel="${c.id}">Slett</button></td></tr>`).join('')}
       </tbody></table></div>` : '<p class="muted text-sm">Ingen tiltak registrert ennå.</p>'}
       <form id="capaForm" data-perm="handle" class="grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto_auto] items-end">
@@ -3974,7 +3985,10 @@ function showReport(id) {
     $$('[data-jcopen]', b).forEach(x => x.addEventListener('click', () => { UI.jcOpen = UI.jcOpen || {}; UI.jcOpen[r.id] = true; showReport(id); }));
     $('#jcUse', b)?.addEventListener('click', () => { $('#f-jcCls', b).value = sug; });
     $('#jcSave', b)?.addEventListener('click', () => { r.jc.cls = $('#f-jcCls', b).value; r.jc.note = $('#f-jcNote', b).value.trim(); save('Rettferdig kultur-vurdering lagret', r.id); render(); });
-    $$('[data-capa]', b).forEach(s => s.addEventListener('change', () => { const c = r.capa.find(x => x.id === s.dataset.capa); c.status = s.value; if (s.value === 'Fullført' || s.value === 'Verifisert') { c.doneBy = c.doneBy || MY_NAME || ME(); c.doneAt = c.doneAt || today(); } else { delete c.doneBy; delete c.doneAt; } save('Tiltak satt til ' + s.value, r.id); showReport(id); render(); }));
+    $$('[data-capa]', b).forEach(s => s.addEventListener('change', () => { const c = r.capa.find(x => x.id === s.dataset.capa);
+      /* 1.105.0: samme person fullfører og verifiserer. Det krever en begrunnelse (bevisst overstyring). Serveren sjekker det samme. */
+      if (s.value === 'Verifisert' && c.status !== 'Verifisert' && (c.status !== 'Fullført' || c.doneById === U.id)) { s.value = c.status; return ovForm('Samme person fullfører og verifiserer', `Du ${c.status === 'Fullført' ? 'fullførte selv' : 'verifiserer uten at en annen har fullført'} tiltaket «${esc(c.action || '')}». Normalt verifiserer en annen enn den som fullførte.`, why => { c.status = 'Verifisert'; c.doneBy = c.doneBy || MY_NAME || ME(); c.doneAt = c.doneAt || today(); c.ov = {why}; save('Tiltak verifisert med begrunnelse (bevisst overstyring)', r.id); showReport(id); render(); }); }
+      c.status = s.value; if (s.value === 'Fullført' || s.value === 'Verifisert') { c.doneBy = c.doneBy || MY_NAME || ME(); c.doneAt = c.doneAt || today(); } else { delete c.doneBy; delete c.doneAt; } save('Tiltak satt til ' + s.value, r.id); showReport(id); render(); }));
     $$('[data-capadel]', b).forEach(btn => btn.addEventListener('click', () => { if (!arm(btn)) return; r.capa = r.capa.filter(c => c.id !== btn.dataset.capadel); save('Tiltak slettet', r.id); showReport(id); render(); }));
     $('#capaForm', b)?.addEventListener('submit', e => {
       e.preventDefault(); const c = {id: uid(), action: $('#f-cAction', b).value.trim(), owner: $('#f-cOwner', b).value.trim(), due: $('#f-cDue', b).value, status: 'Åpen', type: ($('#f-cType', b) || {}).value || 'once'};

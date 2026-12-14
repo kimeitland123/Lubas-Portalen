@@ -1,4 +1,4 @@
-# LuBaS 1.104.0: endringer
+# LuBaS 1.106.0: endringer
 
 Mål: LuBaS APP viser det som er lagret i portalen, uten at brukeren må lukke appen helt. Ingen data slettes, og databasen endres ikke.
 

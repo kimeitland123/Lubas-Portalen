@@ -1,8 +1,8 @@
-# Testliste for første pilot (LuBaS 1.104.0)
+# Testliste for første pilot (LuBaS 1.106.0)
 
 Kryss av etter hvert. Skriv ned det som ikke virker, med plass, rolle og hva du trykket på. Bruk gjerne skjermbilder. Ingen passord eller innloggingsdata i det du sender.
 
-Gjør oppdateringen etter `OPPDATERING.md` først. Nederst i menyen skal det stå **LuBaS 1.104.0 (testfase)**.
+Gjør oppdateringen etter `OPPDATERING.md` først. Nederst i menyen skal det stå **LuBaS 1.106.0 (testfase)**.
 
 ## Før du starter
 
@@ -135,7 +135,7 @@ Ta en stikkprøve. Hver modul skal åpne, lagre og vise henvisning til regelverk
 Gjør punktene med én vanlig bruker og én Safety Manager, på Bravo (EASA), Charlie (militær og EASA) og Delta (BSL). Alfa (heli) testes i neste avsnitt.
 
 - [ ] Logg inn på telefonen med e-post, passord og tofaktor. Legg appen på hjemskjermen.
-- [ ] Under **Mer** står **LuBaS APP 1.104.0**. Står det et eldre nummer, lukker du appen helt og åpner den igjen.
+- [ ] Under **Mer** står **LuBaS APP 1.106.0**. Står det et eldre nummer, lukker du appen helt og åpner den igjen.
 - [ ] Startsiden viser status og «Venter på deg». Lange lister kan rulles, og ingenting er kuttet.
 - [ ] Åpne **Min oversikt** i portalen på PC-en for samme bruker og plass. «Venter på deg» i appen har de samme oppgavene og de samme gruppene (Over frist, Neste 7 dager osv.). Ledelsen ser i tillegg lenken til portalen for oppgaver i andre moduler.
 - [ ] Legg appen i bakgrunnen. Legg inn en oppgave til deg selv i portalen. Åpne appen igjen. Oppgaven vises under «Venter på deg» uten at du lukker appen helt.

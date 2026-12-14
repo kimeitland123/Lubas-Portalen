@@ -1,6 +1,6 @@
-# Oppdater til LuBaS 1.104.0
+# Oppdater til LuBaS 1.106.0
 
-Pakken har alt fra 1.16.0 til 1.104.0. Den virker uansett hvilken versjon fra 1.14.0 som ligger på serveren nå. Ingen data slettes. Databasen får bare nye kolonner og tabeller (migrasjon 12 og 14), og serveren tar en sikkerhetskopi før den endrer noe.
+Pakken har alt fra 1.16.0 til 1.106.0. Den virker uansett hvilken versjon fra 1.14.0 som ligger på serveren nå. Ingen data slettes. Databasen får bare nye kolonner og tabeller (migrasjon 12 og 14), og serveren tar en sikkerhetskopi før den endrer noe.
 
 Det tar rundt 15 minutter. **Ikke rør** `config.php`, `oppsett.php` eller mappen `data`.
 
@@ -8,11 +8,11 @@ Det tar rundt 15 minutter. **Ikke rør** `config.php`, `oppsett.php` eller mappe
 
 1. Logg inn som Master Admin. Skriv ned versjonsnummeret nederst i menyen.
 2. Gå til **Sikkerhetskopi og lagring** og trykk **Ta sikkerhetskopi nå**. Kopien vises i listen.
-3. Ta vare på det som ligger der nå. I WinSCP drar du mappene `lpp-app` og `www/intern` fra høyre side over til en ny mappe på PC-en, for eksempel `LuBaS-før-1.104`. Dette er veien tilbake.
+3. Ta vare på det som ligger der nå. I WinSCP drar du mappene `lpp-app` og `www/intern` fra høyre side over til en ny mappe på PC-en, for eksempel `LuBaS-før-1.106`. Dette er veien tilbake.
 
 ## Last opp med WinSCP
 
-1. Pakk ut `LuBaS-1.104.0-oppdatering.zip` på PC-en. Du bruker mappen `ny`, og ett trinn bruker mappen `ekstra`.
+1. Pakk ut `LuBaS-1.106.0-oppdatering.zip` på PC-en. Du bruker mappen `ny`, og ett trinn bruker mappen `ekstra`.
 2. **Venstre side:** gå til `ny/lpp-app`. **Høyre side:** gå til `lpp-app` (ved siden av `www`).
 3. Merk alt på venstre side (`Ctrl + A`) og dra det over. Trykk **Ja til alle** når WinSCP spør om å overskrive.
 4. **Venstre side:** gå til `ny/intern`. **Høyre side:** gå til `www/intern`.
@@ -25,10 +25,10 @@ Trinn 6 gjør at `lubas.eitlandgruppen.no` fortsatt sender videre, at `heli.eitl
 
 1. Åpne `https://eitlandgruppen.no/intern/` og trykk `Ctrl + F5`. Logg inn.
 2. Første gang tar serveren en sikkerhetskopi og oppdaterer databasen. Står det «Portalen oppdateres», venter du et halvt minutt og prøver igjen.
-3. Nederst i menyen står det **LuBaS 1.104.0 (testfase)**.
+3. Nederst i menyen står det **LuBaS 1.106.0 (testfase)**.
 4. Åpne en sak og en risikovurdering du laget før oppdateringen. De er der som før.
 5. Gå til **Brukere** og trykk **Ny bruker**. Kompetansekravene i avdelingen og rollene vises (fra 1.102.0).
-6. Åpne `https://eitlandgruppen.no/intern/app/` på telefonen og logg inn. Under **Mer** står **LuBaS APP 1.104.0**. Står det et eldre nummer, lukker du appen helt og åpner den igjen.
+6. Åpne `https://eitlandgruppen.no/intern/app/` på telefonen og logg inn. Under **Mer** står **LuBaS APP 1.106.0**. Står det et eldre nummer, lukker du appen helt og åpner den igjen.
 7. Legg appen i bakgrunnen. Legg inn en oppgave til deg selv i portalen på PC-en. Åpne appen igjen. Oppgaven står under «Venter på deg».
 
 Virker alt, går du videre med testlisten for piloten (`TESTLISTE-PILOT.md`).
@@ -43,7 +43,7 @@ Virker alt, går du videre med testlisten for piloten (`TESTLISTE-PILOT.md`).
 
 Spør før du går tilbake. Fra 1.16.0 er sakene lagret i egne tabeller, så den gamle koden og den nye databasen passer ikke alltid sammen.
 
-1. Last opp `lpp-app` og `www/intern` fra mappen `LuBaS-før-1.104` på PC-en, på samme måte som over. Hopp over `data` og `config.php`.
+1. Last opp `lpp-app` og `www/intern` fra mappen `LuBaS-før-1.106` på PC-en, på samme måte som over. Hopp over `data` og `config.php`.
 2. Legg tilbake sikkerhetskopien fra før oppdateringen etter `DRIFT.md`, avsnittet «Når det gjelder: legg tilbake en kopi i drift».
 
 Data som er lagt inn etter oppdateringen, går tapt ved tilbakeføring. Ta derfor en ny kopi før du går tilbake.

@@ -218,19 +218,25 @@ final class Opplaering {
 
   /** Vakten (HeliAPP, Liam 14.12.2026): opplæringene som kreves for vakten og ikke er bestått. Advarsel, ikke stopp.
       Med $start = true startes vakten likevel: det logges, og Safety Manager får en oppgave. */
-  public static function vakt(array $me, string $aid, bool $start): array {
+  public static function vakt(array $me, string $aid, bool $start, $begrunnelse = null): array {
     Tilgang::krevSkrive($me, $aid);
     $o = self::oppsett($aid); $kv = self::kvitteringer($aid, $me['id'])[$me['id']] ?? []; $mangler = [];
     foreach (self::moduler($me, $aid, $o) as $id => $m) if (!empty($m['vakt']) && !in_array(self::status($m, $kv[$id] ?? [], $o['intervall'])['kode'], ['ok', 'snart'], true)) $mangler[] = $m['tittel'];
-    if (!$start || !$mangler) return ['mangler' => $mangler];
-    Db::tx(function () use ($me, $aid, $mangler) {
-      $reg = Register::data('sms', $aid, true); if (!er_obj($reg)) $reg = new stdClass();
-      $t = (object)['id' => 't' . substr(ny_id('o'), 2), 'text' => 'Følg opp: ' . $me['navn'] . ' startet vakten uten bestått opplæring (' . implode(', ', $mangler) . ').', 'owner' => 'f:smgr', 'due' => idag(7), 'done' => false, 'src' => (object)['title' => 'Opplæring'], 'at' => naa()];
-      $p = (object)['v' => 1, 'keys' => (object)['tasks' => (object)['t' => 'arr', 'id' => 'id', 'up' => [$t], 'rm' => [], 'nw' => [$t->id], 'order' => array_merge(array_map(fn($x) => (string)felt($x, 'id', ''), (array)felt($reg, 'tasks', [])), [$t->id])]]];
-      Register::lagre('sms', $aid, Fletting::bruk($reg, $p));
-      Logg::skriv('opplaering.vakt-uten', 'opplaering', $aid, ['mangler' => $mangler], $me);
-    });
-    return ['mangler' => $mangler, 'logget' => true];
+    $sperret = in_array('kompetanse.vakt', Overstyring::sperrer($aid), true);
+    if (!$start || !$mangler) return ['mangler' => $mangler, 'sperret' => $sperret, 'min' => Overstyring::MIN];
+    /* 1.105.0: vakten kan startes likevel, men bare med begrunnelse (bevisst overstyring). Safety Manager får en oppgave. */
+    Overstyring::sjekkSperre($aid, 'kompetanse.vakt', $mangler);
+    $why = Overstyring::begrunnelse($begrunnelse, 'kompetanse.vakt', $mangler);
+    $id = Db::tx(fn() => Overstyring::registrer($me, $aid, 'kompetanse.vakt', 'vakt:' . $me['id'] . '|' . idag(), 'Startet vakten uten bestått opplæring: ' . implode(', ', $mangler) . '.', $why));
+    return ['mangler' => $mangler, 'logget' => true, 'overstyring' => $id];
+  }
+
+  /** Kravene en person oppfyller med opplæringen i LuBaS (som i kompetanseoversikten). Brukes av reglene for overstyring. */
+  public static function kravFor(array $u, string $aid, $depts = null): array {
+    $o = self::oppsett($aid); $kv = self::kvitteringer($aid, $u['id'])[$u['id']] ?? []; $st = [];
+    $mods = self::moduler($u, $aid, $o, $depts);
+    foreach ($mods as $id => $m) $st[$id] = self::status($m, $kv[$id] ?? [], $o['intervall']);
+    return self::kravStatus($mods, $st, $o);
   }
 
   /* ---------- Status ---------- */
