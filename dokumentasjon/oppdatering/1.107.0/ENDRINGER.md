@@ -29,4 +29,4 @@ Ingen data på serveren endres eller slettes. Bare data på telefonen som bruker
 
 ## Tester
 
-Fire nye nettlesertester for appen i `test/nett.js`. Nettlesertestene kjøres ikke på GitHub. En test av kjeden fra fare til lukket sak i portalen (`Kjeden: verifisert tiltak og restrisiko sender saken til lukking`) feiler også i main før denne endringen, og må ses på for seg.
+Fire nye nettlesertester for appen i `test/nett.js`. Hele testsamlingen, også nettlesertestene, er grønn lokalt etter fletting med main.
