@@ -1673,7 +1673,7 @@ const tdActive = x => x.from <= today() && (!x.to || x.to >= today());
 function tempDrivePanel() {
   const L = tdAll().slice().sort((a, b) => String(b.from).localeCompare(String(a.from))), ed = canAct();
   return `<section class="panel mb-4"><div class="panel-head"><h2>Midlertidige kjøretillatelser</h2><span class="text-xs muted">${L.filter(tdActive).length} gyldige i dag</span></div>
-    <div class="p-4 flex flex-col gap-3"><p class="text-sm">For førere som bare skal kjøre på plassen en kort periode, for eksempel en entreprenør. Perioden og områdene settes, og kjøretøyet følges alltid (AMC1 ADR.OPS.B.024(d)).</p>
+    <div class="p-4 flex flex-col gap-3"><p class="text-sm">For førere som bare skal kjøre på plassen en kort periode, for eksempel en entreprenør. Perioden og områdene settes, og kjøretøyet følges alltid${isEasa() ? ' (AMC1 ADR.OPS.B.024(d))' : ''}.</p>
     ${ed ? `<form id="tdForm" class="grid gap-2 sm:grid-cols-3 items-end">${fld('Fører', inp('tdN', '', 'text', 'required maxlength="120"'))}${fld('Organisasjon og kjøretøy', inp('tdO', '', 'text', 'maxlength="160" placeholder="F.eks. Asfalt AS, lastebil AB 12345"'))}${fld('Områder', inp('tdA', '', 'text', 'required maxlength="160" placeholder="F.eks. taksebane B og oppstillingsplass 2"'))}
       ${fld('Fra', inp('tdF', today(), 'date', 'required'))}${fld('Til', inp('tdT', '', 'date', 'required'))}${fld('Følges av', inp('tdE', '', 'text', 'required maxlength="120" placeholder="Plassen eller avtalepart"'))}
       <div class="sm:col-span-3 flex justify-end"><button class="btn btn-primary">Registrer midlertidig tillatelse</button></div></form>` : ''}

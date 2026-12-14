@@ -1,8 +1,8 @@
-# Testliste for første pilot (LuBaS 1.99.0)
+# Testliste for første pilot (LuBaS 1.99.1)
 
 Kryss av etter hvert. Skriv ned det som ikke virker, med plass, rolle og hva du trykket på. Bruk gjerne skjermbilder. Ingen passord eller innloggingsdata i det du sender.
 
-Gjør oppdateringen etter `OPPDATERING.md` først. Nederst i menyen skal det stå **LuBaS 1.99.0 (testfase)**.
+Gjør oppdateringen etter `OPPDATERING.md` først. Nederst i menyen skal det stå **LuBaS 1.99.1 (testfase)**.
 
 ## Før du starter
 
@@ -27,7 +27,7 @@ BSL slås på med **Slå på BSL** hos Master Admin før du lager Delta.
 - [ ] En ny bruker får invitasjon på e-post. Lenken virker i 48 timer og bare én gang.
 - [ ] Fem feil passord på rad gir ventetid, ikke full låsing.
 - [ ] `lubas.eitlandgruppen.no` sender deg videre til `/intern/`.
-- [ ] `heli.eitlandgruppen.no` virker ikke lenger. Det er riktig (tatt bort 12.12.2026).
+- [ ] `heli.eitlandgruppen.no` virker ikke lenger. Det er riktig (tatt bort 12.12.2026). Peker adressen fortsatt til webhotellet, får du «Gone» (410), ikke portalen.
 - [ ] Du blir ikke logget ut når du bytter mellom portalen og appen.
 - [ ] **Min profil:** endre navn og telefon. Ny e-post krever passord og en kode til den nye adressen.
 
@@ -38,7 +38,7 @@ BSL slås på med **Slå på BSL** hos Master Admin før du lager Delta.
 - [ ] Delta (BSL): ansvarlig leder og flyplassjef er to roller. Rollekombinasjonene vises.
 - [ ] En ulovlig kombinasjon stoppes, for eksempel leder for samsvarsovervåking som også leder drift på Bravo.
 - [ ] Hver rolle lagres med henvisning til dokumentet der utnevnelsen står.
-- [ ] En bruker med lesetilgang kan ikke velges som leder eller stedfortreder.
+- [ ] En bruker med lesetilgang kan ikke velges som leder eller stedfortreder. Serveren stopper det også (1.99.1).
 - [ ] Deaktiver en bruker. Oppgavene kan flyttes.
 
 ## 3. Avdelinger og fagområder
@@ -126,7 +126,7 @@ Ta en stikkprøve. Hver modul skal åpne, lagre og vise henvisning til regelverk
 Gjør punktene med én vanlig bruker og én Safety Manager, på Bravo (EASA), Charlie (militær og EASA) og Delta (BSL). Alfa (heli) testes i neste avsnitt.
 
 - [ ] Logg inn på telefonen med e-post, passord og tofaktor. Legg appen på hjemskjermen.
-- [ ] Under **Mer** står **LuBaS APP 1.99.0**. Står det et eldre nummer, lukker du appen helt og åpner den igjen.
+- [ ] Under **Mer** står **LuBaS APP 1.99.1**. Står det et eldre nummer, lukker du appen helt og åpner den igjen.
 - [ ] Startsiden viser status og «Venter på deg». Lange lister kan rulles, og ingenting er kuttet.
 - [ ] Åpne **Min oversikt** i portalen på PC-en for samme bruker og plass. «Venter på deg» i appen har de samme oppgavene og de samme gruppene (Over frist, Neste 7 dager osv.). Ledelsen ser i tillegg lenken til portalen for oppgaver i andre moduler.
 - [ ] Trykk et område (for eksempel **Saker**). Bare det området vises.

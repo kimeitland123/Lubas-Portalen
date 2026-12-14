@@ -7,7 +7,9 @@ DirectoryIndex index.php
   RewriteCond %{HTTPS} !=on
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
   # Testmiljøet ligger på eitlandgruppen.no/intern, og lubas. er en snarvei dit. Kundene har egne adresser (kunder/, 1.26.0).
-  # heli.eitlandgruppen.no er fjernet (Liam 12.12.2026).
+  # heli.eitlandgruppen.no er fjernet (Liam 12.12.2026). Peker adressen fortsatt hit hos Domeneshop, svarer den «borte» (410), ikke med portalen.
+  RewriteCond %{HTTP_HOST} ^heli\.eitlandgruppen\.no$ [NC]
+  RewriteRule ^ - [G,L]
   RewriteCond %{HTTP_HOST} ^lubas\.eitlandgruppen\.no$ [NC]
   RewriteRule ^(.*)$ https://eitlandgruppen.no/intern/$1 [R=302,L]
   # /intern/heli/ åpner LuBaS APP med Heli-utgaven først

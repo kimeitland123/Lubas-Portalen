@@ -957,6 +957,23 @@ T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM tilgang WHERE bruker_id=" . $pdo
 T::nektet($smA, 'personAnonymize', ['id' => $pid, 'confirm' => 'ANONYMISER'], 'samme bruker anonymiseres ikke to ganger');
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM logg WHERE handling='personvern.anonymiser'")->fetchColumn() === 1 && (int)$pdo->query("SELECT COUNT(*) FROM logg WHERE handling='personvern.innsyn'")->fetchColumn() === 2, 'innsyn og anonymisering står i loggen');
 
+echo "== Lesetilgang som leder, og roller etter profil (pilottest 14.12.2026)\n";
+$nyB = fn($e, $n, $r) => $adm->kall('userCreate', ['b' => ['email' => $e, 'name' => $n, 'role' => $r, 'airportIds' => ['lp-a']]])->user->id;
+$lesP = $nyB('leser.pilot@test.no', 'Leif Pilot', 'reader'); $brP = $nyB('bruker.pilot@test.no', 'Bea Pilot', 'user');
+$avd = fn($leder, $st = '') => $patch(['depts' => ['t' => 'arr', 'id' => 'id', 'up' => [['id' => 'd-pilot', 'name' => 'Pilotavdeling', 'leader' => $leder, 'deputy' => $st, 'members' => [], 'areas' => [], 'duties' => []]], 'rm' => [], 'nw' => ['d-pilot'], 'order' => array_merge(array_map(fn($d) => $d->id, (array)($smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data->depts ?? [])), ['d-pilot'])]]);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $avd($lesP)], 'lesetilgang kan ikke bli avdelingsleder ved å gå utenom portalen', 400);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $avd('', $lesP)], 'lesetilgang kan ikke bli stedfortreder i en avdeling', 400);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['deputies' => ['t' => 'set', 'v' => ['smgr' => $lesP]]])], 'lesetilgang kan ikke bli stedfortreder for Safety Manager', 400);
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $avd($brP)], 'en vanlig bruker kan bli avdelingsleder');
+$pdo->prepare("UPDATE brukere SET rolle='reader' WHERE id=?")->execute([$brP]);
+$dA = $smA->kall('modGet', ['mod' => 'sms', 'aid' => 'lp-a'])->data; $dp = array_values(array_filter((array)$dA->depts, fn($d) => $d->id === 'd-pilot'))[0]; $dp->name = 'Pilotavdeling endret';
+T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['depts' => ['t' => 'arr', 'id' => 'id', 'up' => [$dp], 'rm' => [], 'nw' => [], 'order' => array_map(fn($d) => $d->id, (array)$dA->depts)]])], 'en leder som fikk lesetilgang senere, stopper ikke annen lagring (ingen data går tapt)');
+T::nektet($adm, 'userCreate', ['b' => ['email' => 'am.mil@test.no', 'name' => 'Am Mil', 'role' => 'mgmt', 'airportIds' => ['lp-a'], 'funcs' => ['am'], 'henvisning' => 'Test']], 'militær plass: ansvarlig leder kan ikke gis', 400);
+T::nektet($adm, 'userCreate', ['b' => ['email' => 'cmm.mil@test.no', 'name' => 'Cmm Mil', 'role' => 'mgmt', 'airportIds' => ['lp-a'], 'funcs' => ['cmm'], 'henvisning' => 'Test']], 'militær plass: leder for samsvarsovervåking kan ikke gis', 400);
+T::nektet($adm, 'userCreate', ['b' => ['email' => 'cmm.bsl@test.no', 'name' => 'Cmm Bsl', 'role' => 'mgmt', 'airportIds' => ['lp-d'], 'funcs' => ['cmm'], 'henvisning' => 'Test']], 'BSL-plass: leder for samsvarsovervåking kan ikke gis', 400);
+T::tillatt($adm, 'userCreate', ['b' => ['email' => 'am.bsl@test.no', 'name' => 'Am Bsl', 'role' => 'mgmt', 'airportIds' => ['lp-d'], 'funcs' => ['am'], 'henvisning' => 'Test']], 'BSL-plass: ansvarlig leder kan gis');
+T::tillatt($adm, 'userCreate', ['b' => ['email' => 'cmm.c@test.no', 'name' => 'Cmm Charlie', 'role' => 'mgmt', 'airportIds' => ['lp-c'], 'funcs' => ['cmm'], 'henvisning' => 'Test']], 'militær og EASA: leder for samsvarsovervåking kan gis');
+
 echo "== Fase 3: egne tabeller og testdata\n";
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM sms_poster WHERE landingsplass_id='lp-a' AND samling='reports'")->fetchColumn() > 0, 'sakene på Alfa har egne rader i sms_poster');
 T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM sms_register")->fetchColumn() === 0 && (int)$pdo->query("SELECT COUNT(*) FROM sms_plass")->fetchColumn() > 0, 'K18: SMS lagres bare i egne tabeller, ikke i registeret som JSON');
