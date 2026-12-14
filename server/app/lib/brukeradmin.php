@@ -26,7 +26,7 @@ final class Brukeradmin {
   /* Ledelsesroller per plass (K2): [plass => [funksjoner]] etter endringen.
      funcsAt = {plass: [...]} setter rollene per plass. funcsAirport = plass setter funcs på den ene plassen.
      Uten noen av dem gjelder funcs alle plassene der den som endrer, kan sette roller (som før 1.5.0).
-     Bare Master Admin og Safety Manager på plassen kan endre rollene der. */
+     Bare Master Admin og Administrator på plassen kan endre rollene der. */
   private static function rolleplan(array $me, string $rolle, $b, array $aids, ?array $t): array {
     $for = $t ? ($t['funcsAt'] ?? []) : [];
     $kan = fn($a) => $me['rolle'] === 'admin' || Tilgang::adminAt($me, $a);
@@ -40,7 +40,7 @@ final class Brukeradmin {
     $ny = false;
     foreach ($plan as $a => $f) {
       $g = array_values($for[$a] ?? []); sort($g); $n = $f; sort($n);
-      if ($g !== $n && !$kan($a)) nekt('Bare Master Admin, Safety Manager og administratoren for operatøren kan endre ledelsesrollene på plassen.');
+      if ($g !== $n && !$kan($a)) nekt('Bare Master Admin og Administrator på plassen kan endre ledelsesrollene.');
       /* 1.26.0 (Liam 12.12.2026): Administrator er en funksjon som gis til den som er ansvarlig for systemet, eller flere.
          Master Admin og en administrator på plassen kan gi den videre, for eksempel til Landingsplassjef. */
       if (in_array('opadm', $g, true) !== in_array('opadm', $n, true) && $me['rolle'] !== 'admin' && !in_array('opadm', Roller::paa($me, $a), true)) nekt('Bare Master Admin og en administrator på plassen kan gi eller ta bort funksjonen Administrator.');
@@ -53,6 +53,10 @@ final class Brukeradmin {
       $nye = array_diff($f, array_values($for[$a] ?? []));
       if (in_array('cmm', $nye, true) && !$p['easa']) feil('invalid', "Leder for samsvarsovervåking (Compliance Monitoring Manager) finnes bare på EASA-sertifiserte plasser. $navn er ikke EASA-sertifisert.");
       if (in_array('am', $nye, true) && !$p['easa'] && !$p['bsl']) feil('invalid', "Ansvarlig leder finnes bare på EASA-sertifiserte plasser og plasser med nasjonal godkjenning (BSL). På $navn er landingsplassjefen øverste leder (forskriften § 6).");
+      /* Rollemodellen 14.12.2026 (Liam): de utpekte lederne i ADR.OR.D.015(b) og opplæringslederen finnes bare på EASA-plasser.
+         Lederne for plasstjenesten, elektrotjenesten og brann og redning er BSL-roller. På EASA-plasser kan de velges som plassens egne roller. */
+      foreach (['ops', 'mnt', 'trm'] as $x) if (in_array($x, $nye, true) && !$p['easa']) feil('invalid', Brukere::FUNCS[$x] . " finnes bare på EASA-sertifiserte plasser. $navn er ikke EASA-sertifisert.");
+      foreach (['lpt', 'el', 'lbr'] as $x) if (in_array($x, $nye, true) && !$p['easa'] && !$p['bsl']) feil('invalid', Brukere::FUNCS[$x] . " finnes bare på plasser med nasjonal godkjenning (BSL) og EASA-sertifiserte plasser. $navn har ingen av dem.");
     }
     /* K10: en rolle registreres med henvisning til dokumentet der den er utpekt (manual, utnevnelse eller bestilling). */
     if ($ny && trim((string)felt($b, 'henvisning', '')) === '') feil('invalid', 'Skriv hvilket dokument rollen er utpekt i, for eksempel «Flyplassmanual kap. 1.3».');
@@ -87,7 +91,7 @@ final class Brukeradmin {
 
   public static function liste(array $me): array {
     if (!Tilgang::kanOpprette($me) && $me['rolle'] !== 'admin') nekt('Du har ikke tilgang til brukeradministrasjon.');
-    $seAlle = $me['rolle'] === 'admin' || Tilgang::isUserAdmin($me) || Tilgang::orgAll($me) || Tilgang::isLeader($me);
+    $seAlle = $me['rolle'] === 'admin' || Tilgang::isUserAdmin($me);
     $vis = array_values(array_filter(Brukere::alle(), fn($x) => $x['id'] === $me['id'] || Tilgang::administrerbar($me, $x) || ($seAlle && in_array($x['rolle'], ['mgmt', 'user', 'reader'], true) && array_intersect($x['airportIds'], $me['airportIds']))));
     usort($vis, fn($a, $b) => strcoll($a['navn'], $b['navn']));
     $ids = array_column($vis, 'id');
@@ -121,8 +125,15 @@ final class Brukeradmin {
     $t = self::maal($me, $id);
     /* Full SMS-meny settes av Safety Manager, uten å røre resten av brukeren. */
     if (property_exists($b, 'full') && !property_exists($b, 'role')) {
-      if ($me['rolle'] !== 'admin' && !Tilgang::isSmUser($me)) nekt('Bare Safety Manager gir full SMS-meny.');
+      if ($me['rolle'] !== 'admin' && !Tilgang::isUserAdmin($me)) nekt('Bare Administrator gir full SMS-meny.');
       $f = er_obj($b->full) && felt($b->full, 'on') ? (object)['on' => true, 'from' => (string)felt($b->full, 'from', ''), 'to' => (string)felt($b->full, 'to', '')] : null;
+      /* Rollemodellen steg 2 (Liam 14.12.2026): Full SMS-meny fases ut. Ingen får den på nytt, og den kan ikke forlenges.
+         Den som har den, beholder den til Administrator har valgt en rolle og tatt den bort. Ingen data slettes. */
+      if ($f) {
+        $g = $t['full_meny']; $gTil = er_obj($g) ? (string)felt($g, 'to', '') : '';
+        if (!er_obj($g) || felt($g, 'on') === false) feil('invalid', 'Full SMS-meny gis ikke lenger. Gi personen en rolle i stedet.');
+        if ($gTil !== '' && ($f->to === '' || $f->to > $gTil)) feil('invalid', 'Full SMS-meny kan ikke forlenges. Gi personen en rolle i stedet.');
+      }
       Db::q('UPDATE brukere SET full_meny=? WHERE id=?', [$f ? J($f) : null, $id]);
       Logg::skriv('user.update', 'users', $id, ['full' => $f], $me);
       return ['user' => Brukere::pub(Brukere::hent($id))];

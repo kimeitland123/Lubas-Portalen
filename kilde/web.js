@@ -1034,6 +1034,19 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.113.0 (testfase)', date: '14.12.2026', item
   'Tidligere militære punkter i samsvarsovervåkingen vises uten tekst fra Luftforsvarets bestemmelser. Vurderingene mot dem står som før.',
   'Rollen «Ferdsel på flyoperative flater» på EASA-plass viser til ADR.OPS.B.024 og ADR.OPS.B.027. Før stod ADR.OPS.B.025, som ikke finnes i regelverket.',
   'Testene kjøres riktig også på en fersk kopi av koden.'] },
+{ v: 'LuBaS 1.112.0 (testfase)', date: '14.12.2026', items: [
+  'Nye roller på EASA-plasser: leder for operative tjenester, leder for vedlikehold og opplæringsleder. Hver rolle har egen meny med sine oppgaver.',
+  'Nye roller på BSL-plasser: leder for plasstjenesten, leder for elektrotjenesten og leder for brann og redning. EASA-plasser kan velge dem som egne roller.',
+  'Den som har en rolle, får oppgavene til rollen automatisk. Rollen trenger ikke settes som særskilt ansvar i en avdeling i tillegg.',
+  'Opplæringslederen styrer opplæringen sammen med Safety Manager.',
+  'Tilsynsmappen og organisasjonsoversikten viser de nye rollene.',
+  'Full SMS-meny og «Se alle saker» fases ut. De gis ikke på nytt. Administrator ser hvem som har dem, gir dem en rolle og fjerner tilgangen. Ingen data slettes.'
+] }, { v: 'LuBaS 1.111.0 (testfase)', date: '14.12.2026', items: [
+  'Ny rollemodell: Administrator er en egen fullmakt på plassen. Administrator oppretter brukere, gir roller og styrer avdelinger, fagområder og stedfortredere. Alle som var Safety Manager, har fått fullmakten, så ingen har mistet noe.',
+  'Safety Manager har bare SMS-oppgavene, med mindre personen også er Administrator. Frister, eskalering og indikatorer ligger under Styring → SMS-oppsett.',
+  'Menyen følger rollen. Landingsplassjef, ansvarlig leder, leder for samsvarsovervåking og avdelingsleder ser sidene for sine oppgaver. Ledelse uten rolle ser hele SMS.',
+  'En avdelingsleder endrer bare medlemmer og roller i sin egen avdeling. Serveren stopper endringer i andre avdelinger.',
+  'Bare Master Admin og Administrator oppretter brukere.'] },
 { v: 'LuBaS 1.110.0 (testfase)', date: '14.12.2026', items: [
   'Nytt register: Utstyr under Kontroller. Utstyr, anlegg og installasjoner får hyppighet, neste kontroll, ansvarlig og status. Kontrollene av utstyret kan ikke endres eller slettes.',
   'Utstyr som er forfalt for kontroll eller ute av drift, gir en oppgave til den ansvarlige på Min oversikt.',

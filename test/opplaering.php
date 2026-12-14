@@ -59,6 +59,14 @@ sjekk(nektes(fn() => Opplaering::fullfor($br, $easa, 'saksflyt', $o(['q1' => 0])
 sjekk(ugyldig(fn() => Opplaering::fullfor($br, $easa, 'meld-fra', $o(['q1' => 1]), 'portal')), 'alle spørsmålene må besvares');
 sjekk(ugyldig(fn() => Opplaering::fullfor($br, $easa, 'meld-fra', $o(['q1' => 1]), 'fax')), 'ukjent kanal avvises');
 sjekk(nektes(fn() => Opplaering::settOppsett($br, $easa, 12, [])), 'bruker endrer ikke oppsettet');
+/* Rollemodellen 14.12.2026: opplæringslederen (Training Manager) styrer opplæringen sammen med Safety Manager. */
+$trm = $ny('o.trm@test.no', 'Tora Opplæring', 'mgmt', [$easa], ['trm']);
+sjekk(Opplaering::settOppsett($trm, $easa, 24, [])['intervall'] === 24, 'opplæringslederen endrer oppsettet for opplæringen');
+/* Rollemodellen 14.12.2026: rollen som funksjon på plassen gir oppgavene til rollen. De utpekte lederne ser alle saker, tjenestelederne ikke. */
+$opsU = $ny('o.ops@test.no', 'Olav Opplæring', 'mgmt', [$easa], ['ops']); $lbrU = $ny('o.lbr@test.no', 'Liv Opplæring', 'mgmt', [$easa], ['lbr']); $regE = SmsLager::les($easa);
+sjekk(Innsyn::serAlt($opsU, $easa, $regE) && Innsyn::meg('r:c-ops', $opsU, $easa, $regE) && !Innsyn::meg('r:c-mnt', $opsU, $easa, $regE), 'leder for operative tjenester ser alle saker og har oppgavene til rollen, ikke til vedlikehold');
+sjekk(!Innsyn::serAlt($lbrU, $easa, $regE) && Innsyn::meg('r:c-lbr', $lbrU, $easa, $regE), 'leder for brann og redning har sine oppgaver, men ser ikke alle saker');
+sjekk(!Innsyn::serAlt($trm, $easa, $regE) && Innsyn::meg('r:c-trm', $trm, $easa, $regE), 'opplæringslederen har sine oppgaver, men ser ikke alle saker');
 sjekk(ugyldig(fn() => Opplaering::settOppsett($sm, $easa, 36, [])), 'EASA: intervallet kan ikke være over 24 måneder');
 
 echo "== Fullføring og kvittering\n";

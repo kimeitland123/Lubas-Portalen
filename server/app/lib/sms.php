@@ -105,8 +105,10 @@ final class Sms {
   /* Innstillinger for landingsplassen. Endres bare av ledelsen (Safety Manager, landingsplassjef, ansvarlig leder og CMM) og de med Full SMS-meny. */
   const INNSTILLINGER = ['hotspots', 'lightCfg', 'movements', 'drvAuth', 'snowPlan', 'lvp', 'rffs', 'overload', 'procChecks', 'csReviews', 'actors', 'progReview', 'tempDrive', 'matrix', 'authority', 'atmLocal', 'frist', 'esk', 'indLocal', 'indCustom', 'deputies', 'deputiesP', 'seeAll', 'deptStd', 'map',
     'roles', 'boards', 'hazLib', 'audits', 'auditUse', 'rnames', 'docTypesLocal', 'notifyDrills', 'ind', 'atm', 'site', 'version', 'annual', 'acceptCrit', 'smAccept', 'smHandovers', 'goals', 'suppliers'];
-  /* Avdelinger: ledelsen, Full SMS-meny og avdelingsledere. */
+  /* Avdelinger: Administrator. En avdelingsleder endrer bare medlemmer, særskilt ansvar og kompetansekrav i sin egen avdeling (Avdelinger::sjekk). */
   const ORG = ['depts'];
+  /* Rollemodellen (1.111.0): organisasjonen styres av Administrator: lokale fagområder, stedfortredere for ledelsesrollene, innsyn og standardavdelinger. */
+  const ORG_ADMIN = ['atmLocal', 'deputies', 'deputiesP', 'seeAll', 'deptStd'];
   /* Master Admin (brukeradministrasjon: flytte oppgaver når en bruker slettes) får bare endre disse, og bare med enkeltposter. */
   const ADMIN_OP = ['reports', 'tasks', 'checks', 'risks', 'meetings', 'changes', 'depts'];
   const SAKER = ['reports', 'deletedReports'];
@@ -192,6 +194,10 @@ final class Sms {
       if ($b && $b['rolle'] === 'reader') feil('invalid', $b['navn'] . ' har lesetilgang og kan ikke være ' . $hva . '. Gi personen tilgang som bruker først.', 400);
     }
   }
+  private static function ingenNySeAlle($gammel, $ny): void {
+    $for = array_flip(array_filter((array)felt($gammel, 'seeAll', []), 'is_string'));
+    foreach ((array)felt($ny, 'seeAll', []) as $id) if (is_string($id) && !isset($for[$id])) feil('invalid', '«Se alle saker» gis ikke lenger. Gi personen en rolle i stedet.', 400);
+  }
   public static function endre(array $u, string $aid, $patch, bool $adminOp): array {
     Fletting::gyldig($patch);
     $admin = $u['rolle'] === 'admin' && $adminOp;
@@ -208,6 +214,7 @@ final class Sms {
       $sm = !$admin && Tilgang::smAt($u, $aid, $gammel);
       $ledelse = !$admin && ($sm || Tilgang::isMgmtAt($u, $aid) || Tilgang::hasFull($u));
       $leder = !$admin && Tilgang::lederAt($u, $aid, $gammel);
+      $orgAdm = !$admin && Tilgang::adminAt($u, $aid);
       $ignorert = [];
       foreach (get_object_vars($patch->keys) as $k => $op) {
         if ($admin) {
@@ -215,7 +222,7 @@ final class Sms {
           continue;
         }
         if ($ny) continue; /* SMS tas i bruk: hele registeret lagres første gang */
-        if ((in_array($k, self::INNSTILLINGER, true) && !$ledelse) || (in_array($k, self::ORG, true) && !$ledelse && !$leder)) { unset($patch->keys->$k); $ignorert[] = $k; continue; }
+        if ((in_array($k, self::ORG_ADMIN, true) && !$orgAdm) || (in_array($k, self::INNSTILLINGER, true) && !$ledelse && !$orgAdm) || (in_array($k, self::ORG, true) && !$orgAdm && !$leder)) { unset($patch->keys->$k); $ignorert[] = $k; continue; }
         /* 1.102.0: kompetanse registreres av ledelsen og avdelingslederne (som i skjermbildet). Fra andre brukere lagres den ikke. */
         if (in_array($k, Skrivetilgang::KOMPETANSE, true) && !$ledelse && !$leder && !Skrivetilgang::fri($u, $aid, $gammel, false)) { unset($patch->keys->$k); $ignorert[] = $k; continue; }
         /* Bare Safety Manager sletter saker (med årsak, i SMS). */
@@ -236,10 +243,14 @@ final class Sms {
       self::laaste($gammel, $resultat);
       $forJ = []; foreach ((array)felt($gammel, 'journal', []) as $j) if (er_obj($j) && is_string(felt($j, 'id'))) $forJ[$j->id] = true;
       foreach ((array)felt($resultat, 'journal', []) as $j) if (er_obj($j) && is_string(felt($j, 'id')) && !isset($forJ[$j->id])) { $forJ[$j->id] = true; Db::q('INSERT IGNORE INTO journal (landingsplass_id, post_id, data, lagret_at, lagret_av) VALUES (?,?,?,?,?)', [$aid, $j->id, J($j), naa(), $u['id']]); }
+      /* Rollemodellen (1.111.0): en avdelingsleder som ikke er Administrator, endrer bare sin egen avdeling. Før sjekket serveren bare at personen ledet en avdeling. */
+      if (!$admin && !$ny && !$orgAdm) Avdelinger::sjekk($u, $aid, $gammel, $resultat);
       /* Rollekombinasjoner (EASA): stoppes før noe lagres. */
       if (!$admin) Rollekombinasjoner::sjekkRegister($u, $aid, $gammel, $resultat);
       /* Pilottest 14.12.2026: lesetilgang kan ikke bli leder, stedfortreder eller stedfortreder for en ledelsesfunksjon. Bare nye valg stoppes. */
       if (!$admin) self::lesetilgangSomLeder($gammel, $resultat);
+      /* Rollemodellen steg 2 (Liam 14.12.2026): «Se alle saker» fases ut. Ingen nye legges til. De som står der, kan tas bort. */
+      if (!$admin) self::ingenNySeAlle($gammel, $resultat);
       /* Aksept, godkjenning og lukking: rollen sjekkes, og navn og tid settes her (K1, K4). */
       if (!$admin && !$ny) Signatur::sjekk($u, $aid, $gammel, $resultat, $ledelse, $leder);
       /* Tilgang på serveren, steg 2 (1.17.0): en vanlig bruker endrer bare poster som er hens egne. */
@@ -297,10 +308,12 @@ final class Sms {
    så sakene aldri sendes til nettleseren. */
 final class Innsyn {
   /* Innsyn i alle saker: lesetilgang, Full SMS-meny, ledelsesfunksjonene (også som stedfortreder) og de Safety Manager har gitt «se alle saker». */
+  /* Rollemodellen 14.12.2026: de utpekte lederne for operative tjenester og vedlikehold har ansvar for hele driften og ser alle saker. */
+  const SER_ALT = ['smgr', 'lpsjef', 'am', 'cmm', 'ops', 'mnt'];
   public static function serAlt(array $u, string $aid, $reg): bool {
     if (in_array($u['rolle'], ['reader', 'admin'], true) || Tilgang::hasFull($u)) return true;
     $f = Roller::paa($u, $aid);
-    foreach (['smgr', 'lpsjef', 'am', 'cmm'] as $x) if (in_array($x, $f, true) || Tilgang::stedfortreder($u['id'], $x, $reg)) return true;
+    foreach (self::SER_ALT as $x) if (in_array($x, $f, true) || Tilgang::stedfortreder($u['id'], $x, $reg)) return true;
     return in_array($u['id'], (array)felt($reg, 'seeAll', []), true);
   }
   private static function aktiv($d): bool { $t = idag(); return ((string)felt($d, 'deputyFrom', '') === '' || felt($d, 'deputyFrom') <= $t) && ((string)felt($d, 'deputyTo', '') === '' || felt($d, 'deputyTo') >= $t); }
@@ -320,7 +333,9 @@ final class Innsyn {
         if ($id === 'c-airside') { if (felt($d, 'airside') && (felt($d, 'leader') === $uid || felt($d, 'deputy') === $uid || in_array($uid, self::holdere($d), true))) return true; continue; }
         foreach ((array)felt($d, 'duties', []) as $x) if (er_obj($x) && felt($x, 'id') === $id && in_array($uid, (array)felt($x, 'holders', []), true)) return true;
       }
-      return false;
+      /* Rollemodellen 14.12.2026: den som har rollen som funksjon på plassen (eller er stedfortreder for den), har også oppgavene til rollen. */
+      $f = array_search($id, Rollekombinasjoner::FUNC_ROLLE, true);
+      return $f !== false && (in_array($f, Roller::paa($u, $aid), true) || Tilgang::stedfortreder($uid, $f, $reg));
     }
     if ($t === 'd') { $d = self::avd($reg, $id); return $d !== null && (self::leder($d, $uid) || in_array($uid, self::holdere($d), true)); }
     foreach ($id === '*' ? array_filter($depts, fn($d) => !felt($d, 'mgmt')) : [self::avd($reg, $id)] as $d) if (self::leder($d, $uid)) return true;
@@ -428,7 +443,9 @@ final class Skrivetilgang {
      - Status: den som har vakten på en helikopterplass, kan endre status. Den som registrerte et arbeid som stengte eller begrenset plassen,
        kan sette plassen i drift igjen når arbeidet meldes ferdig og klart til bruk (samme regel som i SMS).
      - Sektorene: bare ledelsen. */
-  const LED_FUNK = ['smgr', 'lpsjef', 'am', 'cmm'];
+  /* Rollemodellen 14.12.2026: lederne for operative tjenester, vedlikehold, plasstjenesten, elektrotjenesten og brann og redning
+     har ansvar for driften og endrer status for plassen. */
+  const LED_FUNK = ['smgr', 'lpsjef', 'am', 'cmm', 'ops', 'mnt', 'lpt', 'el', 'lbr'];
   private static function ledFunk(array $u, string $aid, $reg): bool {
     if (array_intersect(Roller::paa($u, $aid), self::LED_FUNK)) return true;
     foreach (self::LED_FUNK as $f) if (Tilgang::stedfortreder((string)$u['id'], $f, $reg)) return true;
@@ -602,5 +619,33 @@ final class Overfort {
   private static function kravNavn($reg, string $qid): string {
     foreach ([...(array)felt($reg, 'roles', []), ...(array)felt($reg, 'depts', [])] as $r) foreach ((array)felt($r, 'reqs', []) as $q) if (er_obj($q) && felt($q, 'id') === $qid) return (string)felt($q, 'name', $qid);
     return $qid;
+  }
+}
+
+/* Rollemodellen (Liam 14.12.2026, LuBaS 1.111.0): Administrator styrer avdelingene. En avdelingsleder (eller stedfortreder i perioden) som ikke er Administrator,
+   kan bare endre medlemmer, særskilt ansvar og kompetansekrav i avdelingen hen leder. Flyttes et medlem fra en annen avdeling til lederens avdeling,
+   kan medlemmet tas ut av den andre avdelingen, slik skjermen gjør det. Alt annet stoppes før noe lagres. */
+final class Avdelinger {
+  const LEDER_FELT = ['members', 'duties', 'reqs'];
+  private static function etterId($reg): array { $o = []; foreach ((array)felt($reg, 'depts', []) as $d) if (er_obj($d) && is_scalar(felt($d, 'id'))) $o[(string)$d->id] = $d; return $o; }
+  private static function uten(object $d, array $felt): string { $x = (array)kopi($d); foreach ($felt as $f) unset($x[$f]); ksort($x); return J($x); }
+  private static function stopp(string $id, string $melding): never { Skrivetilgang::$nektet = ['liste' => 'avdelinger', 'post' => mb_substr($id, 0, 100), 'handling' => 'endre']; nekt($melding); }
+  public static function sjekk(array $u, string $aid, $gammel, $resultat): void {
+    $for = self::etterId($gammel); $etter = self::etterId($resultat);
+    if (J(felt($gammel, 'depts', [])) === J(felt($resultat, 'depts', []))) return;
+    foreach (array_diff_key($etter, $for) as $id => $d) self::stopp((string)$id, 'Bare Administrator oppretter avdelinger.');
+    foreach (array_diff_key($for, $etter) as $id => $d) self::stopp((string)$id, 'Bare Administrator sletter avdelinger.');
+    if (array_keys($for) !== array_keys($etter)) self::stopp('', 'Bare Administrator endrer rekkefølgen på avdelingene.');
+    $mine = []; foreach ($for as $id => $d) if (!felt($d, 'mgmt') && Innsyn::meg('l:' . $id, $u, $aid, $gammel)) $mine[$id] = true;
+    $nyeHosMeg = []; foreach ($mine as $id => $_) foreach ((array)felt($etter[$id], 'members', []) as $m) if (is_string($m) && !in_array($m, (array)felt($for[$id], 'members', []), true)) $nyeHosMeg[$m] = true;
+    foreach ($etter as $id => $d) {
+      $g = $for[$id]; if (J($g) === J($d)) continue;
+      if (isset($mine[$id])) { if (self::uten($g, self::LEDER_FELT) !== self::uten($d, self::LEDER_FELT)) self::stopp((string)$id, 'Som avdelingsleder kan du endre medlemmer, særskilt ansvar og kompetansekrav i din egen avdeling. Navn, leder, stedfortreder og fagområder endres av Administrator.'); continue; }
+      /* En annen avdeling: bare medlemmer som er flyttet til en avdeling lederen leder, kan tas ut. */
+      $gm = array_values((array)felt($g, 'members', [])); $dm = array_values((array)felt($d, 'members', []));
+      $ut = array_diff($gm, $dm);
+      $ok = self::uten($g, ['members']) === self::uten($d, ['members']) && !array_diff($dm, $gm) && $ut && !array_diff($ut, array_keys($nyeHosMeg));
+      if (!$ok) self::stopp((string)$id, 'Du kan bare endre avdelingen du selv leder. Andre avdelinger endres av Administrator.');
+    }
   }
 }

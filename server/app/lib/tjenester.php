@@ -51,7 +51,7 @@ final class Tjenester {
      Med: plassen, SMS-registeret slik brukeren ser det, dokumentregisteret, samsvar og rapporter til Luftfartstilsynet. Opplastede filer er ikke med.
      Serveren fører hvem som eksporterte og når på plassen. */
   public static function eksporterPlass(array $me, string $aid): array {
-    if (!Tilgang::adminAt($me, $aid)) nekt('Bare Safety Manager eller administratoren for operatøren kan eksportere landingsplassen.');
+    if (!Tilgang::adminAt($me, $aid)) nekt('Bare Administrator på plassen kan eksportere landingsplassen.');
     $a = Landingsplasser::hent($aid); if (!$a) feil('not_found', 'Landingsplassen finnes ikke.', 404);
     $ut = ['laget' => naa(), 'av' => $me['navn'], 'landingsplass' => $a];
     foreach (['sms', 'adm', 'samsvar'] as $m) $ut[$m] = self::hentModul($me, $m, $aid);
@@ -113,7 +113,7 @@ final class Tjenester {
 
   /* Safety Manager tar moduler i bruk på sin landingsplass (bare feltet mods). */
   public static function moduler(array $me, string $aid, $mods): object {
-    if (!($me['rolle'] === 'admin' || Tilgang::smAt($me, $aid))) nekt('Bare Master Admin og Safety Manager tar moduler i bruk.');
+    if (!($me['rolle'] === 'admin' || Tilgang::smAt($me, $aid) || Tilgang::adminAt($me, $aid))) nekt('Bare Master Admin, Safety Manager og Administrator tar moduler i bruk.');
     return Db::tx(function () use ($me, $aid, $mods) {
       $a = Landingsplasser::hent($aid); if (!$a) feil('not_found', 'Landingsplassen finnes ikke.', 404);
       $m = er_obj(felt($a, 'mods')) ? $a->mods : new stdClass(); foreach (get_object_vars(er_obj($mods) ? $mods : new stdClass()) as $k => $v) if (preg_match('/^[a-z]{2,10}$/', $k)) $m->$k = (bool)$v;

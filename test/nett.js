@@ -61,7 +61,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   // Brukere via portalens egen brukeradministrasjon
   const mk = (email, name, role, aids, funcs) => a.evaluate(async ([email, name, role, aids, funcs]) => { const j = await UserSvc.create({ username: email, name, role, airportIds: aids, funcs, henvisning: funcs.length ? "Flyplassmanual 1.3" : "" }); return j.tempPassword; }, [email, name, role, aids, funcs]);
   const pw = {};
-  pw.sm = await mk('sm@test.no', 'Sara Safety', 'mgmt', [nord], ['smgr']);
+  pw.sm = await mk('sm@test.no', 'Sara Safety', 'mgmt', [nord], ['smgr', 'opadm']); // rollemodellen 1.111.0: Safety Manager fra før har fullmakten Administrator (migrasjon 17)
   pw.user = await mk('bruker@test.no', 'Bjørn Bruker', 'user', [nord], []);
   pw.reader = await mk('les@test.no', 'Lise Les', 'reader', [nord], []);
   pw.sor = await mk('sor@test.no', 'Sindre Sør', 'user', [sor], []);
@@ -275,6 +275,8 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   pw.dsm = await mk('dsm@test.no', 'Dina Delta', 'mgmt', [delta.id], ['smgr']);
   pw.esm = await mk('esm@test.no', 'Erik Echo', 'mgmt', [echo.id], ['smgr']);
   pw.dam = await mk('dam@test.no', 'Dag Ansvarlig', 'mgmt', [delta.id], ['am']);
+  pw.dops = await mk('dops@test.no', 'Ola Operativ', 'mgmt', [delta.id], ['ops']); // rollemodellen 1.112.0
+  pw.dtrm = await mk('dtrm@test.no', 'Tina Opplæring', 'mgmt', [delta.id], ['trm']);
   ok(!!pw.dam, 'Ansvarlig leder kan opprettes på EASA-plass');
 
   const es = await page('Safety Manager Echo'); await first(es, 'esm@test.no', pw.esm); await es.waitForTimeout(2500);
@@ -288,6 +290,25 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
 
   const ds = await page('Safety Manager Delta'); await first(ds, 'dsm@test.no', pw.dsm); await ds.waitForTimeout(2500);
   const df = await smsFrame(ds);
+  // Rollemodellen (1.111.0): menyen følger rollen, og Safety Manager uten fullmakten Administrator har ikke brukeradministrasjonen.
+  const smMeny = df ? await df.evaluate(() => Object.keys(VIEWS)) : [];
+  ok(smMeny.includes('journal') && smMeny.includes('sikring') && smMeny.includes('revisjoner'), 'Rollemodellen: Safety Manager ser hele SMS ' + JSON.stringify(smMeny));
+  const opps = df ? await df.evaluate(() => { const t = viewLocalSettings('sms'), l = viewLocalSettings(); return { sm: /Eskalering/.test(t) && /Grenser for indikatorene/.test(t) && !/Last opp kart|Fagområder<\/h2>/.test(t), lubas: !/Grenser for indikatorene|Eskalering/.test(l) }; }) : {};
+  ok(smMeny.includes('oppsett') && opps.sm && opps.lubas, 'Rollemodellen: Safety Manager har SMS-oppsett (frister, eskalering, indikatorer), Administrator har oppsettet av LuBaS ' + JSON.stringify(opps));
+  ok(!(await ds.isVisible('a[href="#brukere"]')), 'Rollemodellen: Safety Manager uten Administrator har ikke Brukere i menyen');
+  const amSide = await page('Ansvarlig leder Delta'); await first(amSide, 'dam@test.no', pw.dam); await amSide.waitForTimeout(2500);
+  const dlf = await smsFrame(amSide), amMeny = dlf ? await dlf.evaluate(() => Object.keys(VIEWS)) : [];
+  ok(['oversikt', 'bilde', 'risiko', 'endringer', 'komiteer'].every(k => amMeny.includes(k)) && !amMeny.includes('journal') && !amMeny.includes('sikring'), 'Rollemodellen: ansvarlig leder ser sidene for sine oppgaver ' + JSON.stringify(amMeny));
+  await amSide.close();
+  // Rollemodellen (1.112.0): leder for operative tjenester og opplæringsleder får menyen for sine oppgaver.
+  const opsSide = await page('Operativ leder Delta'); await first(opsSide, 'dops@test.no', pw.dops); await opsSide.waitForTimeout(2500);
+  const opsF = await smsFrame(opsSide), opsMeny = opsF ? await opsF.evaluate(() => Object.keys(VIEWS)) : [];
+  ok(['oversikt', 'rapporter', 'risiko', 'sikring', 'arbeid', 'journal'].every(k => opsMeny.includes(k)) && !opsMeny.includes('revisjoner') && !opsMeny.includes('oppsett'), 'Rollemodellen: leder for operative tjenester ser sidene for driften ' + JSON.stringify(opsMeny));
+  await opsSide.close();
+  const trmSide = await page('Opplæringsleder Delta'); await first(trmSide, 'dtrm@test.no', pw.dtrm); await trmSide.waitForTimeout(2500);
+  const trmF = await smsFrame(trmSide), trmMeny = trmF ? await trmF.evaluate(() => Object.keys(VIEWS)) : [];
+  ok(trmMeny.includes('organisasjon') && !trmMeny.includes('risiko') && !trmMeny.includes('journal'), 'Rollemodellen: opplæringsleder ser organisasjon og kompetanse ' + JSON.stringify(trmMeny));
+  await trmSide.close();
   const dSms = df ? await df.evaluate(() => { const c = id => S.checks.find(x => x.id === id) || {}; return { pt2: c('k-pt2').intervalDays, ref: c('k-pt2').ref, lps: !!S.roles.find(r => r.id === 'c-lps'), am: !!S.roles.find(r => r.id === 'c-am'), alle: !!S.roles.find(r => r.id === 'c-e-alle'), scale: S.matrix.scale, mil: S.checks.filter(x => (x.regelverk || []).length === 1 && x.regelverk[0] === 'mil').length, wha: checkStatus(c('k-e-wha')).label }; }) : {};
   ok(dSms.pt2 === 0.5 && /^AMC1 ADR\.OPS\.B\.015/.test(dSms.ref || ''), 'Bare EASA: EASA-varianten med hyppighet etter kodetall 3 (0,5 døgn)');
   ok(!dSms.lps && dSms.am && dSms.alle && dSms.mil === 0, 'Bare EASA: ingen militære roller eller kontroller, EASA-rollene er med');
@@ -902,6 +923,12 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   // Samsvarsovervåking på militær plass: det militære kravregisteret
   await sm.evaluate(() => { location.hash = 'sms'; renderRail(); });
   ok(await sm.evaluate(() => !!document.querySelector('a[href="#samsvar"]')), 'Samsvarsovervåking også på militær plass');
+  // Rollemodellen (1.111.0): Administrator oppretter avdelinger under Brukere og organisasjon → Avdelinger og roller.
+  await sm.evaluate(() => { S.ui.users.tab = 'avd'; go('brukere'); }); await sm.waitForTimeout(2500);
+  let orgF = null; for (let t = 0; t < 20 && !orgF; t++) { for (const f of sm.frames()) { try { if (await f.evaluate(() => typeof CTX !== 'undefined' && !!CTX.orgMode && typeof S !== 'undefined' && !!S)) orgF = f; } catch { /* lastes */ } } if (!orgF) await sm.waitForTimeout(500); }
+  const nyAvd = orgF ? await orgF.evaluate(() => ({ knapp: !!document.querySelector('[data-new="dept"]'), tekst: /Administrator oppretter/.test(document.body.innerText) })) : {};
+  ok(nyAvd.knapp && nyAvd.tekst, 'Rollemodellen: Administrator har knappen «Opprett avdeling» ' + JSON.stringify(nyAvd));
+  await sm.evaluate(() => { S.ui.users.tab = 'brukere'; });
   await sm.evaluate(() => { location.hash = 'samsvar'; }); await sm.waitForTimeout(1500);
   const smT = await sm.textContent('#main');
   ok(/Kravregister \(24 punkter\)/.test(smT) && smT.includes('Forskriften § 6') && !/BR-bestemmelsen|Landingsplassbestemmelsen|ADR\.OR\.D\.005/.test(smT) && !!(await sm.$('[data-v="roller"][data-act="samTab"]')) && !!(await sm.$('[data-v="lt"][data-act="samTab"]')), 'Militær plass: kravregisteret fra forskriften (24 punkter), rollekombinasjoner og Til myndigheten');
