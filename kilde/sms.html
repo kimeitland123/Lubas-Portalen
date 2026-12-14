@@ -4086,6 +4086,8 @@ function flowPanel(r) {
       btns.push(['toClose', isHigh(r) || hasFunc('lpsjef') || hasFunc('am') ? 'Send til ' + topLeadTxt() : 'Send til lukking', 'btn-primary']);
     } else {
       if (r.capa.length) fields.push(`<div class="fld"><span class="fld-l">Verifiser tiltakene</span><span class="fld-h">Kryss av når du har kontrollert at tiltaket er gjennomført og virker. Alle må være verifisert før saken sendes til lukking.</span><div class="flex flex-col gap-1 mt-1">${r.capa.map(c => `<label class="check"><input type="checkbox" name="verify" value="${esc(c.id)}" ${c.status === 'Verifisert' ? 'checked' : ''}><span>${esc(c.action)} <span class="text-xs muted">· ${whoText(c.owner)} · ${c.status === 'Verifisert' ? 'verifisert' : c.status === 'Fullført' ? 'meldt fullført' : esc(c.status).toLowerCase()}</span></span></label>`).join('')}</div></div>`);
+      /* 1.105.0: verifiserer du et tiltak du selv fullførte (eller som ingen andre har meldt fullført), er det en bevisst overstyring. Serveren krever begrunnelsen. */
+      if (r.capa.some(selfVerify)) fields.push(fld('Begrunnelse for å verifisere eget tiltak', txt('verifyWhy', '', 2, 'placeholder="Hvorfor verifiserer du selv, og ikke en annen?"'), 'Gjelder tiltak du selv har fullført. Dette er en bevisst overstyring: den logges med navnet ditt, og Safety Manager får en oppgave.'));
       fields.push(fld('Effekt av tiltakene', txt('evaluation', r.evaluation || '', 2, 'placeholder="Virket tiltakene? Er faren under kontroll?"')));
       fields.push(`<div class="grid gap-3 sm:grid-cols-[1fr_1fr_auto] items-end">${fld('Sannsynlighet etter tiltak', sel('resP', [['', 'Velg …'], ...[1, 2, 3, 4, 5].map(p => [p, `${p} – ${PL(p)}`])], RS.p || ''))}${fld('Alvorlighet etter tiltak', sel('resS', [['', 'Velg …'], ...'ABCDE'.split('').map(k => [k, `${k} – ${SL(k)}`])], RS.s || ''))}<span id="resOut" class="pb-2"></span></div>`);
       if (!(r.riskIds || []).length) fields.push(fld('Risiko i risikoregisteret', txt('noRisk', r.noRisk || '', 2, 'placeholder="Koble saken til en risikovurdering under Risiko (over), eller skriv hvorfor det ikke trengs."'), 'Saken må kobles til en risikovurdering, eller du begrunner hvorfor den ikke gir en risiko å registrere.'));
@@ -4114,6 +4116,8 @@ function flowPanel(r) {
 }
 document.addEventListener('change', e => { if (!e.target.matches || !e.target.matches('#f-resP,#f-resS')) return; const b = $('#modalBody'), p = $('#f-resP', b).value, s2 = $('#f-resS', b).value, o = $('#resOut', b); if (!o) return;
   o.innerHTML = p && s2 ? `${pill(clsName(tol(p, s2)), TOL_TONE[tol(p, s2)])} <span class="text-xs muted">${RES_LVL(tol(p, s2))}</span>` : ''; });
+/* 1.105.0: tiltak som verifiseres av den som fullførte det, eller uten at en annen har meldt det fullført (samme regel som på serveren). */
+const selfVerify = c => c.status !== 'Verifisert' && (c.status !== 'Fullført' || c.doneById === U.id);
 function flowAct(r, a, b) {
   const note = id => ($('#f-' + id, b)?.value || '').trim(), prop = isProp(r);
   const step = (status, what) => { r.status = status; r.esk = 0; (r.flow = r.flow || []).push({at: lppStamp(), by: ME(), what, status}); };
@@ -4147,7 +4151,10 @@ function flowAct(r, a, b) {
     if (prop) { r.recommend = note('recommend'); if (!r.evaluation || !r.recommend) return toast('Skriv en vurdering og velg anbefaling.'); step('Til lukking', `Vurdert av Safety Manager (anbefaling: ${r.recommend})`); }
     else {
       const p = note('resP'), s2 = note('resS'); if (!p || !s2) return toast('Sett sannsynlighet og alvorlighet etter tiltak (restrisiko).');
-      const ver = new Set($$('input[name=verify]:checked', b).map(x => x.value)); r.capa.forEach(c => { if (ver.has(c.id)) c.status = 'Verifisert'; });
+      const ver = new Set($$('input[name=verify]:checked', b).map(x => x.value)), egne = r.capa.filter(c => ver.has(c.id) && selfVerify(c)), why = note('verifyWhy');
+      if (egne.length && !why) return toast(`Du fullførte selv ${egne.length === 1 ? 'tiltaket' : egne.length + ' av tiltakene'}. Skriv en begrunnelse for å verifisere ${egne.length === 1 ? 'det' : 'dem'} likevel.`);
+      egne.forEach(c => { c.ov = {why}; });
+      r.capa.forEach(c => { if (ver.has(c.id)) c.status = 'Verifisert'; });
       const nv = r.capa.filter(c => c.status !== 'Verifisert'); if (nv.length) return toast(`${nv.length} tiltak er ikke verifisert. Kryss av for tiltakene du har verifisert.`);
       if (!(r.riskIds || []).length) { r.noRisk = note('noRisk') || r.noRisk || ''; if (!r.noRisk) return toast('Koble saken til en risikovurdering, eller skriv hvorfor den ikke gir en risiko å registrere.'); }
       r.res = {p, s:s2}; riskMoveSuggest(r); step('Til lukking', `Evaluert. Restrisiko ${clsName(tol(p, s2))} (${RES_LVL(tol(p, s2)).toLowerCase()})`);
