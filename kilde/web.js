@@ -1030,7 +1030,10 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.112.0 (testfase)', date: '14.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', items: [
+  'SMS tas i bruk på en ny landingsplass av Safety Manager, ledelsen eller Administrator. En vanlig bruker kan ikke lagre i SMS før det er tatt i bruk.',
+  'To brukere kan ikke ha samme navn. Det gjelder når brukeren endrer navnet sitt under Min profil, og når Administrator endrer navnet. Navn som er like fra før, får stå.'] },
+{ v: 'LuBaS 1.112.0 (testfase)', date: '14.12.2026', items: [
   'Nye roller på EASA-plasser: leder for operative tjenester, leder for vedlikehold og opplæringsleder. Hver rolle har egen meny med sine oppgaver.',
   'Nye roller på BSL-plasser: leder for plasstjenesten, leder for elektrotjenesten og leder for brann og redning. EASA-plasser kan velge dem som egne roller.',
   'Den som har en rolle, får oppgavene til rollen automatisk. Rollen trenger ikke settes som særskilt ansvar i en avdeling i tillegg.',

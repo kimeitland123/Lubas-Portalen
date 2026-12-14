@@ -218,8 +218,16 @@ final class Profil {
   private static function ledig(string $e, string $uid): void {
     if (Db::verdi('SELECT COUNT(*) FROM brukere WHERE epost=? AND id<>?', [$e, $uid])) feil('invalid', 'E-postadressen brukes av en annen bruker.');
   }
+  /* 1.114.0 (gjennomgang 14.12.2026, godkjent av Liam): eldre saker og poster uten id kjennes igjen på navn (Innsyn::sak, Skrivetilgang::egen).
+     Et nytt navn kan derfor ikke være det samme som en annen brukers, uten hensyn til store bokstaver og mellomrom. Navn som er like fra før, får stå. */
+  private static function navnLedig(string $navn, string $gammelt, string $uid): void {
+    $n = fn(string $x) => mb_strtolower(trim(preg_replace('/\s+/u', ' ', $x)));
+    if ($n($navn) === $n($gammelt)) return;
+    foreach (Db::rader('SELECT navn FROM brukere WHERE id<>?', [$uid]) as $r) if ($n((string)$r['navn']) === $n($navn)) feil('invalid', 'En annen bruker har dette navnet. Skriv navnet med for eksempel mellomnavn eller forbokstav, så det ikke kan forveksles.');
+  }
   public static function lagre(array $me, $a): array {
     $navn = self::navn(felt($a, 'name', '')); $tlf = self::telefon(felt($a, 'phone', ''));
+    self::navnLedig($navn, (string)$me['navn'], (string)$me['id']);
     $for = ['navn' => $me['navn'], 'telefon' => $me['telefon'] ?? null];
     Db::q('UPDATE brukere SET navn=?, telefon=? WHERE id=?', [$navn, $tlf, $me['id']]);
     if ($for['navn'] !== $navn || $for['telefon'] !== $tlf) Logg::skriv('user.profile', 'users', $me['id'], ['fra' => $for, 'til' => ['navn' => $navn, 'telefon' => $tlf]], $me);
@@ -264,6 +272,7 @@ final class Profil {
     $t = Brukere::hent($id); if (!$t) feil('not_found', 'Brukeren finnes ikke.', 404);
     if (!Tilgang::administrerbar($me, $t)) nekt('Du kan bare endre brukere på dine egne landingsplasser.');
     $navn = self::navn(felt($a, 'name', $t['navn']));
+    self::navnLedig($navn, (string)$t['navn'], (string)$t['id']);
     $e = mb_strtolower(trim((string)felt($a, 'email', $t['epost'])));
     if (!filter_var($e, FILTER_VALIDATE_EMAIL) || mb_strlen($e) > 190) feil('invalid', 'Skriv en gyldig e-postadresse. Den brukes til innlogging.');
     self::ledig($e, $id);
