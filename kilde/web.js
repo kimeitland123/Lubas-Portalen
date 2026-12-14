@@ -1028,7 +1028,13 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.99.1 (testfase)', date: '14.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.100.0 (testfase)', date: '14.12.2026', items: [
+  'Veiledningene er skrevet om for 1.99.1, med nye veiledninger for lesetilgang og for ansvarlig leder og leder for samsvarsovervåking.',
+  'Søk i veiledningene i portalen og appen. Treffet åpner kapitlet.',
+  'Hver bruker får bare veiledningene som gjelder rollen, og bare kapitler og avsnitt som gjelder profilen til plassene sine. Serveren velger.',
+  'Hvert kapittel har plass til en opplæringsvideo. Knappen vises når videoen ligger på serveren.',
+  'Appen har Veiledning under Mer.'] },
+{ v: 'LuBaS 1.99.1 (testfase)', date: '14.12.2026', items: [
   'Rettelser fra gjennomgangen av testlisten for piloten.',
   'Serveren stopper ansvarlig leder på en ren militær plass, og leder for samsvarsovervåking på plasser uten EASA. Portalen viste dem ikke fra før.',
   'Serveren stopper en bruker med lesetilgang som avdelingsleder, stedfortreder i en avdeling eller stedfortreder for en ledelsesfunksjon. Valg som fantes fra før, får stå.',
