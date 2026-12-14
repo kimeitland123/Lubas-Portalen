@@ -2,7 +2,7 @@
 /* Forhåndsvisning av LuBaS-portalen: liksom-server i nettleseren. Svarer på api.php med oppdiktede data.
    Ingen nettverkskall. Data lagres bare i denne fanen (sessionStorage). */
 (function () {
-  const KEY = 'lubas-forh-v1';
+  const KEY = 'lubas-forh-197';
   const now = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
   const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
   const KLIENT = JSON.parse(document.getElementById('forh-klient').textContent);
@@ -12,21 +12,22 @@
   const U = (id, epost, navn, rolle, funcs, aids, extra) => Object.assign({ id, epost, navn, rolle, funcs, airportIds: aids, full_meny: null, created_at: day(-40) + ' 09:00:00',
     last_login: day(-1) + ' 08:12:00', prev_login: day(-3) + ' 07:55:00', must_change: false, disabled: false, locked_until: 0, totp: true, owner: false }, extra || {});
   function fresh() {
-    const A = 'a-fjh', B = 'a-kyn';
+    const A = 'a-fjh', B = 'a-kyn', C = 'a-nvh';
     return {
       seq: 1, session: { uid: null, stage: 'ute' },
       users: [
         U('u-ma', 'mari.admin@eksempel.no', 'Mari Aas', 'admin', [], [], { owner: true }),
-        U('u-sm', 'kari.fjell@eksempel.no', 'Kari Fjell', 'mgmt', ['smgr'], [A, B]),
+        U('u-sm', 'kari.fjell@eksempel.no', 'Kari Fjell', 'mgmt', ['smgr'], [A, B, C]),
         U('u-lps', 'per.heim@eksempel.no', 'Per Heim', 'mgmt', ['lpsjef'], [A]),
-        U('u-lpos', 'anne.dal@eksempel.no', 'Anne Dal', 'mgmt', ['opsjef'], [A]),
-        U('u-am', 'jon.nes@eksempel.no', 'Jon Nes', 'mgmt', [], [B]),
-        U('u-br', 'eva.lund@eksempel.no', 'Eva Lund', 'user', [], [A, B]),
+        U('u-am', 'jon.nes@eksempel.no', 'Jon Nes', 'mgmt', ['am'], [B, C]),
+        U('u-cmm', 'anne.dal@eksempel.no', 'Anne Dal', 'mgmt', ['cmm'], [B]),
+        U('u-br', 'eva.lund@eksempel.no', 'Eva Lund', 'user', [], [A, B, C]),
         U('u-les', 'tor.vik@eksempel.no', 'Tor Vik', 'reader', [], [A])],
       airports: {
         [A]: { id: A, name: 'Fjellheim', icao: 'ZZFH', mil: true, easa: false, training: OVING, createdAt: day(-40), updatedAt: day(-40) },
-        [B]: { id: B, name: 'Kystnes lufthavn', icao: 'ZZKN', mil: false, easa: true, codeNumber: 3, cert: 'NO.ADR.999', training: OVING, createdAt: day(-30), updatedAt: day(-30) }},
-      meta: {}, kunder: [{ id: 'k1', navn: 'Eksempel Lufthavner AS', orgnr: '999 999 999', avtale: 'Avtale 2026-01', dba: 'DBA 2026-01', kontakt: 'Kari Fjell', kontaktEpost: 'kari.fjell@eksempel.no', militaer: false, skjerming: '' }], mods: START.mods || {}, ver: START.ver || {}, fb: [], mlfm: [],
+        [B]: { id: B, name: 'Kystnes lufthavn', icao: 'ZZKN', mil: false, easa: true, codeNumber: 3, cert: 'NO.ADR.999', training: OVING, createdAt: day(-30), updatedAt: day(-30) },
+        [C]: { id: C, name: 'Nordvik helikopterplass', icao: 'ZZNV', mil: false, easa: false, bsl: true, regelverk: ['bsl'], training: OVING, createdAt: day(-20), updatedAt: day(-20) }},
+      meta: { bsl: { id: 'bsl', paa: true } }, kunder: [{ id: 'k1', navn: 'Eksempel Lufthavner AS', orgnr: '999 999 999', avtale: 'Avtale 2026-01', dba: 'DBA 2026-01', kontakt: 'Kari Fjell', kontaktEpost: 'kari.fjell@eksempel.no', militaer: false, skjerming: '' }], mods: START.mods || {}, ver: START.ver || {}, fb: [], mlfm: [],
       log: [{ at: day(-1) + ' 08:12:00', userId: 'u-sm', userEmail: 'kari.fjell@eksempel.no', action: 'login', coll: null, docId: null, detail: { method: 'passord+totp' } }]
     };
   }
@@ -110,7 +111,7 @@
       if (k.militaer && !String(k.skjerming || '').trim()) err('invalid', 'En militær kunde må ha skriftlig bekreftelse på at den selv vurderer skjerming. Skriv dato og henvisning til bekreftelsen.');
       let x = k.id && D.kunder.find(y => y.id === k.id); if (!x) { x = { id: 'k' + (++D.seq) }; D.kunder.push(x); } Object.assign(x, k, { id: x.id }); logg(u, 'kunde.update', 'kunder', x.id); save(); return x; },
     airportExport(a) { me(); return { landingsplass: D.airports[a.aid] || null, sms: D.mods[k('sms', a.aid)] || null, oppdiktet: true }; },
-    bslSet(a) { me(); D.meta.bsl = { id: 'bsl', on: !!a.on }; save(); return { ok: true }; },
+    bslSet(a) { me(); D.meta.bsl = { id: 'bsl', paa: !!a.on }; save(); return D.meta.bsl; },
     myCalendar() { me(); return []; },
     mailNotifySet(a) { const u = me(); u.varsel = !!a.on; save(); return { mailNotify: u.varsel }; },
     startSet(a) { const u = me(), ok = ['vaer', 'kalender', 'meldinger', 'inspeksjon', 'ledelse'], l = Array.isArray(a.start) ? a.start : [];
@@ -118,8 +119,16 @@
     inviteCheck() { err('invalid', 'Invitasjoner virker ikke i forhåndsvisningen.'); }, inviteAccept() { err('invalid', 'Invitasjoner virker ikke i forhåndsvisningen.'); },
     mailTest() { me(); err('unavailable', 'E-post sendes ikke fra forhåndsvisningen.'); },
     logVerify() { me(); return { ok: true, linjer: D.log.length, fra: (D.log[D.log.length - 1] || {}).at || null, brudd: null }; },
+    kulturList() { const u = me(); return Object.assign({ items: [], min: 5, canManage: u.rolle === 'mgmt' || u.rolle === 'admin' }, KULTUR); },
+    kulturNew() { me(); err('invalid', 'Måling av sikkerhetskultur virker ikke i forhåndsvisningen.'); },
+    profileSet(a) { const u = me(); if (a.name) u.navn = String(a.name).slice(0, 120); if (a.phone !== undefined) u.telefon = String(a.phone).slice(0, 40); save(); return { user: pub(u) }; },
+    mailPrefsSet(a) { const u = me(); u.varselValg = a.prefs || {}; save(); return { ok: true }; },
+    copyStatus() { me(); return { paa: false, iConfig: false, nokkelLaget: null }; },
+    personData() { me(); err('invalid', 'Innsyn virker ikke i forhåndsvisningen.'); },
+    emailStart() { me(); err('unavailable', 'E-post sendes ikke fra forhåndsvisningen.'); },
     backupNow() { me(); return { name: 'LPP-forhandsvisning-' + day(0) + '.json' }; }, backupList() { me(); return []; }
   };
+  const KULTUR = {"questions":[{"id":"rap1","area":"rap","text":"Jeg melder fra om farlige forhold og hendelser, også når ingen andre ville merket det."},{"id":"rap2","area":"rap","text":"Det er enkelt å melde fra."},{"id":"rk1","area":"rk","text":"Jeg blir ikke straffet for ærlige feil som jeg melder fra om."},{"id":"rk2","area":"rk","text":"Det er tydelig hva som er uakseptabel atferd."},{"id":"lae1","area":"lae","text":"Vi lærer av hendelser, og jeg ser at tiltakene blir gjennomført."},{"id":"lae2","area":"lae","text":"Jeg får tilbakemelding når jeg har meldt fra."},{"id":"inf1","area":"inf","text":"Jeg får informasjonen jeg trenger om farer og endringer i arbeidet mitt."},{"id":"inf2","area":"inf","text":"Sikkerhetsmeldingene er nyttige for meg."},{"id":"led1","area":"led","text":"Ledelsen prioriterer sikkerhet foran tidspress og kostnader."},{"id":"led2","area":"led","text":"Ledelsen er synlig og følger opp sikkerhetsarbeidet."},{"id":"prak1","area":"prak","text":"Jeg stopper arbeidet når jeg mener det ikke er trygt."},{"id":"prak2","area":"prak","text":"Kollegene mine følger prosedyrene, også når det tar tid."}],"areas":{"rap":"Rapportering","rk":"Rettferdig kultur","lae":"Læring","inf":"Informasjon","led":"Ledelsens engasjement","prak":"Egen praksis"}};
   const realFetch = window.fetch;
   window.fetch = async function (url, opt) {
     if (!/api\.php/.test(String(url))) return realFetch ? realFetch.apply(this, arguments) : Promise.reject(new Error('blokkert'));
