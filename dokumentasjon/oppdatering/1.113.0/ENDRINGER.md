@@ -9,6 +9,7 @@ Mål: rettinger fra gjennomgangen av hele LuBaS 14.12.2026. Ingen nye tabeller o
 
 ## Tester
 
+- Fasiten for regelverksprofilen (`test/fasit/profil-1.4.0.json`) er laget på nytt. Eneste forskjell er henvisningen over, på åtte profiler.
 - `test/kjor-tester.sh` kjører byggeskriptet først når `server/app/innhold/veiledninger.json` mangler. Før stoppet tilgangstesten etter de første linjene på en fersk kopi av koden, og bare en tredel av tilgangstestene ble kjørt.
 
 ## Kontroll
