@@ -77,7 +77,9 @@ const Utkast = {
 
 /* ---------- Tilstand ---------- */
 const S = { user: null, airports: {}, staff: {}, meta: {}, aid: '', sms: null, smsVer: null, ver: '', view: 'start', cal: null, docs: null, weather: null, ko: 0, msg: '', loading: false };
-const FUNC_LED = ['smgr', 'lpsjef', 'am', 'cmm'];
+/* Samme liste som Skrivetilgang::LED_FUNK på serveren (rollemodellen 14.12.2026). */
+const FUNC_LED = ['smgr', 'lpsjef', 'am', 'cmm', 'ops', 'mnt', 'lpt', 'el', 'lbr'];
+const FUNC_ROLLE = { smgr: 'c-sm', lpsjef: 'c-lps', am: 'c-am', cmm: 'c-cmm', ops: 'c-ops', mnt: 'c-mnt', trm: 'c-trm', lpt: 'c-lpt', el: 'c-el', lbr: 'c-lbr' };
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
 const fmtD = d => { if (!d) return ''; const [y, m, dd] = String(d).slice(0, 10).split('-'); return `${dd}.${m}.${y}`; };
@@ -726,10 +728,12 @@ function arbeid(D, docs) {
   const inDeptU = (d, id) => !!d && ((d.members || []).includes(id) || d.leader === id || d.deputy === id || (d.duties || []).some(u => (u.holders || []).includes(id)));
   const fu = U.full, full = !!fu && fu.on !== false && inPer(fu);
   const sm = UF.includes('smgr') || isDep('smgr'), lps = UF.includes('lpsjef') || isDep('lpsjef'), am = UF.includes('am') || isDep('am'), cmm = UF.includes('cmm') || isDep('cmm'), dlead = ledDepts().length > 0;
-  const P = { sm, lps, am, cmm, dlead, full, adm: sm, lead: sm || lps || am || cmm || dlead || full };
+  const ops = UF.includes('ops') || isDep('ops'), mnt = UF.includes('mnt') || isDep('mnt');
+  const P = { sm, lps, am, cmm, ops, mnt, dlead, full, adm: sm, lead: sm || lps || am || cmm || ops || mnt || dlead || full };
   const deptById = id => depts.find(d => d.id === id);
   const airside = () => [...new Set(depts.filter(d => d.airside).flatMap(d => [d.leader, d.deputy, ...(d.members || []), ...(d.duties || []).flatMap(u => u.holders || [])]).filter(Boolean))];
-  const holdersOf = id => id === 'c-airside' ? airside() : id === 'c-e-alle' ? ppl.map(p => p.id) : [...new Set(depts.flatMap(d => (d.duties || []).filter(u => u.id === id).flatMap(u => u.holders || [])))];
+  const funcHolders = id => { const f = Object.keys(FUNC_ROLLE).find(k => FUNC_ROLLE[k] === id); if (!f) return []; const o = ppl.filter(p => (p.funcs || []).includes(f)).map(p => p.id); return funcDep(f) ? [...o, funcDep(f)] : o; };
+  const holdersOf = id => id === 'c-airside' ? airside() : id === 'c-e-alle' ? ppl.map(p => p.id) : [...new Set([...depts.flatMap(d => (d.duties || []).filter(u => u.id === id).flatMap(u => u.holders || [])), ...funcHolders(id)])];
   const isRef = v => /^[urfld]:./.test(String(v || ''));
   function whoUsers(v) {
     if (!isRef(v)) return []; const k = v[0], id = v === 'f:opsjef' ? 'smgr' : v.slice(2), o = new Set();

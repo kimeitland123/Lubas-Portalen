@@ -106,9 +106,13 @@ const AuditLog = {
   list(n) { return Api.call('logList', { limit: n || 100 }); }
 };
 /* Funksjoner (nominerte roller) gis i tillegg til tilgangsrollen. Safety Manager er tilgangsrollen «sm». */
-const FUNC_LABEL = { smgr: 'Safety Manager', lpsjef: 'Landingsplassjef', am: 'Ansvarlig leder (Accountable Manager)', cmm: 'Leder for samsvarsovervåking (Compliance Monitoring Manager)', opadm: 'Administrator' };
+const FUNC_LABEL = { smgr: 'Safety Manager', lpsjef: 'Landingsplassjef', am: 'Ansvarlig leder (Accountable Manager)', cmm: 'Leder for samsvarsovervåking (Compliance Monitoring Manager)', opadm: 'Administrator',
+  ops: 'Leder for operative tjenester (Operational Services Manager)', mnt: 'Leder for vedlikehold (Maintenance Manager)', trm: 'Opplæringsleder (Training Manager)',
+  lpt: 'Leder for plasstjenesten', el: 'Leder for elektrotjenesten', lbr: 'Leder for brann og redning' };
 /* Ansvarlig leder og leder for samsvarsovervåking finnes bare på EASA-sertifiserte landingsplasser. */
-const EASA_FUNCS = ['am', 'cmm'];
+const EASA_FUNCS = ['am', 'cmm', 'ops', 'mnt', 'trm'];
+/* Rollemodellen 14.12.2026 (Liam): lederne for plasstjenesten, elektrotjenesten og brann og redning er BSL-roller. På EASA-plasser kan de velges som plassens egne roller. */
+const TJENESTE_FUNCS = ['lpt', 'el', 'lbr'];
 const anyEasa = () => Object.values(S.data.airports || {}).some(a => apProf(a).easa);
 const anyBsl = () => Object.values(S.data.airports || {}).some(a => apProf(a).bsl);
 /* BSL-plass: flyplassjef bruker funksjonen landingsplassjef, og ansvarlig leder bruker samme funksjon som på EASA-plass. */
@@ -116,10 +120,10 @@ const anyBsl = () => Object.values(S.data.airports || {}).some(a => apProf(a).bs
 /* Funksjonene på én plass følger plassens profil (punkt 3): militær har landingsplassjef, EASA ansvarlig leder og CMM, BSL flyplassjef og ansvarlig leder.
    Safety Manager finnes overalt. En funksjon personen allerede har, vises alltid, så den kan tas bort. */
 const funcEntriesAt = (sel, aid) => { const a = (S.data.airports || {})[aid]; if (!a) return funcEntries(sel); const p = apProf(a), has = k => (sel || []).includes(k);
-  const ok = { smgr: true, lpsjef: p.mil || p.bsl, am: p.easa || p.bsl, cmm: p.easa, opadm: S.role.canAdmin || effFuncs(ME(), aid).includes('opadm') };
+  const ok = { smgr: true, lpsjef: p.mil || p.bsl, am: p.easa || p.bsl, cmm: p.easa, ops: p.easa, mnt: p.easa, trm: p.easa, lpt: p.easa || p.bsl, el: p.easa || p.bsl, lbr: p.easa || p.bsl, opadm: S.role.canAdmin || effFuncs(ME(), aid).includes('opadm') };
   return Object.entries(FUNC_LABEL).filter(([k]) => ok[k] || has(k))
     .map(([k, l]) => k === 'lpsjef' && p.bsl ? [k, p.mil ? 'Landingsplassjef / flyplassjef' : 'Flyplassjef'] : k === 'am' && p.bsl && !p.easa ? [k, 'Ansvarlig leder'] : [k, l]); };
-const funcEntries = sel => Object.entries(FUNC_LABEL).filter(([k]) => (k !== 'opadm' || S.role.canAdmin || (ME() && (ME().airportIds || []).some(x => effFuncs(ME(), x).includes('opadm'))) || (sel || []).includes(k))).filter(([k]) => !EASA_FUNCS.includes(k) || anyEasa() || (k === 'am' && anyBsl()) || (sel || []).includes(k))
+const funcEntries = sel => Object.entries(FUNC_LABEL).filter(([k]) => (k !== 'opadm' || S.role.canAdmin || (ME() && (ME().airportIds || []).some(x => effFuncs(ME(), x).includes('opadm'))) || (sel || []).includes(k))).filter(([k]) => !EASA_FUNCS.includes(k) || anyEasa() || (k === 'am' && anyBsl()) || (sel || []).includes(k)).filter(([k]) => !TJENESTE_FUNCS.includes(k) || anyEasa() || anyBsl() || (sel || []).includes(k))
   .map(([k, l]) => anyBsl() && k === 'lpsjef' ? [k, l + ' / flyplassjef'] : anyBsl() && k === 'am' ? [k, anyEasa() ? l : 'Ansvarlig leder'] : [k, l]);
 /* Rollen «sm» heter nå Lokal administrator, og Safety Manager er en funksjon. Brukere fra før endringen (uten fv) som hadde rollen, får funksjonen. */
 /* Rollene gjelder per landingsplass (funcsAt). Uten landingsplass gis alle rollene personen har et sted, til menyer og visning. Serveren sjekker rollen på plassen. */
@@ -131,8 +135,9 @@ const inPeriod = p => { const t = lppDay(); return !p || ((!p.from || p.from <= 
 const hasFull = u => !!u && !!u.full && u.full.on !== false && inPeriod(u.full);
 /* Stedfortreder for Safety Manager (satt under Avdelinger og roller, med periode) har Safety Managers rettigheter i perioden, også i portalen. */
 const smDepNow = (u, only) => { try { return !!u && (u.airportIds || []).filter(x => !only || x === only).some(aid => { const a = S.data.airports[aid], mc = a && ModCache.get(a), st = mc && mc.sms; if (!st) return false; const per = (st.deputiesP || {}).smgr || {}; return (st.deputies || {}).smgr === u.id && inPeriod(per); }); } catch { return false; } };
-/* K10: administratoren for operatøren har brukeradministrasjonen på plassen, men ikke Safety Managers innsyn i fortrolige felt. */
-const isUserAdm = (u, aid) => isSmUser(u, aid) || (!!u && u.role !== 'admin' && (aid ? effFuncs(u, aid).includes('opadm') : (u.airportIds || []).some(a => effFuncs(u, a).includes('opadm'))));
+/* K10 og rollemodellen (1.111.0): Administrator er en fullmakt på plassen. Den gir brukere, avdelinger, roller og innstillinger, men ikke Safety Managers innsyn i fortrolige felt.
+   Safety Manager har bare SMS-oppgavene, med mindre personen også er Administrator. Serveren sjekker det samme (Tilgang::adminAt). */
+const isUserAdm = (u, aid) => !!u && u.role === 'mgmt' && (aid ? effFuncs(u, aid).includes('opadm') : (u.airportIds || []).some(a => effFuncs(u, a).includes('opadm')));
 const isSmUser = (u, aid) => !!u && ((u.role === 'admin' && MA_AS_SM) || (u.role !== 'admin' && (effFuncs(u, aid).includes('smgr') || smDepNow(u, aid))));
 const isMgmt = u => !!u && (u.role === 'mgmt' || effFuncs(u).length > 0);
 /* Avdelinger brukeren leder (eller er stedfortreder for nå) på landingsplassen, fra SMS-dataene i ModCache. */
@@ -162,18 +167,19 @@ const ME = () => AUTHUSER || null;
    og bare tilgang til landingsplasser han selv har. Master Admin administrerer alle. */
 const UserScope = {
   within: (me, ids) => Array.isArray(ids) && ids.length > 0 && ids.every(a => (me.airportIds || []).includes(a)),
-  /* Safety Manager eier brukerregisteret på sine landingsplasser. Ledelsen, de med full SMS-meny og avdelingsledere kan opprette brukere og endre organisasjon, men ikke tilgang, deaktivering og sletting. */
+  /* Administrator eier brukerregisteret på sine landingsplasser (rollemodellen 1.111.0). Ingen andre på plassen oppretter brukere. */
   manageable(me, t) { return !!me && (me.role === 'admin' || (isUserAdm(me) && t.role !== 'admin' && this.within(me, t.airportIds) && (t.airportIds || []).every(a => isUserAdm(me, a)))); },
-  canCreate(me) { return !!me && (me.role === 'admin' || isUserAdm(me) || orgAll(me) || isLeader(me)); },
-  roles: me => me && me.role === 'admin' ? ['admin', 'mgmt', 'user', 'reader'] : isUserAdm(me) || orgAll(me) ? ['mgmt', 'user', 'reader'] : ['user'],
+  canCreate(me) { return !!me && (me.role === 'admin' || isUserAdm(me)); },
+  roles: me => me && me.role === 'admin' ? ['admin', 'mgmt', 'user', 'reader'] : isUserAdm(me) ? ['mgmt', 'user', 'reader'] : [],
   check(me, role, airportIds) {
     if (!this.canCreate(me)) throw { code: 'forbidden', message: 'Du har ikke tilgang til brukeradministrasjon.' };
     if (!this.roles(me).includes(role)) throw { code: 'forbidden', message: 'Du kan ikke tildele denne tilgangen.' };
     if (me.role !== 'admin' && !this.within(me, airportIds)) throw { code: 'forbidden', message: 'Velg minst én landingsplass. Du kan bare gi tilgang til dine egne landingsplasser.' };
   }
 };
-const canUsers = () => { const me = ME(); return S.role.canAdmin || (!!me && (isUserAdm(me) || orgAll(me) || isLeader(me))); };
-/* Bare Safety Manager (og Master Admin) endrer tilgang, deaktiverer og sletter. */
+/* Avdelingsledere kommer bare inn på fanen «Avdelinger og roller», der de endrer sin egen avdeling. Brukere, innstillinger og forslag er for Administrator. */
+const canUsers = () => { const me = ME(); return S.role.canAdmin || (!!me && (isUserAdm(me) || isLeader(me))); };
+/* Bare Administrator (og Master Admin) endrer tilgang, deaktiverer og sletter. */
 const canUsersFull = () => { const me = ME(); return S.role.canAdmin || (!!me && isUserAdm(me)); };
 /* Master Admin har ikke innsyn i innholdet på landingsplassene (UI-punkt 1): ingen SMS, dokumentasjon eller samsvar. */
 const AP_ROUTES = ['sms', 'adm', 'samsvar', 'kalender', 'opplaering', 'overstyring'];
@@ -459,7 +465,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.110.0 (testfase)';
+const VER = 'LuBaS 1.112.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -1623,28 +1629,30 @@ function viewLogg() {
 /* Brukere og organisasjon: fire faner. Brukere (opprette én eller flere, tilgang, funksjoner, deaktivere og slette flere), Avdelinger og roller (SMS-registeret
    for landingsplassen, vises i SMS-rammen), Innstillinger for landingsplassen (indikatorgrenser og egne indikatorer) og Logg. */
 const USERS_TABS = [['brukere', 'Brukere'], ['avd', 'Avdelinger og roller'], ['innst', 'Innstillinger'], ['forslag', 'Forslag']];
-const usersTab = () => S.ui.users.tab || 'brukere';
+const usersTab = () => { const t = S.ui.users.tab || (canUsersFull() ? 'brukere' : 'avd'); return canUsersFull() || t === 'avd' ? t : 'avd'; };
 /* Landingsplassen fanene Avdelinger og Innstillinger gjelder: lokal administrator har normalt én. */
 function orgAirport() { const u = S.ui.users, as = airportList(); if (u.orgAid && as.some(a => a.id === u.orgAid)) return as.find(a => a.id === u.orgAid); return as[0] || null; }
 function usersHead() {
   const isAdm = S.role.canAdmin, u = S.ui.users, f = u.form, local = true, tab = usersTab(), as = airportList(), ap = orgAirport();
   const lede = isAdm ? 'Brukere, tilgang og ledelsesfunksjoner for alle landingsplasser. Avdelinger, roller og innstillinger settes per landingsplass.'
-    : canUsersFull() ? 'Her setter Safety Manager opp organisasjonen: brukere med tilgang og ledelsesfunksjon, avdelinger med ledere, stedfortredere og roller, og innstillingene for landingsplassen.' : orgAll(ME()) ? 'Her oppretter ledelsen brukere og setter opp avdelinger, ledere, stedfortredere og roller. Tilgang, deaktivering og sletting gjøres av Safety Manager.' : 'Her oppretter du brukere i din avdeling, setter stedfortreder og gir rollene i avdelingen. Resten gjøres av Safety Manager.';
+    : canUsersFull() ? 'Her setter Administrator opp organisasjonen: brukere med tilgang og roller, avdelinger med ledere, stedfortredere og fagområder, og innstillingene for landingsplassen.' : 'Her oppretter du brukere i din avdeling, setter stedfortreder og gir rollene i avdelingen. Resten gjøres av Safety Manager.';
   const right = tab === 'brukere' ? `${local && !f && !u.rows ? '<button class="btn btn-primary" data-act="userNew">Ny bruker</button><button class="btn" data-act="userRowsStart">Flere brukere</button>' : ''}<button class="btn" data-act="usersReload">Oppdater</button>`
     : (tab === 'avd' || tab === 'innst') && as.length > 1 ? `<label class="sr-only" for="orgAidSel">Landingsplass</label><select id="orgAidSel" class="select !w-auto font-semibold" data-change="orgAid">${as.map(a => `<option value="${esc(a.id)}" ${ap && a.id === ap.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>` : '';
-  return `${head(isAdm ? 'Master Admin' : canUsersFull() ? 'Safety Manager' : orgAll(ME()) ? 'Landingsplassledelse' : 'Avdelingsleder', 'Brukere og organisasjon', lede, right)}
+  return `${head(isAdm ? 'Master Admin' : canUsersFull() ? 'Administrator' : 'Avdelingsleder', 'Brukere og organisasjon', lede, right)}
   ${(() => { const ap0 = orgAirport(); return ap0 && canUsersFull() ? setupSection(ap0, ModCache.get(ap0)) : ''; })()}
-  <div class="seg seg-plain" role="tablist" aria-label="Brukere og organisasjon">${USERS_TABS.filter(([k]) => !(['innst', 'forslag'].includes(k) && !canUsersFull())).map(([k, l]) => `<button type="button" role="tab" aria-pressed="${tab === k}" aria-selected="${tab === k}" data-act="usersTab" data-v="${k}">${l}${k === 'forslag' && fbWaiting() ? ` <span class="nav-count tabnum">${fbWaiting()}</span>` : ''}</button>`).join('')}</div>`;
+  <div class="seg seg-plain" role="tablist" aria-label="Brukere og organisasjon">${USERS_TABS.filter(([k]) => canUsersFull() || k === 'avd').map(([k, l]) => `<button type="button" role="tab" aria-pressed="${tab === k}" aria-selected="${tab === k}" data-act="usersTab" data-v="${k}">${l}${k === 'forslag' && fbWaiting() ? ` <span class="nav-count tabnum">${fbWaiting()}</span>` : ''}</button>`).join('')}</div>`;
 }
 /* Nettversjonen: brukeren logger inn med e-post. */
 const UNL = () => 'E-post';
 const USERNAME_RX = { test: s => /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(String(s)) && String(s).length <= 190 };
-/* «Full SMS-meny» på brukerraden: settes av Safety Manager, med valgfri fra–til. Gjelder landingsplassbrukere og ledelsen, ikke Master Admin eller lesetilgang. */
+/* «Full SMS-meny» på brukerraden: fases ut (rollemodellen steg 2). Før satt av Safety Manager, med valgfri fra–til. Gjelder landingsplassbrukere og ledelsen, ikke Master Admin eller lesetilgang. */
 function fullLine(x) {
   if (!['user', 'mgmt'].includes(x.role)) return '';
   const me = ME() || {}, can = canUsersFull() && x.id !== me.id, f = x.full || {}, on = hasFull(x);
   if (!can) return on ? `<div class="text-xs mt-1"><span class="chip tone-info">Full SMS-meny</span>${f.to ? ` <span class="text-muted">til ${esc(fmtDate(f.to))}</span>` : ''}</div>` : '';
-  return `<div class="flex flex-wrap items-center gap-2 text-xs mt-1"><label class="flex items-center gap-1"><input type="checkbox" data-change="userFull" data-id="${esc(x.id)}" data-k="on" ${f.on ? 'checked' : ''}> Full SMS-meny</label>${f.on ? `<span class="text-muted">fra</span><input class="input !w-auto text-xs" type="date" data-change="userFull" data-id="${esc(x.id)}" data-k="from" value="${esc(f.from || '')}"><span class="text-muted">til</span><input class="input !w-auto text-xs" type="date" data-change="userFull" data-id="${esc(x.id)}" data-k="to" value="${esc(f.to || '')}">${on ? '' : '<span class="chip tone-na">ikke aktiv nå</span>'}` : ''}</div>`;
+  /* Rollemodellen steg 2 (Liam 14.12.2026): Full SMS-meny fases ut. Den gis ikke på nytt og kan ikke forlenges. Administrator velger en rolle og tar den bort. */
+  if (!f.on) return '';
+  return `<div class="flex flex-wrap items-center gap-2 text-xs mt-1"><span class="chip tone-warn">Full SMS-meny fases ut</span>${f.to ? `<span class="text-muted">til ${esc(fmtDate(f.to))}</span>` : ''}${on ? '' : '<span class="chip tone-na">ikke aktiv nå</span>'}<button type="button" class="btn btn-sm" data-act="userFullOff" data-id="${esc(x.id)}">Fjern Full SMS-meny</button></div>`;
 }
 function viewUsers() {
   const u = S.ui.users, local = u.authMode === 'local', tab = usersTab();
@@ -1656,8 +1664,8 @@ function viewUsers() {
   const auditTable = () => auditSection(u);
   if (tab === 'forslag') return usersHead() + viewFeedback(true);
   const f = u.form, sc = u.secret, isAdm = S.role.canAdmin, roles = UserScope.roles(ME()), me = ME() || {};
-  /* tre nivåer. Safety Manager (smFull): alt. Ledelsen og de med full SMS-meny (orgAll): opprette brukere og endre organisasjon. Avdelingsleder: egen avdeling. */
-  const smFull = canUsersFull(), orgWide = smFull || orgAll(me), ap0u = !isAdm && orgAirport(), myDepts = !orgWide && ap0u ? ledDeptsOf(me, ap0u.id) : null;
+  /* to nivåer (rollemodellen 1.111.0). Administrator (smFull): alt. Avdelingsleder: egen avdeling, under Avdelinger og roller. */
+  const smFull = canUsersFull(), orgWide = smFull, ap0u = !isAdm && orgAirport(), myDepts = !orgWide && ap0u ? ledDeptsOf(me, ap0u.id) : null;
   const status = x => x.disabled ? '<span class="chip tone-na">Deaktivert</span>' : x.lockedUntil > Date.now() ? '<span class="chip tone-bad">Låst etter feil passord</span>' : x.mustChange ? '<span class="chip tone-warn">Må bytte passord</span>' : '<span class="chip tone-ok">Aktiv</span>';
   u.picked = u.picked || [];
   /* brukerne grupperes etter avdeling med ledelsen øverst, og kan søkes i. Master Admin (alle landingsplasser) ser den flate listen. */
@@ -1730,7 +1738,10 @@ function viewUsers() {
   const warn = isAdm && local && u.list && u.list.filter(x => x.role === 'admin' && !x.disabled).length < 2 ? '<section class="card p-4 text-sm" style="border-color:rgb(var(--warn))"><b>Bare én Master Admin.</b> Opprett minst én Master Admin til. Hvis den eneste Master Admin glemmer passordet, kan ingen gi nytt passord.</section>' : '';
   /* lokal administrator ser loggen nederst under Brukere; fanen Logg er borte. */
   const logBelow = !isAdm ? `<div class="mt-4">${auditSection(u)}</div>` : '';
-  return `${usersHead()}${reserveWarn()}${warn}${secret}${secrets}${form}${rowsForm}${usersTable()}${logBelow}`;
+  /* Rollemodellen steg 2 (Liam 14.12.2026): listen over dem som fortsatt har Full SMS-meny. Administrator gir dem en rolle og fjerner den. */
+  const fullOld = smFull ? (u.list || []).filter(x => x.full && x.full.on) : [];
+  const fullWarn = fullOld.length ? `<div class="card p-4 text-sm"><b>Full SMS-meny fases ut.</b> ${fullOld.length === 1 ? 'Én person har' : fullOld.length + ' personer har'} den fortsatt: ${fullOld.map(x => esc(x.name || x.username || x.email)).join(', ')}. Gi hver av dem en rolle, og trykk «Fjern Full SMS-meny» på raden. Ingen data slettes.</div>` : '';
+  return `${usersHead()}${reserveWarn()}${warn}${fullWarn}${secret}${secrets}${form}${rowsForm}${usersTable()}${logBelow}`;
 }
 const userRowsProbsHtml = probs => probs.length ? `<div class="flex flex-col gap-1">${probs.map(p => `<span class="chip tone-bad whitespace-normal self-start">${esc(p)}</span>`).join('')}</div>` : '';
 /* Feilene oppdateres mens du skriver, uten at skjemaet tegnes på nytt (da ville markøren forsvinne). */
@@ -1935,6 +1946,7 @@ const Actions = {
   gateCancel() { Gate.enter(); },
   gateChangeOpen() { Store.unsub && Store.unsub(); Store.unsub = null; Gate.change('', false); },
   usersReload() { S.ui.users.list = null; S.ui.users.error = null; UserOrg.depts = {}; UserOrg.loaded = false; renderMain(); },
+  async userFullOff(el) { const x = (S.ui.users.list || []).find(y => y.id === el.dataset.id); if (!x) return; try { const j = await UserSvc.update(x.id, { full: { on: false } }); S.ui.users.list = S.ui.users.list.map(y => y.id === x.id ? j.user : y); Toast.ok('Full SMS-meny fjernet. Personen har nå tilgangen fra rollen sin.'); await refreshStaff(); renderMain(); } catch (e) { Toast.err(dbMsg(e)); } },
   usersTab(el) { S.ui.users.tab = el.dataset.v; if (el.dataset.v === 'avd' || el.dataset.v === 'innst') { UserOrg.depts = {}; UserOrg.loaded = false; } renderAll(); },
   userPickNone() { S.ui.users.picked = []; S.ui.users.confirmBulk = false; renderMain(); },
   userBulkAsk() { S.ui.users.confirmBulk = true; renderMain(); },

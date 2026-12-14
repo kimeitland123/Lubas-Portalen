@@ -608,7 +608,7 @@ const LPP_ICONS = {
 };
 function lppIco(name, cls) { const p = LPP_ICONS[name]; return p ? `<svg class="${cls || 'ico'}" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${p}</svg>` : ''; }
 /* Ikon per side i SMS (brukes i menyen i portalen og i SMS). */
-const LPP_VIEW_ICONS = { oversikt: 'home', kalender: 'calendar', bilde: 'gauge', rapporter: 'alert', risiko: 'shield', endringer: 'swap', sikring: 'check', komiteer: 'users', arbeid: 'hard', journal: 'journal', revisjoner: 'search', laering: 'megaphone', organisasjon: 'cap', produkter: 'chart' };
+const LPP_VIEW_ICONS = { oversikt: 'home', kalender: 'calendar', bilde: 'gauge', rapporter: 'alert', risiko: 'shield', endringer: 'swap', sikring: 'check', komiteer: 'users', arbeid: 'hard', journal: 'journal', revisjoner: 'search', laering: 'megaphone', organisasjon: 'cap', produkter: 'chart', oppsett: 'gauge' };
 
 <\/script>
 <\script>
@@ -672,9 +672,13 @@ function calcP() {
   /* Master Admin er systemeier: ser alt i SMS på alle landingsplasser, men har ingen rolle i saksflyten og får ingen oppgaver eller varsler. */
   /* lokal administrator finnes ikke lenger. P.adm = Safety Manager (eller stedfortreder) eller «Full SMS-meny» gitt av Safety Manager. */
   /* «Full SMS-meny» gir hele menyen og innsyn i alt, men ikke Safety Managers oppgaver (evaluering, sletting, innstillinger). */
+  /* uadm: fullmakten Administrator på plassen (rollemodellen 1.111.0). Styrer avdelinger, fagområder, stedfortredere og innsyn. */
+  const uadm = U.role === 'mgmt' && UF.includes('opadm');
   const admin = U.role === 'admin', sm = UF.includes('smgr') || isDep('smgr'), full = !!U.full, adm = U.role === 'sm' || sm, op = false /* LPOS er tatt ut (1.13.0) */, lps = UF.includes('lpsjef') || isDep('lpsjef'), am = UF.includes('am') || isDep('am'), cmm = UF.includes('cmm') || isDep('cmm'), dlead = ledDepts().length > 0;
+  /* Rollemodellen 14.12.2026: de utpekte lederne (EASA), opplæringslederen og lederne for plasstjenesten, elektrotjenesten og brann og redning. */
+  const fn = f => UF.includes(f) || isDep(f), ops = fn('ops'), mnt = fn('mnt'), trm = fn('trm'), tjen = fn('lpt') || fn('el') || fn('lbr');
   const all = !!(curS() && U.id && (curS().seeAll || []).includes(U.id));
-  Object.assign(P, { admin, adm, sm, op, lps, am, cmm, dlead, full, lead: sm || op || lps || am || cmm || adm || dlead || full, seeAll: admin || sm || op || lps || am || cmm || adm || full || all || U.role === 'reader', readAll: admin || all || U.role === 'reader' });
+  Object.assign(P, { uadm, admin, adm, sm, op, lps, am, cmm, ops, mnt, trm, tjen, dlead, full, lead: sm || op || lps || am || cmm || ops || mnt || trm || tjen || adm || dlead || full, seeAll: admin || sm || op || lps || am || cmm || ops || mnt || adm || full || all || U.role === 'reader', readAll: admin || all || U.role === 'reader' });
 }
 calcP();
 const FUNC_NAMES = { smgr: 'Safety Manager', lpsjef: 'Landingsplassjef' };
@@ -1103,7 +1107,10 @@ const roleInUse = r => !!r && (CORE_ROLES.has(r.key) || holdersOf(r.id).length >
 const rolesInUse = () => (S.roles || []).filter(roleInUse);
 const roleById = id => S.roles.find(r => r.id === id);
 /* Hvem som har en rolle: brukerne som er satt på rollen i avdelingen (Organisasjon eller brukerskjemaet). */
-const holdersOf = id => id === AIRSIDE_ROLE.id ? airsideHolders() : id === 'c-e-alle' ? (CTX.people || []).map(p => p.id) : [...new Set((S.depts || []).flatMap(d => (d.duties || []).filter(u => u.id === id).flatMap(u => u.holders || [])))];
+/* Rollemodellen 14.12.2026: rollen gis også som funksjon på plassen. Den som har funksjonen (eller er stedfortreder for den), har oppgavene til rollen. Samme regel som Innsyn::meg på serveren. */
+const FUNC_ROLLE = { smgr: 'c-sm', lpsjef: 'c-lps', am: 'c-am', cmm: 'c-cmm', ops: 'c-ops', mnt: 'c-mnt', trm: 'c-trm', lpt: 'c-lpt', el: 'c-el', lbr: 'c-lbr' };
+const funcHolders = id => { const f = Object.keys(FUNC_ROLLE).find(k => FUNC_ROLLE[k] === id); if (!f) return []; const o = (CTX.people || []).filter(p => (p.funcs || []).includes(f)).map(p => p.id), d = funcDep(f); return d ? [...o, d] : o; };
+const holdersOf = id => id === AIRSIDE_ROLE.id ? airsideHolders() : id === 'c-e-alle' ? (CTX.people || []).map(p => p.id) : [...new Set([...(S.depts || []).flatMap(d => (d.duties || []).filter(u => u.id === id).flatMap(u => u.holders || [])), ...funcHolders(id)])];
 /* alle i avdelinger merket airside (leder, stedfortreder, medlemmer og rolleinnehavere). */
 const airsideHolders = () => [...new Set((S.depts || []).filter(d => d.airside).flatMap(d => [d.leader, d.deputy, ...(d.members || []), ...(d.duties || []).flatMap(u => u.holders || [])]).filter(Boolean))];
 const peopleIn = r => r ? holdersOf(r.id).map(id => (CTX.people || []).find(p => p.id === id)).filter(Boolean) : [];
@@ -1311,19 +1318,29 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal
 /* ================= Navigasjon ================= */
 const VIEWS = {
   oversikt:['Oversikt','01'], rapporter:['Rapportering','02'], risiko:['Risikostyring','03'], sikring:['Kontroller','04'], revisjoner:['Revisjoner','05'],
-  laering:['Sikkerhetsmeldinger','05'], komiteer:['Møter','06'], arbeid:['Arbeid','04'], journal:['Journal','07'], kalender:['Kalender','02'], endringer:['Endringer','03'], stanag:['Endringslogg','07'], organisasjon:['Organisasjon og kompetanse','08'], bilde:['Sikkerhetsbilde','09'], produkter:['Rapporter','10']
+  laering:['Sikkerhetsmeldinger','05'], komiteer:['Møter','06'], arbeid:['Arbeid','04'], journal:['Journal','07'], kalender:['Kalender','02'], endringer:['Endringer','03'], stanag:['Endringslogg','07'], organisasjon:['Organisasjon og kompetanse','08'], bilde:['Sikkerhetsbilde','09'], produkter:['Rapporter','10'], oppsett:['SMS-oppsett','11']
 };
 const FULL_VIEWS = {...VIEWS};
 const MENU_ORDER = [['oversikt', 'Min oversikt'], ['kalender', 'Kalender'], ['bilde', 'Sikkerhetsbilde'], ['rapporter', 'Saker'], ['risiko', 'Risiko'], ['endringer', 'Endringer'], ['sikring', 'Kontroller'], ['komiteer', 'Møter'],
-  ['arbeid', 'Arbeid'], ['journal', 'Journal'], ['revisjoner', 'Revisjoner'], ['laering', 'Sikkerhetsmeldinger'], ['organisasjon', 'Organisasjon og kompetanse'], ['produkter', 'Rapporter']];
-/* hva hver rolle ser. Vanlig bruker og rolleinnehaver: Min oversikt. Avdelingsleder: Min oversikt, Saker, Kontroller, Organisasjon og kompetanse.
-   Landingsplassjef: Min oversikt, Sikkerhetsbilde, Risiko, Rapporter. SM, lokal administrator og lesetilgang: hele menyen.
-   Master Admin kan slå på «Utvidet meny» for avdelingsleder og landingsplassjef (Moduler → SMS → Organisasjon: roller); gjelder alle landingsplasser. */
-/* Safety Manager og de med full SMS-meny ser hele menyen; alle andre ser Min oversikt. Alt som krever handling, kommer dit. */
+  ['arbeid', 'Arbeid'], ['journal', 'Journal'], ['revisjoner', 'Revisjoner'], ['laering', 'Sikkerhetsmeldinger'], ['organisasjon', 'Organisasjon og kompetanse'], ['produkter', 'Rapporter'], ['oppsett', 'SMS-oppsett']];
+/* Rollemodellen (Liam 14.12.2026, LuBaS 1.111.0): menyen følger ansvaret. Safety Manager, ledelse uten rolle, Full SMS-meny og lesetilgang ser hele SMS.
+   Landingsplassjef, ansvarlig leder, leder for samsvarsovervåking, de utpekte lederne, opplæringslederen, tjenestelederne og avdelingsleder ser sidene for sine oppgaver. Har en person flere roller, vises alle sidene.
+   Bruker ser Min oversikt og Kalender. Alt som krever handling, kommer til Min oversikt. Serveren sjekker hva hver rolle kan lese og endre. */
+const ROLE_MENU = {
+  lps: ['oversikt', 'kalender', 'bilde', 'rapporter', 'risiko', 'endringer', 'komiteer', 'produkter'],
+  am: ['oversikt', 'kalender', 'bilde', 'risiko', 'endringer', 'komiteer', 'produkter'],
+  cmm: ['oversikt', 'kalender', 'revisjoner', 'rapporter', 'produkter'],
+  ops: ['oversikt', 'kalender', 'bilde', 'rapporter', 'risiko', 'endringer', 'sikring', 'arbeid', 'journal', 'komiteer', 'produkter'],
+  mnt: ['oversikt', 'kalender', 'bilde', 'rapporter', 'risiko', 'endringer', 'sikring', 'arbeid', 'journal', 'komiteer', 'produkter'],
+  trm: ['oversikt', 'kalender', 'organisasjon', 'produkter'],
+  tjen: ['oversikt', 'kalender', 'rapporter', 'sikring', 'arbeid', 'journal', 'organisasjon'],
+  dlead: ['oversikt', 'kalender', 'rapporter', 'sikring', 'organisasjon']
+};
 function roleViews() {
-  const full = {...FULL_VIEWS, oversikt:['Min oversikt','01']}, pick = ks => Object.fromEntries(ks.map(k => [k, full[k]]));
-  if (P.sm || P.op || P.adm || P.full || P.readAll) return full;
-  return pick(['oversikt', 'kalender']); /* alle har kalenderen */
+  const full = {...FULL_VIEWS, oversikt:['Min oversikt','01']}, pick = ks => Object.fromEntries([...new Set(ks)].map(k => [k, full[k]]));
+  const ledelse = U.role === 'mgmt' && !['lps', 'am', 'cmm', 'ops', 'mnt', 'trm', 'tjen'].some(k => P[k]);
+  if (P.sm || P.op || P.adm || P.full || P.readAll || ledelse) return full;
+  return pick(['oversikt', 'kalender', ...Object.keys(ROLE_MENU).filter(k => P[k]).flatMap(k => ROLE_MENU[k])]);
 }
 /* Moduler som Safety Manager kan slå av for landingsplassen (grunnlaget 3a). Data slettes ikke og kommer tilbake uendret.
    Saker, kontroller, risiko, endringer, møter, revisjoner, journal og dokumentasjon er alltid på, fordi regelverket krever dem. */
@@ -1342,7 +1359,7 @@ function applyViews() {
   Object.keys(VIEWS).forEach(k => delete VIEWS[k]); Object.assign(VIEWS, w2);
   if (view === 'stanag') { view = 'produkter'; UI.prTab = 'logg'; }
   if (!VIEWS[view] && !(ALLOW_HIDDEN.includes(view) && (P.lead || P.seeAll))) view = VIEWS.oversikt ? 'oversikt' : 'bilde';
-  document.body.classList.toggle('lim', !!CTX.canEdit && !P.lead);
+  document.body.classList.toggle('lim', !!CTX.canEdit && !P.lead && !P.uadm);
 }
 let view = 'oversikt';
 const UI = {rf:{q:'', type:'', status:''}, riskTab:'srm', riskCell:'', riskStatus:'', board:'LG', sikTab:'kontroller', laerTab:'lessons', stanTab:'krav', logQ:''};
@@ -1422,6 +1439,7 @@ function render() {
   if (view === 'komiteer') v.innerHTML = viewCommittees();
   if (view === 'stanag') v.innerHTML = viewStanag();
   if (view === 'organisasjon') v.innerHTML = viewOrg();
+  if (view === 'oppsett') v.innerHTML = viewLocalSettings('sms');
   if (view === 'bilde') v.innerHTML = viewBilde() + healthPanel(); /* Mangler i oppsettet står her, med ett tall på Min oversikt (D4) */
   if (view === 'produkter') v.innerHTML = viewProducts();
   if (view === 'arbeid') v.innerHTML = viewWorks();
@@ -1441,7 +1459,7 @@ const noDeptTo = () => 'Safety Manager';
 function atmTable(ed) {
   const free = atmAreas().filter(a => !deptForArea(a[0]));
   return `<section class="panel mb-4"><div class="panel-head"><h2>Mottak per fagområde</h2><span class="text-xs muted">Hvilken avdeling som mottar nye saker i hvert fagområde. ${free.length ? `${free.length} fagområder uten avdeling går til Safety Manager.` : 'Alle fagområdene har en avdeling.'}</span></div>
-    ${ed ? '' : '<div class="panel-body text-sm muted" style="border-bottom:1px solid var(--line)">Endres av Safety Manager.</div>'}
+    ${ed ? '' : '<div class="panel-body text-sm muted" style="border-bottom:1px solid var(--line)">Endres av Administrator.</div>'}
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Fagområde</th><th>Eksempler</th><th>Mottas av</th></tr></thead><tbody>
     ${atmAreas().map(a => { const o = deptForArea(a[0]); return `<tr><td class="font-semibold" style="min-width:200px">${esc(a[1])}</td><td class="text-sm muted">${esc(a[2])}</td>
       <td style="min-width:240px"><select class="inp" data-atmdept="${esc(a[0])}" ${ed ? '' : 'disabled'} aria-label="Mottas av: ${esc(a[1])}"><option value="">Safety Manager (ingen avdeling)</option>${S.depts.filter(d => !d.mgmt).map(d => `<option value="${esc(d.id)}" ${o === d ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></td></tr>`; }).join('')}
@@ -1449,23 +1467,24 @@ function atmTable(ed) {
 }
 /* Avdelinger og roller: settes av lokal administrator under Brukere og organisasjon (egen ramme). */
 /* Safety Manager, landingsplassjef og de med full SMS-meny setter opp alle avdelinger (ledere, stedfortredere, roller). En avdelingsleder setter stedfortreder og roller i egen avdeling. */
-const orgWide = () => P.adm || P.op || P.lps || P.full;
+/* Rollemodellen (1.111.0): bare Administrator endrer hele organisasjonen. Avdelingslederen endrer medlemmer og roller i sin egen avdeling. */
+const orgWide = () => !!P.uadm;
 const canEditDept = d => orgWide() || (!d.mgmt && ledDepts().some(x => x.id === d.id));
 function viewDepts() {
   calcP(); const ed = orgWide(), ppl = CTX.people || [];
-  return pageHead('Brukere og organisasjon · ' + esc(CTX.airportName), 'Avdelinger og roller', '',
-    'Hver avdeling har én leder, én stedfortreder, medlemmer, fagområdene den mottar saker for, og roller med kompetansekrav. Avdelingene og rollene settes av Master Admin. Her bestemmes hvem som er med og har rollene. En rolle kan ha flere personer. «Krav til alle i avdelingen» er lokale kompetansekrav for alle i avdelingen, for eksempel introduksjonskurs i styringssystemet. Åpne en avdeling for å endre den.') +
-  (ed ? '' : P.dlead ? '<div class="notice mb-4">Du kan sette stedfortreder og roller i egen avdeling. Ledere, medlemmer og de andre avdelingene settes av Safety Manager.</div>' : '<div class="notice mb-4">Avdelinger, medlemmer, roller og stedfortredere settes av Safety Manager.</div>') +
+  return pageHead('Brukere og organisasjon · ' + esc(CTX.airportName), 'Avdelinger og roller', ed ? '<button type="button" class="btn btn-primary" data-new="dept">Opprett avdeling</button>' : '',
+    'Hver avdeling har én leder, én stedfortreder, medlemmer, fagområdene den mottar saker for, og roller med kompetansekrav. Plassen starter med standardavdelingene fra Master Admin. Administrator oppretter, endrer navn på og sletter avdelinger her, og bestemmer hvem som er med og har rollene. En rolle kan ha flere personer. «Krav til alle i avdelingen» er lokale kompetansekrav for alle i avdelingen, for eksempel introduksjonskurs i styringssystemet. Åpne en avdeling for å endre den.') +
+  (ed ? '' : P.dlead ? '<div class="notice mb-4">Du kan legge til medlemmer og gi roller i din egen avdeling. Navn, leder, stedfortreder, fagområder og de andre avdelingene settes av Administrator.</div>' : '<div class="notice mb-4">Avdelinger, medlemmer, roller og stedfortredere settes av Administrator.</div>') +
   (ppl.length ? '' : '<div class="notice warn mb-4">Ingen brukere har tilgang til landingsplassen ennå. Opprett brukerne under fanen Brukere, så kan de knyttes til avdelinger her.</div>') +
   `<section class="panel mb-4"><div class="panel-head"><h2>Ledelsesfunksjoner</h2><span class="text-xs muted">Funksjonene gis på brukeren under fanen Brukere. Hver kan ha én stedfortreder med samme oppgaver og rettigheter i perioden. Landingsplassjef leder avdelingen Landingsplassledelse.</span></div>
     <div class="panel-body grid gap-4 md:grid-cols-2">${['lpsjef', 'smgr'].map(f => { const who = ppl.filter(p => (p.funcs || []).includes(f)).map(p => p.name), id = (S.deputies || {})[f], per = (S.deputiesP || {})[f];
       return `<div class="flex flex-col gap-2"><div><b>${FUNC_NAMES[f]}</b><div class="text-sm">${who.length ? esc(who.join(', ')) : '<span style="color:var(--warn)">Ingen har funksjonen</span>'}</div></div>
         ${fld('Stedfortreder', `<select class="inp" data-ldep="${f}" ${ed ? '' : 'disabled'} aria-label="Stedfortreder for ${FUNC_NAMES[f]}">${pplOpts(id)}</select>`)}
-        ${id ? depPeriodFields('f:' + f, per) + `<div>${depBadge(id, per)}</div>` : ''}</div>`; }).join('')}</div></section>
+        ${id ? depPeriodFields('f:' + f, per, ed ? '' : 'disabled') + `<div>${depBadge(id, per)}</div>` : ''}</div>`; }).join('')}</div></section>
   ${smPanel()}
   <div class="grid gap-4 xl:grid-cols-2">${S.depts.filter(d => ed || canEditDept(d) || !P.dlead).map(d => deptCard(d, canEditDept(d), ed)).join('') || '<p class="muted">Ingen avdelinger.</p>'}</div>
-  <section class="panel mt-4"><div class="panel-head"><h2>Tilgang til alle saker</h2><span class="text-xs muted">Safety Manager og landingsplassjef ser alltid alt</span></div>
-    <div class="panel-body flex flex-wrap gap-1">${ppl.map(p => `<button type="button" class="chip" aria-pressed="${S.seeAll.includes(p.id)}" data-seeall="${esc(p.id)}" ${ed ? '' : 'disabled'}>${esc(p.name)}</button>`).join('') || '<span class="muted text-sm">Ingen brukere.</span>'}</div></section>`;
+  ${S.seeAll.length ? `<section class="panel mt-4"><div class="panel-head"><h2>Tilgang til alle saker fases ut</h2><span class="text-xs muted">Gi personen en rolle, og fjern tilgangen etterpå</span></div>
+    <div class="panel-body flex flex-wrap gap-2">${S.seeAll.map(id => `<span class="chip">${esc(personName(id) || 'Ukjent person')}</span>${ed ? `<button type="button" class="btn btn-sm" data-seeall="${esc(id)}">Fjern tilgangen for ${esc(personName(id) || 'personen')}</button>` : ''}`).join('')}</div></section>` : ''}`;
 }
 /* Safety Manager (K11 og SM-punktene i K19): tittelen i regelverket, Luftfartstilsynets aksept på BSL-plass og overlevering. */
 function smPanel() {
@@ -1499,16 +1518,16 @@ document.addEventListener('submit', e => { if (e.target && e.target.id === 'smAc
 function deptCard(d, ed, wide = ed) {
   const dis = ed ? '' : 'disabled', disL = wide ? '' : 'disabled', del = P.lps, n = S.checks.filter(c => c.active && c.dept === d.id).length, ppl = CTX.people || [];
   const cand = u => ppl.filter(p => (d.members || []).includes(p.id) || d.leader === p.id || d.deputy === p.id || (u.holders || []).includes(p.id));
-  const per = {from:d.deputyFrom, to:d.deputyTo}, areaEd = P.adm || P.sm, addable = ppl.filter(p => p.role === 'user' && !(d.members || []).includes(p.id));
+  const per = {from:d.deputyFrom, to:d.deputyTo}, areaEd = wide, addable = ppl.filter(p => p.role === 'user' && !(d.members || []).includes(p.id));
   const head = d.mgmt ? `<div class="grid gap-3 sm:grid-cols-2">
       <div class="fld"><span class="fld-l">Leder</span><span class="text-sm">${d.leader ? esc(personName(d.leader)) : '<span style="color:var(--warn)">Ingen har funksjonen landingsplassjef</span>'}${d.deputy ? ` <span class="muted">· stedfortreder ${esc(personName(d.deputy))}</span> ${depBadge(d.deputy, per)}` : ''}</span><span class="fld-h">Landingsplassjef er alltid leder for avdelingen. Stedfortrederen settes under Ledelsesfunksjoner.</span></div>
       <div class="fld"><span class="fld-l">Medlemmer</span><span class="text-sm">${(d.members || []).map(personName).filter(Boolean).map(esc).join(', ') || '—'}</span><span class="fld-h">De som har en ledelsesfunksjon.</span></div></div>`
     : `<div class="grid gap-3 sm:grid-cols-2">${fld('Leder', `<select class="inp" data-dpleader="${d.id}" ${disL} aria-label="Leder for ${esc(d.name)}">${pplOpts(d.leader, 'Ingen valgt', d.members || [])}</select>`)}
-      <div class="flex flex-col gap-2">${fld('Stedfortreder', `<select class="inp" data-dpdeputy="${d.id}" ${dis} aria-label="Stedfortreder for ${esc(d.name)}">${pplOpts(d.deputy, 'Ingen valgt', d.members || [])}</select>`, 'Overtar lederens oppgaver og rettigheter i perioden')}${d.deputy ? depPeriodFields('d:' + d.id, per) + `<div>${depBadge(d.deputy, per)}</div>` : ''}</div></div>
+      <div class="flex flex-col gap-2">${fld('Stedfortreder', `<select class="inp" data-dpdeputy="${d.id}" ${disL} aria-label="Stedfortreder for ${esc(d.name)}">${pplOpts(d.deputy, 'Ingen valgt', d.members || [])}</select>`, 'Overtar lederens oppgaver og rettigheter i perioden')}${d.deputy ? depPeriodFields('d:' + d.id, per, disL) + `<div>${depBadge(d.deputy, per)}</div>` : ''}</div></div>
       <div class="fld"><span class="fld-l">Mottar saker for fagområde</span>${areaEd ? `<div class="flex flex-wrap gap-1 items-center">${(d.areas || []).filter(k => atmAreas().some(a => a[0] === k)).map(k => `<button type="button" class="chip" aria-pressed="true" data-dparea="${d.id}:${esc(k)}" title="Ta bort fra avdelingen">${esc(AREA(k))} ×</button>`).join('') || '<span class="muted text-sm">Ingen.</span>'}
         ${atmAreas().some(a => !(d.areas || []).includes(a[0])) ? `<select class="inp" style="width:auto" data-dpaddarea="${d.id}" aria-label="Legg til fagområde i ${esc(d.name)}"><option value="">Legg til fagområde …</option>${atmAreas().filter(a => !(d.areas || []).includes(a[0])).map(a => { const o = deptForArea(a[0]); return `<option value="${esc(a[0])}">${esc(a[1])}${o ? ' (flyttes fra ' + esc(o.name) + ')' : ''}</option>`; }).join('')}</select>` : ''}</div><span class="fld-h">Et fagområde går til én avdeling. Fagområder uten avdeling går til ${esc(noDeptTo())}.</span>` : `<span class="text-sm">${(d.areas || []).filter(k => !AREA_GONE[k]).map(AREA).map(esc).join(', ') || '<span class="muted">Ingen</span>'}</span>`}</div>
-      <div class="fld"><span class="fld-l">Medlemmer</span><div class="flex flex-wrap gap-1 items-center">${(d.members || []).filter(personName).map(id => wide ? `<button type="button" class="chip" aria-pressed="true" data-dpmem="${d.id}:${esc(id)}" title="Ta ut av avdelingen">${esc(personName(id))} ×</button>` : `<span class="chip" aria-pressed="true">${esc(personName(id))}</span>`).join('') || '<span class="muted text-sm">Ingen medlemmer ennå.</span>'}
-        ${wide && addable.length ? `<select class="inp" style="width:auto" data-dpaddmem="${d.id}" aria-label="Legg til medlem i ${esc(d.name)}"><option value="">Legg til medlem …</option>${addable.map(p => { const o = S.depts.find(x => !x.mgmt && (x.members || []).includes(p.id)); return `<option value="${esc(p.id)}">${esc(p.name)}${o ? ' (flyttes fra ' + esc(o.name) + ')' : ''}</option>`; }).join('')}</select>` : ''}</div><span class="fld-h">En person er medlem av én avdeling. Avdelingen kan også velges på brukeren under Brukere.</span></div>`;
+      <div class="fld"><span class="fld-l">Medlemmer</span><div class="flex flex-wrap gap-1 items-center">${(d.members || []).filter(personName).map(id => ed ? `<button type="button" class="chip" aria-pressed="true" data-dpmem="${d.id}:${esc(id)}" title="Ta ut av avdelingen">${esc(personName(id))} ×</button>` : `<span class="chip" aria-pressed="true">${esc(personName(id))}</span>`).join('') || '<span class="muted text-sm">Ingen medlemmer ennå.</span>'}
+        ${ed && addable.length ? `<select class="inp" style="width:auto" data-dpaddmem="${d.id}" aria-label="Legg til medlem i ${esc(d.name)}"><option value="">Legg til medlem …</option>${addable.map(p => { const o = S.depts.find(x => !x.mgmt && (x.members || []).includes(p.id)); return `<option value="${esc(p.id)}">${esc(p.name)}${o ? ' (flyttes fra ' + esc(o.name) + ')' : ''}</option>`; }).join('')}</select>` : ''}</div><span class="fld-h">En person er medlem av én avdeling. Avdelingen kan også velges på brukeren under Brukere.</span></div>`;
   const miss = [...(d.leader ? [] : [d.mgmt ? 'ingen landingsplassjef' : 'ingen leder']), ...(d.mgmt || (d.members || []).length ? [] : ['ingen medlemmer']), ...((d.duties || []).filter(u => !(u.holders || []).length).length ? [`${(d.duties || []).filter(u => !(u.holders || []).length).length} roller uten person`] : [])];
   return `<details class="panel" data-dpopen="${d.id}" ${(UI.deptOpen || {})[d.id] ? 'open' : ''}><summary class="panel-head" style="cursor:pointer;list-style:revert"><h2 style="display:inline">${esc(d.name)}</h2>
       <span class="text-xs muted">${d.leader ? 'Leder ' + esc(personName(d.leader)) : ''}${d.mgmt ? '' : `${d.leader ? ' · ' : ''}${(d.members || []).length === 1 ? '1 medlem' : (d.members || []).length + ' medlemmer'} · ${(d.areas || []).length ? esc((d.areas || []).map(AREA).join(', ')) : 'ingen fagområder'}`}</span>
@@ -1549,16 +1568,14 @@ function weatherPanel() {
       ${w.feil ? `<p class="text-sm muted">${esc(w.feil)}${w.hentet ? ' Viser siste svar.' : ''}</p>` : ''}
       <p class="text-xs muted">Bare til orientering. LuBaS gir aldri klarering. Fartøysjefen avgjør.</p></div></section>`;
 }
-function viewLocalSettings() {
-  const ed = P.adm || P.sm, dis = ed ? '' : 'disabled', L = S.indLocal || {}, cs = S.indCustom || [];
+function viewLocalSettings(del = 'lubas') {
+  /* Rollemodellen (1.111.0): Administrator har oppsettet av LuBaS på plassen (moduler, kart, import, fagområder og dokumenttyper).
+     Safety Manager har oppsettet av styringssystemet (frister, eskalering og indikatorer) under Styring → SMS-oppsett. */
+  const sms = del === 'sms', ed = sms ? (P.sm || P.adm) : !!P.uadm, dis = ed ? '' : 'disabled', L = S.indLocal || {}, cs = S.indCustom || [];
   const num = (k, f, v, label) => `<input class="inp" type="number" min="0" step="1" style="width:84px" data-lind="${k}:${f}" value="${esc(v ?? '')}" ${dis} aria-label="${esc(label)}">`;
-  return pageHead('Brukere og organisasjon · ' + esc(CTX.airportName), 'Innstillinger', ed ? '<button type="button" class="btn btn-primary" data-new="custind">Lag egen indikator</button>' : '',
-    'Grensene for sikkerhetsindikatorene kommer fra Master Admin og kan justeres her for landingsplassen. Egne indikatorer (topphendelser) teller valgte saker: type, fagområde og alvorlighet, med maks antall per periode. Alle vises som målere i Sikkerhetsbildet.') +
-  (ed ? '' : '<div class="notice mb-4">Endres av Safety Manager.</div>') + modSwitchPanel(ed) + mapSettingsPanel() + (ed ? importPanel() : '') +
-  `  ${(() => { const list = atmAll(); return `<section class="panel mb-4"><div class="panel-head"><h2>Fagområder</h2><span class="flex items-center gap-2"><span class="text-xs muted">Hvilken avdeling som mottar sakene, settes under Avdelinger og roller</span>${ed ? `<button type="button" class="btn btn-sm" data-atmnew="1">Legg til fagområde</button>${S.atmLocal ? '<button type="button" class="btn btn-sm btn-ghost" data-atmreset="1">Tilbake til standard</button>' : ''}` : ''}</span></div>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>På</th><th>Fagområde</th><th>Eksempler</th><th>Mottas av</th></tr></thead><tbody>${list.map((a, i) => { if (AREA_GONE[a[0]]) return ''; const d = deptForArea(a[0]); return `<tr class="${a[3] ? 'is-muted' : ''}"><td><input type="checkbox" data-atml="${i}:on" ${a[3] ? '' : 'checked'} ${dis} aria-label="${esc(a[1])} på"></td><td style="min-width:220px"><input class="inp" data-atml="${i}:name" value="${esc(a[1])}" ${dis} aria-label="Navn"></td><td style="min-width:260px"><input class="inp" data-atml="${i}:ex" value="${esc(a[2] || '')}" ${dis} aria-label="Eksempler"></td><td class="text-sm">${d ? esc(d.name) : '<span class="muted">Ingen avdeling</span>'}</td></tr>`; }).join('')}</tbody></table></div>
-    <p class="panel-body text-xs muted" style="border-top:1px solid var(--line)">Standardlisten kommer fra Master Admin. Et fagområde som slås av, skjules i skjemaene; saker som allerede har fagområdet, beholder det.</p></section>`; })()}
-  <section class="panel mb-4"><div class="panel-head"><h2>Saksfrister</h2><span class="text-xs muted">Settes av Master Admin under Moduler → SMS → Indikatorer og frister</span></div>
+  if (sms) return pageHead('Styring', 'SMS-oppsett', ed ? '<button type="button" class="btn btn-primary" data-new="custind">Lag egen indikator</button>' : '',
+    'Safety Manager setter opp styringssystemet her: frister, eskalering og sikkerhetsindikatorer. Grensene for sikkerhetsindikatorene kommer fra Master Admin og kan justeres her for landingsplassen. Egne indikatorer (topphendelser) teller valgte saker: type, fagområde og alvorlighet, med maks antall per periode. Alle vises som målere i Sikkerhetsbildet.') +
+    (ed ? '' : '<div class="notice mb-4">Endres av Safety Manager.</div>') + `  <section class="panel mb-4"><div class="panel-head"><h2>Saksfrister</h2><span class="text-xs muted">Settes av Master Admin under Moduler → SMS → Indikatorer og frister</span></div>
     <div class="panel-body grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">${[['mottak', 'Mottak'], ['tiltak', 'Tiltak'], ['eval', 'Evaluering'], ['close', 'Lukking'], ['propEval', 'Forslag: vurdering'], ['propClose', 'Forslag: avgjørelse'], ['chain', 'Rapportert til myndigheten']].map(([k, l]) => `<div><div class="eyebrow">${l}</div><div class="num"><span class="cnt">${frister()[k]}</span> <span class="text-xs muted">dager</span></div></div>`).join('')}</div>
     <p class="panel-body text-xs muted" style="border-top:1px solid var(--line)">Fristen gjelder fra saken kom inn i steget. Saker som har ligget lenger, telles som «over frist» i Sikkerhetsbildet.</p></section>
   ${(() => { const c = eskCfg(), n = (k, label) => `<label class="flex flex-col gap-1"><span class="eyebrow">${label}</span><span class="flex items-center gap-2"><input class="inp" type="number" min="0" step="1" style="width:84px" data-esk="${k}" value="${c[k]}" ${dis} aria-label="${esc(label)}"> <span class="text-xs muted">dager etter forrige trinn</span></span></label>`;
@@ -1574,6 +1591,13 @@ function viewLocalSettings() {
   <section class="panel mb-4"><div class="panel-head"><h2>Egne indikatorer og topphendelser</h2><span class="text-xs muted">${cs.length} definert</span></div>
     <div>${cs.map(c => `<div class="row" style="cursor:default"><span class="min-w-0 flex-1 flex flex-col gap-1"><span class="title">${esc(c.n)}</span><span class="text-xs muted">${(c.types || []).join(', ') || 'Alle typer'}${(c.areas || []).length ? ' · ' + c.areas.map(AREA).map(esc).join(', ') : ' · alle fagområder'}${(c.sev || []).length ? ' · alvorlighet ' + c.sev.join('/') : ''} · maks ${c.max} per ${c.days} dager${c.y != null && c.y !== '' ? ` · gul til ${c.y}` : ''}</span></span>
       <span class="flex gap-1 shrink-0">${pill(c.on === false ? 'Av' : 'På', c.on === false ? 'muted' : 'ok', 'nodot')}${ed ? `<button type="button" class="btn btn-sm" data-custind="${esc(c.id)}">Endre</button>` : ''}</span></div>`).join('') || '<p class="panel-body muted">Ingen egne indikatorer ennå. Eksempel: «Fugletreff» = Hendelse i fagområdet Fugl og vilt, maks 2 per 30 dager.</p>'}</div></section>
+`;
+  return pageHead('Brukere og organisasjon · ' + esc(CTX.airportName), 'Innstillinger', '',
+    'Oppsettet av LuBaS på landingsplassen: moduler, kart, import, fagområder og dokumenttyper. Frister, eskalering og indikatorer setter Safety Manager under Styring → SMS-oppsett.') +
+  (ed ? '' : '<div class="notice mb-4">Endres av Administrator.</div>') + modSwitchPanel(ed) + mapSettingsPanel() + (ed ? importPanel() : '') +
+  `  ${(() => { const list = atmAll(); return `<section class="panel mb-4"><div class="panel-head"><h2>Fagområder</h2><span class="flex items-center gap-2"><span class="text-xs muted">Hvilken avdeling som mottar sakene, settes under Avdelinger og roller</span>${ed ? `<button type="button" class="btn btn-sm" data-atmnew="1">Legg til fagområde</button>${S.atmLocal ? '<button type="button" class="btn btn-sm btn-ghost" data-atmreset="1">Tilbake til standard</button>' : ''}` : ''}</span></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>På</th><th>Fagområde</th><th>Eksempler</th><th>Mottas av</th></tr></thead><tbody>${list.map((a, i) => { if (AREA_GONE[a[0]]) return ''; const d = deptForArea(a[0]); return `<tr class="${a[3] ? 'is-muted' : ''}"><td><input type="checkbox" data-atml="${i}:on" ${a[3] ? '' : 'checked'} ${dis} aria-label="${esc(a[1])} på"></td><td style="min-width:220px"><input class="inp" data-atml="${i}:name" value="${esc(a[1])}" ${dis} aria-label="Navn"></td><td style="min-width:260px"><input class="inp" data-atml="${i}:ex" value="${esc(a[2] || '')}" ${dis} aria-label="Eksempler"></td><td class="text-sm">${d ? esc(d.name) : '<span class="muted">Ingen avdeling</span>'}</td></tr>`; }).join('')}</tbody></table></div>
+    <p class="panel-body text-xs muted" style="border-top:1px solid var(--line)">Standardlisten kommer fra Master Admin. Et fagområde som slås av, skjules i skjemaene; saker som allerede har fagområdet, beholder det.</p></section>`; })()}
   ${(() => { const l = Array.isArray(S.docTypesLocal) ? S.docTypesLocal : []; return `<section class="panel mb-4"><div class="panel-head"><h2>Egne dokumenttyper i dokumentasjonen</h2><span class="text-xs muted">I tillegg til typene Master Admin har satt</span></div>
     <div class="panel-body flex flex-wrap items-center gap-2">${l.map((t, i) => `<span class="chip" aria-pressed="true">${esc(t)}${ed ? ` <button type="button" data-doctypedel="${i}" aria-label="Fjern ${esc(t)}" style="background:none;border:0;cursor:pointer;color:inherit">✕</button>` : ''}</span>`).join('') || '<span class="muted text-sm">Ingen egne typer.</span>'}
     ${ed ? `<form class="flex gap-2 ml-auto" data-doctypeadd="1"><input class="inp" name="t" placeholder="F.eks. Snøplan" style="width:200px" aria-label="Ny dokumenttype"><button class="btn btn-sm">Legg til</button></form>` : ''}</div></section>`; })()}`;
@@ -1621,10 +1645,10 @@ document.addEventListener('change', e => {
 function viewOrgOverview() {
   const ppl = CTX.people || [];
   const fRow = f => { const who = ppl.filter(p => (p.funcs || []).includes(f)).map(p => p.name), id = (S.deputies || {})[f], per = (S.deputiesP || {})[f];
-    return `<tr><td class="font-semibold">${FUNC_NAMES[f]}</td><td>${who.length ? esc(who.join(', ')) : '<span style="color:var(--warn)">Ingen har funksjonen</span>'}</td><td>${id ? `${esc(personName(id))} ${depBadge(id, per)}` : '<span class="muted">—</span>'}</td></tr>`; };
-  return orgHead('oversikt', P.adm && BR && BR.openUsers ? '<button type="button" class="btn btn-primary" data-openusers="avd">Endre under Brukere og organisasjon</button>' : '') +
+    return `<tr><td class="font-semibold">${esc((CTX.funcLabels || {})[f] || FUNC_NAMES[f] || f)}</td><td>${who.length ? esc(who.join(', ')) : '<span style="color:var(--warn)">Ingen har funksjonen</span>'}</td><td>${id ? `${esc(personName(id))} ${depBadge(id, per)}` : '<span class="muted">—</span>'}</td></tr>`; };
+  return orgHead('oversikt', (P.uadm || P.dlead) && BR && BR.openUsers ? '<button type="button" class="btn btn-primary" data-openusers="avd">Endre under Brukere og organisasjon</button>' : '') +
   `<section class="panel mb-4"><div class="panel-head"><h2>Ledelse</h2><span class="text-xs muted">Ledelsesfunksjoner og stedfortredere</span></div>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Funksjon</th><th>Hvem</th><th>Stedfortreder</th></tr></thead><tbody>${['lpsjef', 'smgr'].map(fRow).join('')}</tbody></table></div></section>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Funksjon</th><th>Hvem</th><th>Stedfortreder</th></tr></thead><tbody>${['lpsjef', 'smgr', ...['am', 'cmm', 'ops', 'mnt', 'trm', 'lpt', 'el', 'lbr'].filter(hasFunc)].map(fRow).join('')}</tbody></table></div></section>
   <section class="panel"><div class="panel-head"><h2>Avdelinger</h2><span class="text-xs muted">Leder, stedfortreder, roller og medlemmer</span></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Avdeling</th><th>Leder</th><th>Stedfortreder</th><th>Roller</th><th>Medlemmer</th><th>Fagområder</th></tr></thead><tbody>
     ${S.depts.map(d => `<tr><td class="font-semibold" style="min-width:160px">${esc(d.name)}</td><td>${d.leader ? esc(personName(d.leader)) : `<span style="color:var(--warn)">${d.mgmt ? 'Ingen landingsplassjef' : 'Ingen leder'}</span>`}</td>
@@ -1645,7 +1669,8 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-dparea],[data-dpmem],[data-dpdutydel],[data-dpduty],[data-dpdel],[data-dpren],[data-seeall],[data-mdept]'); if (!t || t.disabled) return;
   const ds = t.dataset;
   if (ds.mdept != null) return mDeptForm(+ds.mdept);
-  if (ds.seeall) { const id = ds.seeall; S.seeAll = S.seeAll.includes(id) ? S.seeAll.filter(x => x !== id) : [...S.seeAll, id]; save('Tilgang til alle saker endret', personName(id)); render(); return; }
+  /* Rollemodellen steg 2 (Liam 14.12.2026): «Se alle saker» fases ut. Knappen tar bare bort. Serveren stopper nye. */
+  if (ds.seeall) { const id = ds.seeall; S.seeAll = S.seeAll.filter(x => x !== id); save('Tilgang til alle saker endret', personName(id)); render(); return; }
   if (ds.dpren) return deptNameForm(deptById(ds.dpren));
   if (ds.dpdel) { if (!arm(t)) return; const d = deptById(ds.dpdel); S.depts = S.depts.filter(x => x !== d); S.checks.forEach(c => { if (c.dept === d.id) c.dept = ''; }); save('Avdeling slettet', d.name); render(); return; }
   if (ds.dpduty) { const [id, k, pid] = ds.dpduty.split(':'), d = deptById(id), u = d && d.duties.find(x => x.id === k); if (!u) return; const on = u.holders.includes(pid);
@@ -1686,7 +1711,7 @@ function depBadge(id, per) {
   const txt = on ? 'Stedfortreder nå' + (p.to ? ' · til ' + fmtD(p.to) : '') : p.from && p.from > today() ? 'Stedfortreder fra ' + fmtD(p.from) : 'Perioden er over';
   return pill(txt, on ? 'ok' : 'muted', 'nodot');
 }
-const depPeriodFields = (key, per) => `<div class="grid gap-2 grid-cols-2">${fld('Fra', `<input class="inp" type="date" data-depfrom="${esc(key)}" value="${esc((per || {}).from || '')}" aria-label="Stedfortreder fra">`, 'Tomt = nå')}${fld('Til', `<input class="inp" type="date" data-depto="${esc(key)}" value="${esc((per || {}).to || '')}" aria-label="Stedfortreder til">`, 'Tomt = inntil videre')}</div>`;
+const depPeriodFields = (key, per, dis = '') => `<div class="grid gap-2 grid-cols-2">${fld('Fra', `<input class="inp" type="date" data-depfrom="${esc(key)}" value="${esc((per || {}).from || '')}" ${dis} aria-label="Stedfortreder fra">`, 'Tomt = nå')}${fld('Til', `<input class="inp" type="date" data-depto="${esc(key)}" value="${esc((per || {}).to || '')}" ${dis} aria-label="Stedfortreder til">`, 'Tomt = inntil videre')}</div>`;
 /* Kompetanse registreres av lederen for egen avdeling og av Safety Manager for alle (og stedfortrederne deres). Landingsplassjefen registrerer bare som leder for egen avdeling. Lokal administrator kan også. */
 const canComp = id => !!CTX.canEdit && (P.adm || P.sm || ledDepts().some(d => inDeptU(d, id)));
 function orgHead(tab, acts = '') {
@@ -2975,7 +3000,9 @@ function printMR(y) {
 const MAPPE_DELER = [['policy', 'Sikkerhetspolicy'], ['org', 'Organisasjon og roller'], ['komp', 'Kompetanse'], ['fare', 'Fareregister'], ['maal', 'Sikkerhetsmål'], ['mr', 'Siste ledelsens gjennomgang'], ['funn', 'Åpne funn og avvik fra krav'], ['krav', 'Kravregister med bevis'], ['dok', 'Gjeldende dokumenter']];
 function mappeOrg() {
   const pr = CTX.profile || {}, ppl = CTX.people || [], lbl = CTX.funcLabels || FUNC_NAMES;
-  const funcs = ['lpsjef', 'smgr', ...(pr.easa ? ['am', 'cmm'] : [])];
+  /* Rollemodellen 14.12.2026: de utpekte lederne og opplæringslederen på EASA-plass, tjenestelederne på BSL-plass og der plassen har valgt dem. */
+  const harF = f => ppl.some(p => (p.funcs || []).includes(f));
+  const funcs = ['lpsjef', 'smgr', ...(pr.easa ? ['am', 'cmm', 'ops', 'mnt', 'trm'] : pr.bsl ? ['am'] : []), ...['lpt', 'el', 'lbr'].filter(f => pr.bsl || harF(f))];
   const fRow = f => { const who = ppl.filter(p => (p.funcs || []).includes(f)).map(p => p.name), dep = (S.deputies || {})[f]; return [esc(lbl[f] || FUNC_NAMES[f] || f), who.length ? esc(who.join(', ')) : '<b>Ingen har funksjonen</b>', dep ? esc(personName(dep)) : '—']; };
   return `<h3>Ledelse</h3>${smPrintLine()}${tbl(['Funksjon', 'Hvem', 'Stedfortreder'], funcs.map(fRow))}
     <h3>Leverandører og innleide tjenester</h3>${tbl(['Leverandør', 'Leverer', 'Godkjenning', 'Ansvarlig', 'Neste evaluering', 'Merknader'], supAll().filter(x => x.active !== false).map(x => [esc(x.name), esc(x.service || ''), x.certified ? esc(x.approval || 'Godkjent') + (x.approvalTo ? ' til ' + fmtD(x.approvalTo) : '') : 'Under plassens godkjenning', whoText(x.owner) || '—', fmtD(x.nextEval) || '—', supIssues(x).map(([t]) => esc(t)).join('<br>') || 'I orden']))}
@@ -7674,11 +7701,16 @@ function applyOppstart(d, o) {
 }
 /* Første gang SMS åpnes for en landingsplass: Safety Manager eller Master Admin velger hvordan registeret skal starte. */
 function startScreen() {
-  if (CTX.orgMode) { $('#view').innerHTML = `<div class="notice">Systemet er ikke tatt i bruk på ${esc(CTX.airportName)} ennå. Avdelinger, roller og innstillinger ligger i registeret for landingsplassen: åpne landingsplassen og trykk «Ta i bruk systemet» først.</div>`; return; }
+  /* Rollemodellen (1.111.0): Administrator setter opp organisasjonen før noen har åpnet SMS. Under Brukere og organisasjon tas systemet i bruk med en gang for Administrator. */
+  if (CTX.orgMode) {
+    calcP();
+    if (CTX.canEdit && (P.uadm || hasFunc('smgr'))) { const d = applyOppstart(emptyFor(), CTX.oppstart); d.onboard = {startedAt:today(), remindDays:30}; applyMaster(d, CTX.master); ensureDepts(d); BR && BR.subscribe && BR.subscribe(remoteUpdate); S = d; S.site = CTX.airportName; BASE = {}; render(); save('SMS tatt i bruk av Administrator'); return; }
+    $('#view').innerHTML = `<div class="notice">Systemet er ikke tatt i bruk på ${esc(CTX.airportName)} ennå. Administrator på plassen tar det i bruk her, eller Safety Manager når landingsplassen åpnes første gang.</div>`; return;
+  }
   $('#view').innerHTML = `<div class="lpp-start">
     ${pageHead(esc(CTX.airportName), 'Ta i bruk systemet', '', 'Sikkerhetsstyringssystemet for landingsplassen er ikke tatt i bruk ennå.')}
     ${CTX.canManage ? `<div class="panel"><div class="panel-body flex flex-col gap-3">
-      <p>Sentrale roller, møteforum, kontroller og farebibliotek legges inn fra Master Admin. Deretter setter Safety Manager opp avdelingene og hvem som har rollene.</p>
+      <p>Sentrale roller, møteforum, kontroller og farebibliotek legges inn fra Master Admin. Deretter setter Administrator opp avdelingene og hvem som har rollene.</p>
       <div class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary" id="stEmpty">Ta i bruk systemet</button></div>
     </div></div>` : `<div class="notice">Systemet tas i bruk automatisk så snart Safety Manager er satt for landingsplassen${hasFunc('smgr') ? ', første gang Safety Manager eller ledelsen åpner landingsplassen' : ''}.</div>`}
   </div>`;
@@ -7920,7 +7952,7 @@ async function boot() {
   else view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : (BR && BR.initialView && VIEWS[BR.initialView()] ? BR.initialView() : 'oversikt');
   if (U.role === 'admin' && view === 'oversikt') view = 'bilde';
   document.body.classList.toggle('ro', !CTX.canEdit);
-  document.body.classList.toggle('lim', !!CTX.canEdit && !P.lead);
+  document.body.classList.toggle('lim', !!CTX.canEdit && !P.lead && !P.uadm);
   $('#view').innerHTML = '<p class="muted">Henter SMS …</p>';
   let d = null;
   try { d = BR ? await BR.load() : null; } catch (e) { $('#view').innerHTML = `<div class="notice crit">SMS kunne ikke hentes: ${esc(e && e.message || e)}</div>`; return; }

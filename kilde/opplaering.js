@@ -7,7 +7,7 @@ const Opplaering = (() => {
   const dato = d => { if (!d) return ''; const [y, m, x] = String(d).slice(0, 10).split('-'); return x ? `${x}.${m}.${y}` : String(d); };
   const tid = iso => { try { return new Date(iso).toLocaleString('nb-NO', { dateStyle: 'short', timeStyle: 'short' }); } catch { return String(iso || ''); } };
   const KANAL = { portal: 'portalen', app: 'LuBaS APP' };
-  const GJELDER = { alle: 'Alle', skriv: 'Alle som melder fra', les: 'Lesetilgang', leder: 'Avdelingsledere', ledelse: 'Ledelsen', sm: 'Safety Manager', lps: 'Landingsplassjef', am: 'Ansvarlig leder', cmm: 'Leder for samsvarsovervåking' };
+  const GJELDER = { alle: 'Alle', skriv: 'Alle som melder fra', les: 'Lesetilgang', leder: 'Avdelingsledere', ledelse: 'Ledelsen', sm: 'Safety Manager', lps: 'Landingsplassjef', am: 'Ansvarlig leder', cmm: 'Leder for samsvarsovervåking', ops: 'Leder for operative tjenester', mnt: 'Leder for vedlikehold', trm: 'Opplæringsleder', lpt: 'Leder for plasstjenesten', el: 'Leder for elektrotjenesten', lbr: 'Leder for brann og redning' };
 
   function statusTekst(s) {
     if (!s) return '';

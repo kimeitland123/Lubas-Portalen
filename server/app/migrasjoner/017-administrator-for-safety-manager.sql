@@ -1,0 +1,3 @@
+-- Migrasjon 17 (LuBaS 1.111.0, rollemodellen 14.12.2026): Administrator er en egen fullmakt på plassen.
+-- Før hadde Safety Manager brukeradministrasjonen automatisk. PHP-filen med samme navn gir alle som er Safety Manager i dag,
+-- fullmakten Administrator på de samme plassene, så ingen mister noe. Ingen tabeller eller kolonner endres.
