@@ -113,8 +113,10 @@ final class Tilgang {
     return self::stedfortreder($u['id'], 'smgr', $reg);
   }
   public static function isSmUser(?array $u): bool { if (!$u) return false; foreach ($u['airportIds'] as $a) if (self::smAt($u, $a)) return true; return false; }
-  /* K10: administratoren for operatøren registrerer brukere og roller på plassen, slik Safety Manager gjør. Den ser ikke fortrolige felt. */
-  public static function adminAt(?array $u, string $aid): bool { return self::smAt($u, $aid) || ($u && in_array($u['rolle'], ['mgmt', 'user'], true) && self::har($u, $aid) && in_array('opadm', Roller::paa($u, $aid), true)); }
+  /* K10 og rollemodellen (Liam 14.12.2026, LuBaS 1.111.0): Administrator er en fullmakt på plassen, ikke en rolle i SMS. Administrator styrer brukere,
+     avdelinger, fagområder, roller og stedfortredere. Safety Manager har bare SMS-oppgavene, med mindre personen også er Administrator.
+     Migrasjon 017 ga alle som var Safety Manager, fullmakten, så ingen mistet noe ved overgangen. Administrator ser ikke fortrolige felt. */
+  public static function adminAt(?array $u, string $aid): bool { return $u && $u['rolle'] === 'mgmt' && self::har($u, $aid) && in_array('opadm', Roller::paa($u, $aid), true); }
   public static function isUserAdmin(?array $u): bool { if (!$u) return false; foreach ($u['airportIds'] as $a) if (self::adminAt($u, $a)) return true; return false; }
   public static function lederAt(?array $u, string $aid, $reg = false): bool {
     if (!$u || !self::har($u, $aid)) return false; $depts = $reg === false ? SmsLager::samling($aid, 'depts') : (array)felt($reg, 'depts', []); if (!$depts) return false; $t = idag(); /* K18: bare avdelingene */
@@ -138,11 +140,12 @@ final class Tilgang {
 
   /* Brukeradministrasjon (v.19 UserScope). */
   public static function innenfor(array $me, array $ids): bool { if (!$ids) return false; foreach ($ids as $a) if (!self::har($me, $a)) return false; return true; }
-  /* Safety Manager administrerer brukere bare på plasser der vedkommende selv er Safety Manager (K2). */
+  /* Administrator administrerer brukere bare på plasser der vedkommende selv er Administrator (K2). */
   public static function smPaaAlle(array $me, array $ids): bool { if (!$ids) return false; foreach ($ids as $a) if (!self::adminAt($me, $a)) return false; return true; }
   public static function administrerbar(array $me, array $t): bool { return $me['rolle'] === 'admin' || (self::isUserAdmin($me) && in_array($t['rolle'], Brukere::ROLLER, true) && $t['rolle'] !== 'admin' && self::smPaaAlle($me, $t['airportIds'])); }
-  public static function kanOpprette(array $me): bool { return $me['rolle'] === 'admin' || self::isUserAdmin($me) || self::orgAll($me) || self::isLeader($me); }
-  public static function roller(array $me): array { return $me['rolle'] === 'admin' ? Brukere::ROLLER : (self::isUserAdmin($me) || self::orgAll($me) ? ['mgmt', 'user', 'reader'] : ['user']); }
+  /* Rollemodellen (1.111.0): bare Master Admin og Administrator oppretter brukere. Før kunne også ledelsen, Full SMS-meny og avdelingsledere det. */
+  public static function kanOpprette(array $me): bool { return $me['rolle'] === 'admin' || self::isUserAdmin($me); }
+  public static function roller(array $me): array { return $me['rolle'] === 'admin' ? Brukere::ROLLER : (self::isUserAdmin($me) ? ['mgmt', 'user', 'reader'] : []); }
   public static function sjekkTildeling(array $me, string $rolle, array $aids): void {
     if (!self::kanOpprette($me)) nekt('Du har ikke tilgang til brukeradministrasjon.');
     if (!in_array($rolle, self::roller($me), true)) nekt('Du kan ikke tildele denne tilgangen.');

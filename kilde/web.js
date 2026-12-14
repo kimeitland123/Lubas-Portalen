@@ -1030,7 +1030,13 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.107.0 (testfase)', date: '14.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.111.0 (testfase)', date: '14.12.2026', items: [
+  'Ny rollemodell: Administrator er en egen fullmakt på plassen. Administrator oppretter brukere, gir roller og styrer avdelinger, fagområder og stedfortredere. Alle som var Safety Manager, har fått fullmakten, så ingen har mistet noe.',
+  'Safety Manager har bare SMS-oppgavene, med mindre personen også er Administrator.',
+  'Menyen følger rollen. Landingsplassjef, ansvarlig leder, leder for samsvarsovervåking og avdelingsleder ser sidene for sine oppgaver. Ledelse uten rolle ser hele SMS.',
+  'En avdelingsleder endrer bare medlemmer og roller i sin egen avdeling. Serveren stopper endringer i andre avdelinger.',
+  'Bare Master Admin og Administrator oppretter brukere.'] },
+{ v: 'LuBaS 1.107.0 (testfase)', date: '14.12.2026', items: [
   'Logg ut i LuBaS APP prøver først å sende meldinger som venter på nett. Er noe igjen, eller finnes et utkast, spør appen før det slettes fra telefonen.',
   'Utkast eldre enn 14 dager slettes fra telefonen når appen åpnes. Før ble de bare skjult.',
   'En skjermleser leser ikke lenger opp hele appen ved hver endring. Beskjeder leses som før.'] },

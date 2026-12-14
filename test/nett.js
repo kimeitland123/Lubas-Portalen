@@ -61,7 +61,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   // Brukere via portalens egen brukeradministrasjon
   const mk = (email, name, role, aids, funcs) => a.evaluate(async ([email, name, role, aids, funcs]) => { const j = await UserSvc.create({ username: email, name, role, airportIds: aids, funcs, henvisning: funcs.length ? "Flyplassmanual 1.3" : "" }); return j.tempPassword; }, [email, name, role, aids, funcs]);
   const pw = {};
-  pw.sm = await mk('sm@test.no', 'Sara Safety', 'mgmt', [nord], ['smgr']);
+  pw.sm = await mk('sm@test.no', 'Sara Safety', 'mgmt', [nord], ['smgr', 'opadm']); // rollemodellen 1.111.0: Safety Manager fra før har fullmakten Administrator (migrasjon 17)
   pw.user = await mk('bruker@test.no', 'Bjørn Bruker', 'user', [nord], []);
   pw.reader = await mk('les@test.no', 'Lise Les', 'reader', [nord], []);
   pw.sor = await mk('sor@test.no', 'Sindre Sør', 'user', [sor], []);
@@ -288,6 +288,14 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
 
   const ds = await page('Safety Manager Delta'); await first(ds, 'dsm@test.no', pw.dsm); await ds.waitForTimeout(2500);
   const df = await smsFrame(ds);
+  // Rollemodellen (1.111.0): menyen følger rollen, og Safety Manager uten fullmakten Administrator har ikke brukeradministrasjonen.
+  const smMeny = df ? await df.evaluate(() => Object.keys(VIEWS)) : [];
+  ok(smMeny.includes('journal') && smMeny.includes('sikring') && smMeny.includes('revisjoner'), 'Rollemodellen: Safety Manager ser hele SMS ' + JSON.stringify(smMeny));
+  ok(!(await ds.isVisible('a[href="#brukere"]')), 'Rollemodellen: Safety Manager uten Administrator har ikke Brukere i menyen');
+  const amSide = await page('Ansvarlig leder Delta'); await first(amSide, 'dam@test.no', pw.dam); await amSide.waitForTimeout(2500);
+  const dlf = await smsFrame(amSide), amMeny = dlf ? await dlf.evaluate(() => Object.keys(VIEWS)) : [];
+  ok(['oversikt', 'bilde', 'risiko', 'endringer', 'komiteer'].every(k => amMeny.includes(k)) && !amMeny.includes('journal') && !amMeny.includes('sikring'), 'Rollemodellen: ansvarlig leder ser sidene for sine oppgaver ' + JSON.stringify(amMeny));
+  await amSide.close();
   const dSms = df ? await df.evaluate(() => { const c = id => S.checks.find(x => x.id === id) || {}; return { pt2: c('k-pt2').intervalDays, ref: c('k-pt2').ref, lps: !!S.roles.find(r => r.id === 'c-lps'), am: !!S.roles.find(r => r.id === 'c-am'), alle: !!S.roles.find(r => r.id === 'c-e-alle'), scale: S.matrix.scale, mil: S.checks.filter(x => (x.regelverk || []).length === 1 && x.regelverk[0] === 'mil').length, wha: checkStatus(c('k-e-wha')).label }; }) : {};
   ok(dSms.pt2 === 0.5 && /^AMC1 ADR\.OPS\.B\.015/.test(dSms.ref || ''), 'Bare EASA: EASA-varianten med hyppighet etter kodetall 3 (0,5 døgn)');
   ok(!dSms.lps && dSms.am && dSms.alle && dSms.mil === 0, 'Bare EASA: ingen militære roller eller kontroller, EASA-rollene er med');

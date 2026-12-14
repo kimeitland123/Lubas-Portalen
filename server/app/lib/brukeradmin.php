@@ -26,7 +26,7 @@ final class Brukeradmin {
   /* Ledelsesroller per plass (K2): [plass => [funksjoner]] etter endringen.
      funcsAt = {plass: [...]} setter rollene per plass. funcsAirport = plass setter funcs på den ene plassen.
      Uten noen av dem gjelder funcs alle plassene der den som endrer, kan sette roller (som før 1.5.0).
-     Bare Master Admin og Safety Manager på plassen kan endre rollene der. */
+     Bare Master Admin og Administrator på plassen kan endre rollene der. */
   private static function rolleplan(array $me, string $rolle, $b, array $aids, ?array $t): array {
     $for = $t ? ($t['funcsAt'] ?? []) : [];
     $kan = fn($a) => $me['rolle'] === 'admin' || Tilgang::adminAt($me, $a);
@@ -40,7 +40,7 @@ final class Brukeradmin {
     $ny = false;
     foreach ($plan as $a => $f) {
       $g = array_values($for[$a] ?? []); sort($g); $n = $f; sort($n);
-      if ($g !== $n && !$kan($a)) nekt('Bare Master Admin, Safety Manager og administratoren for operatøren kan endre ledelsesrollene på plassen.');
+      if ($g !== $n && !$kan($a)) nekt('Bare Master Admin og Administrator på plassen kan endre ledelsesrollene.');
       /* 1.26.0 (Liam 12.12.2026): Administrator er en funksjon som gis til den som er ansvarlig for systemet, eller flere.
          Master Admin og en administrator på plassen kan gi den videre, for eksempel til Landingsplassjef. */
       if (in_array('opadm', $g, true) !== in_array('opadm', $n, true) && $me['rolle'] !== 'admin' && !in_array('opadm', Roller::paa($me, $a), true)) nekt('Bare Master Admin og en administrator på plassen kan gi eller ta bort funksjonen Administrator.');
@@ -87,7 +87,7 @@ final class Brukeradmin {
 
   public static function liste(array $me): array {
     if (!Tilgang::kanOpprette($me) && $me['rolle'] !== 'admin') nekt('Du har ikke tilgang til brukeradministrasjon.');
-    $seAlle = $me['rolle'] === 'admin' || Tilgang::isUserAdmin($me) || Tilgang::orgAll($me) || Tilgang::isLeader($me);
+    $seAlle = $me['rolle'] === 'admin' || Tilgang::isUserAdmin($me);
     $vis = array_values(array_filter(Brukere::alle(), fn($x) => $x['id'] === $me['id'] || Tilgang::administrerbar($me, $x) || ($seAlle && in_array($x['rolle'], ['mgmt', 'user', 'reader'], true) && array_intersect($x['airportIds'], $me['airportIds']))));
     usort($vis, fn($a, $b) => strcoll($a['navn'], $b['navn']));
     $ids = array_column($vis, 'id');
@@ -121,7 +121,7 @@ final class Brukeradmin {
     $t = self::maal($me, $id);
     /* Full SMS-meny settes av Safety Manager, uten å røre resten av brukeren. */
     if (property_exists($b, 'full') && !property_exists($b, 'role')) {
-      if ($me['rolle'] !== 'admin' && !Tilgang::isSmUser($me)) nekt('Bare Safety Manager gir full SMS-meny.');
+      if ($me['rolle'] !== 'admin' && !Tilgang::isUserAdmin($me)) nekt('Bare Administrator gir full SMS-meny.');
       $f = er_obj($b->full) && felt($b->full, 'on') ? (object)['on' => true, 'from' => (string)felt($b->full, 'from', ''), 'to' => (string)felt($b->full, 'to', '')] : null;
       Db::q('UPDATE brukere SET full_meny=? WHERE id=?', [$f ? J($f) : null, $id]);
       Logg::skriv('user.update', 'users', $id, ['full' => $f], $me);
