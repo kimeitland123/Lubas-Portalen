@@ -22,6 +22,9 @@ LPP_EPOST_AV=1 LPP_MET_URL=http://127.0.0.1:8096 LPP_APP_DIR="$R/server/app" php
 trap 'kill $SRV $MET 2>/dev/null' EXIT; sleep 1
 echo "== 1 Fletting: PHP mot JavaScript (samme resultat)"; node "$D/fletting.js" "$R" || RC=1
 echo; echo "== 1b Regelverksprofil: samme innhold som 1.4.0 for militær, EASA og begge"; node "$D/profil-fasit.js" || RC=1
+# 1.113.0: veiledningene (innhold/veiledninger.json) lages av byggeskriptet og ligger ikke i git. Uten dem stoppet tilgangstesten midtveis
+# på en fersk kopi av koden, og bare de første testene ble kjørt. Byggeskriptet kjøres derfor først når filen mangler.
+[ -f "$R/server/app/innhold/veiledninger.json" ] || python3 "$R/bygg/bygg.py" >/dev/null || RC=1
 echo; echo "== 2 Tilgang direkte mot PHP-laget"; php "$D/tilgang.php" systemeier@test.no "$PW" || RC=1
 echo; echo "== 2b Oppstartsskjema (Excel)"
 OUT2=$(php "$R/server/app/cli/opprett-master-admin.php" oppstart@test.no "Oppstart Test") || exit 1; PW2=$(echo "$OUT2" | sed -n 's/.*(vises bare nå): //p')

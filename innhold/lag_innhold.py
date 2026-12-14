@@ -234,6 +234,9 @@ krav_tidligere = [k for k in json.load(open(os.path.join(ROT, 'innhold', 'kravre
 # K19 (1.8.0): AATMP-01 er tatt ut av LuBaS. Vurderinger mot det blir liggende i dataene, men punktet vises ikke lenger.
 # Rettet 11.12.2026: BSL A 1-3 (FOR-2016-07-01-868) gjelder fortsatt og utfyller (EU) 376/2014. A 1-3 blir i LuBaS, med punktene fra kravregisteret.
 krav_tidligere = [k for k in krav_tidligere if not re.match(r'AATMP', k.get('punkt') or '')]
+# 1.113.0 (gjennomgang 14.12.2026): de tidligere militære punktene bar navn, nummer og tekst fra Luftforsvarets bestemmelser, og ble sendt til alle nettlesere.
+# LuBaS har ikke slikt innhold (Liam 11.12.2026). Id-en beholdes, så eldre vurderinger fortsatt vises, men uten teksten fra bestemmelsene.
+krav_tidligere = [dict(k, punkt='Tidligere militært punkt', tittel='Tatt ut 11.12.2026. Militære plasser følger bare forskriften (FOR-2025-11-25-2328).') if k.get('regelverk') == 'mil' else k for k in krav_tidligere]
 ut = {'merknad': 'Militært innhold fra forskrift om militære landingsplasser (FOR-2025-11-25-2328). EASA-innhold fra ' + EAR + ', godkjent av systemeier 10.12.2026. BSL-kravregisteret har et kort sammendrag og den ordrette teksten fra Lovdata 11.12.2026 for hvert punkt der den kan hentes. Punkter som gjelder hele kapitler eller vedlegg, viser henvisningen.',
       'versjon': '2026-12-11.5', 'roles': innhold['roles'], 'boards': innhold['boards'], 'checks': innhold['checks'], 'hazLib': innhold['hazLib'], 'airsideEasa': airside_krav, 'kravregister': krav, 'kravregisterMil': krav_mil, 'kravregisterBsl': krav_bsl,
       'kravTidligere': krav_tidligere, 'rollekombinasjoner': komb}
