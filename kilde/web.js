@@ -1030,7 +1030,11 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.105.0 (testfase)', date: '14.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.106.0 (testfase)', date: '14.12.2026', items: [
+  'LuBaS APP henter nye data når den åpnes eller kommer fram på skjermen igjen. Knappen «Oppdater» øverst i appen henter dem med en gang.',
+  'Appen spør bare om versjonsnummeret og henter registeret når noe er endret. Er et skjema, et ark eller et felt i bruk, venter appen til neste gang.',
+  'Kalenderen i appen hentes på nytt når appen kommer fram på skjermen etter mer enn 5 minutter.'] },
+{ v: 'LuBaS 1.105.0 (testfase)', date: '14.12.2026', items: [
   'Bevisst overstyring: LuBaS sier fra når noen gjør noe de ikke kan eller bør. Den som går videre likevel, skriver en begrunnelse på minst 20 tegn.',
   'Overstyringen sjekkes på serveren og logges. Safety Manager får en oppgave med frist på 7 dager. Overstyrer Safety Manager selv, går oppgaven til landingsplassjefen (EASA: Accountable Manager).',
   'Gjelder nå: rolle gitt uten kompetansen rollen krever, vakt i HeliAPP uten bestått opplæring, og tiltak som fullføres og verifiseres av samme person.',
