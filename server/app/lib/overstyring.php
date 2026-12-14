@@ -32,6 +32,13 @@ final class Overstyring {
       'henvisning' => []],
     'endring.drift' => ['omrade' => 6, 'tittel' => 'Endring satt i drift før risikovurderingen er akseptert eller tiltakene er gjort',
       'henvisning' => ['easa' => 'ADR.OR.D.005(b)(6)(ii)']],
+    /* 1.109.0: område 5, 7 og 8. EASA fra EAR-filen, BSL fra kravregisteret, militær fra forskriften (FOR-2025-11-25-2328). */
+    'status.apning' => ['omrade' => 5, 'tittel' => 'Plassen satt i drift med forfalt påkrevd kontroll eller åpent avvik fra kontroll',
+      'henvisning' => ['easa' => 'ADR.OPS.B.015', 'bsl' => 'BSL E 4-1 § 4 (5) og § 6 (10)', 'mil' => 'Forskriften § 17']],
+    'myndighet.lukking' => ['omrade' => 7, 'tittel' => 'Sak med rapportplikt lukket før den er registrert som rapportert til myndigheten',
+      'henvisning' => ['easa' => 'ADR.OR.C.030', 'bsl' => '(EU) 376/2014', 'mil' => 'Forskriften § 16']],
+    'dokument.bruk' => ['omrade' => 8, 'tittel' => 'Kontroll registrert etter prosedyre som er utløpt for revisjon eller ikke godkjent',
+      'henvisning' => ['easa' => 'ADR.OR.E.005(g)(1)']],
   ];
   /* Saker fra myndigheten. De lukkes først når lukkedatoen fra myndigheten er registrert (sperre, ikke regel). */
   const MYNDIGHET_KILDER = ['Tilsyn fra militær luftfartsmyndighet', 'Tilsyn fra myndigheten'];
@@ -123,6 +130,8 @@ final class Overstyring {
     self::sakLukking($u, $aid, $gammel, $resultat);
     self::sakFrist($u, $aid, $gammel, $resultat);
     self::endringDrift($u, $aid, $gammel, $resultat);
+    self::statusApning($u, $aid, $gammel, $resultat);
+    self::dokumentBruk($u, $aid, $gammel, $resultat);
   }
 
   /** Liste over objekter med id, slått opp på id. */
@@ -187,14 +196,114 @@ final class Overstyring {
       if (!$f || felt($r, 'status') !== 'Lukket' || felt($f, 'status') === 'Lukket' || felt($r, 'type') === 'Forbedringsforslag') continue;
       if (in_array(felt($r, 'source'), self::MYNDIGHET_KILDER, true) && self::tekst(felt($r, 'mlaClosed')) === '')
         feil('sperret', 'Avvik fra tilsyn lukkes av myndigheten. Registrer lukkedato fra myndigheten først.', 409);
-      $grunner = self::lukkeFunn($r);
-      if (!$grunner) { unset($r->closeOv); continue; }
-      $funn = array_map(fn($x) => 'Sak ' . $r->id . ': ' . $x, $grunner);
-      self::sjekkSperre($aid, 'sak.lukking', $funn);
-      $why = self::begrunnelse($why, 'sak.lukking', $funn);
-      $id = self::registrer($u, $aid, 'sak.lukking', 'sak:' . $r->id,
+      /* Område 4 (årsak, tiltak, effekt) og område 7 (rapportplikt). Én begrunnelse dekker begge, men hver regel føres for seg. */
+      $regler = array_filter(['sak.lukking' => self::lukkeFunn($r), 'myndighet.lukking' => self::rapportFunn($aid, $r)]);
+      if (!$regler) { unset($r->closeOv); continue; }
+      $alle = [];
+      foreach ($regler as $regel => $grunner) { $funn = array_map(fn($x) => 'Sak ' . $r->id . ': ' . $x, $grunner); self::sjekkSperre($aid, $regel, $funn); $alle = array_merge($alle, $funn); }
+      $why = self::begrunnelse($why, array_key_first($regler), $alle);
+      $ider = [];
+      foreach ($regler as $regel => $grunner) $ider[] = self::registrer($u, $aid, $regel, 'sak:' . $r->id,
         'Lukket saken ' . $r->id . ' «' . mb_substr((string)felt($r, 'title', ''), 0, 120) . '». ' . self::stor(implode('; ', $grunner)) . '.', $why, $resultat);
-      $r->closeOv = (object)['why' => $why, 'by' => $u['navn'], 'at' => naa(), 'ovId' => $id, 'missing' => $funn];
+      $r->closeOv = (object)['why' => $why, 'by' => $u['navn'], 'at' => naa(), 'ovId' => $ider[0], 'ovIds' => $ider, 'missing' => $alle];
+    }
+  }
+
+  /** Område 7: saken har rapportplikt til myndigheten, men ingen rapport er registrert for den. */
+  public static function rapportFunn(string $aid, $r): array {
+    if (felt(felt($r, 'mottak'), 'rapportplikt') !== 'ja') return [];
+    foreach (Db::rader("SELECT data FROM mlfm_saker WHERE landingsplass_id=? AND myndighet IN ('LT','MIL')", [$aid]) as $x)
+      if ((string)felt(JD($x['data']), 'reportId', '') === (string)felt($r, 'id', '')) return [];
+    return ['saken har rapportplikt, men er ikke registrert som rapportert til myndigheten'];
+  }
+
+  /** Påkrevde kontroller i bruk som har forfalt. Samme regler som checkStatus i SMS. */
+  public static function forfalteKontroller($reg): array {
+    $t = idag(); $ut = [];
+    foreach ((array)felt($reg, 'checks', []) as $c) {
+      if (!er_obj($c) || !felt($c, 'required') || felt($c, 'active') === false || felt($c, 'eventDriven')) continue;
+      $lok = (float)felt($c, 'localDays', 0); $iv0 = felt($c, 'intervalDays');
+      $dager = $lok > 0 ? $lok : ($iv0 === null || $iv0 === '' ? null : (float)$iv0);
+      if ($dager === null) continue;
+      $iv = max(1, (int)round($dager)); $sist = '';
+      foreach ((array)felt($c, 'records', []) as $x) { $d = self::dato(felt($x, 'date')); if ($d > $sist) $sist = $d; }
+      $onb = felt($c, 'onb'); $fra = felt($onb, 'state') === 'on' ? self::dato(felt($onb, 'from')) : '';
+      if ($sist !== '') $frist = self::pluss($sist, $iv);
+      elseif ($fra !== '') $frist = self::pluss($fra, $iv);
+      elseif (self::dato(felt($c, 'activeAt')) !== '') $frist = self::pluss(self::dato(felt($c, 'activeAt')), $iv);
+      else { $ut[] = (string)felt($c, 'title', felt($c, 'id', '')) . ' (ikke registrert)'; continue; }
+      if ($frist < $t) $ut[] = (string)felt($c, 'title', felt($c, 'id', '')) . ' (forfalt ' . $frist . ')';
+    }
+    return $ut;
+  }
+  private static function pluss(string $dato, int $dager): string {
+    $d = new DateTime($dato . ' 12:00', new DateTimeZone('Europe/Oslo')); $d->modify('+' . $dager . ' days'); return $d->format('Y-m-d');
+  }
+
+  /** Område 5: plassen settes i drift igjen mens en påkrevd kontroll er forfalt, eller et avvik fra en kontroll er åpent. */
+  public static function apningFunn($reg): array {
+    $funn = array_map(fn($x) => 'påkrevd kontroll ' . $x, self::forfalteKontroller($reg));
+    $apne = [];
+    foreach ((array)felt($reg, 'reports', []) as $r) if (er_obj($r) && felt($r, 'source') === 'Kontroll' && felt($r, 'status') !== 'Lukket') $apne[] = (string)felt($r, 'id', '');
+    if ($apne) $funn[] = 'åpent avvik fra kontroll: ' . implode(', ', array_slice($apne, 0, 10));
+    return $funn;
+  }
+  private static function statusApning(array $u, string $aid, $gammel, object $resultat): void {
+    $ny = felt($resultat, 'opStatus'); $for = felt($gammel, 'opStatus');
+    if (!er_obj($ny)) return;
+    $why = self::why(felt($ny, 'ov'));
+    $uendret = er_obj($for) && (string)felt($ny, 'since', '') === (string)felt($for, 'since', '') && felt($ny, 'state') === felt($for, 'state');
+    if ($uendret) { self::behold($ny, $for, 'ov'); return; }
+    unset($ny->ov);
+    $fraState = er_obj($for) ? (string)felt($for, 'state', 'open') : 'open';
+    if (felt($ny, 'state') !== 'open' || $fraState === 'open') return;
+    $grunner = self::apningFunn($resultat);
+    if (!$grunner) return;
+    self::sjekkSperre($aid, 'status.apning', $grunner);
+    $why = self::begrunnelse($why, 'status.apning', $grunner);
+    $id = self::registrer($u, $aid, 'status.apning', 'status:' . naa(), 'Satte landingsplassen i drift. ' . self::stor(implode('; ', $grunner)) . '.', $why, $resultat);
+    $ny->ov = (object)['why' => $why, 'by' => $u['navn'], 'at' => naa(), 'ovId' => $id, 'missing' => $grunner];
+  }
+
+  /** Område 8: prosedyrene en kontroll er innført av (docRefs), sett mot dokumentasjonen. Uten dokumentasjon på plassen sjekkes ingenting. */
+  public static function dokumentFunn(string $aid, $c, $adm = false): array {
+    $refs = array_values(array_filter((array)felt($c, 'docRefs', []), fn($x) => er_obj($x) && is_string(felt($x, 'id'))));
+    if (!$refs) return [];
+    if ($adm === false) $adm = Register::data('adm', $aid);
+    if (!er_obj($adm)) return [];
+    $docs = self::etterId(felt($adm, 'docs', [])); $t = idag(); $ut = [];
+    foreach ($refs as $ref) {
+      $d = $docs[$ref->id] ?? null; $navn = '«' . (string)felt($d ?? $ref, 'title', $ref->id) . '»';
+      if (!$d || felt($d, 'archived')) { $ut[] = $navn . ' er trukket tilbake eller slettet'; continue; }
+      $godkjent = false; foreach ((array)felt($d, 'versions', []) as $v) if (Dokumenttilgang::godkjent($v)) $godkjent = true;
+      if (!$godkjent) { $ut[] = $navn . ' har ingen godkjent versjon'; continue; }
+      $rev = self::dato(felt($d, 'review'));
+      if ($rev !== '' && $rev < $t) $ut[] = $navn . ' er utløpt for revisjon (frist ' . $rev . ')';
+    }
+    return $ut;
+  }
+  private static function dokumentBruk(array $u, string $aid, $gammel, object $resultat): void {
+    $for = self::etterId(felt($gammel, 'checks', [])); $adm = false;
+    foreach ((array)felt($resultat, 'checks', []) as $c) {
+      if (!er_obj($c) || !is_string(felt($c, 'id'))) continue;
+      $gc = $for[$c->id] ?? null; $gml = self::etterId(felt($gc, 'records', []));
+      foreach ((array)felt($c, 'records', []) as $x) {
+        if (!er_obj($x) || !is_string(felt($x, 'id'))) continue;
+        $why = self::why(felt($x, 'ov')); $f = $gml[$x->id] ?? null;
+        foreach (['ov', 'ovId'] as $k) self::behold($x, $f, $k);
+        /* Utført før LuBaS (prior) er ikke en ny gjennomføring etter prosedyren. */
+        if ($f || !$gc || felt($x, 'prior') !== null) continue;
+        if ($adm === false) $adm = Register::data('adm', $aid);
+        $grunner = self::dokumentFunn($aid, $c, $adm);
+        if (!$grunner) continue;
+        $navn = (string)felt($c, 'title', $c->id);
+        $funn = array_map(fn($g) => $navn . ': prosedyren ' . $g, $grunner);
+        self::sjekkSperre($aid, 'dokument.bruk', $funn);
+        $why = self::begrunnelse($why, 'dokument.bruk', $funn);
+        $x->ovId = self::registrer($u, $aid, 'dokument.bruk', 'kontroll:' . $c->id . '|' . $x->id,
+          'Registrerte ' . $navn . ' ' . self::dato(felt($x, 'date')) . '. Prosedyren ' . implode('; ', $grunner) . '.', $why, $resultat);
+        $x->ov = (object)['why' => $why, 'by' => $u['navn'], 'at' => naa(), 'missing' => $funn];
+      }
     }
   }
 

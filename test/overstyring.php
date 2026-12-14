@@ -1,5 +1,5 @@
 <?php
-/* Bevisst overstyring (1.105.0, område 3, 4 og 6 fra 1.108.0). Sjekker at reglene stopper uten begrunnelse og at ingenting da lagres, at overstyringen lagres med logg og oppgave,
+/* Bevisst overstyring (1.105.0, område 3, 4 og 6 fra 1.108.0, område 5, 7 og 8 fra 1.109.0). Sjekker at reglene stopper uten begrunnelse og at ingenting da lagres, at overstyringen lagres med logg og oppgave,
    at stemplene settes på serveren, at en regel kan gjøres om til sperre, tilgangen til rapporten og vurderingen.
    Bruk: php test/overstyring.php (kjøres av test/kjor-tester.sh mot testdatabasen). */
 declare(strict_types=1);
@@ -188,6 +188,58 @@ Overstyring::settOppsett($sm, $aid, ['endring.drift']);
 sjekk(kode(fn() => Sms::endre($sm, $aid, $sett(['changes' => [$e1, $reg()->changes[1], $en('EN-3', 'Innført', ['ormId' => '', 'driftOv' => ['why' => 'Haster.']])]]), false)) === 'sperret', 'regel satt som sperre: kan ikke overstyres');
 Overstyring::settOppsett($sm, $aid, []);
 sjekk(Overstyring::henvisning('endring.drift', ['mil']) === 'Regel i styringssystemet', 'militær plass: ingen henvisning fra annet regelverk enn forskriften');
+
+echo "== Status: i drift med forfalt kontroll (område 5)\n";
+$fra = $rader();
+$ck = fn(array $records, array $mer = []) => array_merge(['id' => 'ck-insp', 'title' => 'Baneinspeksjon', 'required' => true, 'active' => true, 'intervalDays' => 1, 'records' => $records], $mer);
+$g = $reg(); $g->checks = $o([$ck([['id' => 'r0', 'date' => idag(-5), 'result' => 'Utført']])]); $g->opStatus = $o(['state' => 'closed', 'reason' => 'Snø', 'since' => '2026-12-01T08:00:00', 'by' => 'Sara Overstyring']); Register::lagre('sms', $aid, $g);
+$apne = fn(array $mer = []) => $sett(['opStatus' => array_merge(['state' => 'open', 'reason' => '', 'since' => naa(), 'by' => 'Sara Overstyring', 'inv' => 'Banen er sjekket', 'act' => 'Brøytet'], $mer)]);
+sjekk(Overstyring::forfalteKontroller($reg()) === ['Baneinspeksjon (forfalt ' . idag(-4) . ')'], 'påkrevd kontroll som er forfalt, finnes (samme regel som i SMS)');
+sjekk(kode(fn() => Sms::endre($sm, $aid, $apne(), false)) === 'krever_overstyring' && felt($reg()->opStatus, 'state') === 'closed', 'i drift med forfalt påkrevd kontroll, uten begrunnelse: stoppes, og status er uendret');
+sjekk(kode(fn() => Sms::endre($sm, $aid, $apne(['ov' => ['why' => 'Inspeksjon gjort muntlig, registreres i dag.']]), false)) === 'ok', 'med begrunnelse: settes i drift');
+$os = $reg()->opStatus;
+sjekk($os->state === 'open' && str_starts_with((string)$os->ov->ovId, 'OV-') && $rader() === $fra + 1, 'overstyringen stemples på statusen');
+sjekk(Db::verdi('SELECT henvisning FROM overstyring WHERE id=?', [$os->ov->ovId]) === 'ADR.OPS.B.015', 'henvisningen er fra EAR-filen');
+Sms::endre($sm, $aid, $sett(['opStatus' => ['state' => 'limited', 'reason' => 'Arbeid', 'since' => naa() . 'x', 'by' => 'Sara Overstyring', 'ov' => ['why' => 'x', 'at' => 'y']]]), false);
+sjekk(felt($reg()->opStatus, 'ov') === null, 'ny status uten åpning: ingen overstyring følger med');
+Sms::endre($sm, $aid, $sett(['checks' => [$ck([['id' => 'r0', 'date' => idag(-5), 'result' => 'Utført'], ['id' => 'r1', 'date' => idag(), 'result' => 'Utført']])]]), false);
+sjekk(kode(fn() => Sms::endre($sm, $aid, $apne(), false)) === 'ok' && $rader() === $fra + 1, 'kontrollen er registrert i dag: settes i drift uten overstyring');
+sjekk(Overstyring::apningFunn((object)['checks' => [], 'reports' => [(object)['id' => 'RAP-1', 'source' => 'Kontroll', 'status' => 'Tiltak']]]) === ['åpent avvik fra kontroll: RAP-1'], 'åpent avvik fra en kontroll er et funn');
+
+echo "== Myndighet: lukking før rapport (område 7)\n";
+$fra = $rader();
+$ferdig = ['cause' => 'Vind', 'causeGroups' => ['miljo'], 'evaluation' => 'Virket.', 'capa' => [], 'noAction' => 'Ingen tiltak trengs.', 'mottak' => ['rapportplikt' => 'ja', 'kjent' => idag() . 'T08:00']];
+Sms::endre($sm, $aid, $sett(['reports' => $medSak([$sak('S-30', $ferdig), $sak('S-31', $ferdig)])]), false);
+$e = kode(fn() => Sms::endre($sm, $aid, $sett(['reports' => $medSak([$sak('S-30', $ferdig + ['status' => 'Lukket'])])]), false));
+sjekk($e === 'krever_overstyring' && $hent('S-30')->status === 'Til lukking', 'sak med rapportplikt, ikke rapportert: lukking stoppes');
+sjekk(kode(fn() => Sms::endre($sm, $aid, $sett(['reports' => $medSak([$sak('S-30', $ferdig + ['status' => 'Lukket', 'closeOv' => ['why' => 'Rapporten er sendt på e-post, registreres i morgen.']])])]), false)) === 'ok', 'med begrunnelse: lukkes');
+$c30 = $hent('S-30')->closeOv;
+sjekk(count($c30->ovIds) === 1 && Db::verdi('SELECT regel FROM overstyring WHERE id=?', [$c30->ovId]) === 'myndighet.lukking' && $rader() === $fra + 1, 'overstyringen føres under myndighet.lukking');
+Tjenester::ltRegistrer($sm, (object)['airportId' => $aid, 'reportId' => 'S-31', 'title' => 'S-31', 'authority' => 'LT']);
+sjekk(kode(fn() => Sms::endre($sm, $aid, $sett(['reports' => $medSak([$sak('S-31', $ferdig + ['status' => 'Lukket'])])]), false)) === 'ok' && $rader() === $fra + 1, 'registrert som rapportert: lukkes uten overstyring');
+sjekk(Overstyring::henvisning('myndighet.lukking', ['mil']) === 'Forskriften § 16', 'militær plass: henvisning til forskriften');
+
+echo "== Dokumenter: kontroll etter ugyldig prosedyre (område 8)\n";
+$fra = $rader();
+$dok = fn(string $review, array $mer = []) => ['docs' => [array_merge(['id' => 'p1', 'title' => 'Inspeksjonsprosedyre', 'review' => $review, 'versions' => [['id' => 'v1', 'v' => '1', 'status' => 'Godkjent']]], $mer)]];
+Register::lagre('adm', $aid, $o($dok(idag(-1))));
+$ref = ['docRefs' => [['id' => 'p1', 'title' => 'Inspeksjonsprosedyre', 'vid' => 'v1']]];
+$rec = fn(string $id, array $mer = []) => array_merge(['id' => $id, 'date' => idag(), 'by' => 'Sara Overstyring', 'result' => 'Utført'], $mer);
+Sms::endre($sm, $aid, $sett(['checks' => [$ck([$rec('r0')], $ref)]]), false);
+sjekk(Overstyring::dokumentFunn($aid, $reg()->checks[0]) === ['«Inspeksjonsprosedyre» er utløpt for revisjon (frist ' . idag(-1) . ')'], 'prosedyre utløpt for revisjon: funn');
+sjekk(kode(fn() => Sms::endre($sm, $aid, $sett(['checks' => [$ck([$rec('r0'), $rec('r1')], $ref)]]), false)) === 'krever_overstyring', 'ny gjennomføring etter utløpt prosedyre, uten begrunnelse: stoppes');
+sjekk(kode(fn() => Sms::endre($sm, $aid, $sett(['checks' => [$ck([$rec('r0'), $rec('r1', ['ov' => ['why' => 'Revisjonen er i gang. Innholdet er riktig.']])], $ref)]]), false)) === 'ok', 'med begrunnelse: registreres');
+$r1 = $reg()->checks[0]->records[1];
+sjekk(str_starts_with((string)$r1->ovId, 'OV-') && $r1->ov->by === 'Sara Overstyring' && $rader() === $fra + 1, 'overstyringen stemples på gjennomføringen');
+$c0 = $reg()->checks[0];
+Sms::endre($sm, $aid, $sett(['checks' => [$c0, $ck([], $ref + ['id' => 'ck-ny', 'title' => 'Ny kontroll'])]]), false);
+sjekk(kode(fn() => Sms::endre($sm, $aid, $sett(['checks' => [$c0, $ck([$rec('r2', ['prior' => ['basis' => 'Papirlogg']])], $ref + ['id' => 'ck-ny', 'title' => 'Ny kontroll'])]]), false)) === 'ok' && $rader() === $fra + 1, 'utført før LuBaS: ingen overstyring');
+Register::lagre('adm', $aid, $o($dok(idag(30), ['versions' => [['id' => 'v2', 'v' => '2', 'status' => 'Til godkjenning']]])));
+sjekk(Overstyring::dokumentFunn($aid, $reg()->checks[0]) === ['«Inspeksjonsprosedyre» har ingen godkjent versjon'], 'prosedyre uten godkjent versjon: funn');
+Register::lagre('adm', $aid, $o($dok(idag(30), ['archived' => true])));
+sjekk(Overstyring::dokumentFunn($aid, $reg()->checks[0]) === ['«Inspeksjonsprosedyre» er trukket tilbake eller slettet'], 'prosedyre trukket tilbake: funn');
+Register::lagre('adm', $aid, $o($dok(idag(30))));
+sjekk(kode(fn() => Sms::endre($sm, $aid, $sett(['checks' => [$ck(array_merge((array)kopi($reg()->checks[0]->records), [$rec('r3')]), $ref)]]), false)) === 'ok' && $rader() === $fra + 1, 'gyldig prosedyre: ingen overstyring');
 
 echo $feil ? "Overstyring: $feil FEIL\n" : "Overstyring: alle tester bestått\n";
 exit($feil ? 1 : 0);

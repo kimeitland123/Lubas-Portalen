@@ -3706,6 +3706,11 @@ function fmTasks() {
    (til ledelsen har bekreftet at de fortsatt stemmer), og rødt når den er trukket tilbake eller slettet. */
 let DOCSTATE = null, DOCSTATE_AT = 0;
 function loadDocState(force) { if (!BR || !BR.docState || (!force && Date.now() - DOCSTATE_AT < 60000)) return; DOCSTATE_AT = Date.now(); BR.docState().then(l => { const was = JSON.stringify(DOCSTATE); DOCSTATE = l; if (was !== JSON.stringify(l)) render(); }).catch(() => {}); }
+function docFunn(c, ds) {
+  const t = today();
+  return (c.docRefs || []).map(ref => { const d = ds.find(x => x.id === ref.id), n = `«${(d || ref).title || ref.id}»`;
+    if (!d) return n + ' er trukket tilbake eller slettet'; if (!d.v) return n + ' har ingen godkjent versjon'; if (d.review && d.review < t) return `${n} er utløpt for revisjon (frist ${fmtD(d.review)})`; return ''; }).filter(Boolean);
+}
 function docRefState(ref) {
   if (!DOCSTATE || !ref) return null; const d = DOCSTATE.find(x => x.id === ref.id);
   if (!d || d.archived) return ['crit', d ? 'Trukket tilbake' : 'Slettet fra dokumentasjonen', d];
@@ -4038,9 +4043,12 @@ function closeWarn(r) {
   if (!String(r.cause || '').trim() || !(r.causeGroups || []).length) out.push('årsaken er ikke registrert');
   if (nv) out.push(nv + ' tiltak er ikke verifisert');
   if (!String(r.evaluation || '').trim()) out.push('effekten av tiltakene er ikke vurdert');
+  /* 1.109.0: rapportplikt til myndigheten uten registrert rapport (område 7). */
+  if (r.mottak && r.mottak.rapportplikt === 'ja' && AUTH_LOG && !AUTH_LOG.some(x => x.reportId === r.id)) out.push('saken har rapportplikt, men er ikke registrert som rapportert til myndigheten');
   return out;
 }
-function closeOvForm(r, done) {
+async function closeOvForm(r, done) {
+  if (AUTH_LOG === null && r.mottak && r.mottak.rapportplikt === 'ja') await authLogLoad();
   const f = closeWarn(r); if (!f.length) return done('');
   ovForm('Lukk saken likevel', `Saken ${esc(r.id)} er ikke ferdig behandlet: ${esc(f.join('; '))}. Normalt lukkes en sak først når årsaken er funnet, tiltakene er verifisert og effekten er vurdert.`, done);
 }
@@ -6241,19 +6249,25 @@ function recordForm(c) {
       ${fld('Resultat', sel('result', [['Utført', 'Utført uten avvik'], ['Avvik', 'Utført med avvik']], 'Utført'), ckPoints(c).length ? 'Settes til avvik når et sjekkpunkt har avvik.' : '', 'sm:col-span-2')}
       ${fld('Merknad', txt('note', '', 2), '', 'sm:col-span-2')}
       ${c.debrief ? fld('Evaluering og debrief', txt('debrief', '', 3, 'required placeholder="Hendelsesforløp, hvem som deltok, suksesskriterier og forbedringspunkter"'), 'Påkrevd etter hver øvelse', 'sm:col-span-2') : ''}
+      <div class="sm:col-span-2 grid gap-3" id="rcDoc"></div>
       <div class="notice warn sm:col-span-2" id="rcNote" hidden>Avviket registreres automatisk som en sak og sendes til avdelingen. Skriv hva som ble funnet i merknaden.</div>
       <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Registrer</button></div>
     </form>`, {narrow:true, onMount: b => {
       $('#f-result', b).addEventListener('change', e => $('#rcNote', b).hidden = e.target.value === 'Utført'); manualWire(b, 'k');
+      /* 1.109.0: prosedyren kontrollen er innført av, er utløpt for revisjon eller ikke godkjent (område 8, samme regler som på serveren). */
+      let docF = [];
+      if ((c.docRefs || []).length && BR && BR.docList) BR.docList().then(ds => { if (!(ds || []).length) return; docF = docFunn(c, ds); const box = $('#rcDoc', b); if (!box || !docF.length) return;
+        box.innerHTML = `<div class="notice warn text-sm"><b>Prosedyren for kontrollen er ikke gyldig.</b><ul style="margin:4px 0 0;padding-left:18px">${docF.map(x => `<li>${esc(cap1(x))}</li>`).join('')}</ul></div>${fld('Begrunnelse for å registrere likevel', txt('rcWhy', '', 2, 'placeholder="Hvorfor er kontrollen gjort etter denne prosedyren nå?"'), 'Dette er en bevisst overstyring. Den logges med navnet ditt, og Safety Manager får en oppgave.')}`; }).catch(() => {});
       $$('#rcPts select', b).forEach(x => x.addEventListener('change', () => { if ($$('#rcPts select', b).some(y => y.value === 'avvik')) { $('#f-result', b).value = 'Avvik'; $('#rcNote', b).hidden = false; } }));
       $('#rcForm', b).addEventListener('submit', e => { e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
         const pts = {}, bad = []; ckPoints(c).forEach(([k, l]) => { const v = fd['pt:' + k]; pts[k] = CK_PT.some(([x]) => x && x === v) ? v : ''; if (pts[k] === 'avvik') bad.push(l); });
         if (ckPoints(c).length && Object.values(pts).some(v => !v)) return toast('Vurder alle sjekkpunktene.');
+        const rcWhy = String(fd.rcWhy || '').trim(); if (docF.length && !rcWhy) return toast('Skriv en begrunnelse for å registrere kontrollen etter en prosedyre som ikke er gyldig.');
         if (bad.length) { fd.result = 'Avvik'; fd.note = `Avvik på: ${bad.join('; ')}.${fd.note.trim() ? ' ' + fd.note.trim() : ''}`; }
         const due0 = (checkStatus(c) || {}).due || '';
         const man = manualGet(b, 'k'); if (man) fd.by = man.name;
-        c.records.push({id: uid(), ...(man ? {manual:man} : {}), ...(ckPoints(c).length ? {pts} : {}), date:fd.date, by:fd.by.trim(), result:fd.result === 'Utført' ? 'Utført' : 'Avvik', note:fd.note.trim(), debrief:(fd.debrief || '').trim(), due:due0, onTime:!due0 || fd.date <= due0});
-        save(`${c.title}: gjennomføring registrert`, c.service); toast(`${c.title} er registrert (${fd.result === 'Utført' ? 'utført uten avvik' : 'utført med avvik'}) og lagt i arkivet.`); render();
+        c.records.push({id: uid(), ...(man ? {manual:man} : {}), ...(ckPoints(c).length ? {pts} : {}), date:fd.date, by:fd.by.trim(), result:fd.result === 'Utført' ? 'Utført' : 'Avvik', note:fd.note.trim(), debrief:(fd.debrief || '').trim(), due:due0, onTime:!due0 || fd.date <= due0, ...(docF.length ? {ov:{why:rcWhy}} : {})});
+        save(`${c.title}: gjennomføring registrert` + (docF.length ? ' (bevisst overstyring)' : ''), c.service); toast(`${c.title} er registrert (${fd.result === 'Utført' ? 'utført uten avvik' : 'utført med avvik'}) og lagt i arkivet.`); render();
         /* avvik ved kontroll gir en sak automatisk (systembeskrivelsen). Saken går til avdelingen som eier kontrollen, med rapportøren som den som registrerte. */
         if (fd.result !== 'Utført') {
           const dep = (S.depts || []).find(d => d.id === c.dept) || null, area = dep && (dep.areas || [])[0] || 'other';
@@ -6805,7 +6819,7 @@ function statusBar() {
   if (!S || CTX.masterMode || CTX.orgMode) return '';
   const o = opSt(), [l, t] = OPS[o.state] || OPS.open;
   return `<div class="opbar t-${t}" role="status" id="opBar"><span class="opbar-dot"></span><b>Landingsplassen: ${l}</b>
-    ${o.state !== 'open' ? `<span class="text-sm">${esc(o.reason || '')}${o.src ? ' ' + (o.src.kind === 'ekstern' ? pill(o.src.label || o.src.id, 'muted', 'nodot') : chipOpen(o.src.kind, o.src.id)) : ''} · siden ${fmtDT(o.since)}${o.by ? ' (' + esc(o.by) + ')' : ''}</span>` : o.since ? `<span class="text-sm muted">siden ${fmtDT(o.since)}</span>` : ''}
+    ${o.state === 'open' && o.ov && o.ov.why ? pill('Åpnet med overstyring', 'warn', 'nodot') : ''}${o.state !== 'open' ? `<span class="text-sm">${esc(o.reason || '')}${o.src ? ' ' + (o.src.kind === 'ekstern' ? pill(o.src.label || o.src.id, 'muted', 'nodot') : chipOpen(o.src.kind, o.src.id)) : ''} · siden ${fmtDT(o.since)}${o.by ? ' (' + esc(o.by) + ')' : ''}</span>` : o.since ? `<span class="text-sm muted">siden ${fmtDT(o.since)}</span>` : ''}
     <span class="flex-1"></span>${canOps() ? '<button type="button" class="btn btn-sm" data-opset="1">Endre status</button>' : ''}</div>`;
 }
 /* 1.42.0: stenging og gjenåpning på EASA-plass (ADR.OPS.B.100). Ved stenging: lufttrafikktjenesten og NOTAM (b)(1) og (b)(4).
@@ -6856,12 +6870,12 @@ function statusForm(pre = {}) {
     ${fld('Ny status', sel('opState', Object.entries(OPS).map(([k, v]) => [k, v[0]]), to0))}
     <div id="opClose" class="grid gap-4">${fld('Årsak', txt('opReason', pre.reason || '', 2), 'Hvilke restriksjoner, eller hvorfor den er stengt. Vises øverst på alle sider og i journalen.')}</div>
     ${isEasa() || isBsl() ? `${isEasa() ? `<div id="opCloseE">${opChecks(OPS_CLOSE, 'oc', false)}</div>` : ''}<div id="opB071"><fieldset class="fld"><legend class="fld-l">${isEasa() ? 'Stengte baner og taksebaner (ADR.OPS.B.071)' : 'Stengte baner og ubrukbare områder (BSL E 4-2 § 17–§ 19)'}</legend><div class="flex flex-col gap-1"><label class="check"><input type="checkbox" id="f-opPart" name="opPart"><span>${isEasa() ? 'Bane, taksebane eller deler av dem er stengt' : 'Rullebane, taksebane, deler av dem eller andre områder er stengt eller ubrukbare'}</span></label><div id="opB071L" class="flex flex-col gap-1">${opsCloseL().map(([k, l]) => `<label class="check"><input type="checkbox" name="cb:${k}"><span>${esc(l)}</span></label>`).join('')}</div></div></fieldset></div>` : ''}${lvpOn() ? `<div id="opLvp"><label class="check"><input type="checkbox" name="lv:lvp"><span>${esc(OPS_LVP[0][1])}</span></label></div>` : ''}
-    <div id="opOpen" class="grid gap-4">${fld('Undersøkelse', txt('opInv', '', 2), 'Hva er undersøkt før landingsplassen settes i drift igjen?')}${fld('Tiltak', txt('opAct', '', 2), 'Hvilke tiltak er gjort?')}${isEasa() && cur === 'closed' ? opChecks(OPS_REOPEN, 'or', true) : ''}</div>
+    <div id="opOpen" class="grid gap-4">${cur !== 'open' ? apningFelt(apningFunn(), 'opWhy') : ''}${fld('Undersøkelse', txt('opInv', '', 2), 'Hva er undersøkt før landingsplassen settes i drift igjen?')}${fld('Tiltak', txt('opAct', '', 2), 'Hvilke tiltak er gjort?')}${isEasa() && cur === 'closed' ? opChecks(OPS_REOPEN, 'or', true) : ''}</div>
     <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Lagre status</button></div></form>`, {narrow:true, onMount: b => {
       const mode = () => { const op = $('#f-opState', b).value === 'open', fromBad = cur !== 'open';
         $('#opClose', b).style.display = op ? 'none' : ''; $('#opOpen', b).style.display = op && fromBad ? '' : 'none'; if ($('#opCloseE', b)) $('#opCloseE', b).style.display = $('#f-opState', b).value === 'closed' ? '' : 'none';
         if ($('#opB071', b)) { $('#opB071', b).style.display = op ? 'none' : ''; $('#opB071L', b).style.display = $('#f-opPart', b).checked ? '' : 'none'; }
-        $('#f-opReason', b).required = !op; $('#f-opInv', b).required = op && fromBad; $('#f-opAct', b).required = op && fromBad; };
+        $('#f-opReason', b).required = !op; $('#f-opInv', b).required = op && fromBad; $('#f-opAct', b).required = op && fromBad; if ($('#f-opWhy', b)) $('#f-opWhy', b).required = op && fromBad; };
       $('#f-opState', b).addEventListener('change', mode); if ($('#f-opPart', b)) $('#f-opPart', b).addEventListener('change', mode); mode();
       $('#opForm', b).addEventListener('submit', e => { e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
         if (fd.opState === 'open' && cur === 'open') return toast('Landingsplassen er allerede i drift.');
@@ -6870,13 +6884,22 @@ function statusForm(pre = {}) {
         if (isEasa() && fd.opState === 'closed') OPS_CLOSE.forEach(([k]) => { if (fd['oc:' + k] === 'on') checks[k] = true; });
         if (fd['lv:lvp'] === 'on') checks.lvp = true;
         if ((isEasa() || isBsl()) && fd.opState !== 'open' && fd.opPart === 'on') { const miss = isEasa() ? b071Miss(fd) : bsl17Miss(fd); if (miss.length) return toast(`Bekreft merking og lys for det stengte området. Mangler: ${miss[0]}.`); opsCloseL().forEach(([k]) => { if (fd['cb:' + k] === 'on') checks[k] = true; }); }
-        setOpStatus(fd.opState, {reason:(fd.opReason || '').trim(), inv:(fd.opInv || '').trim(), act:(fd.opAct || '').trim(), src:fd.opState === 'open' ? null : (pre.src || null), checks}); closeModal(); render(); });
+        setOpStatus(fd.opState, {reason:(fd.opReason || '').trim(), inv:(fd.opInv || '').trim(), act:(fd.opAct || '').trim(), src:fd.opState === 'open' ? null : (pre.src || null), checks, ovWhy:fd.opState === 'open' && cur !== 'open' ? String(fd.opWhy || '').trim() : ''}); closeModal(); render(); });
     }});
 }
-function setOpStatus(state, {reason = '', inv = '', act = '', src = null, checks = {}} = {}) {
+/* 1.109.0: plassen settes i drift igjen mens en påkrevd kontroll er forfalt eller et avvik fra en kontroll er åpent (område 5, samme regler som på serveren). */
+function apningFunn() {
+  const out = (S.checks || []).filter(c => c.required && c.active !== false && !c.eventDriven && ckDays(c) != null && checkStatus(c).tone === 'crit').map(c => `påkrevd kontroll ${c.title} (${checkStatus(c).label.toLowerCase()})`);
+  const apne = (S.reports || []).filter(r => r.source === 'Kontroll' && r.status !== 'Lukket').map(r => r.id);
+  if (apne.length) out.push('åpent avvik fra kontroll: ' + apne.slice(0, 10).join(', '));
+  return out;
+}
+const apningFelt = (funn, id) => funn.length ? `<div class="notice warn text-sm"><b>Landingsplassen er ikke klar for drift etter styringssystemet.</b><ul style="margin:4px 0 0;padding-left:18px">${funn.map(x => `<li>${esc(cap1(x))}</li>`).join('')}</ul></div>
+  ${fld('Begrunnelse for å sette landingsplassen i drift likevel', txt(id, '', 3, 'placeholder="Hvorfor er det trygt å åpne nå, og hvordan følges det opp?"'), 'Dette er en bevisst overstyring. Den logges med navnet ditt, og Safety Manager får en oppgave.')}` : '';
+function setOpStatus(state, {reason = '', inv = '', act = '', src = null, checks = {}, ovWhy = ''} = {}) {
   const prev = opSt().state, ck = Object.keys(checks || {}), L = state === 'open' ? OPS_REOPEN : OPS_CLOSE, ckTxt = ck.length ? ' Bekreftet: ' + [...L, ...OPS_LVP, ...OPS_B071, ...OPS_BSL17].filter(([k]) => checks[k]).map(([, l]) => l.toLowerCase()).join('; ') + '.' : '';
-  S.opStatus = {state, reason:state === 'open' ? '' : reason, since:new Date().toISOString(), by:MY_NAME, src, ...(state === 'open' && prev !== 'open' ? {inv, act} : {}), ...(ck.length ? {checks} : {})};
-  jAdd('status', (state === 'open' ? `I drift${prev !== 'open' ? `. Undersøkelse: ${inv}. Tiltak: ${act}` : ''}` : `${OPS[state][0]}: ${reason}`) + ckTxt, src ? src.id : '');
+  S.opStatus = {state, reason:state === 'open' ? '' : reason, since:new Date().toISOString(), by:MY_NAME, src, ...(state === 'open' && prev !== 'open' ? {inv, act} : {}), ...(ck.length ? {checks} : {}), ...(ovWhy ? {ov:{why:ovWhy}} : {})};
+  jAdd('status', (state === 'open' ? `I drift${prev !== 'open' ? `. Undersøkelse: ${inv}. Tiltak: ${act}` : ''}` : `${OPS[state][0]}: ${reason}`) + ckTxt + (ovWhy ? ` Bevisst overstyring: ${ovWhy}` : ''), src ? src.id : '');
   save('Status for landingsplassen: ' + OPS[state][0], src ? src.id : '');
 }
 function opReportBtns(r) {
@@ -7014,17 +7037,18 @@ function workStep(w, to) {
   save('Arbeid ' + to.toLowerCase(), w.id); showWork(w.id); render();
 }
 function workDoneForm(w) {
-  const openC = (w.capa || []).filter(c => c.status !== 'Utført'), src = opSt().src, mine = opSt().state !== 'open' && src && src.kind === 'work' && src.id === w.id;
+  const openC = (w.capa || []).filter(c => c.status !== 'Utført'), src = opSt().src, mine = opSt().state !== 'open' && src && src.kind === 'work' && src.id === w.id, apnF = mine ? apningFunn() : [];
   openModal('Arbeidet er ferdig · ' + w.id, `<form id="wdForm" class="grid gap-4">
     ${openC.length ? `<div class="notice warn">${openC.length} tiltak er ikke utført.</div>` : ''}
     ${fld('Inspeksjon etter arbeidet', txt('wdNote', '', 3, 'required placeholder="Hva er kontrollert? F.eks. området ryddet, ingen FOD, merking og lys i orden."'))}
     <div class="flex flex-col gap-2"><label class="check"><input type="radio" name="wdOk" value="1" checked><span><b>Klar til bruk</b></span></label><label class="check"><input type="radio" name="wdOk" value="0"><span><b>Ikke klar</b> – må følges opp</span></label></div>
-    ${mine ? `<p class="text-sm">Landingsplassen er ${OPS[opSt().state][0].toLowerCase()} på grunn av arbeidet. Med «Klar til bruk» settes den i drift igjen, med inspeksjonen som undersøkelse.</p>` : ''}
+    ${mine ? `<p class="text-sm">Landingsplassen er ${OPS[opSt().state][0].toLowerCase()} på grunn av arbeidet. Med «Klar til bruk» settes den i drift igjen, med inspeksjonen som undersøkelse.</p>${apningFelt(apnF, 'wdWhy')}` : ''}
     <div class="flex justify-end gap-2"><button type="button" class="btn" data-open="work:${esc(w.id)}">Avbryt</button><button class="btn btn-primary">Registrer</button></div></form>`, {narrow:true, onMount: b => {
       $('#wdForm', b).addEventListener('submit', e => { e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target)), ok = fd.wdOk === '1', note = fd.wdNote.trim(), now = new Date().toISOString();
+        const why = String(fd.wdWhy || '').trim(); if (mine && ok && apnF.length && !why) return toast('Skriv en begrunnelse for å sette landingsplassen i drift likevel, eller velg «Ikke klar».');
         w.status = 'Ferdig'; w.doneAt = now; w.insp = {note, ok, by:MY_NAME, at:now};
         jAdd('arbeid', `Arbeid ferdig: ${w.title}. Inspeksjon: ${ok ? 'klar til bruk' : 'ikke klar'} – ${note}`, w.id);
-        if (mine && ok) { S.opStatus = {state:'open', reason:'', since:now, by:MY_NAME, src:null, inv:'Inspeksjon etter arbeid ' + w.id + ': ' + note, act:'Arbeidet er avsluttet' + ((w.capa || []).length ? `, ${(w.capa || []).filter(c => c.status === 'Utført').length} av ${w.capa.length} tiltak utført` : '')};
+        if (mine && ok) { S.opStatus = {state:'open', reason:'', since:now, by:MY_NAME, src:null, inv:'Inspeksjon etter arbeid ' + w.id + ': ' + note, act:'Arbeidet er avsluttet' + ((w.capa || []).length ? `, ${(w.capa || []).filter(c => c.status === 'Utført').length} av ${w.capa.length} tiltak utført` : ''), ...(apnF.length ? {ov:{why}} : {})};
           jAdd('status', `Åpnet etter arbeid ${w.id}. Inspeksjon: ${note}`, w.id); }
         save('Arbeid ferdig', w.id); showWork(w.id); render(); }); }});
 }
