@@ -1283,6 +1283,12 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await ap.click('[data-go="start"]'); await ap.click('[data-act="tilpass"]'); await ap.waitForSelector('#stLagre');
   await ap.click('#stL li:nth-child(2) [data-mv="-1"]'); await ap.click('#stLagre'); await ap.waitForTimeout(800);
   ok(await ap.evaluate(() => Array.isArray(S.user.start) && S.user.start[0].id === 'kalender'), 'Appen: startsiden tilpasses og lagres');
+  await ap.click('[data-go="mer"]'); await ap.click('button[data-go="hjelp"]'); await ap.waitForSelector('#hjSok', { timeout: 15000 });
+  ok(await ap.evaluate(() => !!document.querySelector('#hjBody [data-kap="app-start"]')), 'Appen: veiledningen for appen åpnes under Mer');
+  await ap.fill('#hjSok', 'meld fra'); await ap.waitForTimeout(300);
+  ok(await ap.locator('#hjTreff [data-act="veilGaTil"]').count() > 0 && await ap.isHidden('#hjBody'), 'Appen: søket i veiledningen gir treff');
+  await ap.locator('#hjTreff [data-act="veilGaTil"]').first().click(); await ap.waitForTimeout(300);
+  ok(await ap.isVisible('#hjBody') && await ap.isHidden('#hjTreff'), 'Appen: treffet åpner kapitlet');
   await ap.screenshot({ path: OUT + 'n-app-start.png' });
   // Heli-utgaven (1.12.0): plassen vises som helikopterplass i appen
   await ap.evaluate(() => { S.airports[S.aid].plasstype = 'heli'; S.view = 'start'; render(); });

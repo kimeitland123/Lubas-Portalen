@@ -39,5 +39,8 @@ jobs:
           printf '#!/bin/sh\nexec sudo /usr/bin/mariadb "$@"\n' > "$HOME/bin/mariadb"
           chmod +x "$HOME/bin/mariadb"
           echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Bygg portalen og veiledningene
+        # innhold/veiledninger.json lages av byggeskriptet og ligger ikke i git.
+        run: python3 bygg/bygg.py
       - name: Kjør testene
         run: bash test/kjor-tester.sh

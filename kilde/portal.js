@@ -360,6 +360,9 @@ const Store = {
   airportNames() { return this.b.airportNames ? this.b.airportNames() : Promise.resolve(Object.values(S.data.airports).filter(a => !a.archived).map(a => ({ id: a.id, name: a.name || a.id }))); },
   smsGet(aid) { return this.modGet('sms', aid); }, smsPatch(aid, p) { return this.modPatch('sms', aid, p); }, smsWatch(aid, cb) { return this.modWatch('sms', aid, cb); },
   feedbackList() { return this.b.feedbackList ? this.b.feedbackList() : Promise.resolve([]); }, feedbackAdd(f) { return this.b.feedbackAdd ? this.b.feedbackAdd(f) : Promise.reject({ code: 'unsupported', message: 'Tilbakemeldinger kan ikke lagres her.' }); }, feedbackSet(id, p) { return this.b.feedbackSet ? this.b.feedbackSet(id, p) : Promise.resolve(); },
+  /* 1.100.0: veiledningene og opplæringsvideoene hentes fra serveren. */
+  veiledning() { return this.b.veiledning ? this.b.veiledning() : Promise.reject({ code: 'unsupported', message: 'Veiledningene kan ikke hentes her.' }); },
+  veiledningVideo(id) { return this.b.veiledningVideo ? this.b.veiledningVideo(id) : Promise.reject({ code: 'unsupported', message: 'Videoen kan ikke hentes her.' }); },
   backupList() { return this.b.backupList ? this.b.backupList() : Promise.resolve([]); }, backupRead(n) { return this.b.backupRead ? this.b.backupRead(n) : Promise.resolve(null); },
 };
 
