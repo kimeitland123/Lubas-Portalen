@@ -313,6 +313,19 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
       S.checks = S.checks.filter(c => !/^Lokal kontroll /.test(c.title)); }, 400); })) : {};
   ok(onbNy.on && onbNy.paa.active === true && onbNy.paa.onb && onbNy.paa.onb.state === 'on' && onbNy.jr, 'Oppstart: en ny kontroll som krysses av for «I bruk», blir stående i bruk etter ny lasting, og valget står i journalen');
   ok(onbNy.av && onbNy.av.active === false && !onbNy.av.onb, 'Oppstart: en ny kontroll uten avkrysning venter på valg i oppstarten');
+  // Bytte av regelverk (Liam 14.12.2026): ny oppstartsrunde. Kontroller fra det gamle regelverket settes til ikke i bruk, det som fortsatt gjelder, står i bruk.
+  const regB = df ? await df.evaluate(() => { const k = JSON.parse(JSON.stringify(S)), naa = [...CTX.profile.regs].sort().join(',');
+    k.onboard = {startedAt:'2026-01-01', doneAt:'2026-01-02', doneBy:'Test'}; k.regelverk = naa === 'easa' ? 'mil' : 'easa';
+    k.checks.push({id:'k-gml-1', title:'Gammel kontroll', source:'lokal', fra:'sentral', active:true, onb:{state:'on', from:'2026-01-01'}, records:[{date:'2026-01-05', result:'Utført'}], intervalDays:30});
+    k.checks.push({id:'k-egen-1', title:'Egen kontroll', source:'lokal', active:true, records:[], intervalDays:30});
+    const j0 = (k.journal || []).length; ensureDepts(k); const f = id => k.checks.find(c => c.id === id) || {};
+    const r = {grunn:k.onboard.grunn, fra:k.onboard.fra, til:k.onboard.til, forrige:!!(k.onboard.forrige && k.onboard.forrige.doneAt), regelverk:k.regelverk === naa, gml:[f('k-gml-1').active, !!f('k-gml-1').onb, f('k-gml-1').fraRegelverk, (f('k-gml-1').records || []).length],
+      egen:[f('k-egen-1').active, f('k-egen-1').onb && f('k-egen-1').onb.state], jr:(k.journal || []).length === j0 + 1 && /Regelverket er endret fra .* til .*Ny oppstartsrunde/.test(k.journal[0].text) };
+    const j1 = k.journal.length; ensureDepts(k); r.engang = k.journal.length === j1 && k.onboard.grunn === 'regelverk';
+    const ny = JSON.parse(JSON.stringify(S)); delete ny.regelverk; ensureDepts(ny); r.forste = ny.regelverk === naa && !(ny.onboard && ny.onboard.grunn === 'regelverk'); return r; }) : {};
+  ok(regB.grunn === 'regelverk' && regB.regelverk && regB.forrige && regB.jr && regB.engang, 'Bytte av regelverk: ny oppstartsrunde med regelverket fra før i journalen, én gang ' + JSON.stringify(regB));
+  ok(regB.gml && regB.gml[0] === false && !regB.gml[1] && !!regB.gml[2] && regB.gml[3] === 1 && regB.egen[0] === true && regB.egen[1] === 'on', 'Bytte av regelverk: kontroller fra det gamle regelverket er ikke i bruk og venter på valg, registreringene står, og det som fortsatt gjelder, er i bruk');
+  ok(regB.forste, 'Bytte av regelverk: første gang lagres bare regelverket, uten ny runde');
   // Endringer og arbeid på EASA-plass (ADR.OR.B.040 og ADR.OPS.B.070)
   const chg = df ? await df.evaluate(() => { const c = {id:'END-T', step:'Risikovurdert', easaCat:'forhand', status:'Utkast'}; const o = {};
     o.f = chNext(c); c.parties = 'Lufttrafikktjenesten'; c.compliance = 'CS-ADR-DSN vurdert'; o.aff = chNext(c); c.affected = 'Vilkår 3 i sertifikatet'; o.ok = chNext(c);

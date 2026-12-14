@@ -25,6 +25,7 @@ Rettelser etter at testlisten for piloten ble gått gjennom på en lokal kopi av
 ## Bytte av regelverk
 
 - **Plassprofilen gikk tapt ved bytte.** Tok Master Admin bort BSL, ble konsesjon, flytyper, lufttrafikktjeneste og luftrutetrafikk slettet. Det samme gjaldt lavsikt og vinterbane for EASA, sivil flyplass for militær, og helikopterplass når EASA ble krysset av. Nå tas feltene vare på og kommer tilbake når regelverket krysses av igjen. Portalen fyller dem inn i skjemaet.
+- **Ny oppstartsrunde (Liam 14.12.2026).** Første gang Safety Manager åpner SMS etter et bytte, settes kontrollene fra det gamle regelverket til ikke i bruk. Nye kontroller og møteforum venter på valg i oppstartsveiviseren. Det som fortsatt gjelder, står i bruk. Registreringene står, og byttet føres i journalen. Første gang en plass åpnes i 1.99.1, lagres bare regelverket.
 - Testet i alle rekkefølger av BSL, EASA og militær, og med militær og BSL sammen. Saker, risikovurderinger, journal, oppgaver og avdelinger blir værende. Myndigheten følger regelverket. BSL og EASA sammen stoppes.
 
 ## Adresser
