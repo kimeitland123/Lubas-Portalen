@@ -119,6 +119,8 @@ Ta en stikkprøve. Hver modul skal åpne, lagre og vise henvisning til regelverk
 - [ ] Gjør det samme i en annen rekkefølge. Saker, risikovurderinger, journal og oppgaver er der etter hvert bytte.
 - [ ] Myndigheten følger regelverket: MLFM på militær plass, Luftfartstilsynet på EASA og BSL.
 - [ ] BSL og EASA sammen stoppes.
+- [ ] Åpne SMS som Safety Manager etter byttet. «Bytte av regelverk» vises på Min oversikt. Kontrollene fra det gamle regelverket er ikke i bruk, og journalen sier hva det er byttet fra og til.
+- [ ] Velg kontrollene i oppstartsveiviseren og trykk **Ta systemet i bruk**. Registreringene fra før står på kontrollene.
 
 ## 11. Skille mellom plasser og kunder
 
