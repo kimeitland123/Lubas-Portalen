@@ -675,8 +675,10 @@ function calcP() {
   /* uadm: fullmakten Administrator på plassen (rollemodellen 1.111.0). Styrer avdelinger, fagområder, stedfortredere og innsyn. */
   const uadm = U.role === 'mgmt' && UF.includes('opadm');
   const admin = U.role === 'admin', sm = UF.includes('smgr') || isDep('smgr'), full = !!U.full, adm = U.role === 'sm' || sm, op = false /* LPOS er tatt ut (1.13.0) */, lps = UF.includes('lpsjef') || isDep('lpsjef'), am = UF.includes('am') || isDep('am'), cmm = UF.includes('cmm') || isDep('cmm'), dlead = ledDepts().length > 0;
+  /* Rollemodellen 14.12.2026: de utpekte lederne (EASA), opplæringslederen og lederne for plasstjenesten, elektrotjenesten og brann og redning. */
+  const fn = f => UF.includes(f) || isDep(f), ops = fn('ops'), mnt = fn('mnt'), trm = fn('trm'), tjen = fn('lpt') || fn('el') || fn('lbr');
   const all = !!(curS() && U.id && (curS().seeAll || []).includes(U.id));
-  Object.assign(P, { uadm, admin, adm, sm, op, lps, am, cmm, dlead, full, lead: sm || op || lps || am || cmm || adm || dlead || full, seeAll: admin || sm || op || lps || am || cmm || adm || full || all || U.role === 'reader', readAll: admin || all || U.role === 'reader' });
+  Object.assign(P, { uadm, admin, adm, sm, op, lps, am, cmm, ops, mnt, trm, tjen, dlead, full, lead: sm || op || lps || am || cmm || ops || mnt || trm || tjen || adm || dlead || full, seeAll: admin || sm || op || lps || am || cmm || ops || mnt || adm || full || all || U.role === 'reader', readAll: admin || all || U.role === 'reader' });
 }
 calcP();
 const FUNC_NAMES = { smgr: 'Safety Manager', lpsjef: 'Landingsplassjef' };
@@ -1105,7 +1107,10 @@ const roleInUse = r => !!r && (CORE_ROLES.has(r.key) || holdersOf(r.id).length >
 const rolesInUse = () => (S.roles || []).filter(roleInUse);
 const roleById = id => S.roles.find(r => r.id === id);
 /* Hvem som har en rolle: brukerne som er satt på rollen i avdelingen (Organisasjon eller brukerskjemaet). */
-const holdersOf = id => id === AIRSIDE_ROLE.id ? airsideHolders() : id === 'c-e-alle' ? (CTX.people || []).map(p => p.id) : [...new Set((S.depts || []).flatMap(d => (d.duties || []).filter(u => u.id === id).flatMap(u => u.holders || [])))];
+/* Rollemodellen 14.12.2026: rollen gis også som funksjon på plassen. Den som har funksjonen (eller er stedfortreder for den), har oppgavene til rollen. Samme regel som Innsyn::meg på serveren. */
+const FUNC_ROLLE = { smgr: 'c-sm', lpsjef: 'c-lps', am: 'c-am', cmm: 'c-cmm', ops: 'c-ops', mnt: 'c-mnt', trm: 'c-trm', lpt: 'c-lpt', el: 'c-el', lbr: 'c-lbr' };
+const funcHolders = id => { const f = Object.keys(FUNC_ROLLE).find(k => FUNC_ROLLE[k] === id); if (!f) return []; const o = (CTX.people || []).filter(p => (p.funcs || []).includes(f)).map(p => p.id), d = funcDep(f); return d ? [...o, d] : o; };
+const holdersOf = id => id === AIRSIDE_ROLE.id ? airsideHolders() : id === 'c-e-alle' ? (CTX.people || []).map(p => p.id) : [...new Set([...(S.depts || []).flatMap(d => (d.duties || []).filter(u => u.id === id).flatMap(u => u.holders || [])), ...funcHolders(id)])];
 /* alle i avdelinger merket airside (leder, stedfortreder, medlemmer og rolleinnehavere). */
 const airsideHolders = () => [...new Set((S.depts || []).filter(d => d.airside).flatMap(d => [d.leader, d.deputy, ...(d.members || []), ...(d.duties || []).flatMap(u => u.holders || [])]).filter(Boolean))];
 const peopleIn = r => r ? holdersOf(r.id).map(id => (CTX.people || []).find(p => p.id === id)).filter(Boolean) : [];
@@ -1319,17 +1324,21 @@ const FULL_VIEWS = {...VIEWS};
 const MENU_ORDER = [['oversikt', 'Min oversikt'], ['kalender', 'Kalender'], ['bilde', 'Sikkerhetsbilde'], ['rapporter', 'Saker'], ['risiko', 'Risiko'], ['endringer', 'Endringer'], ['sikring', 'Kontroller'], ['komiteer', 'Møter'],
   ['arbeid', 'Arbeid'], ['journal', 'Journal'], ['revisjoner', 'Revisjoner'], ['laering', 'Sikkerhetsmeldinger'], ['organisasjon', 'Organisasjon og kompetanse'], ['produkter', 'Rapporter'], ['oppsett', 'SMS-oppsett']];
 /* Rollemodellen (Liam 14.12.2026, LuBaS 1.111.0): menyen følger ansvaret. Safety Manager, ledelse uten rolle, Full SMS-meny og lesetilgang ser hele SMS.
-   Landingsplassjef, ansvarlig leder, leder for samsvarsovervåking og avdelingsleder ser sidene for sine oppgaver. Har en person flere roller, vises alle sidene.
+   Landingsplassjef, ansvarlig leder, leder for samsvarsovervåking, de utpekte lederne, opplæringslederen, tjenestelederne og avdelingsleder ser sidene for sine oppgaver. Har en person flere roller, vises alle sidene.
    Bruker ser Min oversikt og Kalender. Alt som krever handling, kommer til Min oversikt. Serveren sjekker hva hver rolle kan lese og endre. */
 const ROLE_MENU = {
   lps: ['oversikt', 'kalender', 'bilde', 'rapporter', 'risiko', 'endringer', 'komiteer', 'produkter'],
   am: ['oversikt', 'kalender', 'bilde', 'risiko', 'endringer', 'komiteer', 'produkter'],
   cmm: ['oversikt', 'kalender', 'revisjoner', 'rapporter', 'produkter'],
+  ops: ['oversikt', 'kalender', 'bilde', 'rapporter', 'risiko', 'endringer', 'sikring', 'arbeid', 'journal', 'komiteer', 'produkter'],
+  mnt: ['oversikt', 'kalender', 'bilde', 'rapporter', 'risiko', 'endringer', 'sikring', 'arbeid', 'journal', 'komiteer', 'produkter'],
+  trm: ['oversikt', 'kalender', 'organisasjon', 'produkter'],
+  tjen: ['oversikt', 'kalender', 'rapporter', 'sikring', 'arbeid', 'journal', 'organisasjon'],
   dlead: ['oversikt', 'kalender', 'rapporter', 'sikring', 'organisasjon']
 };
 function roleViews() {
   const full = {...FULL_VIEWS, oversikt:['Min oversikt','01']}, pick = ks => Object.fromEntries([...new Set(ks)].map(k => [k, full[k]]));
-  const ledelse = U.role === 'mgmt' && !P.lps && !P.am && !P.cmm;
+  const ledelse = U.role === 'mgmt' && !['lps', 'am', 'cmm', 'ops', 'mnt', 'trm', 'tjen'].some(k => P[k]);
   if (P.sm || P.op || P.adm || P.full || P.readAll || ledelse) return full;
   return pick(['oversikt', 'kalender', ...Object.keys(ROLE_MENU).filter(k => P[k]).flatMap(k => ROLE_MENU[k])]);
 }
@@ -1636,10 +1645,10 @@ document.addEventListener('change', e => {
 function viewOrgOverview() {
   const ppl = CTX.people || [];
   const fRow = f => { const who = ppl.filter(p => (p.funcs || []).includes(f)).map(p => p.name), id = (S.deputies || {})[f], per = (S.deputiesP || {})[f];
-    return `<tr><td class="font-semibold">${FUNC_NAMES[f]}</td><td>${who.length ? esc(who.join(', ')) : '<span style="color:var(--warn)">Ingen har funksjonen</span>'}</td><td>${id ? `${esc(personName(id))} ${depBadge(id, per)}` : '<span class="muted">—</span>'}</td></tr>`; };
+    return `<tr><td class="font-semibold">${esc((CTX.funcLabels || {})[f] || FUNC_NAMES[f] || f)}</td><td>${who.length ? esc(who.join(', ')) : '<span style="color:var(--warn)">Ingen har funksjonen</span>'}</td><td>${id ? `${esc(personName(id))} ${depBadge(id, per)}` : '<span class="muted">—</span>'}</td></tr>`; };
   return orgHead('oversikt', (P.uadm || P.dlead) && BR && BR.openUsers ? '<button type="button" class="btn btn-primary" data-openusers="avd">Endre under Brukere og organisasjon</button>' : '') +
   `<section class="panel mb-4"><div class="panel-head"><h2>Ledelse</h2><span class="text-xs muted">Ledelsesfunksjoner og stedfortredere</span></div>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Funksjon</th><th>Hvem</th><th>Stedfortreder</th></tr></thead><tbody>${['lpsjef', 'smgr'].map(fRow).join('')}</tbody></table></div></section>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Funksjon</th><th>Hvem</th><th>Stedfortreder</th></tr></thead><tbody>${['lpsjef', 'smgr', ...['am', 'cmm', 'ops', 'mnt', 'trm', 'lpt', 'el', 'lbr'].filter(hasFunc)].map(fRow).join('')}</tbody></table></div></section>
   <section class="panel"><div class="panel-head"><h2>Avdelinger</h2><span class="text-xs muted">Leder, stedfortreder, roller og medlemmer</span></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Avdeling</th><th>Leder</th><th>Stedfortreder</th><th>Roller</th><th>Medlemmer</th><th>Fagområder</th></tr></thead><tbody>
     ${S.depts.map(d => `<tr><td class="font-semibold" style="min-width:160px">${esc(d.name)}</td><td>${d.leader ? esc(personName(d.leader)) : `<span style="color:var(--warn)">${d.mgmt ? 'Ingen landingsplassjef' : 'Ingen leder'}</span>`}</td>
@@ -2990,7 +2999,9 @@ function printMR(y) {
 const MAPPE_DELER = [['policy', 'Sikkerhetspolicy'], ['org', 'Organisasjon og roller'], ['komp', 'Kompetanse'], ['fare', 'Fareregister'], ['maal', 'Sikkerhetsmål'], ['mr', 'Siste ledelsens gjennomgang'], ['funn', 'Åpne funn og avvik fra krav'], ['krav', 'Kravregister med bevis'], ['dok', 'Gjeldende dokumenter']];
 function mappeOrg() {
   const pr = CTX.profile || {}, ppl = CTX.people || [], lbl = CTX.funcLabels || FUNC_NAMES;
-  const funcs = ['lpsjef', 'smgr', ...(pr.easa ? ['am', 'cmm'] : [])];
+  /* Rollemodellen 14.12.2026: de utpekte lederne og opplæringslederen på EASA-plass, tjenestelederne på BSL-plass og der plassen har valgt dem. */
+  const harF = f => ppl.some(p => (p.funcs || []).includes(f));
+  const funcs = ['lpsjef', 'smgr', ...(pr.easa ? ['am', 'cmm', 'ops', 'mnt', 'trm'] : pr.bsl ? ['am'] : []), ...['lpt', 'el', 'lbr'].filter(f => pr.bsl || harF(f))];
   const fRow = f => { const who = ppl.filter(p => (p.funcs || []).includes(f)).map(p => p.name), dep = (S.deputies || {})[f]; return [esc(lbl[f] || FUNC_NAMES[f] || f), who.length ? esc(who.join(', ')) : '<b>Ingen har funksjonen</b>', dep ? esc(personName(dep)) : '—']; };
   return `<h3>Ledelse</h3>${smPrintLine()}${tbl(['Funksjon', 'Hvem', 'Stedfortreder'], funcs.map(fRow))}
     <h3>Leverandører og innleide tjenester</h3>${tbl(['Leverandør', 'Leverer', 'Godkjenning', 'Ansvarlig', 'Neste evaluering', 'Merknader'], supAll().filter(x => x.active !== false).map(x => [esc(x.name), esc(x.service || ''), x.certified ? esc(x.approval || 'Godkjent') + (x.approvalTo ? ' til ' + fmtD(x.approvalTo) : '') : 'Under plassens godkjenning', whoText(x.owner) || '—', fmtD(x.nextEval) || '—', supIssues(x).map(([t]) => esc(t)).join('<br>') || 'I orden']))}

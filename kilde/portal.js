@@ -106,9 +106,13 @@ const AuditLog = {
   list(n) { return Api.call('logList', { limit: n || 100 }); }
 };
 /* Funksjoner (nominerte roller) gis i tillegg til tilgangsrollen. Safety Manager er tilgangsrollen «sm». */
-const FUNC_LABEL = { smgr: 'Safety Manager', lpsjef: 'Landingsplassjef', am: 'Ansvarlig leder (Accountable Manager)', cmm: 'Leder for samsvarsovervåking (Compliance Monitoring Manager)', opadm: 'Administrator' };
+const FUNC_LABEL = { smgr: 'Safety Manager', lpsjef: 'Landingsplassjef', am: 'Ansvarlig leder (Accountable Manager)', cmm: 'Leder for samsvarsovervåking (Compliance Monitoring Manager)', opadm: 'Administrator',
+  ops: 'Leder for operative tjenester (Operational Services Manager)', mnt: 'Leder for vedlikehold (Maintenance Manager)', trm: 'Opplæringsleder (Training Manager)',
+  lpt: 'Leder for plasstjenesten', el: 'Leder for elektrotjenesten', lbr: 'Leder for brann og redning' };
 /* Ansvarlig leder og leder for samsvarsovervåking finnes bare på EASA-sertifiserte landingsplasser. */
-const EASA_FUNCS = ['am', 'cmm'];
+const EASA_FUNCS = ['am', 'cmm', 'ops', 'mnt', 'trm'];
+/* Rollemodellen 14.12.2026 (Liam): lederne for plasstjenesten, elektrotjenesten og brann og redning er BSL-roller. På EASA-plasser kan de velges som plassens egne roller. */
+const TJENESTE_FUNCS = ['lpt', 'el', 'lbr'];
 const anyEasa = () => Object.values(S.data.airports || {}).some(a => apProf(a).easa);
 const anyBsl = () => Object.values(S.data.airports || {}).some(a => apProf(a).bsl);
 /* BSL-plass: flyplassjef bruker funksjonen landingsplassjef, og ansvarlig leder bruker samme funksjon som på EASA-plass. */
@@ -116,10 +120,10 @@ const anyBsl = () => Object.values(S.data.airports || {}).some(a => apProf(a).bs
 /* Funksjonene på én plass følger plassens profil (punkt 3): militær har landingsplassjef, EASA ansvarlig leder og CMM, BSL flyplassjef og ansvarlig leder.
    Safety Manager finnes overalt. En funksjon personen allerede har, vises alltid, så den kan tas bort. */
 const funcEntriesAt = (sel, aid) => { const a = (S.data.airports || {})[aid]; if (!a) return funcEntries(sel); const p = apProf(a), has = k => (sel || []).includes(k);
-  const ok = { smgr: true, lpsjef: p.mil || p.bsl, am: p.easa || p.bsl, cmm: p.easa, opadm: S.role.canAdmin || effFuncs(ME(), aid).includes('opadm') };
+  const ok = { smgr: true, lpsjef: p.mil || p.bsl, am: p.easa || p.bsl, cmm: p.easa, ops: p.easa, mnt: p.easa, trm: p.easa, lpt: p.easa || p.bsl, el: p.easa || p.bsl, lbr: p.easa || p.bsl, opadm: S.role.canAdmin || effFuncs(ME(), aid).includes('opadm') };
   return Object.entries(FUNC_LABEL).filter(([k]) => ok[k] || has(k))
     .map(([k, l]) => k === 'lpsjef' && p.bsl ? [k, p.mil ? 'Landingsplassjef / flyplassjef' : 'Flyplassjef'] : k === 'am' && p.bsl && !p.easa ? [k, 'Ansvarlig leder'] : [k, l]); };
-const funcEntries = sel => Object.entries(FUNC_LABEL).filter(([k]) => (k !== 'opadm' || S.role.canAdmin || (ME() && (ME().airportIds || []).some(x => effFuncs(ME(), x).includes('opadm'))) || (sel || []).includes(k))).filter(([k]) => !EASA_FUNCS.includes(k) || anyEasa() || (k === 'am' && anyBsl()) || (sel || []).includes(k))
+const funcEntries = sel => Object.entries(FUNC_LABEL).filter(([k]) => (k !== 'opadm' || S.role.canAdmin || (ME() && (ME().airportIds || []).some(x => effFuncs(ME(), x).includes('opadm'))) || (sel || []).includes(k))).filter(([k]) => !EASA_FUNCS.includes(k) || anyEasa() || (k === 'am' && anyBsl()) || (sel || []).includes(k)).filter(([k]) => !TJENESTE_FUNCS.includes(k) || anyEasa() || anyBsl() || (sel || []).includes(k))
   .map(([k, l]) => anyBsl() && k === 'lpsjef' ? [k, l + ' / flyplassjef'] : anyBsl() && k === 'am' ? [k, anyEasa() ? l : 'Ansvarlig leder'] : [k, l]);
 /* Rollen «sm» heter nå Lokal administrator, og Safety Manager er en funksjon. Brukere fra før endringen (uten fv) som hadde rollen, får funksjonen. */
 /* Rollene gjelder per landingsplass (funcsAt). Uten landingsplass gis alle rollene personen har et sted, til menyer og visning. Serveren sjekker rollen på plassen. */
@@ -461,7 +465,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.111.0 (testfase)';
+const VER = 'LuBaS 1.112.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */

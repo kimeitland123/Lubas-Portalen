@@ -53,6 +53,10 @@ final class Brukeradmin {
       $nye = array_diff($f, array_values($for[$a] ?? []));
       if (in_array('cmm', $nye, true) && !$p['easa']) feil('invalid', "Leder for samsvarsovervåking (Compliance Monitoring Manager) finnes bare på EASA-sertifiserte plasser. $navn er ikke EASA-sertifisert.");
       if (in_array('am', $nye, true) && !$p['easa'] && !$p['bsl']) feil('invalid', "Ansvarlig leder finnes bare på EASA-sertifiserte plasser og plasser med nasjonal godkjenning (BSL). På $navn er landingsplassjefen øverste leder (forskriften § 6).");
+      /* Rollemodellen 14.12.2026 (Liam): de utpekte lederne i ADR.OR.D.015(b) og opplæringslederen finnes bare på EASA-plasser.
+         Lederne for plasstjenesten, elektrotjenesten og brann og redning er BSL-roller. På EASA-plasser kan de velges som plassens egne roller. */
+      foreach (['ops', 'mnt', 'trm'] as $x) if (in_array($x, $nye, true) && !$p['easa']) feil('invalid', Brukere::FUNCS[$x] . " finnes bare på EASA-sertifiserte plasser. $navn er ikke EASA-sertifisert.");
+      foreach (['lpt', 'el', 'lbr'] as $x) if (in_array($x, $nye, true) && !$p['easa'] && !$p['bsl']) feil('invalid', Brukere::FUNCS[$x] . " finnes bare på plasser med nasjonal godkjenning (BSL) og EASA-sertifiserte plasser. $navn har ingen av dem.");
     }
     /* K10: en rolle registreres med henvisning til dokumentet der den er utpekt (manual, utnevnelse eller bestilling). */
     if ($ny && trim((string)felt($b, 'henvisning', '')) === '') feil('invalid', 'Skriv hvilket dokument rollen er utpekt i, for eksempel «Flyplassmanual kap. 1.3».');

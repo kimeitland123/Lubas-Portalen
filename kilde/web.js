@@ -1030,7 +1030,13 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.111.0 (testfase)', date: '14.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.112.0 (testfase)', date: '14.12.2026', items: [
+  'Nye roller på EASA-plasser: leder for operative tjenester, leder for vedlikehold og opplæringsleder. Hver rolle har egen meny med sine oppgaver.',
+  'Nye roller på BSL-plasser: leder for plasstjenesten, leder for elektrotjenesten og leder for brann og redning. EASA-plasser kan velge dem som egne roller.',
+  'Den som har en rolle, får oppgavene til rollen automatisk. Rollen trenger ikke settes som særskilt ansvar i en avdeling i tillegg.',
+  'Opplæringslederen styrer opplæringen sammen med Safety Manager.',
+  'Tilsynsmappen og organisasjonsoversikten viser de nye rollene.'
+] }, { v: 'LuBaS 1.111.0 (testfase)', date: '14.12.2026', items: [
   'Ny rollemodell: Administrator er en egen fullmakt på plassen. Administrator oppretter brukere, gir roller og styrer avdelinger, fagområder og stedfortredere. Alle som var Safety Manager, har fått fullmakten, så ingen har mistet noe.',
   'Safety Manager har bare SMS-oppgavene, med mindre personen også er Administrator. Frister, eskalering og indikatorer ligger under Styring → SMS-oppsett.',
   'Menyen følger rollen. Landingsplassjef, ansvarlig leder, leder for samsvarsovervåking og avdelingsleder ser sidene for sine oppgaver. Ledelse uten rolle ser hele SMS.',

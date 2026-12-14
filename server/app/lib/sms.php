@@ -302,10 +302,12 @@ final class Sms {
    så sakene aldri sendes til nettleseren. */
 final class Innsyn {
   /* Innsyn i alle saker: lesetilgang, Full SMS-meny, ledelsesfunksjonene (også som stedfortreder) og de Safety Manager har gitt «se alle saker». */
+  /* Rollemodellen 14.12.2026: de utpekte lederne for operative tjenester og vedlikehold har ansvar for hele driften og ser alle saker. */
+  const SER_ALT = ['smgr', 'lpsjef', 'am', 'cmm', 'ops', 'mnt'];
   public static function serAlt(array $u, string $aid, $reg): bool {
     if (in_array($u['rolle'], ['reader', 'admin'], true) || Tilgang::hasFull($u)) return true;
     $f = Roller::paa($u, $aid);
-    foreach (['smgr', 'lpsjef', 'am', 'cmm'] as $x) if (in_array($x, $f, true) || Tilgang::stedfortreder($u['id'], $x, $reg)) return true;
+    foreach (self::SER_ALT as $x) if (in_array($x, $f, true) || Tilgang::stedfortreder($u['id'], $x, $reg)) return true;
     return in_array($u['id'], (array)felt($reg, 'seeAll', []), true);
   }
   private static function aktiv($d): bool { $t = idag(); return ((string)felt($d, 'deputyFrom', '') === '' || felt($d, 'deputyFrom') <= $t) && ((string)felt($d, 'deputyTo', '') === '' || felt($d, 'deputyTo') >= $t); }
@@ -325,7 +327,9 @@ final class Innsyn {
         if ($id === 'c-airside') { if (felt($d, 'airside') && (felt($d, 'leader') === $uid || felt($d, 'deputy') === $uid || in_array($uid, self::holdere($d), true))) return true; continue; }
         foreach ((array)felt($d, 'duties', []) as $x) if (er_obj($x) && felt($x, 'id') === $id && in_array($uid, (array)felt($x, 'holders', []), true)) return true;
       }
-      return false;
+      /* Rollemodellen 14.12.2026: den som har rollen som funksjon på plassen (eller er stedfortreder for den), har også oppgavene til rollen. */
+      $f = array_search($id, Rollekombinasjoner::FUNC_ROLLE, true);
+      return $f !== false && (in_array($f, Roller::paa($u, $aid), true) || Tilgang::stedfortreder($uid, $f, $reg));
     }
     if ($t === 'd') { $d = self::avd($reg, $id); return $d !== null && (self::leder($d, $uid) || in_array($uid, self::holdere($d), true)); }
     foreach ($id === '*' ? array_filter($depts, fn($d) => !felt($d, 'mgmt')) : [self::avd($reg, $id)] as $d) if (self::leder($d, $uid)) return true;
@@ -433,7 +437,9 @@ final class Skrivetilgang {
      - Status: den som har vakten på en helikopterplass, kan endre status. Den som registrerte et arbeid som stengte eller begrenset plassen,
        kan sette plassen i drift igjen når arbeidet meldes ferdig og klart til bruk (samme regel som i SMS).
      - Sektorene: bare ledelsen. */
-  const LED_FUNK = ['smgr', 'lpsjef', 'am', 'cmm'];
+  /* Rollemodellen 14.12.2026: lederne for operative tjenester, vedlikehold, plasstjenesten, elektrotjenesten og brann og redning
+     har ansvar for driften og endrer status for plassen. */
+  const LED_FUNK = ['smgr', 'lpsjef', 'am', 'cmm', 'ops', 'mnt', 'lpt', 'el', 'lbr'];
   private static function ledFunk(array $u, string $aid, $reg): bool {
     if (array_intersect(Roller::paa($u, $aid), self::LED_FUNK)) return true;
     foreach (self::LED_FUNK as $f) if (Tilgang::stedfortreder((string)$u['id'], $f, $reg)) return true;

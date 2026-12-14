@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 final class Opplaering {
   const KANALER = ['portal', 'app'];
-  const GJELDER = ['alle', 'skriv', 'les', 'leder', 'ledelse', 'sm', 'lps', 'am', 'cmm'];
+  const GJELDER = ['alle', 'skriv', 'les', 'leder', 'ledelse', 'sm', 'lps', 'am', 'cmm', 'ops', 'mnt', 'trm', 'lpt', 'el', 'lbr'];
   const INTERVALL_EASA = 24;
   const MAKS_INTERVALL = 60;
   const KRAV_ID = '/^[A-Za-z0-9][A-Za-z0-9:_-]{0,79}$/';
@@ -75,7 +75,7 @@ final class Opplaering {
     if ($u['rolle'] === 'reader') $h['les'] = true;
     if (Tilgang::smAt($u, $aid)) $h['sm'] = $h['ledelse'] = true;
     if ($u['rolle'] === 'mgmt' || Tilgang::hasFull($u)) $h['ledelse'] = true;
-    foreach (['lpsjef' => 'lps', 'am' => 'am', 'cmm' => 'cmm'] as $k => $v) if (in_array($k, $f, true)) $h[$v] = true;
+    foreach (['lpsjef' => 'lps', 'am' => 'am', 'cmm' => 'cmm', 'ops' => 'ops', 'mnt' => 'mnt', 'trm' => 'trm', 'lpt' => 'lpt', 'el' => 'el', 'lbr' => 'lbr'] as $k => $v) if (in_array($k, $f, true)) $h[$v] = true;
     foreach ((array)$depts as $d) {
       if (self::lederAv($d, $u['id'])) $h['leder'] = true;
       if (self::iAvdeling($d, $u['id']) && is_string(felt($d, 'id'))) $h['dept:' . $d->id] = true;
@@ -124,12 +124,14 @@ final class Opplaering {
     return ['intervall' => max(0, min(self::MAKS_INTERVALL, $iv)), 'av' => $av, 'krav' => $krav, 'easa' => $easa, 'endret' => $d['endret'] ?? null, 'endretAv' => $d['endretAv'] ?? null];
   }
 
-  private static function styrer(array $u, string $aid): bool { return Tilgang::kanSkrive($u, $aid) && (Tilgang::smAt($u, $aid) || Tilgang::hasFull($u)); }
+  /* Rollemodellen 14.12.2026: opplæringslederen (Training Manager) styrer opplæringen sammen med Safety Manager. */
+  private static function trm(array $u, string $aid): bool { return $u['rolle'] === 'mgmt' && in_array('trm', Roller::paa($u, $aid), true); }
+  private static function styrer(array $u, string $aid): bool { return Tilgang::kanSkrive($u, $aid) && (Tilgang::smAt($u, $aid) || self::trm($u, $aid) || Tilgang::hasFull($u)); }
   private static function ledelse(array $u, string $aid): bool { return Tilgang::kanLese($u, $aid) && (Tilgang::smAt($u, $aid) || Tilgang::isMgmtAt($u, $aid) || Tilgang::hasFull($u)); }
 
   public static function settOppsett(array $me, string $aid, $intervall, $av, $krav = []): array {
     Tilgang::krevLese($me, $aid);
-    if (!self::styrer($me, $aid)) nekt('Bare Safety Manager endrer oppsettet for opplæringen.');
+    if (!self::styrer($me, $aid)) nekt('Bare Safety Manager og opplæringslederen endrer oppsettet for opplæringen.');
     if (!is_int($intervall) || $intervall < 0 || $intervall > self::MAKS_INTERVALL) feil('invalid', 'Intervallet er fra 0 til ' . self::MAKS_INTERVALL . ' måneder.');
     $o = self::oppsett($aid);
     if ($o['easa'] && ($intervall < 1 || $intervall > self::INTERVALL_EASA)) feil('invalid', 'På en EASA-sertifisert plass er intervallet høyst 24 måneder (ADR.OR.D.017(f)(1)).');
@@ -170,7 +172,7 @@ final class Opplaering {
   /** De lokale opplæringene med riktige svar, til Safety Manager som redigerer dem. */
   public static function lokaleRediger(array $me, string $aid): array {
     Tilgang::krevLese($me, $aid);
-    if (!self::styrer($me, $aid)) nekt('Bare Safety Manager lager og endrer lokale opplæringer.');
+    if (!self::styrer($me, $aid)) nekt('Bare Safety Manager og opplæringslederen lager og endrer lokale opplæringer.');
     $ut = []; foreach (self::lokale($aid, true) as $m) $ut[] = ['id' => $m['id'], 'tittel' => $m['tittel'], 'innhold' => (string)($m['innhold'] ?? ''), 'versjon' => $m['versjon'], 'gjelder' => $m['gjelder'], 'krav' => $m['krav'],
       'videoRef' => $m['videoRef'], 'vakt' => !empty($m['vakt']), 'arkivert' => $m['arkivert'], 'sporsmal' => array_map(fn($q) => ['id' => $q['id'], 'tekst' => $q['tekst'], 'valg' => $q['valg'], 'riktig' => $q['riktig']], $m['sporsmal'])];
     return $ut;
@@ -179,7 +181,7 @@ final class Opplaering {
   /** Lager eller endrer en lokal opplæring. En endring av teksten, spørsmålene eller videoen gir ny versjon. kreverNy = alle må ta den på nytt. */
   public static function lagreLokal(array $me, string $aid, $x): array {
     Tilgang::krevSkrive($me, $aid);
-    if (!self::styrer($me, $aid)) nekt('Bare Safety Manager lager og endrer lokale opplæringer.');
+    if (!self::styrer($me, $aid)) nekt('Bare Safety Manager og opplæringslederen lager og endrer lokale opplæringer.');
     if (!er_obj($x)) feil('invalid', 'Opplæringen mangler.');
     $id = felt($x, 'id'); if ($id !== null && (!is_string($id) || !preg_match('/^lok-[a-z0-9]{1,30}$/', $id))) feil('invalid', 'Ugyldig opplæring.');
     $tittel = self::tekst($x, 'tittel', 120); $innhold = self::tekst($x, 'innhold', 6000, false);

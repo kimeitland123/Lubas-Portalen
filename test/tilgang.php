@@ -1071,6 +1071,20 @@ T::nektet($adm, 'userCreate', ['b' => ['email' => 'cmm.bsl@test.no', 'name' => '
 T::tillatt($adm, 'userCreate', ['b' => ['email' => 'am.bsl@test.no', 'name' => 'Am Bsl', 'role' => 'mgmt', 'airportIds' => ['lp-d'], 'funcs' => ['am'], 'henvisning' => 'Test']], 'BSL-plass: ansvarlig leder kan gis');
 T::tillatt($adm, 'userCreate', ['b' => ['email' => 'cmm.c@test.no', 'name' => 'Cmm Charlie', 'role' => 'mgmt', 'airportIds' => ['lp-c'], 'funcs' => ['cmm'], 'henvisning' => 'Test']], 'militær og EASA: leder for samsvarsovervåking kan gis');
 
+echo "== Regelverksrollene følger profilen (rollemodellen 14.12.2026)\n";
+$rolle = fn(string $e, string $aid, array $f) => ['b' => ['email' => $e, 'name' => 'Rolle ' . $aid, 'role' => 'mgmt', 'airportIds' => [$aid], 'funcs' => $f, 'henvisning' => 'Test']];
+foreach (['ops' => 'operative tjenester', 'mnt' => 'vedlikehold', 'trm' => 'opplæringsleder'] as $f => $navn) {
+  T::nektet($adm, 'userCreate', $rolle("$f.mil@test.no", 'lp-a', [$f]), "militær plass: $navn kan ikke gis", 400);
+  T::nektet($adm, 'userCreate', $rolle("$f.bsl@test.no", 'lp-d', [$f]), "BSL-plass: $navn kan ikke gis", 400);
+}
+T::tillatt($adm, 'userCreate', $rolle('ops.b@test.no', 'lp-b', ['ops']), 'EASA: leder for operative tjenester kan gis');
+T::tillatt($adm, 'userCreate', $rolle('mnt.b@test.no', 'lp-b', ['mnt']), 'EASA: leder for vedlikehold kan gis som egen rolle');
+foreach (['lpt' => 'plasstjenesten', 'el' => 'elektrotjenesten', 'lbr' => 'brann og redning'] as $f => $navn) {
+  T::nektet($adm, 'userCreate', $rolle("$f.mil@test.no", 'lp-a', [$f]), "bare militær: leder for $navn kan ikke gis", 400);
+  T::tillatt($adm, 'userCreate', $rolle("$f.bsl@test.no", 'lp-d', [$f]), "BSL-plass: leder for $navn kan gis");
+  T::tillatt($adm, 'userCreate', $rolle("$f.easa@test.no", 'lp-b', [$f]), "EASA: leder for $navn kan velges som plassens egen rolle");
+}
+
 echo "== Bytte av regelverk tar vare på feltene i plassprofilen (pilottest 14.12.2026)\n";
 $hent = fn($id) => $adm->kall('start')->airports->{$id};
 $send = function ($a, array $reg, array $ekstra = []) use ($adm, $best) { $a = json_decode(json_encode($a)); $a->regelverk = $reg; unset($a->mil, $a->easa); foreach ($ekstra as $k => $v) $a->$k = $v; $a->bestilling = $best;

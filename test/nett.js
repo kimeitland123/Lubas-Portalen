@@ -275,6 +275,8 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   pw.dsm = await mk('dsm@test.no', 'Dina Delta', 'mgmt', [delta.id], ['smgr']);
   pw.esm = await mk('esm@test.no', 'Erik Echo', 'mgmt', [echo.id], ['smgr']);
   pw.dam = await mk('dam@test.no', 'Dag Ansvarlig', 'mgmt', [delta.id], ['am']);
+  pw.dops = await mk('dops@test.no', 'Ola Operativ', 'mgmt', [delta.id], ['ops']); // rollemodellen 1.112.0
+  pw.dtrm = await mk('dtrm@test.no', 'Tina Opplæring', 'mgmt', [delta.id], ['trm']);
   ok(!!pw.dam, 'Ansvarlig leder kan opprettes på EASA-plass');
 
   const es = await page('Safety Manager Echo'); await first(es, 'esm@test.no', pw.esm); await es.waitForTimeout(2500);
@@ -298,6 +300,15 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   const dlf = await smsFrame(amSide), amMeny = dlf ? await dlf.evaluate(() => Object.keys(VIEWS)) : [];
   ok(['oversikt', 'bilde', 'risiko', 'endringer', 'komiteer'].every(k => amMeny.includes(k)) && !amMeny.includes('journal') && !amMeny.includes('sikring'), 'Rollemodellen: ansvarlig leder ser sidene for sine oppgaver ' + JSON.stringify(amMeny));
   await amSide.close();
+  // Rollemodellen (1.112.0): leder for operative tjenester og opplæringsleder får menyen for sine oppgaver.
+  const opsSide = await page('Operativ leder Delta'); await first(opsSide, 'dops@test.no', pw.dops); await opsSide.waitForTimeout(2500);
+  const opsF = await smsFrame(opsSide), opsMeny = opsF ? await opsF.evaluate(() => Object.keys(VIEWS)) : [];
+  ok(['oversikt', 'rapporter', 'risiko', 'sikring', 'arbeid', 'journal'].every(k => opsMeny.includes(k)) && !opsMeny.includes('revisjoner') && !opsMeny.includes('oppsett'), 'Rollemodellen: leder for operative tjenester ser sidene for driften ' + JSON.stringify(opsMeny));
+  await opsSide.close();
+  const trmSide = await page('Opplæringsleder Delta'); await first(trmSide, 'dtrm@test.no', pw.dtrm); await trmSide.waitForTimeout(2500);
+  const trmF = await smsFrame(trmSide), trmMeny = trmF ? await trmF.evaluate(() => Object.keys(VIEWS)) : [];
+  ok(trmMeny.includes('organisasjon') && !trmMeny.includes('risiko') && !trmMeny.includes('journal'), 'Rollemodellen: opplæringsleder ser organisasjon og kompetanse ' + JSON.stringify(trmMeny));
+  await trmSide.close();
   const dSms = df ? await df.evaluate(() => { const c = id => S.checks.find(x => x.id === id) || {}; return { pt2: c('k-pt2').intervalDays, ref: c('k-pt2').ref, lps: !!S.roles.find(r => r.id === 'c-lps'), am: !!S.roles.find(r => r.id === 'c-am'), alle: !!S.roles.find(r => r.id === 'c-e-alle'), scale: S.matrix.scale, mil: S.checks.filter(x => (x.regelverk || []).length === 1 && x.regelverk[0] === 'mil').length, wha: checkStatus(c('k-e-wha')).label }; }) : {};
   ok(dSms.pt2 === 0.5 && /^AMC1 ADR\.OPS\.B\.015/.test(dSms.ref || ''), 'Bare EASA: EASA-varianten med hyppighet etter kodetall 3 (0,5 døgn)');
   ok(!dSms.lps && dSms.am && dSms.alle && dSms.mil === 0, 'Bare EASA: ingen militære roller eller kontroller, EASA-rollene er med');
