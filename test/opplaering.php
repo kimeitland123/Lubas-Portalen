@@ -135,9 +135,11 @@ $v = Opplaering::lagreLokal($sm, $easa, $o(['tittel' => 'Vaktinstruks', 'gjelder
 sjekk(Opplaering::vakt($med, $easa, false)['mangler'] === ['Vaktinstruks'], 'vakten: opplæringen som mangler, vises');
 sjekk(Opplaering::vakt($br, $easa, false)['mangler'] === [], 'vakten: ingen advarsel for den som ikke har rollen');
 $for = count((array)felt(Register::data('sms', $easa), 'tasks', []));
-$r = Opplaering::vakt($med, $easa, true);
+$stopp = false; try { Opplaering::vakt($med, $easa, true); } catch (Feil $e) { $stopp = $e->kode === 'krever_overstyring' && $e->http === 409; }
+sjekk($stopp && count((array)felt(Register::data('sms', $easa), 'tasks', [])) === $for, 'start likevel uten begrunnelse: stoppes, ingenting lagres (1.105.0)');
+$r = Opplaering::vakt($med, $easa, true, 'Eneste tilgjengelige vakt i natt, instruks gitt muntlig.');
 $tasks = (array)felt(Register::data('sms', $easa), 'tasks', []); $siste = end($tasks);
-sjekk(!empty($r['logget']) && count($tasks) === $for + 1 && $siste->owner === 'f:smgr' && str_contains($siste->text, 'Mons Opplæring'), 'start likevel: logges, og Safety Manager får en oppgave');
+sjekk(!empty($r['logget']) && count($tasks) === $for + 1 && $siste->owner === 'f:smgr' && str_contains($siste->text, 'Mons Opplæring') && !empty($r['overstyring']), 'start likevel med begrunnelse: logges som overstyring, og Safety Manager får en oppgave');
 Opplaering::fullfor($med, $easa, $v['id'], $o(['q1' => 1]), 'app');
 sjekk(Opplaering::vakt($med, $easa, false)['mangler'] === [], 'bestått: ingen advarsel');
 sjekk(nektes(fn() => Opplaering::vakt($les, $easa, false)), 'lesetilgang kan ikke starte vakten');

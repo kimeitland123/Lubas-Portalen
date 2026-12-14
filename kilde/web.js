@@ -1030,7 +1030,13 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.103.0 (testfase)', date: '14.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.105.0 (testfase)', date: '14.12.2026', items: [
+  'Bevisst overstyring: LuBaS sier fra når noen gjør noe de ikke kan eller bør. Den som går videre likevel, skriver en begrunnelse på minst 20 tegn.',
+  'Overstyringen sjekkes på serveren og logges. Safety Manager får en oppgave med frist på 7 dager. Overstyrer Safety Manager selv, går oppgaven til landingsplassjefen (EASA: Accountable Manager).',
+  'Gjelder nå: rolle gitt uten kompetansen rollen krever, vakt i HeliAPP uten bestått opplæring, og tiltak som fullføres og verifiseres av samme person.',
+  'Ny side Bevisste avvik under landingsplassen: liste, oppsummering per regel og person, vurdering fra ledelsen, CSV og utskrift. Underlag for ledelsens gjennomgang.',
+  'Safety Manager kan gjøre en regel om til sperre for egen plass. Sperrer som tilgang, journal og aksept av risiko over eget mandat kan aldri overstyres.'] },
+{ v: 'LuBaS 1.103.0 (testfase)', date: '14.12.2026', items: [
   'Ny side Opplæring under landingsplassen, i portalen og i appen. Opplæringen velges etter rollen og plassprofilen.',
   'Hver opplæring har tekst, lenke til kapitlet i veiledningen, video når den finnes, og kontrollspørsmål. Alle svarene må være riktige.',
   'Bestått opplæring gir en kvittering som ikke kan endres eller slettes. Kvitteringene er lenket med kontrollsum, så endringer i databasen synes.',
@@ -1639,3 +1645,124 @@ Object.assign(Actions, {
 MODULES.push({ id: 'opplaering', short: 'SMS', name: 'SMS – Opplæring', status: 'aktiv', inSms: true, desc: 'Opplæring i styringssystemet med video, kontrollspørsmål og kvittering. Bevis på kompetansekravene.' });
 ROUTES.opplaering = { group: 'client', label: 'Opplæring' };
 MOD_CLS.opplaering = 'm-sms'; ROUTE_MOD.opplaering = 'sms';
+
+/* ---- Bevisste avvik fra systemet (1.105.0, Liam 14.12.2026) ----
+   LuBaS sier fra når noen gjør noe de ikke kan eller bør. Personen kan gå videre med en begrunnelse (bevisst overstyring).
+   Her ser ledelsen og lesetilgang alle overstyringene på plassen, og andre sine egne. Ledelsen vurderer dem (ikke sine egne),
+   og Safety Manager kan gjøre en regel om til sperre. Serveren sjekker tilgangen og gir bare data fra plassen. */
+S.ui.ov = { aid: '', data: null, laster: false, feil: '', fane: 'liste', regel: '', person: '', fra: '', til: '', vurder: null, sperrer: null, sender: false };
+const ovO = () => S.ui.ov;
+async function ovLast() {
+  const o = ovO(), a = curAirport(); if (!a) return;
+  if (o.aid !== a.id) Object.assign(o, { aid: a.id, data: null, fane: 'liste', regel: '', person: '', fra: '', til: '', vurder: null, sperrer: null });
+  o.laster = true; o.feil = '';
+  try { o.data = await Api.call('ovListe', { aid: a.id }); o.sperrer = null; }
+  catch (e) { o.feil = 'Overstyringene kunne ikke hentes: ' + dbMsg(e); }
+  o.laster = false; if (S.view === 'overstyring') renderMain();
+}
+function ovUtvalg() {
+  const o = ovO(), d = o.data; if (!d) return [];
+  return d.rader.filter(r => (!o.regel || r.regel === o.regel) && (!o.person || r.bruker === o.person) && (!o.fra || r.dato >= o.fra) && (!o.til || r.dato <= o.til));
+}
+const ovVurdChip = r => r.vurdering ? chipT(r.vurdering.tekst, r.vurdering.utfall === 'godtatt' ? 'ok' : 'warn') : chipT('Ikke vurdert', 'warn');
+function viewOverstyring() {
+  const a = curAirport(); if (!a) return viewHub();
+  const o = ovO();
+  if (o.aid !== a.id || (!o.data && !o.laster && !o.feil)) setTimeout(ovLast, 0);
+  const d = o.data, faner = [['liste', 'Overstyringer'], ['oppsummering', 'Oppsummering']];
+  if (d && d.styrer) faner.push(['oppsett', 'Oppsett']);
+  if (!faner.some(f => f[0] === o.fane)) o.fane = 'liste';
+  const tabs = `<div class="seg seg-plain" role="tablist" aria-label="Bevisste avvik">${faner.map(([k, l]) => `<button type="button" role="tab" aria-selected="${o.fane === k}" aria-pressed="${o.fane === k}" data-act="ovFane" data-v="${k}">${esc(l)}</button>`).join('')}</div>`;
+  let body;
+  if (o.feil) body = `<p>${esc(o.feil)}</p><button type="button" class="btn btn-sm" data-act="ovLastPaaNytt">Prøv igjen</button>`;
+  else if (!d) body = '<p class="text-muted">Henter …</p>';
+  else if (o.fane === 'oppsett') body = ovOppsettHtml();
+  else if (o.fane === 'oppsummering') body = ovSumHtml();
+  else body = ovListeHtml();
+  return `${head(a.name, 'Bevisste avvik fra systemet', 'LuBaS sier fra når noen gjør noe de ikke kan eller bør. Den som går videre likevel, skriver en begrunnelse. Overstyringen logges, og ledelsen vurderer den. Oversikten er underlag for ledelsens gjennomgang.')}
+    <div class="mt-4">${tabs}</div><section class="card p-5 mt-4 flex flex-col gap-3 min-w-0">${body}</section>`;
+}
+function ovListeHtml() {
+  const o = ovO(), d = o.data, rader = ovUtvalg();
+  const personer = [...new Map(d.rader.map(r => [r.bruker, r.navn])).entries()].sort((x, y) => x[1].localeCompare(y[1], 'nb'));
+  const filter = `<div class="flex flex-wrap gap-3 items-end">
+    <div><label class="label" for="ovRegel">Regel</label><select id="ovRegel" class="input" data-bind="ui.ov.regel" data-change="ovFilter"><option value="">Alle regler</option>${d.regler.map(r => `<option value="${esc(r.id)}" ${o.regel === r.id ? 'selected' : ''}>${esc(r.tittel)}</option>`).join('')}</select></div>
+    ${d.alle ? `<div><label class="label" for="ovPerson">Person</label><select id="ovPerson" class="input" data-bind="ui.ov.person" data-change="ovFilter"><option value="">Alle</option>${personer.map(([id, n]) => `<option value="${esc(id)}" ${o.person === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>` : ''}
+    <div><label class="label" for="ovFra">Fra</label><input id="ovFra" class="input" type="date" data-bind="ui.ov.fra" data-change="ovFilter" value="${esc(o.fra)}"></div>
+    <div><label class="label" for="ovTil">Til</label><input id="ovTil" class="input" type="date" data-bind="ui.ov.til" data-change="ovFilter" value="${esc(o.til)}"></div>
+    <button type="button" class="btn btn-sm" data-act="ovCsv" ${rader.length ? '' : 'disabled'}>Eksporter CSV</button>
+    <button type="button" class="btn btn-sm" data-act="ovSkrivUt" ${rader.length ? '' : 'disabled'}>Skriv ut rapport</button></div>`;
+  const forklaring = `<p class="text-sm text-muted m-0">${d.alle ? 'Alle overstyringene på landingsplassen.' : 'Dine egne overstyringer.'} ${rader.length} av ${d.rader.length} vises.</p>`;
+  if (!rader.length) return `${filter}${forklaring}<p class="text-muted">${d.rader.length ? 'Ingen overstyringer i utvalget.' : 'Ingen bevisste overstyringer er registrert.'}</p>`;
+  return `${filter}${forklaring}<ul class="flex flex-col gap-3">${rader.map(r => `<li class="card p-4 flex flex-col gap-1">
+    <div class="flex flex-wrap gap-2 items-center justify-between"><span class="font-semibold">${esc(r.tittel)}</span>${ovVurdChip(r)}</div>
+    <div class="text-sm">${esc(r.hva)}</div>
+    <div class="text-sm"><b>Begrunnelse:</b> ${esc(r.begrunnelse)}</div>
+    <div class="text-xs text-muted">${esc(fmtTid(r.at))} · ${esc(r.navn)} · ${esc(r.henvisning)}</div>
+    ${r.vurdering ? `<div class="text-xs text-muted">Vurdert av ${esc(r.vurdering.av)} ${esc(fmtTid(r.vurdering.at))}${r.vurdering.merknad ? ': ' + esc(r.vurdering.merknad) : ''}</div>` : ''}
+    ${!r.vurdering && d.kanVurdere && r.bruker !== (ME() || {}).id ? (o.vurder && o.vurder.id === r.id ? ovVurderHtml(r) : `<div><button type="button" class="btn btn-sm" data-act="ovVurderApne" data-id="${esc(r.id)}">Vurder overstyringen</button></div>`) : ''}
+  </li>`).join('')}</ul>`;
+}
+function ovVurderHtml(r) {
+  const v = ovO().vurder;
+  return `<div class="flex flex-col gap-2 mt-2"><label class="label" for="ovMerk">Merknad</label><textarea id="ovMerk" class="input" rows="2" data-bind="ui.ov.vurder.merknad" placeholder="Hva er gjort, eller hva skal følges opp?">${esc(v.merknad || '')}</textarea>
+    <div class="flex flex-wrap gap-2"><button type="button" class="btn btn-primary btn-sm" data-act="ovVurder" data-id="${esc(r.id)}" data-v="godtatt">Godta</button><button type="button" class="btn btn-sm" data-act="ovVurder" data-id="${esc(r.id)}" data-v="oppfolging">Følg opp</button><button type="button" class="btn btn-sm" data-act="ovVurderLukk">Avbryt</button></div>
+    <p class="text-xs text-muted m-0">Følg opp krever en merknad. Trenger det en sak eller et tiltak, oppretter du det i SMS.</p></div>`;
+}
+/* Oppsummering per regel og per person: underlaget til ledelsens gjennomgang. */
+function ovTellinger(rader) {
+  const regel = new Map(), person = new Map();
+  rader.forEach(r => { regel.set(r.tittel, (regel.get(r.tittel) || 0) + 1); person.set(r.navn, (person.get(r.navn) || 0) + 1); });
+  const sort = m => [...m.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'nb'));
+  return { regel: sort(regel), person: sort(person), ikke: rader.filter(r => !r.vurdering).length, folg: rader.filter(r => r.vurdering && r.vurdering.utfall === 'oppfolging').length };
+}
+function ovSumHtml() {
+  const o = ovO(), rader = ovUtvalg(), t = ovTellinger(rader);
+  const tab = (tittel, l) => `<div><h3 class="font-semibold">${esc(tittel)}</h3>${l.length ? `<table class="tbl text-sm"><thead><tr><th>${esc(tittel === 'Per regel' ? 'Regel' : 'Person')}</th><th>Antall</th></tr></thead><tbody>${l.map(([n, c]) => `<tr><td>${esc(n)}</td><td>${c}</td></tr>`).join('')}</tbody></table>` : '<p class="text-muted text-sm">Ingen.</p>'}</div>`;
+  return `<p class="text-sm m-0">${rader.length} overstyringer i utvalget. ${t.ikke} er ikke vurdert. ${t.folg} følges opp.${o.fra || o.til ? ` Periode: ${esc(o.fra || 'start')} til ${esc(o.til || 'i dag')}.` : ''}</p>
+    <div class="grid gap-4 md:grid-cols-2">${tab('Per regel', t.regel)}${o.data.alle ? tab('Per person', t.person) : ''}</div>`;
+}
+function ovOppsettHtml() {
+  const o = ovO(), d = o.data;
+  if (!o.sperrer) o.sperrer = [...d.sperrer];
+  return `<div class="flex flex-col gap-3 max-w-3xl"><p class="text-sm m-0">Som standard advarer LuBaS og lar personen gå videre med en begrunnelse. En regel som gjøres om til sperre, kan ikke overstyres på denne plassen. Reglene kan ikke slås av.</p>
+    <fieldset><legend class="label">Regler som er sperre</legend>${d.regler.map(r => `<label class="flex gap-2 items-start text-sm mt-1"><input type="checkbox" data-act="ovSperreTog" data-id="${esc(r.id)}" ${o.sperrer.includes(r.id) ? 'checked' : ''}><span>${esc(r.tittel)} <span class="text-xs text-muted">(område ${r.omrade}, ${esc(r.henvisning)})</span></span></label>`).join('')}</fieldset>
+    <div><button type="button" class="btn btn-primary" data-act="ovOppsettLagre" ${o.sender ? 'disabled' : ''}>Lagre oppsettet</button></div></div>`;
+}
+function ovRapportDok(rader, a) {
+  const o = ovO(), t = ovTellinger(rader), d = new Date().toLocaleDateString('nb-NO');
+  const rad = r => `<tr><td>${esc(r.dato)}</td><td>${esc(r.navn)}</td><td>${esc(r.tittel)}</td><td>${esc(r.hva)}</td><td>${esc(r.begrunnelse)}</td><td>${esc(r.henvisning)}</td><td>${r.vurdering ? esc(r.vurdering.tekst + (r.vurdering.merknad ? ': ' + r.vurdering.merknad : '') + ' (' + r.vurdering.av + ')') : 'Ikke vurdert'}</td></tr>`;
+  return `<!DOCTYPE html><html lang="nb"><head><meta charset="utf-8"><title>Bevisste avvik fra systemet – ${esc(a.name)}</title><style>body{font:12px/1.4 system-ui,sans-serif;margin:24px;color:#0B1626}h1{font-size:18px}table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid #D5DBE1;padding:4px 6px;text-align:left;vertical-align:top}th{background:#F3F5F7}img{height:36px}</style></head><body>
+    <img src="${LOGO_LYS}" alt=""><h1>Bevisste avvik fra systemet</h1><p>${esc(a.name)} · utskrift ${esc(d)}${o.fra || o.til ? ` · periode ${esc(o.fra || 'start')} til ${esc(o.til || 'i dag')}` : ''}</p>
+    <p>${rader.length} overstyringer. ${t.ikke} er ikke vurdert. ${t.folg} følges opp. Per regel: ${t.regel.map(([n, c]) => esc(n) + ' ' + c).join(', ') || 'ingen'}.</p>
+    <table><thead><tr><th>Dato</th><th>Person</th><th>Regel</th><th>Hva</th><th>Begrunnelse</th><th>Henvisning</th><th>Vurdering</th></tr></thead><tbody>${rader.map(rad).join('')}</tbody></table></body></html>`;
+}
+Object.assign(Actions, {
+  ovFane(el) { ovO().fane = el.dataset.v; renderMain(); },
+  ovLastPaaNytt() { ovLast(); },
+  ovVurderApne(el) { ovO().vurder = { id: el.dataset.id, merknad: '' }; renderMain(); },
+  ovVurderLukk() { ovO().vurder = null; renderMain(); },
+  async ovVurder(el) {
+    const o = ovO(); if (o.sender) return; o.sender = true;
+    try { o.data = await Api.call('ovVurder', { aid: o.aid, id: el.dataset.id, utfall: el.dataset.v, merknad: (o.vurder && o.vurder.merknad) || '' }); o.vurder = null; Toast.ok('Vurderingen er lagret. Oppgaven i SMS er satt som utført.'); }
+    catch (e) { Toast.err(dbMsg(e)); }
+    o.sender = false; renderMain();
+  },
+  ovSperreTog(el) { const o = ovO(), id = el.dataset.id; o.sperrer = o.sperrer.includes(id) ? o.sperrer.filter(x => x !== id) : [...o.sperrer, id]; },
+  async ovOppsettLagre() {
+    const o = ovO(); if (o.sender) return; o.sender = true;
+    try { o.data = await Api.call('ovOppsett', { aid: o.aid, sperrer: o.sperrer || [] }); o.sperrer = null; Toast.ok('Oppsettet er lagret.'); }
+    catch (e) { Toast.err(dbMsg(e)); }
+    o.sender = false; renderMain();
+  },
+  ovCsv() {
+    const a = curAirport(), rader = ovUtvalg(); if (!a || !rader.length) return;
+    const rows = [['Dato', 'Tid', 'Person', 'Regel', 'Hva', 'Begrunnelse', 'Henvisning', 'Vurdering', 'Merknad', 'Vurdert av']].concat(rader.map(r => [r.dato, r.at, r.navn, r.tittel, r.hva, r.begrunnelse, r.henvisning, r.vurdering ? r.vurdering.tekst : 'Ikke vurdert', r.vurdering ? r.vurdering.merknad || '' : '', r.vurdering ? r.vurdering.av : '']));
+    offerDownload(`bevisste-avvik-${lppDay()}.csv`, '﻿' + rows.map(r => r.map(csvCell).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
+  },
+  ovSkrivUt() { const a = curAirport(), rader = ovUtvalg(); if (!a || !rader.length) return; if (!Opplaering.skrivUt(ovRapportDok(rader, a))) Toast.err('Nettleseren blokkerte utskriftsvinduet.'); }
+});
+Changes.ovFilter = () => renderMain();
+MODULES.push({ id: 'overstyring', short: 'SMS', name: 'SMS – Bevisste avvik', status: 'aktiv', inSms: true, desc: 'Bevisste overstyringer med begrunnelse, vurdering fra ledelsen og regler som er gjort om til sperre.' });
+ROUTES.overstyring = { group: 'client', label: 'Bevisste avvik' };
+MOD_CLS.overstyring = 'm-sms'; ROUTE_MOD.overstyring = 'sms';

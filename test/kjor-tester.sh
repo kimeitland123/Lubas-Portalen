@@ -29,6 +29,7 @@ php "$D/oppstart.php" oppstart@test.no "$PW2" "${LPP_OPPSTART_FIL:-}" || RC=1
 echo; echo "== 2c Mye data: ti år på én plass, store logger og kopier"; php "$D/stor-data.php" || RC=1
 echo; echo "== 2d Daglige varsler på e-post"; LPP_EPOST_AV=1 php "$D/varsler.php" || RC=1
 echo; echo "== 2e Opplæring i styringssystemet"; LPP_EPOST_AV=1 php "$D/opplaering.php" || RC=1
+echo; echo "== 2f Bevisst overstyring"; LPP_EPOST_AV=1 php "$D/overstyring.php" || RC=1
 if [ -n "${LPP_NETTLESER:-}" ]; then
   echo; echo "== 3 Nettleser: hele portalen mot serveren"
   python3 "$R/bygg/bygg.py" >/dev/null || RC=1
