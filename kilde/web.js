@@ -1031,7 +1031,7 @@ ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
 const WEB_CHANGELOG = [{ v: 'LuBaS 1.105.0 (testfase)', date: '14.12.2026', items: [
-  'Bevisst overstyring: LuBaS sier fra når noen gjør noe de ikke kan eller bør. Den som går videre likevel, skriver en begrunnelse på minst 20 tegn.',
+  'Bevisst overstyring: LuBaS sier fra når noen gjør noe de ikke kan eller bør. Den som går videre likevel, skriver en begrunnelse. Det må stå noe, men det er ingen minste lengde.',
   'Overstyringen sjekkes på serveren og logges. Safety Manager får en oppgave med frist på 7 dager. Overstyrer Safety Manager selv, går oppgaven til landingsplassjefen (EASA: Accountable Manager).',
   'Gjelder nå: rolle gitt uten kompetansen rollen krever, vakt i HeliAPP uten bestått opplæring, og tiltak som fullføres og verifiseres av samme person.',
   'Ny side Bevisste avvik under landingsplassen: liste, oppsummering per regel og person, vurdering fra ledelsen, CSV og utskrift. Underlag for ledelsens gjennomgang.',

@@ -3650,7 +3650,7 @@ function fmExcForm(d, u, pid, after) {
   openModal('Fullmakt uten kompetanse', `<form id="fmForm" class="grid gap-4">
     <p class="text-sm"><b>${esc(personName(pid))}</b> mangler kompetanse for rollen <b>${esc(u.title)}</b>:</p>
     <ul class="text-sm">${g.map(x => `<li>${esc(x.q.name || x.q.title || '')} – ${pill(x.st[0], x.st[1])}</li>`).join('')}</ul>
-    ${fld('Begrunnelse', txt('fmWhy', '', 3, 'required minlength="20" placeholder="Hvorfor må rollen gis nå, og hvordan er risikoen håndtert?"'), 'Minst 20 tegn. Dette er en bevisst overstyring: den logges med navnet ditt, og Safety Manager får en oppgave.')}
+    ${fld('Begrunnelse', txt('fmWhy', '', 3, 'required placeholder="Hvorfor må rollen gis nå, og hvordan er risikoen håndtert?"'), 'Dette er en bevisst overstyring: den logges med navnet ditt, og Safety Manager får en oppgave.')}
     ${fld('Unntaket gjelder til', inp('fmUntil', addDays(today(), 30), 'date', 'required'), 'Etter denne datoen blir fullmakten rød igjen.')}
     <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Gi fullmakt med unntak</button></div></form>`, {narrow:true, onMount: b => {
     $('#fmForm', b).addEventListener('submit', e => { e.preventDefault(); const why = $('#f-fmWhy', b).value.trim(), until = $('#f-fmUntil', b).value; if (!why || !until) return;
@@ -3658,14 +3658,14 @@ function fmExcForm(d, u, pid, after) {
       if (!(u.holders || []).includes(pid)) u.holders = [...(u.holders || []), pid];
       save(`Fullmakt med unntak: ${u.title} til ${personName(pid)} til ${fmtD(until)}. Begrunnelse: ${why}`, d.name); closeModal(); render(); after && after(); }); }});
 }
-/* 1.105.0: bevisst overstyring. Felles dialog: hva regelen sier, begrunnelse på minst 20 tegn, og «Fortsett likevel». Serveren sjekker regelen og lagrer overstyringen. */
+/* 1.105.0: bevisst overstyring. Felles dialog: hva regelen sier, begrunnelse, og «Fortsett likevel». Serveren sjekker regelen og lagrer overstyringen. */
 function ovForm(title, text, done) {
   MODAL_OK = true;
   openModal(title, `<form id="ovForm" class="grid gap-4">
     <p class="text-sm">${text}</p>
-    ${fld('Begrunnelse', txt('ovWhy', '', 3, 'required minlength="20" placeholder="Hvorfor er dette riktig nå, og hvordan er risikoen håndtert?"'), 'Minst 20 tegn. Overstyringen logges med navnet ditt, og Safety Manager får en oppgave.')}
+    ${fld('Begrunnelse', txt('ovWhy', '', 3, 'required placeholder="Hvorfor er dette riktig nå, og hvordan er risikoen håndtert?"'), 'Overstyringen logges med navnet ditt, og Safety Manager får en oppgave.')}
     <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Fortsett likevel</button></div></form>`, {narrow:true, onMount: b => {
-    $('#ovForm', b).addEventListener('submit', e => { e.preventDefault(); const why = $('#f-ovWhy', b).value.trim(); if (why.length < 20) return; closeModal(); done(why); }); }});
+    $('#ovForm', b).addEventListener('submit', e => { e.preventDefault(); const why = $('#f-ovWhy', b).value.trim(); if (!why) return; closeModal(); done(why); }); }});
 }
 function showFullmakt(key) {
   const [did, rid, pid] = String(key).split('|'), d = deptById(did), u = d && (d.duties || []).find(x => x.id === rid); if (!u) return;

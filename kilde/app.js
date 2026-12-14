@@ -647,7 +647,7 @@ async function vaktStartSjekk(knapp, likevel) {
   /* 1.105.0: bevisst overstyring. Vakten kan startes uten bestått opplæring, men bare med begrunnelse. Serveren sjekker regelen,
      logger overstyringen og gir Safety Manager en oppgave. Er regelen satt som sperre på plassen, kan vakten ikke startes. */
   const why = likevel ? (($('#vaktWhy') || {}).value || '').trim() : '';
-  if (likevel && why.length < 20) { const f = $('#vaktWhy'); if (f) f.focus(); return toast('Skriv en begrunnelse på minst 20 tegn.'); }
+  if (likevel && !why) { const f = $('#vaktWhy'); if (f) f.focus(); return toast('Skriv en begrunnelse.'); }
   knapp.disabled = true;
   try {
     const r = await Api.call('oplVakt', { aid: S.aid, start: likevel, begrunnelse: why });
@@ -658,7 +658,7 @@ async function vaktStartSjekk(knapp, likevel) {
         ? `<div id="vaktAdv" class="note crit" role="alert" style="flex-direction:column;align-items:flex-start">Du har ikke bestått opplæringen som kreves for vakten: ${esc(r.mangler.join(', '))}. Safety Manager har satt dette som sperre, så vakten kan ikke startes før opplæringen er bestått.
         <span class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="ghost" data-go="opplaering">Ta opplæringen</button></span></div>`
         : `<div id="vaktAdv" class="note warn" role="alert" style="flex-direction:column;align-items:stretch">Du har ikke bestått opplæringen som kreves for vakten: ${esc(r.mangler.join(', '))}. Starter du likevel, er det en bevisst overstyring. Den logges, og Safety Manager får en oppgave.
-        <label class="lbl" for="vaktWhy">Begrunnelse (minst ${r.min || 20} tegn)</label><textarea id="vaktWhy" class="fld" rows="2" minlength="20" placeholder="Hvorfor må du ta vakten nå?"></textarea>
+        <label class="lbl" for="vaktWhy">Begrunnelse</label><textarea id="vaktWhy" class="fld" rows="2" required placeholder="Hvorfor må du ta vakten nå?"></textarea>
         <span class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="ghost" data-go="opplaering">Ta opplæringen</button><button type="button" class="ghost" data-act="vaktLikevel">Start vakten likevel</button></span></div>`);
       return;
     }

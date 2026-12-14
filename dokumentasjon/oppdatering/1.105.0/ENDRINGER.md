@@ -4,7 +4,7 @@ Bevisst overstyring (Liam 14.12.2026). Alt i 1.103.0 er med. Plan: «Plan: bevis
 
 ## Prinsippet
 
-- LuBaS sier fra når noen gjør noe de ikke kan eller bør. Personen kan likevel gå videre, men bare med en begrunnelse på minst 20 tegn.
+- LuBaS sier fra når noen gjør noe de ikke kan eller bør. Personen kan likevel gå videre, men bare med en begrunnelse.
 - Regelen sjekkes på serveren. Uten gyldig begrunnelse lagres ingenting.
 - Overstyringen lagres med hvem, når, regel, hva og begrunnelse, og føres i loggen med kjede.
 - Safety Manager får en oppgave med frist på 7 dager. Overstyrer Safety Manager selv, går oppgaven til landingsplassjefen (EASA: Accountable Manager).

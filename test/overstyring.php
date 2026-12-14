@@ -42,8 +42,8 @@ Sms::endre($sm, $aid, $sett(['roles' => $roller, 'depts' => $avd([]), 'comps' =>
 echo "== Rolle uten kompetanse (område 1)\n";
 sjekk(kode(fn() => Sms::endre($sm, $aid, $sett(['depts' => $avd([$br['id']])]), false)) === 'krever_overstyring', 'rolle gitt uten kompetanse og uten begrunnelse: stoppes (409)');
 sjekk(felt($reg()->depts[0]->duties[0], 'holders') === [] && $rader() === 0, 'ingenting lagres når handlingen stoppes');
-$kort = [$br['id'] => ['why' => 'Mangler folk', 'until' => idag(30)]];
-sjekk(kode(fn() => Sms::endre($sm, $aid, $sett(['depts' => $avd([$br['id']], $kort)]), false)) === 'krever_overstyring', 'for kort begrunnelse: stoppes');
+$kort = [$br['id'] => ['why' => '   ', 'until' => idag(30)]];
+sjekk(kode(fn() => Sms::endre($sm, $aid, $sett(['depts' => $avd([$br['id']], $kort)]), false)) === 'krever_overstyring', 'begrunnelse med bare mellomrom: stoppes');
 $gml = [$br['id'] => ['why' => 'Ingen andre med kurs denne helgen, går sammen med erfaren brøyter.', 'until' => idag(-1)]];
 sjekk(kode(fn() => Sms::endre($sm, $aid, $sett(['depts' => $avd([$br['id']], $gml)]), false)) === 'krever_overstyring', 'unntak som allerede er utløpt: stoppes');
 $god = [$br['id'] => ['why' => 'Ingen andre med kurs denne helgen, går sammen med erfaren brøyter.', 'until' => idag(30), 'by' => 'Falskt navn']];

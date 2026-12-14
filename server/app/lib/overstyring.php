@@ -11,7 +11,7 @@
 declare(strict_types=1);
 
 final class Overstyring {
-  const MIN = 20;
+  const MIN = 1; /* Liam 14.12.2026: det må stå noe, men ingen minste lengde. */
   const MAKS = 2000;
   const FRIST_DAGER = 7;
   const UTFALL = ['godtatt' => 'Godtatt', 'oppfolging' => 'Følges opp'];
@@ -59,7 +59,7 @@ final class Overstyring {
     $t = is_string($tekst) ? trim(preg_replace('/\s+/u', ' ', $tekst)) : '';
     if (mb_strlen($t) >= self::MIN) return mb_substr($t, 0, self::MAKS);
     $r = self::REGLER[$regel] ?? ['tittel' => $regel];
-    feil('krever_overstyring', $r['tittel'] . ': ' . implode('; ', array_slice($funn, 0, 8)) . '. Skriv en begrunnelse på minst ' . self::MIN . ' tegn for å fortsette likevel.', 409);
+    feil('krever_overstyring', $r['tittel'] . ': ' . implode('; ', array_slice($funn, 0, 8)) . '. Skriv en begrunnelse for å fortsette likevel.', 409);
   }
 
   /** Stopper hvis regelen er gjort om til sperre på plassen. */
