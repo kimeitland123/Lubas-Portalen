@@ -1022,7 +1022,13 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.99.0 (testfase)', date: '14.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.100.0 (testfase)', date: '14.12.2026', items: [
+  'Ny bruker: alle kompetansekravene i avdelingen og rollene vises. Fyll inn dato tatt og grunnlag for det personen har fra før. Krav uten dato får oppfølging innen en frist og vises gult, ikke som avvik.',
+  'Ny rolle eller avdeling i SMS: krav som ikke er registrert, får oppfølging om 30 dager i stedet for «Mangler».',
+  'Kontroller og møteforum som tas i bruk, får første frist fra dagen de ble tatt i bruk. Sist utført eller gjennomført før LuBaS kan registreres med dato og grunnlag.',
+  'Registreringer fra før LuBaS sjekkes og stemples på serveren og føres i journalen. Grunnlaget kan ikke endres.',
+  'Kompetanse lagres bare fra ledelsen og lederen for avdelingen personen er i, også når noen går utenom skjermbildet.'] },
+{ v: 'LuBaS 1.99.0 (testfase)', date: '14.12.2026', items: [
   'LuBaS APP er klar for piloten på alle profiler: militær, EASA og nasjonal godkjenning (BSL), både flyplass og helikopterplass.',
   'Venter på deg i appen er samme arbeidsliste som på Min oversikt: gruppert etter frist, med filter per område. Velg flere oppgaver og meld dem fullført samtidig. Ledelsen kan flytte fristen, med begrunnelse.',
   'Fanen Inspeksjon og Dokumenter vises på alle plasser i appen. Sjekkpunktene vurderes ett for ett, og avvik fra forrige gjennomføring vises først.',

@@ -194,6 +194,8 @@ final class Sms {
         }
         if ($ny) continue; /* SMS tas i bruk: hele registeret lagres første gang */
         if ((in_array($k, self::INNSTILLINGER, true) && !$ledelse) || (in_array($k, self::ORG, true) && !$ledelse && !$leder)) { unset($patch->keys->$k); $ignorert[] = $k; continue; }
+        /* 1.100.0: kompetanse registreres av ledelsen og avdelingslederne (som i skjermbildet). Fra andre brukere lagres den ikke. */
+        if (in_array($k, Skrivetilgang::KOMPETANSE, true) && !$ledelse && !$leder && !Skrivetilgang::fri($u, $aid, $gammel, false)) { unset($patch->keys->$k); $ignorert[] = $k; continue; }
         /* Bare Safety Manager sletter saker (med årsak, i SMS). */
         if (in_array($k, self::SAKER, true) && !$sm) {
           if ($op->t === 'set') { unset($patch->keys->$k); $ignorert[] = $k; continue; }
@@ -218,6 +220,8 @@ final class Sms {
       if (!$admin && !$ny) Signatur::sjekk($u, $aid, $gammel, $resultat, $ledelse, $leder);
       /* Tilgang på serveren, steg 2 (1.17.0): en vanlig bruker endrer bare poster som er hens egne. */
       if (!$admin && !$ny) Skrivetilgang::sjekk($u, $aid, $gammel, $resultat, $ledelse, $f);
+      /* 1.100.0: status fra før LuBaS (kompetanse, kontroller og møter): sjekkes, stemples med hvem og når, og føres i journalen. */
+      if (!$admin && !$ny) Overfort::sjekk($u, $aid, $gammel, $resultat, $ledelse);
 
       /* Fortrolige felt fra sakene brukeren sendte. */
       foreach ($saker as $id => $r) {
@@ -324,9 +328,18 @@ final class Innsyn {
    Lister som ikke står her (journal, saksloggen osv.), har egne regler eller er åpne for alle som kan skrive, som før.
    1.99.0: status for landingsplassen, vakten og sektorene (heli) har egne regler i drift(). */
 final class Skrivetilgang {
+  const KOMPETANSE = ['comps', 'compsExt'];
   const NAVN = ['reports' => 'saker', 'deletedReports' => 'slettede saker', 'checks' => 'kontroller', 'tasks' => 'oppgaver', 'works' => 'arbeid', 'risks' => 'risikovurderinger',
     'changes' => 'endringer', 'meetings' => 'møter', 'revs' => 'revisjoner', 'lessons' => 'sikkerhetsmeldinger', 'comps' => 'kompetanse', 'compsExt' => 'kompetanse', 'msgReads' => 'lest og forstått', 'vehicles' => 'kjøretøy'];
 
+  /* 1.100.0: kompetansen til en person kan endres av lederen (eller stedfortrederen) for en avdeling personen er i, også når det er lederen selv.
+     Før gjaldt den vanlige regelen for egne poster, og en bruker kunne legge inn kompetanse på seg selv eller andre gjennom API-et. */
+  public static function kompetanseLeder($x, array $u, string $aid, $reg): bool {
+    $p = er_obj($x) ? (string)felt($x, 'user', '') : ''; if ($p === '') return false;
+    foreach ((array)felt($reg, 'depts', []) as $d)
+      if (er_obj($d) && Innsyn::meg('l:' . felt($d, 'id'), $u, $aid, $reg) && (in_array($p, (array)felt($d, 'members', []), true) || felt($d, 'leader') === $p || felt($d, 'deputy') === $p || self::innehaver($d, $p))) return true;
+    return false;
+  }
   /* Brukeren har en plikt i avdelingen (samme regel som inDeptU i skjermbildet). */
   public static function innehaver($d, string $uid): bool {
     foreach ((array)felt($d, 'duties', []) as $p) if (er_obj($p) && in_array($uid, (array)felt($p, 'holders', []), true)) return true;
@@ -438,6 +451,7 @@ final class Skrivetilgang {
         if (!isset($for[$id])) {
           if ($k === 'deletedReports') nekt('Bare Safety Manager sletter saker.');
           if ($k === 'msgReads' && !str_ends_with($id, '|' . $uid)) nekt('Du kan bare bekrefte at du selv har lest en melding.');
+          if (($k === 'comps' && !self::kompetanseLeder($x, $u, $aid, $ny)) || $k === 'compsExt') self::stoppKompetanse($u, $aid, $k, $id);
           continue;
         }
         if (J($for[$id]) === J($x)) continue;
@@ -446,13 +460,18 @@ final class Skrivetilgang {
           'checks' => self::bareNyRegistrering($for[$id], $x) || self::egen($for[$id], $u, $aid, $gammel),
           'risks' => self::bareInformert($for[$id], $x) || self::egen($for[$id], $u, $aid, $gammel),
           'vehicles' => self::bareDrift($for[$id], $x) || self::egen($for[$id], $u, $aid, $gammel),
-          'deletedReports', 'msgReads' => false,
+          'deletedReports', 'msgReads', 'compsExt' => false,
+          'comps' => self::kompetanseLeder($for[$id], $u, $aid, $gammel) && self::kompetanseLeder($x, $u, $aid, $ny),
           default => self::egen($for[$id], $u, $aid, $gammel),
         };
         if (!$ok) self::stopp($u, $aid, $k, $id, $hva, 'endre');
       }
-      foreach ($for as $id => $x) if (!isset($etter[$id]) && ($k === 'deletedReports' || $k === 'reports' || !self::egen($x, $u, $aid, $gammel))) self::stopp($u, $aid, $k, $id, $hva, 'fjerne');
+      foreach ($for as $id => $x) if (!isset($etter[$id]) && ($k === 'deletedReports' || $k === 'reports' || $k === 'compsExt' || ($k === 'comps' ? !self::kompetanseLeder($x, $u, $aid, $gammel) : !self::egen($x, $u, $aid, $gammel)))) self::stopp($u, $aid, $k, $id, $hva, 'fjerne');
     }
+  }
+  private static function stoppKompetanse(array $u, string $aid, string $k, string $id): never {
+    self::$nektet = ['liste' => $k, 'post' => mb_substr($id, 0, 100), 'handling' => 'registrere'];
+    nekt('Kompetanse registreres av Safety Manager eller lederen for avdelingen personen er i.');
   }
   /* Konfidensiell sak: navnet på den som meldte, ligger kryptert i sms_fortrolig. */
   private static function egenKonfidensiell(?array $f, string $uid): bool { $rp = $f['rapportor'] ?? null; return er_obj($rp) && $uid !== '' && (felt($rp, 'reporterId') === $uid || felt($rp, 'createdBy') === $uid); }
@@ -460,5 +479,102 @@ final class Skrivetilgang {
   private static function stopp(array $u, string $aid, string $k, string $id, string $hva, string $gjor): never {
     self::$nektet = ['liste' => $k, 'post' => mb_substr($id, 0, 100), 'handling' => $gjor];
     nekt("Du kan ikke $gjor $hva som ikke er dine ($id). Be Safety Manager eller lederen for avdelingen om hjelp.");
+  }
+}
+
+/* 1.100.0: status fra før LuBaS. Det som allerede er gjort når noe legges inn i LuBaS, registreres med dato og grunnlag, så det ikke vises som avvik:
+   - kompetanse når en bruker opprettes (portalen) eller senere (Kompetanse i SMS): comps[].prior
+   - sist utført for en kontroll uten gjennomføringer: checks[].records[].prior
+   - sist gjennomført for et møteforum uten gjennomførte møter: meetings[].prior
+   Serveren sjekker tilgangen og datoene, setter hvem og når (prior.by, prior.byId, prior.at) og fører en linje i journalen.
+   Grunnlaget kan ikke endres senere. Endres datoen på en kompetanse, arkiveres den gamle registreringen med grunnlaget i compsHist (som før). */
+final class Overfort {
+  const MIN = 3; const MAKS = 500;
+
+  public static function sjekk(array $u, string $aid, $gammel, $resultat, bool $ledelse): void {
+    if (!er_obj($resultat)) return;
+    $fri = Skrivetilgang::fri($u, $aid, $gammel, $ledelse);
+    $nye = [];
+    /* Kompetanse */
+    $forK = self::idMap(felt($gammel, 'comps', []));
+    foreach ((array)felt($resultat, 'comps', []) as $c) {
+      if (!er_obj($c) || !is_string(felt($c, 'id'))) continue;
+      $p = felt($c, 'prior'); $g = $forK[$c->id] ?? null;
+      if (!er_obj($p)) continue;
+      if ($g !== null && J($g) === J($c)) continue;
+      $gp = $g !== null ? felt($g, 'prior') : null;
+      if (er_obj($gp) && J($gp) === J($p)) {
+        /* Datoen er endret etter registreringen: grunnlaget gjaldt den gamle, som er arkivert i compsHist. */
+        if ((string)felt($c, 'date', '') !== (string)felt($p, 'date', '')) unset($c->prior);
+        continue;
+      }
+      if (!$fri && !Skrivetilgang::kompetanseLeder($c, $u, $aid, $resultat)) nekt('Kompetanse registreres av Safety Manager eller lederen for avdelingen personen er i.');
+      $dato = self::dato(felt($c, 'date'), 'Dato tatt');
+      $exp = (string)felt($c, 'exp', '');
+      if ($exp !== '' && self::dato($exp, 'Utløper', false) < $dato) feil('invalid', 'Utløpsdatoen kan ikke være før datoen kompetansen ble tatt.');
+      $c->prior = self::stempel($u, self::grunnlag($p), $dato);
+      $nye[] = 'Kompetanse registrert ved opprettelse for ' . self::navn((string)felt($c, 'user', '')) . ': ' . self::kravNavn($resultat, (string)felt($c, 'req', ''))
+        . ', tatt ' . self::no($dato) . ($exp !== '' ? ', utløper ' . self::no($exp) : '') . '. Grunnlag: ' . $c->prior->basis;
+    }
+    /* Kontroller: sist utført før LuBaS */
+    $forC = self::idMap(felt($gammel, 'checks', []));
+    foreach ((array)felt($resultat, 'checks', []) as $c) {
+      if (!er_obj($c) || !is_scalar(felt($c, 'id'))) continue;
+      $gr = self::idMap(felt($forC[(string)$c->id] ?? null, 'records', []));
+      foreach ((array)felt($c, 'records', []) as $r) {
+        if (!er_obj($r) || !er_obj(felt($r, 'prior')) || !is_scalar(felt($r, 'id'))) continue;
+        $g = $gr[(string)$r->id] ?? null;
+        if ($g !== null) { if (J(felt($g, 'prior')) !== J($r->prior)) feil('invalid', 'Grunnlaget for en gjennomføring fra før LuBaS kan ikke endres.', 409); continue; }
+        if (!$fri) nekt('Sist utført før LuBaS registreres av Safety Manager eller ledelsen.');
+        if (count($gr)) feil('invalid', 'Kontrollen har gjennomføringer i LuBaS. Registrer nye gjennomføringer på vanlig måte.');
+        $dato = self::dato(felt($r, 'date'), 'Sist utført');
+        $r->prior = self::stempel($u, self::grunnlag($r->prior), $dato); $r->result = 'Utført'; $r->onTime = null; $r->due = '';
+        $nye[] = 'Sist utført før LuBaS registrert for kontrollen «' . (string)felt($c, 'title', '') . '»: ' . self::no($dato) . '. Grunnlag: ' . $r->prior->basis;
+      }
+    }
+    /* Møter: sist gjennomført før LuBaS */
+    $forM = self::idMap(felt($gammel, 'meetings', []));
+    foreach ((array)felt($resultat, 'meetings', []) as $m) {
+      if (!er_obj($m) || !er_obj(felt($m, 'prior')) || !is_scalar(felt($m, 'id'))) continue;
+      $g = $forM[(string)$m->id] ?? null;
+      if ($g !== null) { if (J(felt($g, 'prior')) !== J($m->prior) || felt($g, 'date') !== felt($m, 'date')) feil('invalid', 'Et møte registrert fra før LuBaS kan ikke endres.', 409); continue; }
+      if (!$fri) nekt('Sist gjennomført før LuBaS registreres av Safety Manager eller ledelsen.');
+      $bd = (string)felt($m, 'board', '');
+      foreach ((array)felt($gammel, 'meetings', []) as $x) if (er_obj($x) && felt($x, 'board') === $bd && felt($x, 'status') === 'Gjennomført') feil('invalid', 'Møteforumet har gjennomførte møter i LuBaS. Registrer nye møter på vanlig måte.');
+      $dato = self::dato(felt($m, 'date'), 'Sist gjennomført');
+      $m->prior = self::stempel($u, self::grunnlag($m->prior), $dato); $m->status = 'Gjennomført';
+      $nye[] = 'Sist gjennomført før LuBaS registrert for møteforumet ' . $bd . ': ' . self::no($dato) . '. Grunnlag: ' . $m->prior->basis;
+    }
+    if (!$nye) return;
+    /* Journalen: i registeret (vises i SMS) og i tabellen journal, som ikke kan endres. */
+    $j = is_array(felt($resultat, 'journal')) ? $resultat->journal : [];
+    $tid = naa(); $navn = (string)($u['navn'] ?? '');
+    foreach ($nye as $tekst) {
+      $e = (object)['id' => ny_id('jF'), 'at' => $tid, 'by' => $navn, 'kind' => 'opprettelse', 'text' => $tekst, 'ref' => ''];
+      array_unshift($j, $e);
+      Db::q('INSERT IGNORE INTO journal (landingsplass_id, post_id, data, lagret_at, lagret_av) VALUES (?,?,?,?,?)', [$aid, $e->id, J($e), $tid, $u['id']]);
+    }
+    $resultat->journal = $j;
+  }
+  private static function idMap($liste): array { $o = []; foreach (is_array($liste) ? $liste : [] as $x) if (er_obj($x) && is_scalar(felt($x, 'id'))) $o[(string)$x->id] = $x; return $o; }
+  private static function grunnlag($p): string {
+    $t = trim(preg_replace('/\s+/u', ' ', (string)felt($p, 'basis', '')) ?? '');
+    if (mb_strlen($t) < self::MIN) feil('invalid', 'Skriv grunnlaget for registreringen, for eksempel «Kursbevis sett og kopi i personalmappen».');
+    return mb_substr($t, 0, self::MAKS);
+  }
+  private static function dato($v, string $felt, bool $ikkeFrem = true): string {
+    $v = (string)$v; $d = DateTime::createFromFormat('!Y-m-d', $v);
+    if (!$d || $d->format('Y-m-d') !== $v) feil('invalid', "$felt må være en gyldig dato.");
+    if ($ikkeFrem && $v > idag()) feil('invalid', "$felt kan ikke være frem i tid.");
+    return $v;
+  }
+  private static function stempel(array $u, string $grunnlag, string $dato): object {
+    return (object)['basis' => $grunnlag, 'date' => $dato, 'by' => (string)($u['navn'] ?? ''), 'byId' => (string)$u['id'], 'at' => naa()];
+  }
+  private static function no(string $d): string { return substr($d, 8, 2) . '.' . substr($d, 5, 2) . '.' . substr($d, 0, 4); }
+  private static function navn(string $uid): string { $n = $uid !== '' ? Db::verdi('SELECT navn FROM brukere WHERE id=?', [$uid]) : null; return $n !== null ? (string)$n : $uid; }
+  private static function kravNavn($reg, string $qid): string {
+    foreach ([...(array)felt($reg, 'roles', []), ...(array)felt($reg, 'depts', [])] as $r) foreach ((array)felt($r, 'reqs', []) as $q) if (er_obj($q) && felt($q, 'id') === $qid) return (string)felt($q, 'name', $qid);
+    return $qid;
   }
 }
