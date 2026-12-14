@@ -440,7 +440,7 @@ function composeTail(kind, y, prof, rg) {
 }
 const LISTS = ['roles', 'boards', 'checks', 'hazLib'];
 function airsideFor(prof, base) {
-  const r = { id: 'c-airside', key: 'airside', title: 'Ferdsel på flyoperative flater', ref: prof.easa ? 'ADR.OPS.B.024; ADR.OPS.B.025' : 'Settes lokalt', auto: 'airside', dept: '', boards: [], duties: ['Ferdes på manøvrerings- og oppstillingsområdet'], source: 'sentral',
+  const r = { id: 'c-airside', key: 'airside', title: 'Ferdsel på flyoperative flater', ref: prof.easa ? 'ADR.OPS.B.024; ADR.OPS.B.027' : 'Settes lokalt', auto: 'airside', dept: '', boards: [], duties: ['Ferdes på manøvrerings- og oppstillingsområdet'], source: 'sentral',
     note: 'Gis automatisk til alle i avdelinger som Safety Manager har merket «ferdes på flyoperative flater».', reqs: [] };
   const old = (base || []).find(x => x.id === 'c-airside'); if (old) Object.assign(r, clone(old), { auto: 'airside' });
   r.reqs = (r.reqs || []).filter(q => q.regelverk && forProfile(q.regelverk, prof));
@@ -1033,6 +1033,10 @@ ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 const WEB_CHANGELOG = [{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', items: [
   'SMS tas i bruk på en ny landingsplass av Safety Manager, ledelsen eller Administrator. En vanlig bruker kan ikke lagre i SMS før det er tatt i bruk.',
   'To brukere kan ikke ha samme navn. Det gjelder når brukeren endrer navnet sitt under Min profil, og når Administrator endrer navnet. Navn som er like fra før, får stå.'] },
+{ v: 'LuBaS 1.113.0 (testfase)', date: '14.12.2026', items: [
+  'Tidligere militære punkter i samsvarsovervåkingen vises uten tekst fra Luftforsvarets bestemmelser. Vurderingene mot dem står som før.',
+  'Rollen «Ferdsel på flyoperative flater» på EASA-plass viser til ADR.OPS.B.024 og ADR.OPS.B.027. Før stod ADR.OPS.B.025, som ikke finnes i regelverket.',
+  'Testene kjøres riktig også på en fersk kopi av koden.'] },
 { v: 'LuBaS 1.112.0 (testfase)', date: '14.12.2026', items: [
   'Nye roller på EASA-plasser: leder for operative tjenester, leder for vedlikehold og opplæringsleder. Hver rolle har egen meny med sine oppgaver.',
   'Nye roller på BSL-plasser: leder for plasstjenesten, leder for elektrotjenesten og leder for brann og redning. EASA-plasser kan velge dem som egne roller.',
