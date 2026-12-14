@@ -3,3 +3,14 @@
 #forhBar b{color:#4ED39A}#forhBar .fb-t{color:#C9CED4}#forhBar select,#forhBar button{font:inherit;font-size:14px;min-height:34px;border-radius:6px;border:1px solid #3A4048;background:#2B3037;color:#fff;padding:4px 8px}
 #forhBar button{cursor:pointer}#forhBar label{display:flex;align-items:center;gap:6px}
 @media (max-width:600px){#forhBar .fb-t{display:none}}
+/* 1.99.0: LuBaS APP ved siden av portalen */
+html.forh-med-app body{margin-right:var(--forh-appw,420px)}
+html.forh-med-app #forhBar{left:calc((100vw - var(--forh-appw,420px)) / 2)}
+#forhApp{position:fixed;top:0;right:0;bottom:0;width:var(--forh-appw,420px);z-index:9998;display:flex;flex-direction:column;background:#11161D;border-left:1px solid #3A4048;font:13px/1.3 system-ui,sans-serif;color:#fff}
+#forhApp .fa-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px;border-bottom:1px solid #3A4048}
+#forhApp .fa-h b{color:#4ED39A}#forhApp .fa-h span{color:#C9CED4}
+#forhApp select,#forhApp button{font:inherit;font-size:13px;min-height:32px;border-radius:6px;border:1px solid #3A4048;background:#2B3037;color:#fff;padding:3px 8px;cursor:pointer}
+#forhApp .fa-tlf{flex:1;display:flex;justify-content:center;align-items:flex-start;padding:12px;overflow:auto}
+#forhApp iframe{width:390px;max-width:100%;height:100%;min-height:600px;border:0;border-radius:22px;background:#F3F5F7;box-shadow:0 0 0 8px #000}
+#forhAppVis{position:fixed;right:10px;top:10px;z-index:9998;font:13px system-ui,sans-serif;min-height:34px;border-radius:6px;border:1px solid #3A4048;background:#1F2328;color:#fff;padding:4px 10px;cursor:pointer}
+@media (max-width:1100px){html.forh-med-app body{margin-right:0}html.forh-med-app #forhBar{left:50%}#forhApp{width:100vw}}
