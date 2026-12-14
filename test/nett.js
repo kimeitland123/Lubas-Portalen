@@ -87,9 +87,17 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok((await a.textContent('#copyCard')).includes('Kopien er sendt på e-post'), 'Send kopi nå: kopien er sendt');
   await a.locator('#copyCard').screenshot({ path: BILDER + 'kopi-3-sendt.png' });
   // Tekster på nett: ingen slik merking og ingen påminnelse om gradering
-  const guides = await a.evaluate(() => ['bruker', 'leder', 'sm', 'admin'].map(k => helpHtml(k)));
-  ok(guides.every(g => !/kunstig intelligens|Laget med KI|fellesmapp|lukket nett|lukkede nett|LPP-data/i.test(g)), 'Ingen av de fire veiledningene har slik merking eller omtaler fellesmappe eller lukket nett');
+  const guides = await a.evaluate(async () => { const v = await Store.veiledning(); Veiledning.sett(v); return v.guider.map(g => Veiledning.html(g.id, { utskrift: true })); });
+  ok(guides.length === 9, 'Master Admin får alle ni veiledningene fra serveren');
+  ok(guides.every(g => !/kunstig intelligens|Laget med KI|fellesmapp|lukket nett|lukkede nett|LPP-data/i.test(g)), 'Ingen av veiledningene har slik merking eller omtaler fellesmappe eller lukket nett');
   ok(guides.every(g => !/ugradert|gradert informasjon|skjermingsverdig/i.test(g)), 'Veiledningene har ingen påminnelse om gradering');
+  await a.click('[data-act="helpOpen"]'); await a.waitForSelector('#helpSok', { timeout: 15000 });
+  await a.fill('#helpSok', 'tofaktor'); await a.waitForTimeout(300);
+  ok(/treff/.test(await a.textContent('#helpTreff')) && await a.locator('#helpTreff [data-act="veilGaTil"]').count() > 0, 'Søket i veiledningene gir treff med lenke til kapitlet');
+  await a.locator('#helpTreff [data-act="veilGaTil"]').first().click(); await a.waitForTimeout(300);
+  ok(await a.locator('#helpBody .veil-fokus').count() === 1 && await a.isHidden('#helpTreff'), 'Treffet åpner kapitlet i veiledningen');
+  ok(await a.locator('#helpBody [data-act="veilVideo"]').count() === 0, 'Uten videofiler vises ingen videoknapp');
+  await a.keyboard.press('Escape'); await a.waitForTimeout(200);
   const seen = [];
   for (const r of ['hub', 'flyplasser', 'brukere', 'logg', 'tilbakemeldinger', 'innstillinger', 'om', 'sammenligning', 'smsdata']) { await a.evaluate(x => { location.hash = x; }, r); await a.waitForTimeout(900); const t = await a.evaluate(() => document.querySelector('#main').innerText + document.querySelector('#rail').innerText); if (/fellesmapp|lukket nett|LPP-data|kunstig intelligens|Laget med KI|kvalitetssikres av dokumenteier|skjermingsverdig|ugradert informasjon/i.test(t)) seen.push(r); }
   ok(seen.length === 0, 'Ingen sider for Master Admin har slik merking eller omtaler fellesmappe eller lukket nett ' + JSON.stringify(seen));
@@ -161,7 +169,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(/Sporbarhet/.test(risikoTekst) && risikoTekst.includes(kj.r), 'Kjeden: risikovurderingen viser saken under Sporbarhet');
   ok(await fr.evaluate(k => myTasks().some(t => t.id === 'rmove:' + k), kj.k), 'Kjeden: Safety Manager får oppgaven «Risiko: bekreft ny plassering»');
 
-  // Kompetanse når en bruker opprettes (1.100.0): det personen har fra før registreres med grunnlag, resten får oppfølging (gult), ikke «Mangler».
+  // Kompetanse når en bruker opprettes (1.102.0): det personen har fra før registreres med grunnlag, resten får oppfølging (gult), ikke «Mangler».
   await fr.evaluate(async () => { S.depts.push({id:'d-komp', name:'Kurs', members:[], duties:[], reqs:[{id:'kp-t1', name:'Testkurs 1', validMonths:24}, {id:'kp-t2', name:'Testkurs 2', validMonths:12}]}); save('Test: avdeling med krav'); await saveChain; });
   await mk('komp@test.no', 'Kim Kompetanse', 'user', [nord], []);
   const kid = await sm.evaluate(async aid => { await refreshStaff(); return ((S.staff[aid] || []).find(x => x.name === 'Kim Kompetanse') || {}).id; }, nord);
@@ -332,6 +340,19 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
       S.checks = S.checks.filter(c => !/^Lokal kontroll /.test(c.title)); }, 400); })) : {};
   ok(onbNy.on && onbNy.paa.active === true && onbNy.paa.onb && onbNy.paa.onb.state === 'on' && onbNy.jr, 'Oppstart: en ny kontroll som krysses av for «I bruk», blir stående i bruk etter ny lasting, og valget står i journalen');
   ok(onbNy.av && onbNy.av.active === false && !onbNy.av.onb, 'Oppstart: en ny kontroll uten avkrysning venter på valg i oppstarten');
+  // Bytte av regelverk (Liam 14.12.2026): ny oppstartsrunde. Kontroller fra det gamle regelverket settes til ikke i bruk, det som fortsatt gjelder, står i bruk.
+  const regB = df ? await df.evaluate(() => { const k = JSON.parse(JSON.stringify(S)), naa = [...CTX.profile.regs].sort().join(',');
+    k.onboard = {startedAt:'2026-01-01', doneAt:'2026-01-02', doneBy:'Test'}; k.regelverk = naa === 'easa' ? 'mil' : 'easa';
+    k.checks.push({id:'k-gml-1', title:'Gammel kontroll', source:'lokal', fra:'sentral', active:true, onb:{state:'on', from:'2026-01-01'}, records:[{date:'2026-01-05', result:'Utført'}], intervalDays:30});
+    k.checks.push({id:'k-egen-1', title:'Egen kontroll', source:'lokal', active:true, records:[], intervalDays:30});
+    const j0 = (k.journal || []).length; ensureDepts(k); const f = id => k.checks.find(c => c.id === id) || {};
+    const r = {grunn:k.onboard.grunn, fra:k.onboard.fra, til:k.onboard.til, forrige:!!(k.onboard.forrige && k.onboard.forrige.doneAt), regelverk:k.regelverk === naa, gml:[f('k-gml-1').active, !!f('k-gml-1').onb, f('k-gml-1').fraRegelverk, (f('k-gml-1').records || []).length],
+      egen:[f('k-egen-1').active, f('k-egen-1').onb && f('k-egen-1').onb.state], jr:(k.journal || []).length === j0 + 1 && /Regelverket er endret fra .* til .*Ny oppstartsrunde/.test(k.journal[0].text) };
+    const j1 = k.journal.length; ensureDepts(k); r.engang = k.journal.length === j1 && k.onboard.grunn === 'regelverk';
+    const ny = JSON.parse(JSON.stringify(S)); delete ny.regelverk; ensureDepts(ny); r.forste = ny.regelverk === naa && !(ny.onboard && ny.onboard.grunn === 'regelverk'); return r; }) : {};
+  ok(regB.grunn === 'regelverk' && regB.regelverk && regB.forrige && regB.jr && regB.engang, 'Bytte av regelverk: ny oppstartsrunde med regelverket fra før i journalen, én gang ' + JSON.stringify(regB));
+  ok(regB.gml && regB.gml[0] === false && !regB.gml[1] && !!regB.gml[2] && regB.gml[3] === 1 && regB.egen[0] === true && regB.egen[1] === 'on', 'Bytte av regelverk: kontroller fra det gamle regelverket er ikke i bruk og venter på valg, registreringene står, og det som fortsatt gjelder, er i bruk');
+  ok(regB.forste, 'Bytte av regelverk: første gang lagres bare regelverket, uten ny runde');
   // Endringer og arbeid på EASA-plass (ADR.OR.B.040 og ADR.OPS.B.070)
   const chg = df ? await df.evaluate(() => { const c = {id:'END-T', step:'Risikovurdert', easaCat:'forhand', status:'Utkast'}; const o = {};
     o.f = chNext(c); c.parties = 'Lufttrafikktjenesten'; c.compliance = 'CS-ADR-DSN vurdert'; o.aff = chNext(c); c.affected = 'Vilkår 3 i sertifikatet'; o.ok = chNext(c);
@@ -842,7 +863,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(dSms.wha === 'Hyppighet settes lokalt', 'Kontroll uten sentral hyppighet ber om lokal hyppighet');
   // Lokal hyppighet: bare strengere
   const loc = df ? await df.evaluate(async () => { const c = S.checks.find(x => x.id === 'k-e-ins7'); c.localDays = 3; c.active = true; await save('test'); const st = checkStatus(c); return st.due === addDays(today(), 3) && /^Første innen/.test(st.label) && st.tone !== 'crit' ? 'ok' : JSON.stringify(st); }) : '';
-  ok(loc === 'ok', 'Lokal hyppighet lagres og brukes, og første frist regnes fra dagen kontrollen tas i bruk (1.100.0) ' + loc);
+  ok(loc === 'ok', 'Lokal hyppighet lagres og brukes, og første frist regnes fra dagen kontrollen tas i bruk (1.102.0) ' + loc);
   await ds.evaluate(() => { location.hash = 'samsvar'; }); await ds.waitForTimeout(2000);
   const dKr = await ds.textContent('#main');
   ok(dKr.includes('Kravregister (131 punkter)') && !dKr.includes('ADR.OR.F.015') && !dKr.includes('ADR.OPS.B.036') && dKr.includes('ADR.OPS.B.040'), 'Samsvarsovervåking viser kravregisteret, uten lavsikt, vinterbane og forplasstjeneste når plassen ikke har dem');
@@ -1302,6 +1323,12 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await ap.click('[data-go="start"]'); await ap.click('[data-act="tilpass"]'); await ap.waitForSelector('#stLagre');
   await ap.click('#stL li:nth-child(2) [data-mv="-1"]'); await ap.click('#stLagre'); await ap.waitForTimeout(800);
   ok(await ap.evaluate(() => Array.isArray(S.user.start) && S.user.start[0].id === 'kalender'), 'Appen: startsiden tilpasses og lagres');
+  await ap.click('[data-go="mer"]'); await ap.click('button[data-go="hjelp"]'); await ap.waitForSelector('#hjSok', { timeout: 15000 });
+  ok(await ap.evaluate(() => !!document.querySelector('#hjBody [data-kap="app-start"]')), 'Appen: veiledningen for appen åpnes under Mer');
+  await ap.fill('#hjSok', 'meld fra'); await ap.waitForTimeout(300);
+  ok(await ap.locator('#hjTreff [data-act="veilGaTil"]').count() > 0 && await ap.isHidden('#hjBody'), 'Appen: søket i veiledningen gir treff');
+  await ap.locator('#hjTreff [data-act="veilGaTil"]').first().click(); await ap.waitForTimeout(300);
+  ok(await ap.isVisible('#hjBody') && await ap.isHidden('#hjTreff'), 'Appen: treffet åpner kapitlet');
   await ap.screenshot({ path: OUT + 'n-app-start.png' });
   // Heli-utgaven (1.12.0): plassen vises som helikopterplass i appen
   await ap.evaluate(() => { S.airports[S.aid].plasstype = 'heli'; S.view = 'start'; render(); });
@@ -1357,7 +1384,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(await dm.evaluate(() => INNHOLD === null && !document.getElementById('lpp-sms-src') && typeof Demo === 'undefined'), 'Nettleseren har ikke innholdet før innlogging');
   const kl = await dm.evaluate(async () => { try { await Api.call('klient'); return 'fikk data'; } catch (e) { return String(e.code || e.message); } });
   ok(kl !== 'fikk data', 'Serveren gir ikke ut innholdet uten innlogging (' + kl + ')');
-  ok(await a.evaluate(() => !!INNHOLD && INNHOLD.kravregister.length > 0 && !!document.getElementById('help-admin') && SmsHost.src().length > 100000), 'Innholdet er hentet etter innlogging');
+  ok(await a.evaluate(() => !!INNHOLD && INNHOLD.kravregister.length > 0 && SmsHost.src().length > 100000), 'Innholdet er hentet etter innlogging');
   dm.errs = dm.errs.filter(x => !/401|Du er ikke logget inn/.test(x));
 
   for (const p of [a, sm, us, rd, dm]) { ok(p.reqs.length === 0, `${p.label}: ingen forespørsler til andre maskiner ${JSON.stringify(p.reqs)}`); ok(p.errs.length === 0, `${p.label}: ingen feil i konsollen ${JSON.stringify(p.errs)}`); }

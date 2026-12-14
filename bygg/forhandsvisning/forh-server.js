@@ -6,6 +6,16 @@
   const now = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
   const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
   const KLIENT = JSON.parse(document.getElementById('forh-klient').textContent);
+  /* Veiledningene. Den ekte serveren velger etter rolle, funksjon og plassprofil. Forhåndsvisningen velger etter rolle og funksjon og viser alle profilene. */
+  const VEIL = JSON.parse(document.getElementById('forh-veil').textContent);
+  const VEIL_TITLER = { bruker: 'Veiledning for bruker', 'bruker-en': 'User guide (English)', app: 'Veiledning for LuBaS APP', leder: 'Veiledning for avdelingsleder', sm: 'Veiledning for Safety Manager og landingsplassjef', ledelse: 'Veiledning for ansvarlig leder og leder for samsvarsovervåking', les: 'Veiledning for lesetilgang', oppstart: 'Sett opp systemet klart til bruk', admin: 'Veiledning for Master Admin' };
+  const veilRoller = u => {
+    if (u.rolle === 'admin') return { guider: Object.keys(VEIL_TITLER), standard: 'admin' };
+    if (u.rolle === 'reader') return { guider: ['app', 'les'], standard: 'les' };
+    const f = u.funcs || [], sm = f.includes('smgr'), led = sm || f.includes('lpsjef') || f.includes('am') || f.includes('cmm') || !!u.full_meny, amc = f.includes('am') || f.includes('cmm');
+    const g = ['bruker', 'bruker-en', 'app'].concat(led ? ['leder', 'sm'] : [], amc ? ['ledelse'] : [], sm || u.rolle === 'mgmt' ? ['les', 'oppstart'] : []);
+    return { guider: g, standard: amc && !sm && !f.includes('lpsjef') ? 'ledelse' : sm || u.full_meny ? 'sm' : 'bruker' };
+  };
   const REGLER = JSON.parse(document.getElementById('forh-regler').textContent);
   const START = (() => { const el = document.getElementById('forh-start'); try { return el ? JSON.parse(el.textContent) : {}; } catch { return {}; } })();
   const OVING = !(START.mods && Object.keys(START.mods).length);
@@ -67,6 +77,9 @@
       D.session.stage = 'ok'; save(); logg(me(), 'login', null, null, { method: 'passord+totp' }); save(); return status(); },
     changePassword() { D.session.stage = 'ok'; save(); return status(); },
     klient() { me(); return KLIENT; },
+    veiledning() { const r = veilRoller(me());
+      return { guider: r.guider.filter(k => VEIL[k]).map(k => ({ id: k, tittel: VEIL_TITLER[k], intro: VEIL[k].intro, kapitler: VEIL[k].kapitler.map(c => ({ id: c.id, tittel: c.tittel, profil: c.profil || [], html: c.deler.map(d => d.html).join(''), video: false })) })),
+        standard: r.standard, profiler: ['mil', 'easa', 'bsl'] }; },
     start() { const u = me(); return Object.assign({ user: pub(u), airports: synlige(u), meta: D.meta }, stab(u)); },
     airportsPut(a) { const u = me(); if (u.rolle !== 'admin') err('forbidden', 'Bare Master Admin.');
       const out = (a.items || []).map(o => { const x = Object.assign({}, D.airports[o.id] || {}, o, { updatedAt: now() }); if (!x.createdAt) x.createdAt = now(); D.airports[x.id] = x; return x; });

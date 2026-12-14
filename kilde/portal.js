@@ -360,6 +360,9 @@ const Store = {
   airportNames() { return this.b.airportNames ? this.b.airportNames() : Promise.resolve(Object.values(S.data.airports).filter(a => !a.archived).map(a => ({ id: a.id, name: a.name || a.id }))); },
   smsGet(aid) { return this.modGet('sms', aid); }, smsPatch(aid, p) { return this.modPatch('sms', aid, p); }, smsWatch(aid, cb) { return this.modWatch('sms', aid, cb); },
   feedbackList() { return this.b.feedbackList ? this.b.feedbackList() : Promise.resolve([]); }, feedbackAdd(f) { return this.b.feedbackAdd ? this.b.feedbackAdd(f) : Promise.reject({ code: 'unsupported', message: 'Tilbakemeldinger kan ikke lagres her.' }); }, feedbackSet(id, p) { return this.b.feedbackSet ? this.b.feedbackSet(id, p) : Promise.resolve(); },
+  /* 1.100.0: veiledningene og opplæringsvideoene hentes fra serveren. */
+  veiledning() { return this.b.veiledning ? this.b.veiledning() : Promise.reject({ code: 'unsupported', message: 'Veiledningene kan ikke hentes her.' }); },
+  veiledningVideo(id) { return this.b.veiledningVideo ? this.b.veiledningVideo(id) : Promise.reject({ code: 'unsupported', message: 'Videoen kan ikke hentes her.' }); },
   backupList() { return this.b.backupList ? this.b.backupList() : Promise.resolve([]); }, backupRead(n) { return this.b.backupRead ? this.b.backupRead(n) : Promise.resolve(null); },
 };
 
@@ -456,7 +459,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.100.0 (testfase)';
+const VER = 'LuBaS 1.102.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -1265,25 +1268,29 @@ function viewFeedbackHandleModal(m) {
     <div class="flex flex-wrap items-center justify-end gap-2"><button class="btn" data-act="closeModal">Avbryt</button><button class="btn" data-act="feedbackDecide" data-v="reject">Avvis</button><button class="btn" data-act="feedbackDecide" data-v="forward">Send til Master Admin</button><button class="btn btn-primary" data-act="feedbackDecide" data-v="done">Merk behandlet</button></div>
   </div></div>`;
 }
-/* ===== Hjelp: veiledningen for rollen. Teksten ligger i filen (template#help-*), bygget fra src/help/*.md. ===== */
-const HELP_GUIDES = [['bruker', 'Veiledning for bruker'], ['leder', 'Veiledning for avdelingsleder'], ['sm', 'Veiledning for Safety Manager og ledelsen'], ['admin', 'Veiledning for Master Admin'], ['oppstart', 'Sett opp systemet klart til bruk']];
-const isLps = u => !!u && u.role === 'mgmt' && (u.funcs || []).includes('lpsjef'); /* lpsjef på minst én plass (veiledning) */
-function helpGuide() {
-  const me = ME(); if (!me) return 'bruker';
-  if (me.role === 'admin') return 'admin';
-  if (me.role === 'mgmt' || isSmUser(me) || hasFull(me)) return 'sm';
-  if (isLeader(me)) return 'leder';
-  return 'bruker';
+/* ===== Veiledning (1.100.0). Serveren gir veiledningene og kapitlene for rollene og plassprofilene til brukeren (api: veiledning).
+   Søk på tvers av veiledningene, innholdsliste og opplæringsvideo i kapitlene som har en. Felles kode med appen: kilde/veiledning.js. ===== */
+async function helpLoad() {
+  if (Veiledning.lastet()) return true;
+  try { Veiledning.sett(await Store.veiledning()); return true; }
+  catch (e) { Toast.err((e && e.message) || 'Veiledningen kunne ikke hentes.'); return false; }
 }
-function helpHtml(k) { const t = document.getElementById('help-' + k); return (t ? t.innerHTML : '<p>Veiledningen mangler i denne filen.</p>'); }
+const helpShort = g => g.id === 'bruker-en' ? 'English' : g.id === 'oppstart' ? 'Oppstart' : g.tittel.replace(/^Veiledning for /, '').replace(/^./, c => c.toUpperCase());
 function viewHelpModal(m) {
-  const g = HELP_GUIDES.find(x => x[0] === m.guide) || HELP_GUIDES[0];
+  const g = Veiledning.guide(m.guide) || Veiledning.guide(Veiledning.standard()); if (!g) return '';
   return `<div class="modal-back" data-act="closeModal" data-self="1"><div class="modal card p-6 flex flex-col gap-3" role="dialog" aria-modal="true" aria-labelledby="helpTitle" style="width:min(900px,100%);max-height:92vh">
-    <div class="flex items-start justify-between gap-3"><div><img class="help-logo" src="${LOGO_LYS}" alt="LuBaS" style="height:36px;width:auto;margin-bottom:6px"><div class="eyebrow">Veiledning · LuBaS-portalen ${esc(VER)}</div><h2 class="h-display text-2xl" id="helpTitle">${esc(g[1])}</h2></div><span class="flex gap-2">${g[0] === 'bruker' ? `<button class="btn btn-sm" data-act="helpLang" aria-pressed="${m.en ? 'true' : 'false'}" lang="${m.en ? 'nb' : 'en'}">${m.en ? 'Norsk' : 'English'}</button>` : ''}<button class="btn btn-sm" data-act="helpPrint">Skriv ut</button><button class="btn btn-sm btn-ghost" id="helpClose" data-act="closeModal" aria-label="Lukk">✕</button></span></div>
-    <div class="seg seg-plain" role="tablist" aria-label="Veiledninger">${HELP_GUIDES.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === g[0]}" aria-pressed="${k === g[0]}" data-act="helpPick" data-v="${k}">${esc(k === 'oppstart' ? 'Oppstart' : l.replace('Veiledning for ', '').replace(/^./, c => c.toUpperCase()))}</button>`).join('')}</div>
-    <div id="helpBody" class="help-body card p-5" style="overflow:auto;min-height:0"${g[0] === 'bruker' && m.en ? ' lang="en"' : ''}>${helpHtml(g[0] === 'bruker' && m.en ? 'bruker-en' : g[0])}</div>
+    <div class="flex items-start justify-between gap-3"><div><img class="help-logo" src="${LOGO_LYS}" alt="LuBaS" style="height:36px;width:auto;margin-bottom:6px"><div class="eyebrow">Veiledning · LuBaS-portalen ${esc(VER)}</div><h2 class="h-display text-2xl" id="helpTitle">${esc(g.tittel)}</h2></div><span class="flex gap-2"><button class="btn btn-sm" data-act="helpPrint">Skriv ut veiledningen</button><button class="btn btn-sm btn-ghost" id="helpClose" data-act="closeModal" aria-label="Lukk">✕</button></span></div>
+    <input class="input" type="search" id="helpSok" data-input="veilSok" placeholder="Søk i veiledningene, for eksempel «meld fra» eller «flytt frist»" aria-label="Søk i veiledningene" autocomplete="off">
+    ${Veiledning.guider().length > 1 ? `<div class="seg seg-plain" role="tablist" aria-label="Veiledninger" style="flex-wrap:wrap">${Veiledning.guider().map(x => `<button type="button" role="tab" aria-selected="${x.id === g.id}" aria-pressed="${x.id === g.id}" data-act="helpPick" data-v="${esc(x.id)}">${esc(helpShort(x))}</button>`).join('')}</div>` : ''}
+    <div id="helpTreff" class="help-body card p-3" style="overflow:auto;min-height:0" hidden aria-live="polite"></div>
+    <div id="helpBody" class="help-body card p-5" style="overflow:auto;min-height:0"${g.id === 'bruker-en' ? ' lang="en"' : ''}>${Veiledning.html(g.id, { visProfil: ME() && ME().role === 'admin' })}</div>
     <p class="text-xs text-muted">Finner du feil i veiledningen, bruk «Meld feil eller forslag».</p>
   </div></div>`;
+}
+function helpTreffHtml(q) {
+  const t = Veiledning.sok(q);
+  return t.length ? `<p class="text-xs text-muted mb-2">${t.length === 1 ? 'Ett treff' : t.length + ' treff'}${t.length >= 25 ? ' (de 25 beste)' : ''}</p><ul class="veil-treff">${t.map(x => `<li><button type="button" class="veil-treff-knapp" data-act="veilGaTil" data-g="${esc(x.guide)}" data-kap="${esc(x.kap)}"><span class="font-semibold">${esc(x.tittel)}</span><span class="block text-xs text-muted">${esc(x.guideTittel)}</span><span class="block text-sm">${x.utdrag}</span></button></li>`).join('')}</ul>`
+    : `<p class="text-sm">Ingen treff på «${esc(q)}». Prøv et annet ord, eller bruk «Meld feil eller forslag» og si hva du lette etter.</p>`;
 }
 function viewFeedbackModal(m) {
   const d = m.draft, a = curAirport();
@@ -1502,7 +1509,7 @@ const UserOrg = {
           ${this.compBlock(aid, o)}
           <p class="text-xs text-muted">${d.mgmt ? 'Landingsplassjef er alltid leder for denne avdelingen (settes med funksjonen over). ' : ''}Roller i avdelingen. Kompetansekrav, møter og kontroller følger rollene. Leder og stedfortreder settes under Avdelinger og roller.</p>` : ''}</div>`; }).join('')}</fieldset>`;
   },
-  /* 1.100.0: kompetansekravene personen får i avdelingen og rollene som er valgt (som userRoles i SMS): rollene personen har, alt personell (EASA),
+  /* 1.102.0: kompetansekravene personen får i avdelingen og rollene som er valgt (som userRoles i SMS): rollene personen har, alt personell (EASA),
      ferdsel på flyoperative flater i avdelinger merket airside, og krav til alle i avdelingen. */
   reqsFrom(depts, roles, o) {
     const d = (depts || []).find(x => x.id === (o || {}).dept); if (!d) return [];
@@ -1554,7 +1561,7 @@ const UserOrg = {
       if (roles.includes('__dep') && !dept.mgmt) dept.deputy = uid;
       (dept.duties || []).forEach(u => { if (roles.includes(u.id)) u.holders = [...new Set([...(u.holders || []), uid])]; });
       const keys = { depts: { t: 'arr', id: 'id', up: [dept], rm: [], nw: [], order: d0.depts.map(x => x.id) } };
-      /* 1.100.0: kompetansen registreres når brukeren opprettes. Med dato: grunnlaget følger med, og serveren stempler og fører journal.
+      /* 1.102.0: kompetansen registreres når brukeren opprettes. Med dato: grunnlaget følger med, og serveren stempler og fører journal.
          Uten dato: oppfølging innen datoen som er valgt, ellers 30 dager. Det gamle feltet for flyoperative flater skrev til et krav som ikke finnes, og er tatt bort. */
       const me = ME() || {}, who = me.name || me.username || '', recs = [], basis = String(o.basis || '').trim(), c = o.comp || {};
       for (const { q } of this.reqsFrom(d0.depts, d0.roles, o)) { const e = c[q.id] || {}, id = uid + ':' + q.id, lang = q.lang === true || q.id === 'kp-lang';
@@ -2076,11 +2083,25 @@ const Actions = {
     catch (e) { return Toast.err('Lagring feilet: ' + dbMsg(e)); }
     if (isNew) await applyKeyPeople(id, kp, nu, henv);
   },
-  helpOpen(el) { S.ui.modal = { kind: 'help', guide: (el && el.dataset.v) || helpGuide() }; renderModal(); setTimeout(() => { const h = $('#helpBody'); if (!h) return; const lps = S.ui.modal.guide === 'sm' && isLps(ME()) && !isSmUser(ME()) ? [...h.querySelectorAll('h2')].find(x => /Landingsplassjef/.test(x.textContent)) : null; (lps || h).scrollIntoView({ block: 'start' }); const c = $('#helpClose'); c && c.focus(); }, 0); },
+  async helpOpen(el) {
+    if (!await helpLoad()) return;
+    const me = ME(), std = Veiledning.standard();
+    S.ui.modal = { kind: 'help', guide: (el && el.dataset.v && Veiledning.guide(el.dataset.v) ? el.dataset.v : std) }; renderModal();
+    setTimeout(() => { const h = $('#helpBody'); if (!h) return;
+      /* Landingsplassjefen åpner Safety Manager-veiledningen på sitt eget kapittel. */
+      const lps = S.ui.modal.guide === 'sm' && me && me.role === 'mgmt' && (me.funcs || []).includes('lpsjef') && !isSmUser(me) ? h.querySelector('[data-kap="landingsplassjef"]') : null;
+      if (lps) lps.scrollIntoView({ block: 'start' }); else h.scrollTop = 0; const c = $('#helpSok'); c && c.focus(); }, 0); },
   helpPick(el) { Actions.helpOpen(el); },
-  helpLang() { const m = S.ui.modal; if (!m || m.kind !== 'help') return; m.en = !m.en; renderModal(); },
-  helpPrint() { const m = S.ui.modal; if (!m || m.kind !== 'help') return; const g = HELP_GUIDES.find(x => x[0] === m.guide); const w = window.open('', '_blank'); if (!w) { Toast.err('Nettleseren blokkerte utskriftsvinduet.'); return; }
-    w.document.write(`<!doctype html><html lang="nb"><head><meta charset="utf-8"><title>${esc(g[1])}</title><style>body{font-family:Segoe UI,Arial,sans-serif;font-size:11pt;line-height:1.45;max-width:820px;margin:24px auto;padding:0 16px;color:#0B1626}h1{font-size:20pt;border-bottom:2px solid #0B1626;padding-bottom:6px}h2{font-size:14pt;margin-top:18pt}h3{font-size:12pt}table{border-collapse:collapse;width:100%;font-size:10pt;margin:8px 0}th,td{border:1px solid #c9d0d8;padding:4px 6px;vertical-align:top;text-align:left}th{background:#e8ecef}code{background:#eef1f4;padding:0 3px}.help-fig{font-size:9pt;color:#4f5964;font-style:italic}@media print{body{margin:0}}</style></head><body><img src="${LOGO_LYS}" alt="LuBaS" style="height:40pt;width:auto"><h1>${esc(g[1])}</h1><p><i>LuBaS-portalen ${esc(VER)}</i></p>${helpHtml(m.guide === 'bruker' && m.en ? 'bruker-en' : m.guide)}</body></html>`);
+  veilGaTil(el, ev) {
+    ev && ev.preventDefault && ev.preventDefault();
+    const m = S.ui.modal; if (!m || m.kind !== 'help') return;
+    if (m.guide !== el.dataset.g) { m.guide = el.dataset.g; renderModal(); }
+    const sok = $('#helpSok'); if (sok && sok.value) { sok.value = ''; }
+    const tr = $('#helpTreff'), body = $('#helpBody'); if (tr) tr.hidden = true; if (body) body.hidden = false;
+    setTimeout(() => { const k = $('#' + Veiledning.kapId(el.dataset.g, el.dataset.kap)); if (!k) return; k.scrollIntoView({ block: 'start' }); k.classList.add('veil-fokus'); setTimeout(() => k.classList.remove('veil-fokus'), 1600); const h = k.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }, 0); },
+  veilVideo(el) { Veiledning.spill(el, id => Store.veiledningVideo(id)); },
+  helpPrint() { const m = S.ui.modal; if (!m || m.kind !== 'help') return; const g = Veiledning.guide(m.guide); if (!g) return; const w = window.open('', '_blank'); if (!w) { Toast.err('Nettleseren blokkerte utskriftsvinduet.'); return; }
+    w.document.write(`<!doctype html><html lang="${g.id === 'bruker-en' ? 'en' : 'nb'}"><head><meta charset="utf-8"><title>${esc(g.tittel)}</title><style>body{font-family:Segoe UI,Arial,sans-serif;font-size:11pt;line-height:1.45;max-width:820px;margin:24px auto;padding:0 16px;color:#0B1626}h1{font-size:20pt;border-bottom:2px solid #0B1626;padding-bottom:6px}h2{font-size:14pt;margin-top:18pt}h3{font-size:12pt}table{border-collapse:collapse;width:100%;font-size:10pt;margin:8px 0}th,td{border:1px solid #c9d0d8;padding:4px 6px;vertical-align:top;text-align:left}th{background:#e8ecef}code{background:#eef1f4;padding:0 3px}.veil-profil{font-size:8pt;border:1px solid #c9d0d8;border-radius:4px;padding:0 4px;margin-left:6px;font-weight:400}@media print{body{margin:0}}</style></head><body><img src="${LOGO_LYS}" alt="LuBaS" style="height:40pt;width:auto"><h1>${esc(g.tittel)}</h1><p><i>LuBaS-portalen ${esc(VER)}</i></p>${Veiledning.html(g.id, { utskrift: true, visProfil: ME() && ME().role === 'admin' })}</body></html>`);
     w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 300); },
   feedbackOpen() { S.ui.modal = { kind: 'feedback', draft: { kind: 'feil', text: '' } }; renderModal(); setTimeout(() => { const t = $('#fbText'); t && t.focus(); }, 0); },
   async feedbackSend() {
@@ -2281,6 +2302,7 @@ const Inputs = {
   adsFilter() { renderMain(); },
   usersSearch(el) { S.ui.users.q = el.value; const t = document.querySelector('[data-input="usersSearch"]'); const pos = t ? t.selectionStart : null; renderMain(); const t2 = document.querySelector('[data-input="usersSearch"]'); if (t2) { t2.focus(); if (pos != null) t2.setSelectionRange(pos, pos); } },
   userRows() { userRowsRefresh(); },
+  veilSok(el) { const q = el.value.trim(), tr = $('#helpTreff'), body = $('#helpBody'); if (!tr || !body) return; tr.hidden = !q; body.hidden = !!q; if (q) tr.innerHTML = helpTreffHtml(q); },
   feedbackText(el) { const b = document.querySelector('[data-act="feedbackSend"]'); if (b) b.disabled = el.value.trim().length < 3; },
   feedbackAnswer(el) { const m = S.ui.modal; if (m && m.kind === 'feedbackHandle') m.answer = el.value; },
   

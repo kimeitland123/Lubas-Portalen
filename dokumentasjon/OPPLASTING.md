@@ -183,6 +183,7 @@ Slik virker det:
 | `www/intern` | `index.php`, `api.php`, `.htaccess`, `robots.txt` | Ja, men bare disse filene kan åpnes |
 | `lpp-app` | Programmet, sentralt innhold, `config.php` | Nei |
 | `lpp-app/data` | Opplastede filer, økter og sikkerhetskopier | Nei |
+| `lpp-app/video` | Opplæringsvideoene til veiledningene (`<kapittel>.mp4`). Valgfri | Nei |
 | Databasen | Landingsplasser, brukere, SMS, logg | Nei, bare PHP på serveren kobler til |
 
 Nettleseren får bare data fra landingsplassene brukeren har tilgang til. Det avgjøres i PHP på serveren. `/intern/` er merket slik at søkemotorer ikke skal vise den.

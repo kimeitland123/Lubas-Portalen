@@ -92,6 +92,13 @@ function ServerBackend() {
     airportNames: () => Api.call('airportNames'),
     filePut: (aid, file) => Api.upload(aid, file),
     fileGet: (aid, ref) => Api.download(aid, ref),
+    /* 1.100.0: veiledningene for rollene og plassprofilene, og opplæringsvideo til et kapittel. */
+    veiledning: () => Api.call('veiledning'),
+    async veiledningVideo(id) {
+      const res = await Api.raw('veiledningVideo', { id });
+      if (!res.ok) { const j = await res.json().catch(() => ({})); throw { code: j.code || 'error', message: j.message || 'Videoen kunne ikke hentes.' }; }
+      return res.blob();
+    },
     async modGet(mod, aid) { const r = await Api.call('modGet', { mod, aid }); ver[key(mod, aid)] = r.versjon; const d = r.data; return d && typeof d === 'object' && Object.keys(d).length ? d : null; },
     async modPatch(mod, aid, p, opts) { const r = await Api.call('modPatch', { mod, aid, patch: p, adminOp: !!(opts && opts.adminOp) }); ver[key(mod, aid)] = r.versjon; return r.data; },
     modWatch(mod, aid, cb) {
@@ -290,7 +297,7 @@ Actions.userResetTotp = async el => {
    Innholdssettet (innhold.json) har militære punkter, EASA-punkter og felles punkter med to henvisninger.
    Landingsplassen får punktene for sin profil. På plass med begge regelverk gjelder den strengeste hyppigheten.
    Etter at Master Admin har lagret sentrale SMS-innstillinger, er de lagrede listene grunnlaget. */
-/* Innholdssettet, SMS-kildekoden og veiledningene ligger ikke i siden. De hentes fra serveren etter innlogging med tofaktor. */
+/* Innholdssettet og SMS-kildekoden ligger ikke i siden. De hentes fra serveren etter innlogging med tofaktor. Veiledningene hentes når de åpnes (1.100.0). */
 let INNHOLD = null;
 const Klient = {
   ok: false,
@@ -301,7 +308,6 @@ const Klient = {
     let el = document.getElementById('lpp-sms-src');
     if (!el) { el = document.createElement('script'); el.type = 'text/plain'; el.id = 'lpp-sms-src'; document.body.appendChild(el); }
     el.textContent = j.sms || ''; SmsHost._src = null;
-    Object.entries(j.hjelp || {}).forEach(([k, html]) => { let t = document.getElementById('help-' + k); if (!t) { t = document.createElement('template'); t.id = 'help-' + k; document.body.appendChild(t); } t.innerHTML = html; });
     this.ok = true;
   }
 };
@@ -1022,12 +1028,18 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.100.0 (testfase)', date: '14.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.102.0 (testfase)', date: '14.12.2026', items: [
   'Ny bruker: alle kompetansekravene i avdelingen og rollene vises. Fyll inn dato tatt og grunnlag for det personen har fra før. Krav uten dato får oppfølging innen en frist og vises gult, ikke som avvik.',
   'Ny rolle eller avdeling i SMS: krav som ikke er registrert, får oppfølging om 30 dager i stedet for «Mangler».',
   'Kontroller og møteforum som tas i bruk, får første frist fra dagen de ble tatt i bruk. Sist utført eller gjennomført før LuBaS kan registreres med dato og grunnlag.',
   'Registreringer fra før LuBaS sjekkes og stemples på serveren og føres i journalen. Grunnlaget kan ikke endres.',
   'Kompetanse lagres bare fra ledelsen og lederen for avdelingen personen er i, også når noen går utenom skjermbildet.'] },
+{ v: 'LuBaS 1.100.0 (testfase)', date: '14.12.2026', items: [
+  'Veiledningene er skrevet om for 1.99.1, med nye veiledninger for lesetilgang og for ansvarlig leder og leder for samsvarsovervåking.',
+  'Søk i veiledningene i portalen og appen. Treffet åpner kapitlet.',
+  'Hver bruker får bare veiledningene som gjelder rollen, og bare kapitler og avsnitt som gjelder profilen til plassene sine. Serveren velger.',
+  'Hvert kapittel har plass til en opplæringsvideo. Knappen vises når videoen ligger på serveren.',
+  'Appen har Veiledning under Mer.'] },
 { v: 'LuBaS 1.99.1 (testfase)', date: '14.12.2026', items: [
   'Rettelser fra gjennomgangen av testlisten for piloten.',
   'Serveren stopper ansvarlig leder på en ren militær plass, og leder for samsvarsovervåking på plasser uten EASA. Portalen viste dem ikke fra før.',
@@ -1035,6 +1047,7 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.100.0 (testfase)', date: '14.12.2026', item
   'En kontroll som tas i bruk mens oppstarten pågår, blir stående i bruk. Før ble den satt tilbake til «Ikke aktivert» neste gang SMS ble åpnet.',
   'Meld fra krever tittel, fagområde, dato, beskrivelse og alvorlighet, likt i portalen og appen. Saker fra appen går til avdelingen som har fagområdet.',
   'Feltene i plassprofilen blir tatt vare på når regelverket byttes, og kommer tilbake når det krysses av igjen.',
+  'Bytte av regelverk gir en ny oppstartsrunde. Kontrollene fra det gamle regelverket settes til ikke i bruk, og Safety Manager velger kontrollene på nytt.',
   'Midlertidige kjøretillatelser viser ikke lenger en EASA-henvisning på plasser uten EASA.',
   'heli.eitlandgruppen.no svarer «borte» i stedet for å vise portalen, også om adressen fortsatt peker til webhotellet.',
   'Stopper oppdateringen av databasen fordi portalen ble åpnet før alle filene var lastet opp, sier meldingen nå at du skal vente et minutt og laste siden på nytt.'] },

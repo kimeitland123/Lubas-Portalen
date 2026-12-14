@@ -1139,7 +1139,7 @@ function roleStatus(r) {
 /* Hyppigheten som gjelder: lokal (bare strengere enn sentral) eller sentral. null = ikke fastsatt (settes lokalt) eller hendelsesstyrt. */
 const ckDays = c => +c.localDays > 0 ? +c.localDays : c.intervalDays == null || c.intervalDays === '' ? null : +c.intervalDays;
 const bdMonths = b => +b.localMonths > 0 ? +b.localMonths : b.freqMonths == null || b.freqMonths === '' ? null : +b.freqMonths;
-/* 1.100.0: dagen en kontroll eller et møteforum tas i bruk (også når Master Admin legger til et påkrevd), utenfor oppstartsveiviseren.
+/* 1.102.0: dagen en kontroll eller et møteforum tas i bruk (også når Master Admin legger til et påkrevd), utenfor oppstartsveiviseren.
    Første frist regnes fra den dagen, så det som nettopp er tatt i bruk, ikke er rødt dag 1. Bare det som ikke var i bruk ved forrige lagring, får datoen. */
 function stampActive() {
   if (!BASE || !S) return; const t = today(), bc = new Map((BASE.checks || []).map(x => [x.id, x])), bb = new Map((BASE.boards || []).map(x => [x.code, x]));
@@ -7345,11 +7345,12 @@ function ensureDepts(st) {
   (st.meetings || []).forEach(m => { m.actions = m.actions || []; m.goals = m.goals || []; m.decisions = m.decisions || []; m.riskIds = m.riskIds || []; });
   (st.checks || []).forEach(c => { if (c.required) c.active = true; });
   (st.boards || []).forEach(b => { if (b.source === 'sentral' && b.required) b.active = true; });
+  regelverkRunde(st);
   /* Oppstart: punkter som ikke er valgt ennå, er «Ikke aktivert». De gir ingen frister og vises ikke som avvik. */
   if (onbOn(st)) { (st.checks || []).forEach(c => { if (!c.onb) c.active = false; else c.active = c.onb.state === 'on'; }); (st.boards || []).forEach(b => { if (b.source !== 'sentral') return; if (!b.onb) b.active = false; else b.active = b.onb.state === 'on'; }); }
   return st;
 }
-/* ================= Status fra før LuBaS (1.100.0) =================
+/* ================= Status fra før LuBaS (1.102.0) =================
    En kontroll uten gjennomføringer eller et møteforum uten gjennomførte møter kan få datoen det sist ble gjort før det ble lagt inn i LuBaS, med grunnlag.
    Serveren sjekker tilgangen og datoen, stempler hvem og når, og fører det i journalen. Det kan ikke endres senere. */
 function priorForm(title, label, onSave) {
@@ -7377,6 +7378,30 @@ document.addEventListener('click', e => {
    ta i bruk fra en startdato (fristen regnes fra startdatoen), eller velg bort med begrunnelse (bare valgfrie punkter).
    Valgene logges i journalen. Etter remindDays (30, kan settes lokalt) får Safety Manager en påminnelse om punkter som ikke er valgt. */
 const onbOn = st => !!(st && st.onboard && !st.onboard.doneAt);
+/* 1.99.1 (Liam 14.12.2026): bytte av regelverk gir en ny oppstartsrunde. Kontroller fra det gamle regelverket (sentrale som er blitt lokale) settes til
+   ikke i bruk og venter på valg i veiviseren. Nye sentrale kontroller og møteforum venter også på valg. Det som fortsatt gjelder, står i bruk.
+   Ingenting slettes, og regelverket fra før står i journalen. Første gang lagres bare regelverket. Runden startes av Safety Manager eller lokal administrator,
+   som kan lagre den. Andre ser plassen som før til da. */
+const REG_NAVN = {mil:'militær', easa:'EASA', bsl:'BSL'};
+const regTekst = r => String(r || '').split(',').filter(Boolean).map(x => REG_NAVN[x] || x).join(' og ');
+function regelverkRunde(st) {
+  const pr = CTX.profile; if (!st || !pr || !Array.isArray(pr.regs) || !pr.regs.length) return;
+  const naa = [...pr.regs].sort().join(',');
+  if (!st.regelverk) { st.regelverk = naa; return; }
+  if (st.regelverk === naa || !(CTX.canEdit && typeof P !== 'undefined' && P && (P.sm || P.adm))) return;
+  const fra = st.regelverk, at = new Date().toISOString(), av = typeof MY_NAME === 'string' && MY_NAME ? MY_NAME : 'LuBaS';
+  const ut = [];
+  (st.checks || []).forEach(c => {
+    if (c.source === 'lokal' && c.fra === 'sentral') { if (c.active || c.onb) ut.push(c.title); delete c.onb; c.active = false; c.fraRegelverk = fra; }
+    else if (c.active && !(c.onb && c.onb.state === 'on')) c.onb = {state:'on', from:(c.onb && c.onb.from) || '', reason:'', by:av, at};
+  });
+  (st.boards || []).forEach(b => { if (b.source === 'sentral' && b.active && !(b.onb && b.onb.state === 'on')) b.onb = {state:'on', from:(b.onb && b.onb.from) || '', reason:'', by:av, at}; });
+  const forrige = st.onboard && typeof st.onboard === 'object' ? {startedAt:st.onboard.startedAt || '', doneAt:st.onboard.doneAt || '', doneBy:st.onboard.doneBy || ''} : null;
+  st.onboard = {startedAt:today(), remindDays:(st.onboard && +st.onboard.remindDays) || 30, grunn:'regelverk', fra, til:naa, ...(forrige ? {forrige} : {})};
+  st.regelverk = naa;
+  (st.journal = st.journal || []).unshift({id:'j' + Date.now().toString(36) + uid(), at, by:av, kind:'oppstart', ref:'',
+    text:`Regelverket er endret fra ${regTekst(fra)} til ${regTekst(naa)}. Ny oppstartsrunde: ${ut.length ? ut.length + ' kontroller fra det gamle regelverket er satt til ikke i bruk og venter på valg' : 'ingen kontroller fra det gamle regelverket var i bruk'}. Nye kontroller velges i oppstartsveiviseren.`});
+}
 const onbCan = () => !!(CTX.canEdit && (P.sm || P.adm));
 const onbItems = () => [...(S.checks || []).map(c => ({kind:'check', x:c, title:c.title, sub:[c.service, c.freq].filter(Boolean).join(' · '), req:!!c.required})),
   ...(S.boards || []).filter(b => b.source === 'sentral').map(b => ({kind:'board', x:b, title:b.name, sub:['Møteforum', b.freq].filter(Boolean).join(' · '), req:!!b.required}))].sort((a, b) => kravSort(a.x, b.x));
@@ -7394,9 +7419,10 @@ const onbLate = () => onbOn(S) && daysSince(S.onboard.startedAt) >= (+S.onboard.
 function onbPanel() {
   const p = onbPending(), all = onbItems(), late = onbLate();
   const rd = onbReady(), klar = rd.every(x => x.ok);
-  return `<section class="panel mb-6" id="onbPanel"><div class="panel-head"><h2>${lppIco('flag')} Oppstart av landingsplassen</h2><span class="flex items-center gap-2">${pill('Under oppsett', 'warn')}<span class="text-xs muted">Startet ${fmtD(S.onboard.startedAt)}</span></span></div>
+  return `<section class="panel mb-6" id="onbPanel"><div class="panel-head"><h2>${lppIco('flag')} ${S.onboard.grunn === 'regelverk' ? 'Bytte av regelverk' : 'Oppstart av landingsplassen'}</h2><span class="flex items-center gap-2">${pill('Under oppsett', 'warn')}<span class="text-xs muted">Startet ${fmtD(S.onboard.startedAt)}</span></span></div>
     <div class="panel-body grid gap-3">
       ${late && p.length ? `<div class="notice"><b>Påminnelse.</b> ${p.length} punkter er fortsatt ikke aktivert etter ${+S.onboard.remindDays || 30} dager.</div>` : ''}
+      ${S.onboard.grunn === 'regelverk' ? `<p class="text-sm">Regelverket er endret fra ${esc(regTekst(S.onboard.fra))} til ${esc(regTekst(S.onboard.til))}. Kontroller fra det gamle regelverket er satt til ikke i bruk. Velg i veiviseren hva som skal brukes videre. Ingenting er slettet.</p>` : ''}
       <p class="text-sm">${all.length - p.length} av ${all.length} punkter er valgt. Punkter som ikke er lagt inn i LuBaS, gir ingen frister og vises ikke som avvik.</p>
       <div><div class="text-sm font-semibold mb-1">Klarsjekk før systemet tas i bruk</div><ul class="text-sm grid gap-1">${rd.map(x => `<li>${x.ok ? '✓' : '○'} ${esc(x.t)}${x.ok ? '' : ' <span class="muted">(mangler)</span>'}</li>`).join('')}</ul></div>
       ${onbCan() ? `<div class="flex flex-wrap gap-2"><button type="button" class="btn ${klar ? '' : 'btn-primary'}" data-onb="open">Åpne oppstartsveiviseren</button>${klar ? '<button type="button" class="btn btn-primary" data-onb="done">Ta systemet i bruk</button>' : ''}</div>` : '<p class="text-sm muted">Safety Manager går gjennom oppstartsveiviseren.</p>'}

@@ -210,7 +210,7 @@ final class Sms {
         }
         if ($ny) continue; /* SMS tas i bruk: hele registeret lagres første gang */
         if ((in_array($k, self::INNSTILLINGER, true) && !$ledelse) || (in_array($k, self::ORG, true) && !$ledelse && !$leder)) { unset($patch->keys->$k); $ignorert[] = $k; continue; }
-        /* 1.100.0: kompetanse registreres av ledelsen og avdelingslederne (som i skjermbildet). Fra andre brukere lagres den ikke. */
+        /* 1.102.0: kompetanse registreres av ledelsen og avdelingslederne (som i skjermbildet). Fra andre brukere lagres den ikke. */
         if (in_array($k, Skrivetilgang::KOMPETANSE, true) && !$ledelse && !$leder && !Skrivetilgang::fri($u, $aid, $gammel, false)) { unset($patch->keys->$k); $ignorert[] = $k; continue; }
         /* Bare Safety Manager sletter saker (med årsak, i SMS). */
         if (in_array($k, self::SAKER, true) && !$sm) {
@@ -238,7 +238,7 @@ final class Sms {
       if (!$admin && !$ny) Signatur::sjekk($u, $aid, $gammel, $resultat, $ledelse, $leder);
       /* Tilgang på serveren, steg 2 (1.17.0): en vanlig bruker endrer bare poster som er hens egne. */
       if (!$admin && !$ny) Skrivetilgang::sjekk($u, $aid, $gammel, $resultat, $ledelse, $f);
-      /* 1.100.0: status fra før LuBaS (kompetanse, kontroller og møter): sjekkes, stemples med hvem og når, og føres i journalen. */
+      /* 1.102.0: status fra før LuBaS (kompetanse, kontroller og møter): sjekkes, stemples med hvem og når, og føres i journalen. */
       if (!$admin && !$ny) Overfort::sjekk($u, $aid, $gammel, $resultat, $ledelse);
 
       /* Fortrolige felt fra sakene brukeren sendte. */
@@ -350,7 +350,7 @@ final class Skrivetilgang {
   const NAVN = ['reports' => 'saker', 'deletedReports' => 'slettede saker', 'checks' => 'kontroller', 'tasks' => 'oppgaver', 'works' => 'arbeid', 'risks' => 'risikovurderinger',
     'changes' => 'endringer', 'meetings' => 'møter', 'revs' => 'revisjoner', 'lessons' => 'sikkerhetsmeldinger', 'comps' => 'kompetanse', 'compsExt' => 'kompetanse', 'msgReads' => 'lest og forstått', 'vehicles' => 'kjøretøy'];
 
-  /* 1.100.0: kompetansen til en person kan endres av lederen (eller stedfortrederen) for en avdeling personen er i, også når det er lederen selv.
+  /* 1.102.0: kompetansen til en person kan endres av lederen (eller stedfortrederen) for en avdeling personen er i, også når det er lederen selv.
      Før gjaldt den vanlige regelen for egne poster, og en bruker kunne legge inn kompetanse på seg selv eller andre gjennom API-et. */
   public static function kompetanseLeder($x, array $u, string $aid, $reg): bool {
     $p = er_obj($x) ? (string)felt($x, 'user', '') : ''; if ($p === '') return false;
@@ -500,7 +500,7 @@ final class Skrivetilgang {
   }
 }
 
-/* 1.100.0: status fra før LuBaS. Det som allerede er gjort når noe legges inn i LuBaS, registreres med dato og grunnlag, så det ikke vises som avvik:
+/* 1.102.0: status fra før LuBaS. Det som allerede er gjort når noe legges inn i LuBaS, registreres med dato og grunnlag, så det ikke vises som avvik:
    - kompetanse når en bruker opprettes (portalen) eller senere (Kompetanse i SMS): comps[].prior
    - sist utført for en kontroll uten gjennomføringer: checks[].records[].prior
    - sist gjennomført for et møteforum uten gjennomførte møter: meetings[].prior
