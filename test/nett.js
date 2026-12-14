@@ -292,6 +292,17 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(onb.blocked, 'Oppstart: bortvalg uten begrunnelse stoppes');
   ok(onb.after && onb.after.off === 'off' && onb.after.reason === 'Gjelder ikke denne plassen' && onb.after.jr, 'Oppstart: bortvalg med begrunnelse lagres og står i journalen');
   ok(onb.after && /^Starter /.test(onb.after.start), 'Oppstart: fristen regnes fra startdatoen');
+  // Pilottest 14.12.2026: en ny kontroll som tas i bruk mens oppstarten pågår, blir stående i bruk etter ny lasting
+  const onbNy = df ? await df.evaluate(() => new Promise(r => { const lag = (tittel, paa) => { checkForm(); const fm = document.getElementById('ckForm');
+      fm.querySelector('#f-title').value = tittel; fm.querySelector('#f-intervalDays').value = '1'; fm.querySelector('[name="active"]').checked = paa;
+      for (const el of fm.querySelectorAll('[required]')) if (!el.value) { if (el.tagName === 'SELECT') el.value = [...el.options].map(x => x.value).find(Boolean) || ''; else el.value = el.type === 'number' ? '1' : 'Lokal prosedyre'; }
+      fm.requestSubmit(); };
+    lag('Lokal kontroll i bruk', true); lag('Lokal kontroll ikke valgt', false);
+    setTimeout(() => { const kopi = ensureDepts(JSON.parse(JSON.stringify(S))), f = t => kopi.checks.find(c => c.title === t) || {};
+      r({on:onbOn(S), paa:f('Lokal kontroll i bruk'), av:f('Lokal kontroll ikke valgt'), jr:(S.journal || []).some(j => j.kind === 'oppstart' && /Tatt i bruk fra .*Lokal kontroll i bruk/.test(j.text))});
+      S.checks = S.checks.filter(c => !/^Lokal kontroll /.test(c.title)); }, 400); })) : {};
+  ok(onbNy.on && onbNy.paa.active === true && onbNy.paa.onb && onbNy.paa.onb.state === 'on' && onbNy.jr, 'Oppstart: en ny kontroll som krysses av for «I bruk», blir stående i bruk etter ny lasting, og valget står i journalen');
+  ok(onbNy.av && onbNy.av.active === false && !onbNy.av.onb, 'Oppstart: en ny kontroll uten avkrysning venter på valg i oppstarten');
   // Endringer og arbeid på EASA-plass (ADR.OR.B.040 og ADR.OPS.B.070)
   const chg = df ? await df.evaluate(() => { const c = {id:'END-T', step:'Risikovurdert', easaCat:'forhand', status:'Utkast'}; const o = {};
     o.f = chNext(c); c.parties = 'Lufttrafikktjenesten'; c.compliance = 'CS-ADR-DSN vurdert'; o.aff = chNext(c); c.affected = 'Vilkår 3 i sertifikatet'; o.ok = chNext(c);

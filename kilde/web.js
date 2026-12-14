@@ -1026,6 +1026,7 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.99.1 (testfase)', date: '14.12.2026', items
   'Rettelser fra gjennomgangen av testlisten for piloten.',
   'Serveren stopper ansvarlig leder på en ren militær plass, og leder for samsvarsovervåking på plasser uten EASA. Portalen viste dem ikke fra før.',
   'Serveren stopper en bruker med lesetilgang som avdelingsleder, stedfortreder i en avdeling eller stedfortreder for en ledelsesfunksjon. Valg som fantes fra før, får stå.',
+  'En kontroll som tas i bruk mens oppstarten pågår, blir stående i bruk. Før ble den satt tilbake til «Ikke aktivert» neste gang SMS ble åpnet.',
   'Midlertidige kjøretillatelser viser ikke lenger en EASA-henvisning på plasser uten EASA.',
   'heli.eitlandgruppen.no svarer «borte» i stedet for å vise portalen, også om adressen fortsatt peker til webhotellet.',
   'Stopper oppdateringen av databasen fordi portalen ble åpnet før alle filene var lastet opp, sier meldingen nå at du skal vente et minutt og laste siden på nytt.'] },

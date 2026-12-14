@@ -11,6 +11,10 @@ Rettelser etter at testlisten for piloten ble gått gjennom på en lokal kopi av
 
 - **Midlertidige kjøretillatelser** viste «AMC1 ADR.OPS.B.024(d)» også på militære plasser. Henvisningen vises nå bare på EASA-plasser.
 
+## Kontroller under oppstart
+
+- **En ny kontroll ble satt tilbake til «Ikke aktivert».** Mens oppstarten pågår, ble en kontroll som Safety Manager laget eller tok i bruk utenfor oppstartsveiviseren, satt tilbake til ikke i bruk neste gang SMS ble åpnet. Avkrysningen «I bruk på landingsplassen» virket altså ikke. Den kom heller ikke i appen. Nå får kontrollen samme valg i oppstarten som i veiviseren («Tatt i bruk fra» dagens dato), og valget står i journalen. Gjelder både skjemaet og knappen for å ta i bruk.
+
 ## Adresser
 
 - **heli.eitlandgruppen.no** viste portalen hvis adressen fortsatt pekte til `www/intern` hos Domeneshop. Nå svarer den «Gone» (410). `eitlandgruppen.no/intern/heli/` virker som før. `RESTART.md` og `OPPLASTING.md` sier ikke lenger at adressen virker.

@@ -6062,15 +6062,22 @@ function viewChecks() {
     <div>${lib.map(c => `<div class="row" style="cursor:default"><span class="min-w-0 flex-1"><button type="button" class="title block text-left" data-check="${c.id}" style="background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer">${esc(c.title)}</button><span class="text-xs muted">${esc(kravTxt(c))} · ${esc(deptName(c.dept) || c.service || '')} · ${esc(c.freq)} · ${esc(c.ref || '')}${c.onb && c.onb.state === 'off' ? ' · Valgt bort: ' + esc(c.onb.reason || '') : ''}</span></span>
       ${can ? `${kravMangler(c) && onbCan() ? `<button type="button" class="btn btn-sm btn-ghost" data-kravoff="check:${esc(c.id)}">Velg bort</button> ` : ''}<button type="button" class="btn btn-sm" data-ckon="${c.id}">Ta i bruk</button>` : ''}</div>`).join('') || '<p class="panel-body muted">Alle kontrollene er i bruk.</p>'}</div></section>`;
 }
+/* 1.99.2: en kontroll som tas i bruk eller tas ut av bruk utenfor oppstartsveiviseren, mens oppstarten pågår, får også valget i oppstarten.
+   Uten det satte lastingen (oppstart: punkter uten valg er «Ikke aktivert») kontrollen tilbake til ikke i bruk. Valget logges i journalen. */
+function ckBruk(c, paa) {
+  if (!c) return; c.active = !!paa; if (!onbOn(S)) return;
+  if (paa && !(c.onb && c.onb.state === 'on')) { c.onb = {state:'on', from:today(), reason:'', by:MY_NAME, at:new Date().toISOString()}; jAdd('oppstart', `Tatt i bruk fra ${fmtD(today())}: ${c.title}`, ''); }
+  else if (!paa && c.onb && c.onb.state === 'on') { delete c.onb; jAdd('oppstart', `Ikke lagt inn i LuBaS: ${c.title}`, ''); }
+}
 document.addEventListener('change', e => {
   if (e.target.id !== 'myCheckPick' || !e.target.value) return;
   const c = S.checks.find(x => x.id === e.target.value); e.target.value = ''; if (!c) return;
-  if (!c.active) { c.active = true; save('Kontroll tatt i bruk', c.title); render(); }
+  if (!c.active) { ckBruk(c, true); save('Kontroll tatt i bruk', c.title); render(); }
   recordForm(c);
 });
 document.addEventListener('click', e => {
   const dq = e.target.closest('[data-dreq]'); if (dq && $('#view').contains(dq)) { const [did, qid] = dq.dataset.dreq.split(':'); const d = deptById(did); if (!d) return; const r = deptRole(d); competenceReqForm(r, qid ? d.reqs.find(q => q.id === qid) : null); return; }
-  const on = e.target.closest('[data-ckon]'); if (on) { const c = S.checks.find(x => x.id === on.dataset.ckon); c.active = true; save('Kontroll tatt i bruk', c.title); render(); return; }
+  const on = e.target.closest('[data-ckon]'); if (on) { const c = S.checks.find(x => x.id === on.dataset.ckon); ckBruk(c, true); save('Kontroll tatt i bruk', c.title); render(); return; }
   const dp = e.target.closest('[data-dept]'); if (dp && $('#view').contains(dp)) { UI.dept = dp.dataset.dept; render(); }
 });
 function checkForm(c) {
@@ -6104,7 +6111,9 @@ function checkForm(c) {
         if (lock && !CTX.masterMode && fd.localDays !== undefined) { const ld = fd.localDays === '' ? null : +fd.localDays; if (ld != null && (!(ld > 0) || (d.intervalDays != null && ld > +d.intervalDays))) { toast('Lokal hyppighet kan bare være lik eller strengere enn det sentrale kravet.'); return; } loc.localDays = ld; }
         const full = lock ? {} : {title:fd.title.trim(), service:fd.service, ref:fd.ref.trim(), intervalDays:+fd.intervalDays, freq:fd.freq.trim(), debrief:!!fd.debrief};
         if (CTX.masterMode) full.required = !!fd.required; else if (d.required) loc.active = true;
+        const varAktiv = !isNew && !!c.active && !(onbOn(S) && !c.onb);
         if (isNew) S.checks.push({id: uid(), records: [], source:fd.central ? 'sentral' : 'lokal', ...full, ...loc}); else Object.assign(c, full, loc);
+        if (!CTX.masterMode) { const ck = isNew ? S.checks[S.checks.length - 1] : c; if (isNew || (!d.required && !!ck.active !== varAktiv)) ckBruk(ck, ck.active); }
         save('Kontroll lagret', full.title || c.title); closeModal(); render(); });
       $('#delCk', b)?.addEventListener('click', e => { const ub = usedBy('check', c.id); if (ub.length && !e.currentTarget.dataset.ubWarned) { e.currentTarget.dataset.ubWarned = '1'; toast(`Kontrollen brukes av ${ub.length}: ${ub.slice(0, 3).map(x => x.l).join('; ')}. Trykk Slett igjen for å slette likevel.`); return; } if (!arm(e.currentTarget)) return; S.checks = S.checks.filter(x => x !== c); save('Kontroll slettet', c.title); closeModal(); render(); });
     }});
