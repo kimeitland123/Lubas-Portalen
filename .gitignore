@@ -9,3 +9,5 @@ __pycache__/
 server/app/app.html
 server/app/app.csp
 server/app/kunder/*.php
+server/app/innhold/veiledninger.json
+server/app/video/

@@ -92,6 +92,13 @@ function ServerBackend() {
     airportNames: () => Api.call('airportNames'),
     filePut: (aid, file) => Api.upload(aid, file),
     fileGet: (aid, ref) => Api.download(aid, ref),
+    /* 1.100.0: veiledningene for rollene og plassprofilene, og opplæringsvideo til et kapittel. */
+    veiledning: () => Api.call('veiledning'),
+    async veiledningVideo(id) {
+      const res = await Api.raw('veiledningVideo', { id });
+      if (!res.ok) { const j = await res.json().catch(() => ({})); throw { code: j.code || 'error', message: j.message || 'Videoen kunne ikke hentes.' }; }
+      return res.blob();
+    },
     async modGet(mod, aid) { const r = await Api.call('modGet', { mod, aid }); ver[key(mod, aid)] = r.versjon; const d = r.data; return d && typeof d === 'object' && Object.keys(d).length ? d : null; },
     async modPatch(mod, aid, p, opts) { const r = await Api.call('modPatch', { mod, aid, patch: p, adminOp: !!(opts && opts.adminOp) }); ver[key(mod, aid)] = r.versjon; return r.data; },
     modWatch(mod, aid, cb) {
@@ -290,7 +297,7 @@ Actions.userResetTotp = async el => {
    Innholdssettet (innhold.json) har militære punkter, EASA-punkter og felles punkter med to henvisninger.
    Landingsplassen får punktene for sin profil. På plass med begge regelverk gjelder den strengeste hyppigheten.
    Etter at Master Admin har lagret sentrale SMS-innstillinger, er de lagrede listene grunnlaget. */
-/* Innholdssettet, SMS-kildekoden og veiledningene ligger ikke i siden. De hentes fra serveren etter innlogging med tofaktor. */
+/* Innholdssettet og SMS-kildekoden ligger ikke i siden. De hentes fra serveren etter innlogging med tofaktor. Veiledningene hentes når de åpnes (1.100.0). */
 let INNHOLD = null;
 const Klient = {
   ok: false,
@@ -301,7 +308,6 @@ const Klient = {
     let el = document.getElementById('lpp-sms-src');
     if (!el) { el = document.createElement('script'); el.type = 'text/plain'; el.id = 'lpp-sms-src'; document.body.appendChild(el); }
     el.textContent = j.sms || ''; SmsHost._src = null;
-    Object.entries(j.hjelp || {}).forEach(([k, html]) => { let t = document.getElementById('help-' + k); if (!t) { t = document.createElement('template'); t.id = 'help-' + k; document.body.appendChild(t); } t.innerHTML = html; });
     this.ok = true;
   }
 };

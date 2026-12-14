@@ -40,6 +40,11 @@ try {
     header('Content-Type: application/octet-stream'); header('X-LPP-Type: ' . rawurlencode($x['type'])); header('X-LPP-Name: ' . rawurlencode($x['navn']));
     header('Content-Length: ' . filesize($x['sti'])); readfile($x['sti']); exit;
   }
+  /* 1.100.0: opplæringsvideo til et kapittel i veiledningen. Bare etter innlogging, og bare for kapitler i veiledningene brukeren får. */
+  if ($f === 'veiledningVideo') {
+    $me = Okt::krev(); $sti = Veiledning::video($me, (string)felt($a, 'id', ''));
+    header('Content-Type: video/mp4'); header('Content-Length: ' . filesize($sti)); readfile($sti); exit;
+  }
   svar(200, ['ok' => true, 'r' => Api::kjor($f, $a)]);
 } catch (Feil $e) {
   svar($e->http, ['ok' => false, 'code' => $e->kode, 'message' => $e->getMessage()]);

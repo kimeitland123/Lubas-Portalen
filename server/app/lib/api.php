@@ -46,8 +46,10 @@ final class Api {
       case 'logoPut': return Tjenester::logoLagre($me, self::s($a, 'variant', 10), self::s($a, 'data', 800000));
       case 'logoReset': return Tjenester::logoTilbake($me);
 
-      /* SMS-kildekoden, innholdssettet og veiledningene. Gis bare ut etter innlogging med passord og tofaktor. */
+      /* SMS-kildekoden og innholdssettet. Gis bare ut etter innlogging med passord og tofaktor. */
       case 'klient': { $j = @file_get_contents(LPP_APP . '/klient.json'); if ($j === false) feil('unavailable', 'Portalen er ikke ferdig installert. Filen klient.json mangler i lpp-app.', 503); return json_decode($j); }
+      /* 1.100.0: veiledningene for brukerens roller og plassprofiler. Serveren velger veiledninger og kapitler. */
+      case 'veiledning': return Veiledning::hent($me);
       case 'start': try { Tjenester::dagligKopi(); } catch (Throwable $e) { error_log('LPP daglig kopi: ' . $e->getMessage()); }
         /* 1.18.0: kopien utenfor webhotellet lages etter at svaret er sendt, så ingen venter på den. Ingen cron trengs. */
         register_shutdown_function(static function () { if (function_exists('fastcgi_finish_request')) fastcgi_finish_request(); ignore_user_abort(true); @set_time_limit(600); try { Nattkopi::hvisTid(); } catch (Throwable $e) { error_log('LPP kopi utenfor: ' . $e->getMessage()); }
