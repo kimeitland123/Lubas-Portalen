@@ -2001,6 +2001,9 @@ const Actions = {
   apEdit(el) { if (el.dataset.go && S.view !== 'flyplasser') { location.hash = 'flyplasser'; } const a = S.data.airports[el.dataset.id]; S.ui.airports.editing = a.id; const ap = apProf(a), pr = { mil: ap.mil, easa: ap.easa, bsl: ap.bsl, ...clone(Object.fromEntries([...PROFIL_FELT, ...EASA_PROFIL, ...MIL_PROFIL, ...BSL_FELT].filter(k => a[k] !== undefined && a[k] !== null).map(k => [k, a[k]]))) };
     /* Plass fra før 1.4.0: lavsikt, vinterbane og forplasstjeneste står på til noen tar dem av. Da vises alle kravene som før. */
     if (ap.easa) ['lavsikt', 'vinterbane', 'ams'].forEach(k => { if (a[k] === undefined) pr[k] = true; });
+    /* 1.99.1: verdiene fra et regelverk som er tatt bort (hvilende), fylles inn igjen hvis det krysses av på nytt. Plasstypen kommer tilbake når EASA tas bort. */
+    const hv = a.hvilende || {}; [...EASA_PROFIL, ...MIL_PROFIL, ...BSL_FELT, 'rffKategori'].forEach(k => { if (pr[k] === undefined && hv[k] !== undefined && hv[k] !== null) pr[k] = clone(hv[k]); });
+    if (hv.plasstype) pr.hvPlasstype = hv.plasstype;
     S.ui.airports.draft = { name: a.name, icao: a.icao || '', ...pr, certNo: a.certNo || '', certIssued: a.certIssued || '', certTerms: a.certTerms || '', certStatus: a.certStatus || 'gyldig', certEnd: a.certEnd || '', certReturned: a.certReturned || '', codeNumber: a.codeNumber ? String(a.codeNumber) : '', lessComplex: !!a.lessComplex, lessComplexRef: a.lessComplexRef || '', kunde: a.kunde || 'k1', bestAv: '', bestRef: '' }; renderMain(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   kundeNew() { S.ui.kunder.form = { navn: '', militaer: false }; renderMain(); const n = $('#kuNavn'); n && n.focus(); },
   kundeEdit(el) { const x = (S.ui.kunder.list || []).find(k => k.id === el.dataset.id); if (!x) return; S.ui.kunder.form = clone(x); renderMain(); const n = $('#kuNavn'); n && n.focus(); },
@@ -2252,7 +2255,8 @@ const Changes = {
     Toast.ok(`${n} dokumenter er lest inn. Last opp filene som ny versjon.`); renderMain();
   },
   apTypeNum() { setTimeout(() => { if (S.view === 'flyplasser') renderMain(); }, 0); },
-  apProfile() { const d = S.ui.airports.draft; if (d && d.bsl && !d.plasstype) Object.assign(d, { plasstype: 'heli', godkjenning: 'konsesjon', ifr: 'VFR', fatoTlof: 'samlet', flytyper: d.flytyper || [] }); renderMain(); },
+  apProfile() { const d = S.ui.airports.draft; if (d && !d.easa && d.hvPlasstype) { d.plasstype = d.hvPlasstype; delete d.hvPlasstype; }
+    if (d && d.bsl && !d.plasstype) Object.assign(d, { plasstype: 'heli', godkjenning: 'konsesjon', ifr: 'VFR', fatoTlof: 'samlet', flytyper: d.flytyper || [] }); renderMain(); },
   adsSrc(el) { S.ui.ads.form.src = el.value; renderMain(); },
   feedbackKind(el) { const m = S.ui.modal; if (m && m.kind === 'feedback') { m.draft.kind = el.value; renderModal(); } },
   userRole(el) { const u = S.ui.users, x = u.list.find(y => y.id === el.dataset.id); const d = u.drafts[x.id] || (u.drafts[x.id] = userDraft(x)); d.role = el.value; renderMain(); },

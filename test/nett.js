@@ -3,6 +3,8 @@
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const crypto = require('crypto');
 const URL0 = (process.env.LPP_URL || 'http://127.0.0.1:8099') + '/';
+/* Med node:http, ikke fetch: fetch i Node 22.23 og 24.22 krasjer på et komprimert svar som avsluttes ved at forbindelsen lukkes (PHPs innebygde webserver). */
+const hent = (url, headers = {}) => new Promise((ok2, nei) => { require('http').get(url, { headers }, r => { const deler = []; r.on('data', d => deler.push(d)); r.on('end', () => ok2({ status: r.statusCode, h: r.headers, tekst: Buffer.concat(deler).toString('utf8') })); }).on('error', nei); });
 const [ADMIN, TEMP] = process.argv.slice(2);
 const OUT = require('path').join(__dirname, 'skjermbilder') + '/'; require('fs').mkdirSync(OUT, { recursive: true });
 let fails = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FEIL ') + m); if (!c) fails++; };
@@ -319,6 +321,17 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(onb.blocked, 'Oppstart: bortvalg uten begrunnelse stoppes');
   ok(onb.after && onb.after.off === 'off' && onb.after.reason === 'Gjelder ikke denne plassen' && onb.after.jr, 'Oppstart: bortvalg med begrunnelse lagres og står i journalen');
   ok(onb.after && /^Starter /.test(onb.after.start), 'Oppstart: fristen regnes fra startdatoen');
+  // Pilottest 14.12.2026: en ny kontroll som tas i bruk mens oppstarten pågår, blir stående i bruk etter ny lasting
+  const onbNy = df ? await df.evaluate(() => new Promise(r => { const lag = (tittel, paa) => { checkForm(); const fm = document.getElementById('ckForm');
+      fm.querySelector('#f-title').value = tittel; fm.querySelector('#f-intervalDays').value = '1'; fm.querySelector('[name="active"]').checked = paa;
+      for (const el of fm.querySelectorAll('[required]')) if (!el.value) { if (el.tagName === 'SELECT') el.value = [...el.options].map(x => x.value).find(Boolean) || ''; else el.value = el.type === 'number' ? '1' : 'Lokal prosedyre'; }
+      fm.requestSubmit(); };
+    lag('Lokal kontroll i bruk', true); lag('Lokal kontroll ikke valgt', false);
+    setTimeout(() => { const kopi = ensureDepts(JSON.parse(JSON.stringify(S))), f = t => kopi.checks.find(c => c.title === t) || {};
+      r({on:onbOn(S), paa:f('Lokal kontroll i bruk'), av:f('Lokal kontroll ikke valgt'), jr:(S.journal || []).some(j => j.kind === 'oppstart' && /Tatt i bruk fra .*Lokal kontroll i bruk/.test(j.text))});
+      S.checks = S.checks.filter(c => !/^Lokal kontroll /.test(c.title)); }, 400); })) : {};
+  ok(onbNy.on && onbNy.paa.active === true && onbNy.paa.onb && onbNy.paa.onb.state === 'on' && onbNy.jr, 'Oppstart: en ny kontroll som krysses av for «I bruk», blir stående i bruk etter ny lasting, og valget står i journalen');
+  ok(onbNy.av && onbNy.av.active === false && !onbNy.av.onb, 'Oppstart: en ny kontroll uten avkrysning venter på valg i oppstarten');
   // Endringer og arbeid på EASA-plass (ADR.OR.B.040 og ADR.OPS.B.070)
   const chg = df ? await df.evaluate(() => { const c = {id:'END-T', step:'Risikovurdert', easaCat:'forhand', status:'Utkast'}; const o = {};
     o.f = chNext(c); c.parties = 'Lufttrafikktjenesten'; c.compliance = 'CS-ADR-DSN vurdert'; o.aff = chNext(c); c.affected = 'Vilkår 3 i sertifikatet'; o.ok = chNext(c);
@@ -483,9 +496,18 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
       reportForm({__new:true, area:'wild', title:'Kollisjon med fugl eller vilt'}); await vent(300);
       o.artFelt = document.querySelector('#rForm .r-wild').style.display !== 'none'; document.getElementById('f-area').value = 'other'; document.getElementById('f-area').dispatchEvent(new Event('change'));
       o.artSkjult = document.querySelector('#rForm .r-wild').style.display === 'none'; closeModal();
+      /* 1.99.1 (Liam 14.12.2026): påkrevd i nye meldinger er tittel, fagområde, dato, beskrivelse og alvorlighet. Dato og klokkeslett er fylt ut. Eldre saker uten alvorlighet kan endres. */
+      reportForm({__new:true}); await vent(300); const rf = document.getElementById('rForm');
+      o.pakrevd = ['f-title', 'f-area', 'f-date', 'f-desc', 'f-severity'].filter(id => { const el = document.getElementById(id); return el && el.required; });
+      o.valgfritt = ['f-time', 'f-location', 'f-immediate', 'rPhoto'].filter(id => { const el = document.getElementById(id); return el && el.required; });
+      o.tomAlv = document.getElementById('f-severity').value === ''; o.datoFylt = document.getElementById('f-date').value === today() && !!document.getElementById('f-time').value; closeModal();
+      const gml = {id:'RAP-GML-1', title:'Eldre sak', desc:'Uten alvorlighet', area:'other', date:today(), status:'Tiltak', type:'Hendelse', reporter:MY_NAME, reporterId:U.id, createdBy:U.id, capa:[], flow:[]}; S.reports.push(gml);
+      await vent(400); reportForm(gml); await vent(300); const sv = [...document.querySelectorAll('#rForm [name="severity"]')].pop(); o.gammelValgfri = !!sv && !sv.required && sv.value === ''; closeModal(); S.reports = S.reports.filter(r => r.id !== 'RAP-GML-1');
     } finally { window.toast = t0; }
     UI.sikTab = 'kontroller'; return o; }) : {};
   ok(vlt.antall && vlt.lagret && vlt.analyse && vlt.vist && vlt.artFelt && vlt.artSkjult, 'EASA (1.61.0): viltlogg med art, antall, sted, tiltak og resultat, og analyse per art med kollisjoner ' + JSON.stringify(vlt));
+  ok(JSON.stringify(vlt.pakrevd) === JSON.stringify(['f-title', 'f-area', 'f-date', 'f-desc', 'f-severity']) && !vlt.valgfritt.length && vlt.tomAlv && vlt.datoFylt, 'Meld fra (1.99.1): tittel, fagområde, dato, beskrivelse og alvorlighet er påkrevd, alvorligheten må velges, og dato og klokkeslett er fylt ut ' + JSON.stringify([vlt.pakrevd, vlt.valgfritt]));
+  ok(vlt.gammelValgfri, 'Meld fra (1.99.1): en eldre sak uten alvorlighet kan endres uten at alvorlighet kreves eller fylles inn');
   // Vurdering av viltfaren og rapport til myndigheten (1.93.0, ADR.OPS.B.020(a) og (c), AMC1 (b) og (c), GM1)
   const vva = df ? await df.evaluate(async () => { const vent = ms => new Promise(r => setTimeout(r, ms)), o = {}, t0 = window.toast, msg = [];
     window.toast = m => msg.push(m);
@@ -1211,12 +1233,10 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   for (const p of [es, ds, fs, kp]) { ok(p.errs.length === 0, `${p.label}: ingen feil i konsollen ${JSON.stringify(p.errs)}`); }
 
   // 6b D9: komprimering, og tid til «Meld fra» på mobil med begrenset nett (4 Mbit/s, 100 ms)
-  /* 1.100.0: node:http i stedet for fetch. fetch i Node 22 (undici) krasjer på svar fra PHPs innebygde testserver (uten lengde, lukker forbindelsen) når siden passerer en viss størrelse. Apache på webhotellet sender lengden. */
-  const hget = h => new Promise((res, rej) => require('http').get(URL0, { headers: h }, r => { r.resume(); r.on('end', () => res(r)); }).on('error', rej));
-  const gz = await hget({ 'Accept-Encoding': 'gzip' });
-  ok(/gzip/.test(gz.headers['content-encoding'] || ''), 'Siden sendes komprimert (' + (gz.headers['content-encoding'] || 'ingen') + ')');
-  const etag = gz.headers.etag;
-  ok(!!etag && (await hget({ 'If-None-Match': etag })).statusCode === 304, 'Siden mellomlagres med ETag (304 når den ikke er endret)');
+  const gz = await hent(URL0, { 'Accept-Encoding': 'gzip' });
+  ok(/gzip/.test(gz.h['content-encoding'] || ''), 'Siden sendes komprimert (' + (gz.h['content-encoding'] || 'ingen') + ')');
+  const etag = gz.h.etag;
+  ok(!!etag && (await hent(URL0, { 'If-None-Match': etag })).status === 304, 'Siden mellomlagres med ETag (304 når den ikke er endret)');
   await es.setViewportSize({ width: 390, height: 844 });
   const cdp = await es.context().newCDPSession(es);
   await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
@@ -1233,7 +1253,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   // LuBaS APP (1.11.0): samme innlogging som portalen, startside, Meld fra, og meldinger som venter på nett
   const ap = await es.context().newPage(); ap.errs = []; ap.on('pageerror', e => ap.errs.push(e.message));
   await ap.setViewportSize({ width: 390, height: 844 });
-  const csp = (await (await fetch(URL0 + 'app/')).headers.get('content-security-policy')) || '';
+  const csp = (await hent(URL0 + 'app/')).h['content-security-policy'] || '';
   ok(/script-src 'sha256-/.test(csp) && /connect-src 'self'/.test(csp), 'Appen har egen sikkerhetsregel med skript-hash');
   await ap.goto(URL0 + 'app/'); await ap.waitForSelector('.foot .big', { timeout: 15000 });
   const st = await ap.textContent('#main');
@@ -1256,16 +1276,23 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(await ap.evaluate(() => ['start', 'inspeksjon', 'kalender', 'dok', 'mer'].every(v => !!document.querySelector(`.tab[data-go="${v}"]`))), 'Appen (1.99.0): fanene Inspeksjon og Dokumenter vises også på flyplass');
   ok(await ap.evaluate(() => !!document.querySelector('.top .chip') && !!document.querySelector('nav.tabs')), 'Appen: status for plassen og menyen nederst vises');
   await ap.click('.foot .big'); await ap.waitForSelector('#mfDesc');
-  await ap.fill('#mfDesc', 'Glatt på apron ved gate 2\nIs etter underkjølt regn'); await ap.fill('#mfLoc', 'Apron, gate 2'); await ap.waitForTimeout(600);
+  await ap.fill('#mfDesc', 'Is etter underkjølt regn'); await ap.fill('#mfLoc', 'Apron, gate 2'); await ap.waitForTimeout(600);
+  // 1.99.1 (Liam 14.12.2026): appen krever det samme som portalen: tittel, fagområde, dato, beskrivelse og alvorlighet
+  await ap.click('#mfSend'); await ap.waitForTimeout(500);
+  const stoppet = await ap.evaluate(() => ({ her: !!document.getElementById('mf'), melding: (document.getElementById('toast') || {}).textContent || '', dato: document.querySelector('#mf [name="date"]').value === today(), tid: !!document.querySelector('#mf [name="time"]').value }));
+  ok(stoppet.her && /tittel/.test(stoppet.melding) && /fagområde/.test(stoppet.melding) && /alvorlighet/.test(stoppet.melding) && stoppet.dato && stoppet.tid, 'Appen (1.99.1): uten tittel, fagområde og alvorlighet sendes ikke meldingen, og dato og klokkeslett er fylt ut ' + JSON.stringify(stoppet));
+  await ap.fill('#mfTitle', 'Glatt på apron ved gate 2'); await ap.selectOption('#mfArea', 'apron'); await ap.selectOption('#mfSev', 'C'); await ap.waitForTimeout(600);
+  const tilAvd = await ap.textContent('#mfTo');
   ok(await ap.evaluate(() => !!Utkast.get()), 'Appen: utkastet lagres mens brukeren skriver');
   await ap.click('#mfSend'); await ap.waitForSelector('.ok-big', { timeout: 15000 });
   const sendtTxt = await ap.textContent('.ok-big'), rapId = (sendtTxt.match(/RAP-\d{4}-\d{3}/) || [''])[0];
   ok(!!rapId && sendtTxt.includes('Meldingen er sendt'), 'Appen: meldingen er sendt (' + rapId + ')');
-  const lagret = await ap.evaluate(async id => { const g = await Api.call('modGet', { mod: 'sms', aid: S.aid }); const r = (g.data.reports || []).find(x => x.id === id); return r && [r.title, r.reporterId === S.user.id, r.status, r.location]; }, rapId);
+  const lagret = await ap.evaluate(async id => { const g = await Api.call('modGet', { mod: 'sms', aid: S.aid }); const r = (g.data.reports || []).find(x => x.id === id), d = (g.data.depts || []).find(x => (x.areas || []).includes('apron')); return r && [r.title, r.reporterId === S.user.id, r.status, r.location, r.area, r.severity, r.dept === (d ? d.id : ''), r.desc]; }, rapId);
   ok(lagret && lagret[0] === 'Glatt på apron ved gate 2' && lagret[1] && lagret[2] === 'Tiltak' && lagret[3] === 'Apron, gate 2', 'Appen: saken ligger i SMS med rapportør og status ' + JSON.stringify(lagret));
+  ok(lagret && lagret[4] === 'apron' && lagret[5] === 'C' && lagret[6] && lagret[7] === 'Is etter underkjølt regn' && /Saken går til/.test(tilAvd), 'Appen (1.99.1): fagområde og alvorlighet lagres, og saken går til avdelingen som har fagområdet, som i portalen (' + tilAvd + ')');
   ok(await ap.evaluate(() => !Utkast.get()), 'Appen: utkastet er borte når meldingen er sendt');
   // Uten nett: lagres på telefonen og sendes når nettet er tilbake
-  await ap.click('[data-go="start"]'); await ap.click('.foot .big'); await ap.waitForSelector('#mfDesc'); await ap.fill('#mfDesc', 'Lys ute på TWY B');
+  await ap.click('[data-go="start"]'); await ap.click('.foot .big'); await ap.waitForSelector('#mfDesc'); await ap.fill('#mfTitle', 'Lys ute på TWY B'); await ap.fill('#mfDesc', 'Kantlys ute'); await ap.selectOption('#mfArea', 'light'); await ap.selectOption('#mfSev', 'D');
   await ap.context().setOffline(true); await ap.click('#mfSend'); await ap.waitForSelector('.ok-big', { timeout: 15000 });
   ok((await ap.textContent('.ok-big')).includes('Lagret på telefonen'), 'Appen: uten nett lagres meldingen på telefonen');
   await ap.context().setOffline(false); await ap.evaluate(() => window.dispatchEvent(new Event('online')));
@@ -1325,7 +1352,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(!(await dm.$('#main')) && (await dm.textContent('#app')).includes('Logg inn i LuBaS'), 'Appen uten innlogging viser bare innloggingen');
   await dm.goto(URL0); await dm.waitForSelector('#gUser');
   ok(!(await dm.$('[data-act="demoStart"]')) && !(await dm.$('#gDemo')), 'Ingen demoknapp på innloggingssiden');
-  const rå = await new Promise((res, rej) => require('http').get(URL0, r => { let t = ''; r.setEncoding('utf8'); r.on('data', c => { t += c; }); r.on('end', () => res(t)); }).on('error', rej)); /* node:http: se komprimeringstesten */
+  const rå = (await hent(URL0)).tekst;
   ok(!rå.includes('id="lpp-innhold"') && !rå.includes('id="lpp-sms-src"') && !rå.includes('<template id="help-') && !rå.includes('Fjellheim') && !rå.includes('ADR.OPS.B.030') && !rå.includes('Trekkperiode, vegetasjon'), 'Siden uten innlogging har ikke innhold, SMS eller veiledninger');
   ok(await dm.evaluate(() => INNHOLD === null && !document.getElementById('lpp-sms-src') && typeof Demo === 'undefined'), 'Nettleseren har ikke innholdet før innlogging');
   const kl = await dm.evaluate(async () => { try { await Api.call('klient'); return 'fikk data'; } catch (e) { return String(e.code || e.message); } });

@@ -1028,6 +1028,16 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.100.0 (testfase)', date: '14.12.2026', item
   'Kontroller og møteforum som tas i bruk, får første frist fra dagen de ble tatt i bruk. Sist utført eller gjennomført før LuBaS kan registreres med dato og grunnlag.',
   'Registreringer fra før LuBaS sjekkes og stemples på serveren og føres i journalen. Grunnlaget kan ikke endres.',
   'Kompetanse lagres bare fra ledelsen og lederen for avdelingen personen er i, også når noen går utenom skjermbildet.'] },
+{ v: 'LuBaS 1.99.1 (testfase)', date: '14.12.2026', items: [
+  'Rettelser fra gjennomgangen av testlisten for piloten.',
+  'Serveren stopper ansvarlig leder på en ren militær plass, og leder for samsvarsovervåking på plasser uten EASA. Portalen viste dem ikke fra før.',
+  'Serveren stopper en bruker med lesetilgang som avdelingsleder, stedfortreder i en avdeling eller stedfortreder for en ledelsesfunksjon. Valg som fantes fra før, får stå.',
+  'En kontroll som tas i bruk mens oppstarten pågår, blir stående i bruk. Før ble den satt tilbake til «Ikke aktivert» neste gang SMS ble åpnet.',
+  'Meld fra krever tittel, fagområde, dato, beskrivelse og alvorlighet, likt i portalen og appen. Saker fra appen går til avdelingen som har fagområdet.',
+  'Feltene i plassprofilen blir tatt vare på når regelverket byttes, og kommer tilbake når det krysses av igjen.',
+  'Midlertidige kjøretillatelser viser ikke lenger en EASA-henvisning på plasser uten EASA.',
+  'heli.eitlandgruppen.no svarer «borte» i stedet for å vise portalen, også om adressen fortsatt peker til webhotellet.',
+  'Stopper oppdateringen av databasen fordi portalen ble åpnet før alle filene var lastet opp, sier meldingen nå at du skal vente et minutt og laste siden på nytt.'] },
 { v: 'LuBaS 1.99.0 (testfase)', date: '14.12.2026', items: [
   'LuBaS APP er klar for piloten på alle profiler: militær, EASA og nasjonal godkjenning (BSL), både flyplass og helikopterplass.',
   'Venter på deg i appen er samme arbeidsliste som på Min oversikt: gruppert etter frist, med filter per område. Velg flere oppgaver og meld dem fullført samtidig. Ledelsen kan flytte fristen, med begrunnelse.',

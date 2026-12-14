@@ -170,6 +170,22 @@ final class Sms {
   }
 
   /* Lagrer en endring fra brukeren. Returnerer registeret slik brukeren skal se det. */
+  /* Pilottest 14.12.2026: portalen viser ikke brukere med lesetilgang i listene over ledere og stedfortredere. Serveren stopper det samme,
+     slik at ingen kan gjøre det ved å gå utenom portalen. Et valg som fantes fra før, får stå, så ingen data går tapt. */
+  private static function lesetilgangSomLeder($gammel, $ny): void {
+    $valg = function ($reg): array {
+      $o = [];
+      foreach ((array)felt($reg, 'depts', []) as $d) if (er_obj($d)) foreach (['leader' => 'leder', 'deputy' => 'stedfortreder'] as $k => $hva) { $v = felt($d, $k); if (is_string($v) && $v !== '') $o["$hva|" . felt($d, 'id', '') . "|$v"] = [$v, $hva . ' for ' . (string)felt($d, 'name', 'avdelingen')]; }
+      $dep = felt($reg, 'deputies'); if (er_obj($dep)) foreach (get_object_vars($dep) as $f => $v) if (is_string($v) && $v !== '') $o["dep|$f|$v"] = [$v, 'stedfortreder for ' . (Brukere::FUNCS[$f] ?? $f)];
+      return $o;
+    };
+    $for = $valg($gammel);
+    foreach ($valg($ny) as $k => [$uid, $hva]) {
+      if (isset($for[$k])) continue;
+      $b = Brukere::hent($uid);
+      if ($b && $b['rolle'] === 'reader') feil('invalid', $b['navn'] . ' har lesetilgang og kan ikke være ' . $hva . '. Gi personen tilgang som bruker først.', 400);
+    }
+  }
   public static function endre(array $u, string $aid, $patch, bool $adminOp): array {
     Fletting::gyldig($patch);
     $admin = $u['rolle'] === 'admin' && $adminOp;
@@ -216,6 +232,8 @@ final class Sms {
       foreach ((array)felt($resultat, 'journal', []) as $j) if (er_obj($j) && is_string(felt($j, 'id')) && !isset($forJ[$j->id])) { $forJ[$j->id] = true; Db::q('INSERT IGNORE INTO journal (landingsplass_id, post_id, data, lagret_at, lagret_av) VALUES (?,?,?,?,?)', [$aid, $j->id, J($j), naa(), $u['id']]); }
       /* Rollekombinasjoner (EASA): stoppes før noe lagres. */
       if (!$admin) Rollekombinasjoner::sjekkRegister($u, $aid, $gammel, $resultat);
+      /* Pilottest 14.12.2026: lesetilgang kan ikke bli leder, stedfortreder eller stedfortreder for en ledelsesfunksjon. Bare nye valg stoppes. */
+      if (!$admin) self::lesetilgangSomLeder($gammel, $resultat);
       /* Aksept, godkjenning og lukking: rollen sjekkes, og navn og tid settes her (K1, K4). */
       if (!$admin && !$ny) Signatur::sjekk($u, $aid, $gammel, $resultat, $ledelse, $leder);
       /* Tilgang på serveren, steg 2 (1.17.0): en vanlig bruker endrer bare poster som er hens egne. */
