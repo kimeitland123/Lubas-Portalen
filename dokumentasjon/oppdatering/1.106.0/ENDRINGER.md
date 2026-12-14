@@ -15,3 +15,13 @@ Mål: LuBaS APP viser det som er lagret i portalen, uten at brukeren må lukke a
 ## Forhåndsvisningen
 
 - Forhåndsvisningen viser portalen og LuBaS APP side om side med de samme oppdiktede dataene. Endringer i appen vises i portalen, og omvendt.
+
+## Også med i denne pakken
+
+Pakken har alt fra 1.103.0 og 1.105.0. Databasen får tabellene for opplæring (migrasjon 15) og bevisst overstyring (migrasjon 16). Ingen data slettes.
+
+- **Opplæring (1.103.0):** egen side under landingsplassen og i appen. Bestått opplæring gir kvittering og teller som bevis for koblede kompetansekrav. Safety Manager kan lage lokale opplæringer.
+- **Bevisst overstyring (1.105.0):** LuBaS sier fra når noen gjør noe de ikke kan eller bør. Den som går videre likevel, skriver en begrunnelse. Det må stå noe, men det er ingen minste lengde. Gjelder rolle uten kompetanse, vakt i HeliAPP uten opplæring, og tiltak som fullføres og verifiseres av samme person, også i evalueringen av en sak.
+- **Bevisste avvik:** ny side under landingsplassen med overstyringene, vurdering fra ledelsen, oppsummering, CSV og utskrift.
+
+Detaljene står i `dokumentasjon/oppdatering/1.103.0/ENDRINGER.md` og `1.105.0/ENDRINGER.md` i kildekoden.

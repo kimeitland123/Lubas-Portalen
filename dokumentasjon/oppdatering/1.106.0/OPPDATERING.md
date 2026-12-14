@@ -1,6 +1,6 @@
 # Oppdater til LuBaS 1.106.0
 
-Pakken har alt fra 1.16.0 til 1.106.0. Den virker uansett hvilken versjon fra 1.14.0 som ligger på serveren nå. Ingen data slettes. Databasen får bare nye kolonner og tabeller (migrasjon 12 og 14), og serveren tar en sikkerhetskopi før den endrer noe.
+Pakken har alt fra 1.16.0 til 1.106.0. Den virker uansett hvilken versjon fra 1.14.0 som ligger på serveren nå. Ingen data slettes. Databasen får bare nye kolonner og tabeller (migrasjon 12, 14, 15 og 16), og serveren tar en sikkerhetskopi før den endrer noe.
 
 Det tar rundt 15 minutter. **Ikke rør** `config.php`, `oppsett.php` eller mappen `data`.
 
@@ -30,6 +30,10 @@ Trinn 6 gjør at `lubas.eitlandgruppen.no` fortsatt sender videre, at `heli.eitl
 5. Gå til **Brukere** og trykk **Ny bruker**. Kompetansekravene i avdelingen og rollene vises (fra 1.102.0).
 6. Åpne `https://eitlandgruppen.no/intern/app/` på telefonen og logg inn. Under **Mer** står **LuBaS APP 1.106.0**. Står det et eldre nummer, lukker du appen helt og åpner den igjen.
 7. Legg appen i bakgrunnen. Legg inn en oppgave til deg selv i portalen på PC-en. Åpne appen igjen. Oppgaven står under «Venter på deg».
+8. Velg en plass og trykk **Opplæring** i menyen (fra 1.103.0). Trykk **Start opplæringen** på en av dem, svar på spørsmålene og trykk **Send svar**. Med alle svar riktige vises kvitteringen.
+9. I appen: trykk **Mer** → **Opplæring**. Den samme listen vises, og kvitteringen fra portalen er med.
+10. Som Safety Manager: åpne en sak i SMS med et tiltak du har fullført selv, og velg **Verifisert** (fra 1.105.0). Dialogen «Samme person fullfører og verifiserer» vises. Skriv en begrunnelse og trykk **Fortsett likevel**. Feltet kan ikke stå tomt, men det er ingen minste lengde.
+11. Trykk **Bevisste avvik** i menyen. Overstyringen står der med begrunnelsen. Logg inn som en annen i ledelsen og trykk **Vurder overstyringen** → **Godta**.
 
 Virker alt, går du videre med testlisten for piloten (`TESTLISTE-PILOT.md`).
 
