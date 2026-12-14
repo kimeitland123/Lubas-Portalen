@@ -131,7 +131,7 @@ function footer() {
 }
 function render() {
   if (!S.user) return;
-  const v = { start: viewStart, kalender: viewKalender, dok: viewDok, mer: viewMer, inspeksjon: viewInspeksjon, sektorer: viewSektorer, forflyging: viewForFlyging, hjelp: viewHjelp }[S.view] || viewStart;
+  const v = { start: viewStart, kalender: viewKalender, dok: viewDok, mer: viewMer, inspeksjon: viewInspeksjon, sektorer: viewSektorer, forflyging: viewForFlyging, hjelp: viewHjelp, opplaering: viewOpplaering }[S.view] || viewStart;
   $('#app').innerHTML = header() + `<main id="main">${v()}</main>` + footer();
 }
 
@@ -182,6 +182,7 @@ function viewStart() {
   return (u && canWrite() ? `<button type="button" class="note" data-act="meld" style="border:0;text-align:left;cursor:pointer">${ico(I.doc, '#1D3447', 18)}Du har et utkast fra ${fmtD(new Date(u.at).toISOString())}. Trykk for å fortsette.</button>` : '')
     + (heli() ? heliStart() : '')
     + wlHtml()
+    + oplStartNote()
     + startCfg().filter(x => x.on && W[x.id]).map(x => W[x.id]()).join('')
     + `<button type="button" class="ghost" data-act="tilpass" style="align-self:flex-start;margin-top:8px">Tilpass startsiden</button>`;
 }
@@ -211,8 +212,58 @@ function viewMer() {
     <h2 class="gh">Varsler på e-post</h2><div class="grp">${u.mailPrefs ? APP_MAIL_PREFS.filter(x => !x[2] || u.role === 'mgmt').map(([k, t]) => `<button type="button" class="ln" data-act="mailPref" data-t="${esc(k)}" role="switch" aria-checked="${u.mailPrefs[k] !== false}">${esc(t)}<div class="sw ${u.mailPrefs[k] === false ? 'off' : ''}"></div></button>`).join('') : `<button type="button" class="ln" data-act="mailNotify" role="switch" aria-checked="${u.mailNotify !== false}">E-post dagen før en frist<div class="sw ${u.mailNotify === false ? 'off' : ''}"></div></button>`}</div><p class="hint">Høyst én e-post om dagen. Den sier ikke hva saken gjelder.</p>
     ${heli() ? `<h2 class="gh">Heli</h2><div class="grp"><button type="button" class="ln" data-act="natt" role="switch" aria-checked="${NATT}">Nattmodus<div class="sw ${NATT ? '' : 'off'}"></div></button><button type="button" class="ln" data-go="sektorer">Sektorer</button></div>` : ''}
     <h2 class="gh">Konto</h2><div class="grp"><button type="button" class="ln" data-act="spraak">Språk i «Meld fra»<span>${EN ? 'English' : 'Norsk'}</span></button><a class="ln" href="../index.php">Åpne hele portalen<span>Bytt passord</span></a></div>
-    <h2 class="gh">Hjelp</h2><div class="grp"><button type="button" class="ln" data-go="hjelp">Veiledning<span>Søk og opplæringsvideo</span></button><button type="button" class="ln red" data-act="logout">Logg ut</button></div>
+    <h2 class="gh">Hjelp</h2><div class="grp"><button type="button" class="ln" data-go="opplaering">Opplæring<span>${OPL.data && OPL.aid === S.aid ? (Opplaering.igjen(OPL.data) ? Opplaering.igjen(OPL.data) + ' igjen' : 'Fullført') : 'Video og kontrollspørsmål'}</span></button><button type="button" class="ln" data-go="hjelp">Veiledning<span>Søk og opplæringsvideo</span></button><button type="button" class="ln red" data-act="logout">Logg ut</button></div>
     <p class="hint" style="margin-top:12px">LuBaS APP __VER__</p>`;
+}
+
+/* ---------- Opplæring i styringssystemet (1.103.0): samme opplæring som i portalen, med kvittering som registreres som kanal «app».
+   Serveren velger modulene for rollene og plassprofilen og retter kontrollspørsmålene. ---------- */
+const OPL = { aid: '', data: null, feil: '', aktiv: '', svar: {}, galt: [], sender: false };
+const OPL_UI = { knapp: 'ghost', hoved: 'big opl-hoved', kort: 'card', chip: (t, tone) => `<span class="chip ${tone === 'ok' ? 'c-ok' : tone === 'crit' ? 'c-crit' : tone === 'warn' ? 'c-warn' : 'c-muted'}"><i></i>${esc(t)}</span>` };
+async function lastOpl() {
+  try { OPL.data = await Api.call('oplMine', { aid: S.aid }); OPL.aid = S.aid; OPL.feil = ''; } catch (e) { OPL.feil = errMsg(e); }
+  if (S.view === 'opplaering' || S.view === 'start' || S.view === 'mer') render();
+}
+function oplStartNote() {
+  if (OPL.aid !== S.aid) { if (!OPL.henter) { OPL.henter = true; setTimeout(() => lastOpl().finally(() => { OPL.henter = false; }), 0); } return ''; }
+  const n = OPL.data ? Opplaering.igjen(OPL.data) : 0;
+  return n ? `<button type="button" class="note warn" data-go="opplaering" style="border:0;text-align:left;cursor:pointer;width:100%">${ico(I.doc, '#5C3B00', 18)}Du har ${n} ${n === 1 ? 'opplæring' : 'opplæringer'} igjen. Trykk for å ta ${n === 1 ? 'den' : 'dem'}.</button>` : '';
+}
+function viewOpplaering() {
+  if (OPL.aid !== S.aid || !OPL.data) return `<h2>Opplæring</h2>${OPL.feil ? `<p class="empty">${esc(OPL.feil)}</p>` : '<p class="empty">Henter …</p>'}`;
+  const m = OPL.aktiv && OPL.data.moduler.find(x => x.id === OPL.aktiv);
+  if (m) return `<h2>${esc(m.tittel)}</h2><div class="opl">${Opplaering.skjema(m, OPL_UI, OPL.galt, OPL.svar)}</div>`;
+  return `<h2>Opplæring</h2><p class="hint">Se videoen eller les kapitlet, og svar på kontrollspørsmålene. Bestått opplæring registreres med kvittering og teller som kompetanse.</p>
+    <div class="opl">${Opplaering.liste(OPL.data, OPL_UI, { kapittel: kap => Veiledning.lastet() && Veiledning.guider().some(g => g.kapitler.some(c => c.id === kap)) })}</div>`;
+}
+document.addEventListener('change', e => { const t = e.target; if (t && t.matches && t.matches('#oplSkjema input[type=radio]')) OPL.svar[t.name] = Number(t.value); });
+async function oplHandling(act, el) {
+  if (act === 'oplStart') { OPL.aktiv = el.dataset.id; OPL.svar = {}; OPL.galt = []; render(); return window.scrollTo(0, 0); }
+  if (act === 'oplAvbryt') { OPL.aktiv = ''; return render(); }
+  if (act === 'oplKapittel') { const kap = el.dataset.kap, g = Veiledning.guider().find(x => x.kapitler.some(c => c.id === kap)); if (!g) return; S.view = 'hjelp'; HJ.guide = g.id; render(); return hjGaTil(g.id, kap); }
+  if (act === 'oplKvittering') { try { const k = await Api.call('oplKvittering', { id: el.dataset.id }); if (!Opplaering.skrivUt(Opplaering.kvitteringDok(k, LOGO))) toast('Telefonen blokkerte kvitteringen. Åpne den i portalen.'); } catch (e) { toast(errMsg(e)); } return; }
+  if (act === 'oplVideo') {
+    const kap = el.dataset.kap, m = OPL.data.moduler.find(x => x.id === OPL.aktiv) || OPL.data.moduler.find(x => x.kapittel === kap) || {};
+    const boks = el.closest('.opl-video') || (el.closest('.opl-modul') || document).querySelector('.opl-video'); if (!boks) return;
+    el.disabled = true; el.textContent = 'Henter videoen …';
+    try {
+      let blob; if (m.videoRef) blob = await Api.download(S.aid, m.videoRef);
+      else blob = await Api.video(kap);
+      boks.innerHTML = `<video controls autoplay playsinline preload="auto" src="${URL.createObjectURL(blob)}" aria-label="Opplæringsvideo" style="width:100%;border-radius:12px;background:#000"></video>`;
+    } catch (e) { el.disabled = false; el.textContent = 'Se videoen'; toast(errMsg(e)); }
+    return;
+  }
+  if (act === 'oplSend') {
+    const m = OPL.data.moduler.find(x => x.id === OPL.aktiv), f = $('#oplSkjema'); if (!m || !f || OPL.sender) return;
+    const svar = Opplaering.svar(f, m); if (!svar) return toast('Svar på alle spørsmålene.');
+    OPL.sender = true; el.disabled = true;
+    try {
+      const r = await Api.call('oplFullfor', { aid: S.aid, modul: m.id, svar, kanal: 'app' });
+      if (r.bestatt) { toast(`Bestått: ${r.riktige} av ${r.antall} riktige. Opplæringen er registrert.`); OPL.aktiv = ''; OPL.svar = {}; OPL.galt = []; await lastOpl(); }
+      else { OPL.galt = r.feil; toast(`${r.riktige} av ${r.antall} riktige. Les teksten igjen og svar på spørsmålene som er merket.`); render(); }
+    } catch (e) { toast(errMsg(e)); el.disabled = false; }
+    OPL.sender = false;
+  }
 }
 
 /* ---------- Veiledning (1.100.0): samme veiledninger som i portalen, valgt på serveren for rollene og plassprofilene. ---------- */
@@ -592,6 +643,22 @@ function settStatus() {
         lukk(); toast('Status er lagret.'); render(); } catch (er) { toast(errMsg(er)); } });
   });
 }
+/* 1.103.0 (Liam 14.12.2026): lokale opplæringer kan kreves for vakten. Mangler bestått opplæring, advarer appen. Vakten kan likevel startes;
+   serveren logger det og gir Safety Manager en oppgave. */
+async function vaktStartSjekk(knapp, likevel) {
+  knapp.disabled = true;
+  try {
+    const r = await Api.call('oplVakt', { aid: S.aid, start: likevel });
+    if (r.mangler.length && !likevel) {
+      const boks = $('#heliVakt'); knapp.disabled = false; if (!boks) return;
+      const gml = $('#vaktAdv'); if (gml) gml.remove();
+      boks.insertAdjacentHTML('beforeend', `<div id="vaktAdv" class="note warn" role="alert" style="flex-direction:column;align-items:flex-start">Du har ikke bestått opplæringen som kreves for vakten: ${esc(r.mangler.join(', '))}. Starter du likevel, logges det, og Safety Manager får beskjed.
+        <span class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="ghost" data-go="opplaering">Ta opplæringen</button><button type="button" class="ghost" data-act="vaktLikevel">Start vakten likevel</button></span></div>`);
+      return;
+    }
+  } catch (e) { if (!likevel) { knapp.disabled = false; return toast(errMsg(e)); } }
+  return vaktEndre(true);
+}
 async function vaktEndre(start) {
   try { await lagreSms(d => { const for0 = d.heliVakt && d.heliVakt.uid ? d.heliVakt : null;
       if (start) { d.heliVakt = { uid: S.user.id, name: navn(), since: new Date().toISOString() }; jPost(d, 'vakt', for0 && for0.uid !== S.user.id ? `${navn()} tok over vakten fra ${for0.name}` : `${navn()} startet vakten`, ''); }
@@ -837,7 +904,7 @@ const App = { lost() { S.user = null; loginSide('ute', 'Du er logget ut. Logg in
 
 /* ---------- Hendelser ---------- */
 document.addEventListener('click', async e => {
-  const go = e.target.closest('[data-go]'); if (go) { S.view = go.dataset.go; render(); window.scrollTo(0, 0); if (S.view === 'dok') lastDok(); if (S.view === 'hjelp') lastHjelp(); return; }
+  const go = e.target.closest('[data-go]'); if (go) { S.view = go.dataset.go; if (S.view === 'opplaering') OPL.aktiv = ''; render(); window.scrollTo(0, 0); if (S.view === 'dok') lastDok(); if (S.view === 'hjelp') lastHjelp(); if (S.view === 'opplaering') { lastOpl(); lastHjelp(); } return; }
   const doc = e.target.closest('[data-doc]'); if (doc) { const d = (S.docs || []).find(x => x.id === doc.dataset.doc); const l = d ? (d.versions || []).filter(v => !v.status || v.status === 'Godkjent') : []; const v = l[l.length - 1];
     if (!v || !v.file) return toast('Dokumentet har ingen fil. Åpne det i portalen.');
     try { const f = await Api.download(S.aid, v.file.ref || v.file); const u = URL.createObjectURL(f); const a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } catch (er) { toast(errMsg(er)); } return; }
@@ -851,6 +918,7 @@ document.addEventListener('click', async e => {
   const sk = e.target.closest('[data-sek]'); if (sk) return endreSektor(sk.dataset.sek);
   const a = e.target.closest('[data-act]'); if (!a) return; const act = a.dataset.act;
   if (act === 'meld') return meldFra([]);
+  if (act.startsWith('opl')) return oplHandling(act, a);
   if (act === 'veilGaTil') { e.preventDefault(); return hjGaTil(a.dataset.g, a.dataset.kap); }
   if (act === 'veilVideo') return Veiledning.spill(a, id => Api.video(id));
   if (act === 'hjPrøv') { HJ.feil = ''; render(); return lastHjelp(); }
@@ -871,7 +939,8 @@ document.addEventListener('click', async e => {
   if (act === 'oppdater') return oppdater(true);
   if (act === 'retry') return boot();
   if (act === 'status') return settStatus();
-  if (act === 'vaktStart') return vaktEndre(true);
+  if (act === 'vaktStart') return vaktStartSjekk(a, false);
+  if (act === 'vaktLikevel') return vaktStartSjekk(a, true);
   if (act === 'vaktSlutt') return vaktEndre(false);
   if (act === 'natt') { NATT = !NATT; try { localStorage.setItem('lubas-natt', NATT ? '1' : '0'); } catch { /* ok */ } settNatt(); return render(); }
 });

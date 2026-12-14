@@ -23,6 +23,7 @@ Ansatte og andre som kunden gir tilgang til LuBaS. Personer som er nevnt i saker
 | Vurdering av rettferdig kultur | Egen tabell | Bare Safety Manager ser den |
 | Ansvar for tiltak, kontroller, oppgaver og roller | SMS | Oppfølging |
 | Kompetanse og opplæring med gyldighet | SMS | Krav til kompetanse i regelverket |
+| Kvitteringer for opplæring i LuBaS (hvem, hva, når, kanal, antall forsøk) | Egen tabell, lenket med kontrollsum | Kompetansevurdering og opplæringsjournal (ADR.OR.D.017(e) og (i)) |
 | «Lest og forstått» per dokument | Dokumentasjonen | Dokumentstyring |
 | Hvem som vurderte et krav | Samsvarsovervåkingen | Samsvarsovervåking |
 
@@ -88,3 +89,4 @@ Godkjent av systemeier 12.12.2026, etter ADR.OR.D.035. De samme tidene gjelder f
 
 - Portalen sletter ikke selv. Ledelsen får varsel når poster når oppbevaringstiden på fem år.
 - Fra 1.40.0 tar serveren vare på en kompetanseregistrering som endres eller fjernes. Historikken kan ikke endres eller slettes.
+- Fra 1.103.0 lagres en kvittering når en opplæring i LuBaS er bestått. Kvitteringen kan ikke endres eller slettes, og har samme oppbevaringstid som opplæring og kompetanse. Ved anonymisering byttes navnet på kvitteringen. Svarene på kontrollspørsmålene lagres ikke, bare at alle var riktige og hvor mange forsøk som ikke var bestått.
