@@ -50,6 +50,16 @@ final class Api {
       case 'klient': { $j = @file_get_contents(LPP_APP . '/klient.json'); if ($j === false) feil('unavailable', 'Portalen er ikke ferdig installert. Filen klient.json mangler i lpp-app.', 503); return json_decode($j); }
       /* 1.100.0: veiledningene for brukerens roller og plassprofiler. Serveren velger veiledninger og kapitler. */
       case 'veiledning': return Veiledning::hent($me);
+      /* 1.103.0: opplæring i styringssystemet. Riktige svar på kontrollspørsmålene sendes aldri til nettleseren. */
+      case 'oplMine': return Opplaering::mine($me, self::s($a, 'aid', 60));
+      case 'oplFullfor': return Opplaering::fullfor($me, self::s($a, 'aid', 60), self::s($a, 'modul', 60), felt($a, 'svar'), self::s($a, 'kanal', 10));
+      case 'oplOversikt': return Opplaering::oversikt($me, self::s($a, 'aid', 60));
+      case 'oplHistorikk': return Opplaering::historikk($me, self::s($a, 'aid', 60), self::s($a, 'bruker', 64));
+      case 'oplKvittering': return Opplaering::kvittering($me, self::s($a, 'id', 40));
+      case 'oplLokale': return Opplaering::lokaleRediger($me, self::s($a, 'aid', 60));
+      case 'oplLokalLagre': return Opplaering::lagreLokal($me, self::s($a, 'aid', 60), felt($a, 'x'));
+      case 'oplVakt': return Opplaering::vakt($me, self::s($a, 'aid', 60), (bool)felt($a, 'start', false));
+      case 'oplOppsett': return Opplaering::settOppsett($me, self::s($a, 'aid', 60), felt($a, 'intervall'), felt($a, 'av', []), felt($a, 'krav', []));
       case 'start': try { Tjenester::dagligKopi(); } catch (Throwable $e) { error_log('LPP daglig kopi: ' . $e->getMessage()); }
         /* 1.18.0: kopien utenfor webhotellet lages etter at svaret er sendt, så ingen venter på den. Ingen cron trengs. */
         register_shutdown_function(static function () { if (function_exists('fastcgi_finish_request')) fastcgi_finish_request(); ignore_user_abort(true); @set_time_limit(600); try { Nattkopi::hvisTid(); } catch (Throwable $e) { error_log('LPP kopi utenfor: ' . $e->getMessage()); }
