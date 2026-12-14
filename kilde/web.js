@@ -509,6 +509,8 @@ SmsHost.bridge = function (aid, key, extraCtx) {
     const D = samDeler(), ned = h => String(h).replace(/<(\/?)h2>/g, '<$1h3>');
     return { regelverk: D.regs.map(r => SAM_REG[r].label).join(' og '), sum: ned(D.sum), revFunn: ned(D.revFunn), gamleFunn: Sam.arr('funn').some(x => x.status !== 'Lukket') ? ned(D.gamleFunn) : '', avvik: ned(D.avvik), krav: ned(D.krav) };
   };
+  /* 1.101.0: opplæring i styringssystemet. Kompetanseoversikten i SMS viser fullført opplæring som bevis på kravene. Serveren sjekker tilgangen. */
+  if (SERVER) br.opplaering = { mine: () => Api.call('oplMine', { aid }), oversikt: () => Api.call('oplOversikt', { aid }), apne: () => { location.hash = 'opplaering'; } };
   /* 1.33.0: måling av sikkerhetskultur. Bare på serveren: svarene lagres anonymt som summer, og serveren sjekker tilgangen. */
   if (SERVER) br.kultur = { list: () => Api.call('kulturList', { aid }), ny: x => Api.call('kulturNew', { aid, x }), lukk: id => Api.call('kulturClose', { id }), svar: (id, svar) => Api.call('kulturAnswer', { id, svar }) };
   br.authNew = x => { if (!isSmUser(ME(), aid)) return; Sam.pend = { aid, x: x || {} }; Sam.ui.tab = 'lt'; go('samsvar'); };
@@ -1415,3 +1417,187 @@ window.addEventListener('hashchange', () => { if (location.hash === '#samsvar' &
   const h = location.hash.slice(1); if (ROUTES[h]) S.view = h;
   WebGate.start();
 })();
+
+/* ---- Opplæring i styringssystemet (1.101.0, Liam 14.12.2026) ----
+   Egen side under landingsplassen: opplæringen for rollene og plassprofilen, med video, kapittel i veiledningen og kontrollspørsmål.
+   Bestått gir en kvittering som ikke kan endres, og er bevis på kompetansekravene opplæringen er koblet til.
+   Ledelsen ser oversikten og setter fornyelse og krav. Safety Manager lager lokale opplæringer (for eksempel vaktfunksjon på helipad).
+   Serveren avgjør alt (lib/opplaering.php). Tilstanden ligger i S.ui.opl, så skjemaene tåler at siden tegnes på nytt. */
+S.ui.opl = { aid: '', data: null, laster: false, feil: '', fane: 'mine', aktiv: '', svar: {}, galt: [], ov: null, lok: null, red: null, sms: null, sender: false };
+const OPL_UI = { knapp: 'btn btn-sm', hoved: 'btn btn-primary btn-sm', kort: 'card p-4', chip: (t, tone) => chipT(t, tone === 'crit' ? 'bad' : tone) };
+const oplO = () => S.ui.opl;
+async function oplLast(alt) {
+  const o = oplO(), a = curAirport(); if (!a) return;
+  if (o.aid !== a.id) Object.assign(o, { aid: a.id, data: null, ov: null, lok: null, sms: null, aktiv: '', svar: {}, galt: [], red: null, fane: 'mine' });
+  o.laster = true; o.feil = '';
+  try {
+    o.data = await Api.call('oplMine', { aid: a.id });
+    if (alt && o.data.oversikt) o.ov = await Api.call('oplOversikt', { aid: a.id });
+    if (alt && o.data.styrer) o.lok = await Api.call('oplLokale', { aid: a.id });
+  } catch (e) { o.feil = 'Opplæringen kunne ikke hentes: ' + dbMsg(e); }
+  o.laster = false; if (S.view === 'opplaering') renderMain();
+}
+/* Rollene, avdelingene og kompetansekravene i SMS, til valgene i oppsettet og de lokale opplæringene. */
+async function oplSms() {
+  const o = oplO(); if (o.sms) return o.sms;
+  let d = {}; try { d = (await Store.modGet('sms', o.aid)) || {}; } catch { d = {}; }
+  const krav = new Map(), roller = [], avd = [];
+  (Array.isArray(d.roles) ? d.roles : []).forEach(r => (r.reqs || []).forEach(q => { if (q && q.id && !krav.has(q.id)) krav.set(q.id, q.name || q.id); }));
+  (Array.isArray(d.depts) ? d.depts : []).forEach(dp => { if (!dp || !dp.id) return; avd.push([dp.id, dp.name || dp.id]); (dp.reqs || []).forEach(q => { if (q && q.id && !krav.has(q.id)) krav.set(q.id, q.name || q.id); }); (dp.duties || []).forEach(u => { if (u && u.id) roller.push([u.id, (u.title || u.id) + ' (' + (dp.name || '') + ')']); }); });
+  o.sms = { krav: [...krav.entries()].sort((a, b) => a[1].localeCompare(b[1], 'nb')), roller, avd };
+  if (S.view === 'opplaering') renderMain();
+  return o.sms;
+}
+const oplKapFinnes = kap => Veiledning.lastet() && Veiledning.guider().some(g => g.kapitler.some(c => c.id === kap));
+function viewOpplaering() {
+  const a = curAirport(); if (!a) return viewHub();
+  const o = oplO();
+  if (o.aid !== a.id || (!o.data && !o.laster && !o.feil)) setTimeout(() => oplLast(true), 0);
+  const d = o.data, faner = [['mine', 'Min opplæring']];
+  if (d && d.oversikt) faner.push(['oversikt', 'Oversikt']);
+  if (d && d.styrer) faner.push(['lokale', 'Lokale opplæringer'], ['oppsett', 'Oppsett']);
+  if (!faner.some(f => f[0] === o.fane)) o.fane = 'mine';
+  const tabs = faner.length > 1 ? `<div class="seg seg-plain" role="tablist" aria-label="Opplæring">${faner.map(([k, l]) => `<button type="button" role="tab" aria-selected="${o.fane === k}" aria-pressed="${o.fane === k}" data-act="oplFane" data-v="${k}">${esc(l)}</button>`).join('')}</div>` : '';
+  let body;
+  if (o.feil) body = `<p>${esc(o.feil)}</p><button type="button" class="btn btn-sm" data-act="oplLastPaaNytt">Prøv igjen</button>`;
+  else if (!d) body = '<p class="text-muted">Henter …</p>';
+  else if (o.fane === 'oversikt') body = oplOversiktHtml();
+  else if (o.fane === 'lokale') body = oplLokaleHtml();
+  else if (o.fane === 'oppsett') body = oplOppsettHtml();
+  else if (o.aktiv) { const m = d.moduler.find(x => x.id === o.aktiv); body = m ? `<h2 class="h-display text-xl mb-2">${esc(m.tittel)}</h2>${Opplaering.skjema(m, OPL_UI, o.galt, o.svar)}` : ''; }
+  else body = Opplaering.liste(d, OPL_UI, { kapittel: oplKapFinnes });
+  return `${head(a.name, 'Opplæring', 'Opplæringen for rollen din på landingsplassen. Se videoen eller les kapitlet, og svar på kontrollspørsmålene. Bestått opplæring registreres med kvittering og teller som kompetanse.')}
+    ${tabs ? `<div class="mt-4">${tabs}</div>` : ''}<section class="card p-5 mt-4 flex flex-col gap-3 min-w-0 opl">${body}</section>`;
+}
+function oplOversiktHtml() {
+  const o = oplO(); if (!o.ov) return '<p class="text-muted">Henter oversikten …</p>';
+  return `<div class="flex flex-wrap gap-2 justify-between items-center"><p class="text-sm text-muted m-0">${o.ov.alle ? 'Alle med tilgang til landingsplassen.' : 'Personene i avdelingene dine.'} Trykk på et navn for å se kvitteringene.</p><button type="button" class="btn btn-sm" data-act="oplSkrivOversikt">Skriv ut oversikten</button></div>${Opplaering.oversikt(o.ov, OPL_UI)}
+    ${o.person ? `<section class="card p-4 mt-2"><h3 class="font-semibold">Kvitteringer: ${esc(o.person.navn)}</h3>${o.person.liste.length ? `<ul class="opl-hist">${o.person.liste.map(k => `<li>${esc(Opplaering.dato(k.dato))} · ${esc(k.tittel)} (versjon ${esc(k.versjon)}, ${k.kanal === 'app' ? 'LuBaS APP' : 'portalen'}) <button type="button" class="btn btn-sm btn-ghost" data-act="oplKvittering" data-id="${esc(k.id)}">Vis kvitteringen</button></li>`).join('')}</ul>` : '<p class="text-sm">Ingen kvitteringer ennå.</p>'}</section>` : ''}`;
+}
+function oplOppsettHtml() {
+  const o = oplO(), d = o.ov; if (!d) return '<p class="text-muted">Henter …</p>';
+  if (!o.sms) setTimeout(oplSms, 0);
+  const s = d.oppsett, sms = o.sms || { krav: [] };
+  if (!o.opps) o.opps = { intervall: String(s.intervall), av: [...s.av], krav: [...s.krav] };
+  const p = o.opps;
+  return `<div class="flex flex-col gap-4 max-w-3xl">
+    <div><label class="label" for="oplIv">Fornyelse (måneder, 0 = ingen)</label><input id="oplIv" class="input" type="number" min="${s.easa ? 1 : 0}" max="${s.easa ? 24 : 60}" data-bind="ui.opl.opps.intervall" value="${esc(p.intervall)}" style="max-width:140px">
+      <p class="text-xs text-muted mt-1">${s.easa ? 'EASA: høyst 24 måneder (ADR.OR.D.017(f)(1)). Fornyelse de siste tre kalendermånedene før utløpet gir nytt intervall fra utløpsdatoen.' : 'Settes lokalt. Fornyelse de siste tre kalendermånedene før utløpet gir nytt intervall fra utløpsdatoen.'}</p></div>
+    <fieldset><legend class="label">Opplæringer som gjelder på landingsplassen</legend>${d.moduler.map(m => `<label class="flex gap-2 items-start text-sm mt-1"><input type="checkbox" data-act="oplAvTog" data-id="${esc(m.id)}" ${p.av.includes(m.id) ? '' : 'checked'}> <span>${esc(m.tittel)}${m.lokal ? ' <span class="text-muted">(lokal)</span>' : ''}<span class="block text-xs text-muted">${esc(m.gjelder.map(g => Opplaering.GJELDER[g] || 'Rolle eller avdeling i SMS').join(', '))}${m.henvisning ? ' · ' + esc(m.henvisning) : ''}</span></span></label>`).join('')}</fieldset>
+    <fieldset><legend class="label">Kompetansekrav som hele opplæringen er bevis for</legend><p class="text-xs text-muted">I tillegg til kravene hver opplæring er koblet til (for eksempel SMS-opplæring for alt personell). Kravet er oppfylt når personen har fullført all opplæring som gjelder for henne eller ham.</p>
+      ${sms.krav.length ? sms.krav.map(([id, navn]) => `<label class="flex gap-2 items-center text-sm mt-1"><input type="checkbox" data-act="oplKravTog" data-id="${esc(id)}" ${p.krav.includes(id) ? 'checked' : ''}> ${esc(navn)}</label>`).join('') : '<p class="text-sm">Ingen kompetansekrav i SMS ennå.</p>'}</fieldset>
+    <div><button type="button" class="btn btn-primary" data-act="oplOppsettLagre">Lagre oppsettet</button>${s.endret ? `<span class="text-xs text-muted ml-2">Sist endret ${esc(fmtTid(s.endret))} av ${esc(s.endretAv || '')}</span>` : ''}</div></div>`;
+}
+function oplNyRed(m) {
+  return m ? JSON.parse(JSON.stringify({ ...m, kreverNy: false })) : { id: null, tittel: '', innhold: '', gjelder: ['skriv'], krav: [], videoRef: '', arkivert: false, kreverNy: false, sporsmal: [{ tekst: '', valg: ['', ''], riktig: 0 }] };
+}
+function oplLokaleHtml() {
+  const o = oplO(); if (!o.lok) return '<p class="text-muted">Henter …</p>';
+  if (!o.sms) setTimeout(oplSms, 0);
+  if (o.red) return oplRedHtml();
+  return `<div class="flex justify-between items-center flex-wrap gap-2"><p class="text-sm text-muted m-0">Egne opplæringer for landingsplassen, for eksempel vaktfunksjon på helipad. De får egen video, egne kontrollspørsmål og kobling til et lokalt kompetansekrav.</p><button type="button" class="btn btn-primary btn-sm" data-act="oplLokNy">Opprett lokal opplæring</button></div>
+    ${o.lok.length ? `<ul class="opl-liste">${o.lok.map(m => `<li class="card p-4 opl-modul"><div class="opl-topp"><h3 class="opl-tittel">${esc(m.tittel)}</h3>${m.arkivert ? chipT('Arkivert', '') : chipT('Versjon ' + m.versjon, 'ok')}</div>
+      <p class="opl-meta">${m.sporsmal.length} kontrollspørsmål${m.videoRef ? ' · med video' : ''}</p><div class="opl-knapper"><button type="button" class="btn btn-sm" data-act="oplLokRed" data-id="${esc(m.id)}">Endre opplæringen</button></div></li>`).join('')}</ul>` : '<p class="text-sm">Ingen lokale opplæringer ennå.</p>'}`;
+}
+function oplRedHtml() {
+  const o = oplO(), r = o.red, sms = o.sms || { krav: [], roller: [], avd: [] };
+  const valg = [['alle', 'Alle med tilgang'], ['skriv', 'Alle som melder fra (ikke lesetilgang)'], ['leder', 'Avdelingsledere'], ['ledelse', 'Ledelsen'], ...sms.roller.map(([id, l]) => ['duty:' + id, 'Rolle: ' + l]), ...sms.avd.map(([id, l]) => ['dept:' + id, 'Avdeling: ' + l])];
+  return `<div class="flex flex-col gap-4 max-w-3xl">
+    <h2 class="h-display text-xl">${r.id ? 'Endre lokal opplæring' : 'Opprett lokal opplæring'}</h2>
+    <div><label class="label" for="oplRT">Tittel</label><input id="oplRT" class="input" maxlength="120" data-bind="ui.opl.red.tittel" value="${esc(r.tittel)}" placeholder="For eksempel «Vaktfunksjon på helipad»"></div>
+    <div><label class="label" for="oplRI">Opplæringen (tekst)</label><textarea id="oplRI" class="textarea" rows="6" maxlength="6000" data-bind="ui.opl.red.innhold">${esc(r.innhold)}</textarea><p class="text-xs text-muted">Tom linje gir nytt avsnitt.</p></div>
+    <div><span class="label">Video</span>${r.videoRef ? `<p class="text-sm">Video er lastet opp. <button type="button" class="btn btn-sm btn-ghost" data-act="oplLokVideoFjern">Fjern videoen</button></p>` : ''}<label class="btn btn-sm">Last opp video (MP4)<input type="file" id="oplRV" accept="video/mp4" hidden data-change="oplLokVideo"></label></div>
+    <fieldset><legend class="label">Gjelder for</legend>${valg.map(([v, l]) => `<label class="flex gap-2 items-center text-sm mt-1"><input type="checkbox" data-act="oplRedGj" data-v="${esc(v)}" ${r.gjelder.includes(v) ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</fieldset>
+    <fieldset><legend class="label">Bevis for kompetansekrav</legend>${sms.krav.length ? sms.krav.map(([id, navn]) => `<label class="flex gap-2 items-center text-sm mt-1"><input type="checkbox" data-act="oplRedKrav" data-v="${esc(id)}" ${r.krav.includes(id) ? 'checked' : ''}> ${esc(navn)}</label>`).join('') : '<p class="text-sm">Ingen kompetansekrav i SMS ennå. Lag kravet under Organisasjon og kompetanse først.</p>'}</fieldset>
+    <fieldset class="flex flex-col gap-3"><legend class="label">Kontrollspørsmål (velg riktig svar)</legend>
+      ${r.sporsmal.map((q, i) => `<div class="card p-3 flex flex-col gap-2"><label class="label" for="oplQ${i}">Spørsmål ${i + 1}</label><input id="oplQ${i}" class="input" maxlength="300" data-bind="ui.opl.red.sporsmal.${i}.tekst" value="${esc(q.tekst)}">
+        ${q.valg.map((v, j) => `<div class="flex gap-2 items-center"><input type="radio" name="oplRk${i}" aria-label="Riktig svar" data-act="oplRedRiktig" data-i="${i}" data-j="${j}" ${q.riktig === j ? 'checked' : ''}><input class="input" maxlength="200" aria-label="Svar ${j + 1}" data-bind="ui.opl.red.sporsmal.${i}.valg.${j}" value="${esc(v)}"></div>`).join('')}
+        <div class="flex gap-2">${q.valg.length < 5 ? `<button type="button" class="btn btn-sm" data-act="oplRedValg" data-i="${i}">Legg til svar</button>` : ''}${q.valg.length > 2 ? `<button type="button" class="btn btn-sm btn-ghost" data-act="oplRedValgUt" data-i="${i}">Fjern siste svar</button>` : ''}${r.sporsmal.length > 1 ? `<button type="button" class="btn btn-sm btn-ghost btn-danger" data-act="oplRedQUt" data-i="${i}">Fjern spørsmålet</button>` : ''}</div></div>`).join('')}
+      ${r.sporsmal.length < 15 ? '<div><button type="button" class="btn btn-sm" data-act="oplRedQ">Legg til spørsmål</button></div>' : ''}</fieldset>
+    ${r.id ? `<label class="flex gap-2 items-center text-sm"><input type="checkbox" data-bind="ui.opl.red.kreverNy" ${r.kreverNy ? 'checked' : ''}> Alle må ta opplæringen på nytt når teksten, videoen eller spørsmålene er endret</label>
+      <label class="flex gap-2 items-center text-sm"><input type="checkbox" data-bind="ui.opl.red.arkivert" ${r.arkivert ? 'checked' : ''}> Arkiver opplæringen (kvitteringene står)</label>` : ''}
+    <div class="flex gap-2"><button type="button" class="btn" data-act="oplRedAvbryt">Avbryt</button><button type="button" class="btn btn-primary" data-act="oplRedLagre" ${o.sender ? 'disabled' : ''}>Lagre opplæringen</button></div></div>`;
+}
+async function oplVisKvittering(id) {
+  try { const k = await Api.call('oplKvittering', { id }); if (!Opplaering.skrivUt(Opplaering.kvitteringDok(k, LOGO_LYS))) Toast.err('Nettleseren blokkerte utskriftsvinduet.'); }
+  catch (e) { Toast.err(dbMsg(e)); }
+}
+async function oplSpillVideo(el) {
+  const o = oplO(), kap = el.dataset.kap, m = (o.data && o.data.moduler || []).find(x => (x.kapittel && x.kapittel === kap) || x.id === o.aktiv) || {};
+  const boks = el.closest('.opl-video') || (el.closest('.opl-modul') || document).querySelector('.opl-video'); if (!boks) return;
+  el.disabled = true; el.textContent = 'Henter videoen …';
+  try {
+    const blob = m.videoRef ? await Api.download(o.aid, m.videoRef) : await Store.veiledningVideo(kap);
+    boks.innerHTML = `<video controls autoplay playsinline preload="auto" src="${URL.createObjectURL(blob)}" aria-label="Opplæringsvideo" style="width:100%;max-height:60vh;border-radius:6px;background:#000"></video>`;
+  } catch (e) { el.disabled = false; el.textContent = 'Se videoen'; Toast.err(dbMsg(e)); }
+}
+document.addEventListener('change', e => { const t = e.target; if (t && t.matches && t.matches('#oplSkjema input[type=radio]')) oplO().svar[t.name] = Number(t.value); });
+Object.assign(Changes, {
+  async oplLokVideo(el) {
+    const o = oplO(), f = el.files && el.files[0]; if (!f || !o.red) return;
+    if (f.type && f.type !== 'video/mp4') { Toast.err('Velg en MP4-fil.'); return; }
+    o.sender = true; renderMain();
+    try { const r = await Api.upload(o.aid, f); o.red.videoRef = r.ref; Toast.ok('Videoen er lastet opp. Lagre opplæringen for å ta den i bruk.'); } catch (e) { Toast.err(dbMsg(e)); }
+    o.sender = false; renderMain();
+  }
+});
+Object.assign(Actions, {
+  oplFane(el) { const o = oplO(); o.fane = el.dataset.v; o.aktiv = ''; o.person = null; o.opps = null; if (o.fane !== 'mine' && !o.ov && o.data && o.data.oversikt) oplLast(true); renderMain(); },
+  oplLastPaaNytt() { oplLast(true); },
+  oplStart(el) { const o = oplO(); o.aktiv = el.dataset.id; o.svar = {}; o.galt = []; renderMain(); window.scrollTo(0, 0); },
+  oplAvbryt() { const o = oplO(); o.aktiv = ''; o.svar = {}; o.galt = []; renderMain(); },
+  oplVideo(el) { oplSpillVideo(el); },
+  oplKapittel(el) {
+    const kap = el.dataset.kap, g = Veiledning.guider().find(x => x.kapitler.some(c => c.id === kap)); if (!g) return;
+    S.ui.modal = { kind: 'help', guide: g.id }; renderModal(); Actions.veilGaTil({ dataset: { g: g.id, kap } });
+  },
+  async oplSend() {
+    const o = oplO(), m = (o.data.moduler || []).find(x => x.id === o.aktiv), f = $('#oplSkjema'); if (!m || !f || o.sender) return;
+    const svar = Opplaering.svar(f, m); if (!svar) { Toast.err('Svar på alle spørsmålene.'); return; }
+    o.sender = true;
+    try {
+      const r = await Api.call('oplFullfor', { aid: o.aid, modul: m.id, svar, kanal: 'portal' });
+      if (r.bestatt) { Toast.ok(`Bestått: ${r.riktige} av ${r.antall} riktige. Opplæringen er registrert.`); o.aktiv = ''; o.svar = {}; o.galt = []; await oplLast(o.fane !== 'mine'); }
+      else { o.galt = r.feil; Toast.err(`${r.riktige} av ${r.antall} riktige. Les teksten igjen og svar på spørsmålene som er merket.`); renderMain(); }
+    } catch (e) { Toast.err(dbMsg(e)); }
+    o.sender = false;
+  },
+  oplKvittering(el) { oplVisKvittering(el.dataset.id); },
+  async oplPerson(el) {
+    const o = oplO(), p = (o.ov.personer || []).find(x => x.id === el.dataset.id); if (!p) return;
+    try { o.person = { navn: p.navn, liste: await Api.call('oplHistorikk', { aid: o.aid, bruker: p.id }) }; renderMain(); } catch (e) { Toast.err(dbMsg(e)); }
+  },
+  oplSkrivOversikt() { const o = oplO(), a = curAirport(); if (!o.ov || !a) return; if (!Opplaering.skrivUt(Opplaering.oversiktDok(o.ov, a.name, LOGO_LYS))) Toast.err('Nettleseren blokkerte utskriftsvinduet.'); },
+  oplAvTog(el) { const p = oplO().opps; if (!p) return; const id = el.dataset.id; p.av = el.checked ? p.av.filter(x => x !== id) : [...new Set([...p.av, id])]; },
+  oplKravTog(el) { const p = oplO().opps; if (!p) return; const id = el.dataset.id; p.krav = el.checked ? [...new Set([...p.krav, id])] : p.krav.filter(x => x !== id); },
+  async oplOppsettLagre() {
+    const o = oplO(), p = o.opps; if (!p) return;
+    const iv = Number(p.intervall); if (!Number.isInteger(iv)) { Toast.err('Skriv intervallet som et helt antall måneder.'); return; }
+    try { await Api.call('oplOppsett', { aid: o.aid, intervall: iv, av: p.av, krav: p.krav }); o.opps = null; Toast.ok('Oppsettet for opplæringen er lagret.'); await oplLast(true); } catch (e) { Toast.err(dbMsg(e)); }
+  },
+  oplLokNy() { oplO().red = oplNyRed(null); renderMain(); },
+  oplLokRed(el) { const o = oplO(); o.red = oplNyRed((o.lok || []).find(x => x.id === el.dataset.id)); renderMain(); },
+  oplRedAvbryt() { oplO().red = null; renderMain(); },
+  oplRedGj(el) { const r = oplO().red, v = el.dataset.v; r.gjelder = el.checked ? [...new Set([...r.gjelder, v])] : r.gjelder.filter(x => x !== v); },
+  oplRedKrav(el) { const r = oplO().red, v = el.dataset.v; r.krav = el.checked ? [...new Set([...r.krav, v])] : r.krav.filter(x => x !== v); },
+  oplRedRiktig(el) { const r = oplO().red; r.sporsmal[+el.dataset.i].riktig = +el.dataset.j; el.checked = true; },
+  oplRedValg(el) { oplO().red.sporsmal[+el.dataset.i].valg.push(''); renderMain(); },
+  oplRedValgUt(el) { const q = oplO().red.sporsmal[+el.dataset.i]; q.valg.pop(); if (q.riktig >= q.valg.length) q.riktig = 0; renderMain(); },
+  oplRedQ() { oplO().red.sporsmal.push({ tekst: '', valg: ['', ''], riktig: 0 }); renderMain(); },
+  oplRedQUt(el) { oplO().red.sporsmal.splice(+el.dataset.i, 1); renderMain(); },
+  oplLokVideoFjern() { oplO().red.videoRef = ''; renderMain(); },
+  async oplRedLagre() {
+    const o = oplO(), r = o.red; if (!r || o.sender) return;
+    if (!r.tittel.trim()) { Toast.err('Skriv en tittel.'); return; }
+    if (!r.gjelder.length) { Toast.err('Velg hvem opplæringen gjelder for.'); return; }
+    if (r.sporsmal.some(q => !q.tekst.trim() || q.valg.some(v => !String(v).trim()))) { Toast.err('Fyll ut alle spørsmålene og svarene.'); return; }
+    o.sender = true;
+    try {
+      const x = { tittel: r.tittel, innhold: r.innhold, gjelder: r.gjelder, krav: r.krav, videoRef: r.videoRef || '', arkivert: !!r.arkivert, kreverNy: !!r.kreverNy, sporsmal: r.sporsmal.map(q => ({ tekst: q.tekst, valg: q.valg, riktig: q.riktig })) };
+      if (r.id) x.id = r.id;
+      await Api.call('oplLokalLagre', { aid: o.aid, x }); o.red = null; Toast.ok('Den lokale opplæringen er lagret.'); await oplLast(true);
+    } catch (e) { Toast.err(dbMsg(e)); }
+    o.sender = false; renderMain();
+  }
+});
+ROUTES.opplaering = { group: 'client', label: 'Opplæring' };

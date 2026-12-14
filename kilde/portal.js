@@ -176,7 +176,7 @@ const canUsers = () => { const me = ME(); return S.role.canAdmin || (!!me && (is
 /* Bare Safety Manager (og Master Admin) endrer tilgang, deaktiverer og sletter. */
 const canUsersFull = () => { const me = ME(); return S.role.canAdmin || (!!me && isUserAdm(me)); };
 /* Master Admin har ikke innsyn i innholdet på landingsplassene (UI-punkt 1): ingen SMS, dokumentasjon eller samsvar. */
-const AP_ROUTES = ['sms', 'adm', 'samsvar', 'kalender'];
+const AP_ROUTES = ['sms', 'adm', 'samsvar', 'kalender', 'opplaering'];
 const routeOk = id => (S.role.canAdmin ? !AP_ROUTES.includes(id) : !ROUTES[id] || ROUTES[id].group !== 'admin' || (id === 'brukere' && canUsers()));
 /* Skjermene før innlogging. Innloggingen (e-post, passord og tofaktor) ligger i WebGate i web.js. */
 const PW_MIN = 12;
@@ -538,6 +538,8 @@ function renderRail() {
     items.splice(at >= 0 ? at + 1 : items.length, 0, docBtn);
     /* Nettversjonen: samsvarsovervåking på alle landingsplasser, med kravregister for hvert regelverk */
     const cap = curAirport(); if (cap && ROUTES.samsvar) items.push(`<a href="#samsvar" class="nav-item ${S.view === 'samsvar' ? 'is-active' : ''}">${lppIco('check', 'nav-ico')}<span>Samsvarsovervåking</span></a>`);
+    /* 1.101.0: opplæring i styringssystemet, for alle med tilgang til plassen */
+    if (cap && ROUTES.opplaering) items.push(`<a href="#opplaering" class="nav-item ${S.view === 'opplaering' ? 'is-active' : ''}">${lppIco('cap', 'nav-ico')}<span>Opplæring</span></a>`);
     /* Samme deling som #nav i SMS (MENU_DAILY): Daglig og Styring. */
     const DAG = ['kalender', 'rapporter', 'sikring', 'arbeid', 'journal'];
     const dagN = entries.filter(([k]) => DAG.includes(k)).length;
@@ -1802,7 +1804,7 @@ function renderMain() {
   if (!S.loading && S.view === 'smsinnst' && S.role.canAdmin) { if (!SmsHost.src()) { main.innerHTML = '<div class="main-inner"><section class="card empty"><h3>SMS er ikke med i denne versjonen</h3></section></div>'; return; } return SmsHost.mountMaster(main); }
   if (SmsHost.frame) SmsHost.unmount();
   if (S.loading) { main.innerHTML = `<div class="main-inner"><div class="card empty"><h3>Kobler til serveren</h3><p>Henter data …</p><div class="progress indeterminate mt-4 max-w-xs mx-auto"><span></span></div></div></div>`; return; }
-  const v = { logg: viewLogg, tilbakemeldinger: viewFeedback, sammenligning: viewCompare, hub: viewHub, flyplasser: viewAirports, innstillinger: viewSettings, samsvar: () => (typeof viewSamsvar === 'function' ? viewSamsvar() : viewHub()), kalender: () => (typeof viewMinKalender === 'function' ? viewMinKalender() : viewHub()), adm: viewAds, adminnst: viewAdsSettings, brukere: viewUsers, smsdata: viewSmsSettings, om: viewAbout }[S.view] || viewHub;
+  const v = { logg: viewLogg, tilbakemeldinger: viewFeedback, sammenligning: viewCompare, hub: viewHub, flyplasser: viewAirports, innstillinger: viewSettings, samsvar: () => (typeof viewSamsvar === 'function' ? viewSamsvar() : viewHub()), kalender: () => (typeof viewMinKalender === 'function' ? viewMinKalender() : viewHub()), opplaering: () => (typeof viewOpplaering === 'function' ? viewOpplaering() : viewHub()), adm: viewAds, adminnst: viewAdsSettings, brukere: viewUsers, smsdata: viewSmsSettings, om: viewAbout }[S.view] || viewHub;
   const keep = ['.sec-list'].map(q => { const e = main.querySelector(q); return e ? [q, e.scrollTop] : null; }).filter(Boolean);
   const wy = window.scrollY;
   /* Feltet som har fokus, får det tilbake etter tegning, så skriving ikke avbrytes når data kommer inn fra serveren. */

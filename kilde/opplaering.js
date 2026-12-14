@@ -37,8 +37,8 @@ const Opplaering = (() => {
   }
 
   /* Opplæringen: teksten, eventuelt videoen, og kontrollspørsmålene. feil = spørsmål som var feil forrige gang. */
-  function skjema(m, ui, feil) {
-    const f = new Set(feil || []);
+  function skjema(m, ui, feil, valgt) {
+    const f = new Set(feil || []), v0 = valgt || {};
     return `<form class="opl-skjema" id="oplSkjema" data-id="${esc(m.id)}">
       ${m.innhold ? `<div class="opl-innhold">${m.innhold.split(/\n\n+/).map(p => `<p>${esc(p)}</p>`).join('')}</div>` : ''}
       ${m.video ? `<div class="opl-video" data-kap="${esc(m.kapittel)}"><button type="button" class="${ui.knapp}" data-act="oplVideo" data-kap="${esc(m.kapittel)}">Se videoen</button></div>` : ''}
@@ -46,8 +46,8 @@ const Opplaering = (() => {
       <p class="opl-meta">Svar på alle spørsmålene. Alle svarene må være riktige for at opplæringen skal registreres som fullført.</p>
       ${m.sporsmal.map((q, i) => `<fieldset class="opl-q${f.has(q.id) ? ' opl-q-feil' : ''}"><legend>${i + 1}. ${esc(q.tekst)}</legend>
         ${f.has(q.id) ? '<p class="opl-feiltekst" role="alert">Feil svar forrige gang. Les teksten igjen og svar på nytt.</p>' : ''}
-        ${q.valg.map((v, j) => `<label class="opl-valg"><input type="radio" name="${esc(q.id)}" value="${j}" required> <span>${esc(v)}</span></label>`).join('')}</fieldset>`).join('')}
-      <div class="opl-knapper"><button type="submit" class="${ui.hoved}">Fullfør opplæringen</button></div></form>`;
+        ${q.valg.map((v, j) => `<label class="opl-valg"><input type="radio" name="${esc(q.id)}" value="${j}"${String(v0[q.id]) === String(j) ? ' checked' : ''}> <span>${esc(v)}</span></label>`).join('')}</fieldset>`).join('')}
+      <div class="opl-knapper"><button type="button" class="${ui.knapp}" data-act="oplAvbryt">Avbryt</button><button type="button" class="${ui.hoved}" data-act="oplSend">Fullfør opplæringen</button></div></form>`;
   }
   /* Svarene fra skjemaet: { spørsmål: indeks }. null hvis noe mangler. */
   function svar(form, m) {

@@ -60,6 +60,7 @@ veiledninger = {k: veiledning(k) for k in VEIL}
 html = (hode
   + '\n<script>\n' + r('felles.js') + '\n</script>\n'
   + '<script>\n' + r('veiledning.js').rstrip('\n') + '\n</script>\n'
+  + '<script>\n' + r('opplaering.js').rstrip('\n') + '\n</script>\n'
   + '<script>\n' + portal_js.rstrip('\n') + '\n</script>\n'
   + '<script>\n' + r('vendor/qrcode.js').rstrip('\n') + '\n</script>\n'
   + '<script>\n' + r('web.js').rstrip('\n') + '\n</script>\n</body>\n</html>\n')
@@ -91,7 +92,7 @@ app_js = r('app.js')
 assert app_js.count('__LOGO_IKON__') == 1 and app_js.count('__VER__') == 1
 VER = re.search(r"const VER = 'LuBaS ([^']+)'", portal_js).group(1)
 app_js = app_js.replace('__LOGO_IKON__', LOGO['__LOGO_IKON__']).replace('__VER__', VER)
-app_html = r('app.html').replace('</body>', '<script>\n' + r('veiledning.js').rstrip('\n') + '\n</script>\n<script>\n' + app_js.rstrip('\n') + '\n</script>\n</body>')
+app_html = r('app.html').replace('</body>', '<script>\n' + r('veiledning.js').rstrip('\n') + '\n</script>\n<script>\n' + r('opplaering.js').rstrip('\n') + '\n</script>\n<script>\n' + app_js.rstrip('\n') + '\n</script>\n</body>')
 app_hash = sorted(set("'sha256-" + base64.b64encode(hashlib.sha256(b.encode('utf8')).digest()).decode() + "'" for b in skript(app_html)))
 app_html = app_html.replace('__SCRIPT_HASHES__', ' '.join(app_hash)); assert '__SCRIPT_HASHES__' not in app_html
 app_csp = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)">', app_html).group(1) + "; frame-ancestors 'none'"
