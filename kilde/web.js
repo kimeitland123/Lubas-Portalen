@@ -1028,7 +1028,13 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.100.0 (testfase)', date: '14.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.102.0 (testfase)', date: '14.12.2026', items: [
+  'Ny bruker: alle kompetansekravene i avdelingen og rollene vises. Fyll inn dato tatt og grunnlag for det personen har fra før. Krav uten dato får oppfølging innen en frist og vises gult, ikke som avvik.',
+  'Ny rolle eller avdeling i SMS: krav som ikke er registrert, får oppfølging om 30 dager i stedet for «Mangler».',
+  'Kontroller og møteforum som tas i bruk, får første frist fra dagen de ble tatt i bruk. Sist utført eller gjennomført før LuBaS kan registreres med dato og grunnlag.',
+  'Registreringer fra før LuBaS sjekkes og stemples på serveren og føres i journalen. Grunnlaget kan ikke endres.',
+  'Kompetanse lagres bare fra ledelsen og lederen for avdelingen personen er i, også når noen går utenom skjermbildet.'] },
+{ v: 'LuBaS 1.100.0 (testfase)', date: '14.12.2026', items: [
   'Veiledningene er skrevet om for 1.99.1, med nye veiledninger for lesetilgang og for ansvarlig leder og leder for samsvarsovervåking.',
   'Søk i veiledningene i portalen og appen. Treffet åpner kapitlet.',
   'Hver bruker får bare veiledningene som gjelder rollen, og bare kapitler og avsnitt som gjelder profilen til plassene sine. Serveren velger.',

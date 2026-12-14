@@ -262,6 +262,34 @@ $r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $
 T::sjekk(count($r->data->compsHist ?? []) === 2 && ($r->data->compsHist[1]->removed ?? false) === true, 'fjernet registrering er arkivert');
 T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['compsHist' => $set([])])], 'historikken kan ikke slettes, heller ikke av Safety Manager', 409);
 
+echo "== Status fra før LuBaS (1.102.0)\n";
+$uid = $uA->user['id']; $kU = ['id' => $uid . ':kp-x', 'user' => $uid, 'req' => 'kp-x', 'date' => '2026-03-01', 'exp' => '', 'due' => '', 'by' => 'Bruker', 'at' => '2026-12-14'];
+$r = T::tillatt($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['comps' => $arr($kU)])], 'vanlig bruker sender kompetanse på seg selv (godtas ikke)');
+T::sjekk(!array_filter((array)($r->data->comps ?? []), fn($c) => $c->id === $kU['id']), 'kompetanse fra en vanlig bruker lagres ikke');
+$kP = array_merge($kU, ['id' => $uid . ':kp-y', 'req' => 'kp-y', 'exp' => '2027-03-01', 'via' => 'opprettelse', 'prior' => ['basis' => 'Kursbevis sett, kopi i personalmappen', 'by' => 'Falsk', 'at' => '2020-01-01']]);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['comps' => $arr(array_merge($kP, ['prior' => ['basis' => ' ']]))])], 'kompetanse fra før uten grunnlag avvises', 400);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['comps' => $arr(array_merge($kP, ['date' => '2099-01-01']))])], 'dato tatt frem i tid avvises', 400);
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['comps' => $arr(array_merge($kP, ['exp' => '2026-01-01']))])], 'utløp før dato tatt avvises', 400);
+$r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['comps' => $arr($kP)])], 'Safety Manager registrerer kompetanse fra før med grunnlag');
+$kr = array_values(array_filter((array)$r->data->comps, fn($c) => $c->id === $kP['id']))[0] ?? null;
+T::sjekk($kr && $kr->prior->byId === $smA->user['id'] && $kr->prior->by !== 'Falsk' && $kr->prior->at !== '2020-01-01' && $kr->prior->date === '2026-03-01', 'serveren stempler hvem og når');
+T::sjekk((int)$pdo->query("SELECT COUNT(*) FROM journal WHERE landingsplass_id='lp-a' AND post_id LIKE 'jF-%' AND data LIKE '%Kursbevis sett%'")->fetchColumn() === 1, 'registreringen er ført i journalen, som ikke kan endres');
+$r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['comps' => $arr(array_merge($kr ? json_decode(json_encode($kr), true) : $kP, ['date' => '2026-06-01']), $kr ? json_decode(json_encode($kr), true) : $kP)])], 'kompetansen fornyes senere');
+$kr2 = array_values(array_filter((array)$r->data->comps, fn($c) => $c->id === $kP['id']))[0] ?? null;
+T::sjekk($kr2 && !isset($kr2->prior) && array_filter((array)$r->data->compsHist, fn($h) => $h->id === $kP['id'] && isset($h->prior)), 'grunnlaget følger den gamle registreringen til historikken');
+$ck = ['id' => 'CK-PRIOR', 'title' => 'Friksjonsmåling', 'active' => true, 'intervalDays' => 30, 'records' => [['id' => 'R-P1', 'date' => '2026-12-01', 'by' => 'X', 'result' => 'Utført', 'note' => 'Før LuBaS', 'prior' => ['basis' => 'Protokoll i tidligere system'], 'onTime' => true]]];
+T::nektet($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['checks' => $arr($ck)])], 'vanlig bruker kan ikke registrere sist utført før LuBaS', 403);
+$r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['checks' => $arr($ck)])], 'Safety Manager registrerer sist utført før LuBaS');
+$cr = array_values(array_filter((array)$r->data->checks, fn($c) => $c->id === 'CK-PRIOR'))[0]->records[0] ?? null;
+T::sjekk($cr && $cr->prior->byId === $smA->user['id'] && $cr->onTime === null, 'gjennomføringen er stemplet og teller ikke i indikatoren');
+$ck2 = json_decode(json_encode(array_values(array_filter((array)$r->data->checks, fn($c) => $c->id === 'CK-PRIOR'))[0]), true); $ck2b = $ck2; $ck2['records'][0]['prior']['basis'] = 'Endret';
+T::nektet($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['checks' => $arr($ck2, $ck2b)])], 'grunnlaget kan ikke endres', 409);
+$mt = ['id' => 'LG-P1', 'board' => 'LG', 'date' => '2026-10-01', 'status' => 'Gjennomført', 'prior' => ['basis' => 'Referat i arkivet'], 'parts' => [], 'present' => [], 'actions' => [], 'goals' => [], 'decisions' => [], 'riskIds' => []];
+T::nektet($uA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['meetings' => $arr($mt)])], 'vanlig bruker kan ikke registrere møte fra før LuBaS', 403);
+$r = T::tillatt($smA, 'modPatch', ['mod' => 'sms', 'aid' => 'lp-a', 'patch' => $patch(['meetings' => $arr($mt)])], 'Safety Manager registrerer sist gjennomført møte før LuBaS');
+$mr = array_values(array_filter((array)$r->data->meetings, fn($m) => $m->id === 'LG-P1'))[0] ?? null;
+T::sjekk($mr && $mr->prior->byId === $smA->user['id'] && $mr->status === 'Gjennomført', 'møtet er stemplet');
+
 echo "== Kjøretøy og vedlikehold (1.49.0)\n";
 $vr1 = ['rid' => 'VR-1', 'date' => '2026-12-01', 'out' => '2026-12-02', 'type' => 'prev', 'items' => 'Bremser', 'who' => 'Verksted AS', 'by' => 'Sara', 'at' => '2026-12-02'];
 $vh = ['id' => 'VEH-T1', 'name' => 'Brannbil 1', 'kind' => 'rffs', 'org' => '', 'prog' => 'VP-1', 'daily' => true, 'active' => true, 'next' => '2027-06-01', 'us' => false, 'usSince' => '', 'usNote' => '', 'placard' => false, 'recs' => [$vr1], 'by' => 'Sara', 'createdBy' => $smA->user['id'], 'at' => '2026-12-02'];

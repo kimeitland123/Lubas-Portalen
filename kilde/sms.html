@@ -986,6 +986,7 @@ function save(msg, ref) {
   }
   if (!CTX.canEdit) { if (BASE) { Sync.adopt(BASE); } toast('Du har bare lesetilgang i SMS. Endringen ble ikke lagret.'); render(); return; }
   tempSync();
+  stampActive();
   if (msg) logEntry(msg, ref);
   if (msg) toast(msg);
   setSaveState('Lagrer …');
@@ -1138,6 +1139,31 @@ function roleStatus(r) {
 /* Hyppigheten som gjelder: lokal (bare strengere enn sentral) eller sentral. null = ikke fastsatt (settes lokalt) eller hendelsesstyrt. */
 const ckDays = c => +c.localDays > 0 ? +c.localDays : c.intervalDays == null || c.intervalDays === '' ? null : +c.intervalDays;
 const bdMonths = b => +b.localMonths > 0 ? +b.localMonths : b.freqMonths == null || b.freqMonths === '' ? null : +b.freqMonths;
+/* 1.102.0: dagen en kontroll eller et møteforum tas i bruk (også når Master Admin legger til et påkrevd), utenfor oppstartsveiviseren.
+   Første frist regnes fra den dagen, så det som nettopp er tatt i bruk, ikke er rødt dag 1. Bare det som ikke var i bruk ved forrige lagring, får datoen. */
+function stampActive() {
+  if (!BASE || !S) return; const t = today(), bc = new Map((BASE.checks || []).map(x => [x.id, x])), bb = new Map((BASE.boards || []).map(x => [x.code, x]));
+  (S.checks || []).forEach(c => { if (!c.active || c.activeAt || (c.records || []).length || (c.onb && c.onb.state === 'on')) return; const o = bc.get(c.id); if (!o || o.active === false) c.activeAt = t; });
+  (S.boards || []).forEach(b => { const on = b.source !== 'sentral' || b.active || b.required; if (!on || b.activeAt || (b.onb && b.onb.state === 'on') || (S.meetings || []).some(m => m.board === b.code && m.status === 'Gjennomført')) return;
+    const o = bb.get(b.code); if (!o || (o.source === 'sentral' && o.active === false && !o.required)) b.activeAt = t; });
+  /* Kompetanse: en person som får en rolle eller kommer i en avdeling med krav, får oppfølging om 30 dager for krav som ikke er registrert.
+     Det vises gult til da, ikke «Mangler». Bare nye kombinasjoner av person og krav (fra avdelinger og roller), ikke krav som er lagt til sentralt. */
+  if (!Array.isArray(S.comps)) return;
+  const fer = NEEDS0 || compNeeds(BASE.depts || [], S.roles), have = new Set(S.comps.map(c => c.id)), due = addDays(t, 30); let n = 0;
+  compNeeds(S.depts || [], S.roles).forEach(k => { if (fer.has(k) || have.has(k)) return; const i = k.indexOf(':'); S.comps.push({id:k, user:k.slice(0, i), req:k.slice(i + 1), date:'', exp:'', due, by:MY_NAME, via:'ny rolle', at:t}); n++; });
+  NEEDS0 = compNeeds(S.depts || [], S.roles);
+  if (n) logEntry(`Oppfølging av kompetanse satt til ${fmtD(due)} for ${n} ${n === 1 ? 'nytt krav' : 'nye krav'} etter endring i avdelinger og roller`);
+}
+/* Kravene slik de var etter lastingen og siste lagring. Endringer som lastingen selv gjør (ryddingen i ensureDepts), gir ikke oppfølging. */
+let NEEDS0 = null;
+/* Person og krav (id «bruker:krav») som avdelingene og rollene gir, for påkrevde krav. Samme regel som userRoles. */
+function compNeeds(depts, roles) {
+  const out = new Set(), ppl = (CTX.people || []).map(p => p.id), hs = d => [d.leader, d.deputy, ...(d.members || []), ...(d.duties || []).flatMap(u => u.holders || [])].filter(Boolean);
+  (roles || []).forEach(r => { const h = r.id === 'c-e-alle' ? ppl : r.id === 'c-airside' ? depts.filter(d => d.airside).flatMap(hs) : depts.flatMap(d => (d.duties || []).filter(u => u.id === r.id).flatMap(u => u.holders || []));
+    h.forEach(id => (r.reqs || []).forEach(q => { if (q && q.id && q.required !== false) out.add(id + ':' + q.id); })); });
+  depts.forEach(d => { const m = hs(d); (d.reqs || []).forEach(q => { if (q && q.id && q.required !== false) m.forEach(id => out.add(id + ':' + q.id)); }); });
+  return out;
+}
 function checkStatus(c) {
   const recs = [...c.records].sort((a, b) => a.date.localeCompare(b.date)), last = recs.at(-1)?.date || '';
   const days = ckDays(c);
@@ -1145,6 +1171,7 @@ function checkStatus(c) {
   const iv = Math.max(1, Math.round(days));
   const from = c.onb && c.onb.state === 'on' ? c.onb.from : '';
   if (!last && from && from > today()) return {last, due:from, tone:'ok', label:'Starter ' + fmtD(from)};
+  if (!last && !from && c.activeAt) { const d0 = addDays(c.activeAt, iv), ld = iv >= 90 ? 30 : iv >= 28 ? 7 : 0; if (d0 >= today()) return {last, due:d0, tone:d0 <= addDays(today(), ld) ? 'warn' : 'ok', label:'Første innen ' + fmtD(d0)}; }
   if (!last && from) { const d0 = addDays(from, iv); if (d0 >= today()) return {last, due:d0, tone:d0 === today() ? 'warn' : 'ok', label:d0 === today() ? 'Skal gjøres i dag' : 'Ikke registrert ennå'}; }
   if (!last) return {last, due:today(), tone:'crit', label:'Ikke registrert'};
   const due = addDays(last, iv);
@@ -1163,6 +1190,7 @@ function boardStatus(b) {
   const last = S.meetings.filter(m => m.board === b.code && m.status === 'Gjennomført').map(m => m.date).sort().at(-1) || '';
   const fm = bdMonths(b), from = b.onb && b.onb.state === 'on' ? b.onb.from : '';
   if (!last && from && fm != null) { const d0 = addMonths(from, fm); if (d0 >= today()) return {last, due:d0, tone:'ok', label:from > today() ? 'Starter ' + fmtD(from) : 'Første møte innen ' + fmtD(d0)}; }
+  if (!last && !from && b.activeAt && fm != null) { const d0 = addMonths(b.activeAt, fm); if (d0 >= today()) return {last, due:d0, tone:d0 <= addDays(today(), 30) ? 'warn' : 'ok', label:'Første møte innen ' + fmtD(d0)}; }
   if (!last) return {last, due:'', tone:b.source === 'sentral' ? 'crit' : 'muted', label:'Ikke gjennomført'}; if (fm == null) return {last, due:'', tone:'warn', label:'Hyppighet settes lokalt'};
   const due = addMonths(last, fm);
   if (due < today()) return {last, due, tone:'crit', label:'Forfalt'};
@@ -2027,7 +2055,7 @@ function compForm(id) {
   const groups = rs.map(r => [r, (r.reqs || []).filter(q => !seen.has(q.id) && seen.add(q.id))]);
   const row = q => { const c = compOf(id, q.id), st = compStatus(c, q);
     return `<div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px_150px] items-end" style="border-bottom:1px dashed var(--line);padding-bottom:8px">
-      <div class="text-sm min-w-0"><div>${esc(q.name)}${q.required === false ? ' <span class="text-xs muted">(anbefalt)</span>' : ''}</div><div class="text-xs muted">${esc(q.ref || '')}${q.validMonths ? ` · gyldig ${q.validMonths} mnd` : ''}${c && c.via ? ` · overført fra ${esc(c.via)} ${fmtD(c.at)}` : c && c.by ? ` · registrert av ${esc(c.by)} ${fmtD(c.at)}` : ''}</div><div class="mt-1">${pill(st[0], st[1])}</div></div>
+      <div class="text-sm min-w-0"><div>${esc(q.name)}${q.required === false ? ' <span class="text-xs muted">(anbefalt)</span>' : ''}</div><div class="text-xs muted">${esc(q.ref || '')}${q.validMonths ? ` · gyldig ${q.validMonths} mnd` : ''}${c && c.prior && c.prior.basis ? ` · registrert ved opprettelse${c.prior.by ? ' av ' + esc(c.prior.by) : ''} ${fmtD(String(c.prior.at || c.at || '').slice(0, 10))} · grunnlag: ${esc(c.prior.basis)}` : c && c.via === 'opprettelse' ? ` · satt ved opprettelse ${fmtD(c.at)}` : c && c.via ? ` · overført fra ${esc(c.via)} ${fmtD(c.at)}` : c && c.by ? ` · registrert av ${esc(c.by)} ${fmtD(c.at)}` : ''}</div><div class="mt-1">${pill(st[0], st[1])}</div></div>
       <label class="fld"><span class="fld-l">Dato tatt</span><input class="inp" type="date" name="d:${esc(q.id)}" value="${esc(c ? c.date : '')}" data-vm="${q.validMonths || ''}" ${dis} aria-label="Dato tatt: ${esc(q.name)}"></label>
       ${q.validMonths ? `<label class="fld"><span class="fld-l">Utløper</span><input class="inp" type="date" name="e:${esc(q.id)}" value="${esc(c ? compExp(q, c) : '')}" ${dis} aria-label="Utløper: ${esc(q.name)}"></label>` : '<div class="fld"><span class="fld-l">Utløper</span><span class="text-sm muted" style="padding-top:6px">Engangsregistrering – ingen utløp</span></div>'}
       ${isLang(q) ? `<div class="grid gap-2 sm:grid-cols-3 sm:col-span-3"><label class="fld"><span class="fld-l">Nivå på sertifikatet</span><select class="inp" name="l:${esc(q.id)}" ${dis} aria-label="Nivå: ${esc(q.name)}"><option value="">Velg nivå</option>${Object.entries(LANG_LVL).map(([k, [t]]) => `<option value="${k}" ${c && +c.level === +k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
@@ -2054,13 +2082,13 @@ function compForm(id) {
         const utenNiva = qids.find(q => fd.has('l:' + q) && fd.get('d:' + q) && !fd.get('l:' + q)); if (utenNiva) return toast('Velg nivået på sertifikatet for språkferdighet.');
         let n = 0;
         qids.forEach(q => { const k = id + ':' + q, date = String(fd.get('d:' + q) || ''), exp = String(fd.get('e:' + q) || ''), due = String(fd.get('f:' + q) || ''), c = S.comps.find(x => x.id === k);
-          if (!date && due) { const rec = {id:k, user:id, req:q, date:'', exp:'', due, by:MY_NAME, at:today()}; if (c) Object.assign(c, rec); else S.comps.push(rec); n++; logEntry(`Oppfølging av kompetansekrav satt: ${p.name}, ${(reqById(q) || {}).name || q}, innen ${fmtD(due)}`, p.name); return; }
+          if (!date && due) { const rec = {id:k, user:id, req:q, date:'', exp:'', due, by:MY_NAME, at:today()}; if (c) { delete c.prior; Object.assign(c, rec); } else S.comps.push(rec); n++; logEntry(`Oppfølging av kompetansekrav satt: ${p.name}, ${(reqById(q) || {}).name || q}, innen ${fmtD(due)}`, p.name); return; }
           if (!date) { if (c) { S.comps = S.comps.filter(x => x !== c); n++; } return; }
           const ln = fd.has('l:' + q) ? {level:+fd.get('l:' + q), lang:String(fd.get('s:' + q) || '').trim().slice(0, 120), issuer:String(fd.get('i:' + q) || '').trim().slice(0, 160)} : null;
           const xp = ln && (ln.level === 6 || ln.level === 3) ? '' : exp;
           if (c && c.date === date && (c.exp || '') === xp && (!ln || (+c.level === ln.level && (c.lang || '') === ln.lang && (c.issuer || '') === ln.issuer))) return;
           const rec = {id:k, user:id, req:q, date, exp:xp, by:CTX.user.name || CTX.user.username || '', via:'', at:today(), ...(ln || {})};
-          if (c) Object.assign(c, rec); else S.comps.push(rec); n++; });
+          if (c) { delete c.prior; Object.assign(c, rec); } else S.comps.push(rec); n++; });
         closeModal(); if (n) { save(`Kompetanse registrert for ${p.name} (${n} ${n === 1 ? 'endring' : 'endringer'})`, 'Organisasjon'); } render(); });
     }});
 }
@@ -2227,7 +2255,7 @@ function indicators() {
   const open = S.reports.filter(r => r.status !== 'Lukket'), so = open.filter(r => (stepInfo(r) || {}).over);
   const acts = actionsAll().filter(a => !a.done && a.due), tof = acts.filter(a => a.due < t);
   const ck = S.checks.filter(c => c.active), ckOver = ck.filter(c => checkStatus(c).tone === 'crit').length;
-  const recs12 = ck.flatMap(c => (c.records || []).filter(r => r.date >= addDays(t, -365))), recsOk = recs12.filter(r => r.onTime !== false).length;
+  const recs12 = ck.flatMap(c => (c.records || []).filter(r => !r.prior && r.date >= addDays(t, -365))), recsOk = recs12.filter(r => r.onTime !== false).length;
   const rb = activeBoards().filter(b => b.required), rbOk = rb.filter(b => boardStatus(b).tone !== 'crit');
   const f = frister(), lim = f.tiltak + f.eval + f.close, ra = S.reports.filter(r => r.audit && r.status === 'Lukket'), raOk = ra.filter(r => daysBetween(r.date, closedAt(r) || t) <= lim), raOpen = S.reports.filter(r => r.audit && r.status !== 'Lukket');
   const roles = rolesInUse().map(roleStatus), rolesOk = roles.filter(x => x.tone !== 'crit');
@@ -2887,7 +2915,7 @@ function printMR(y) {
   const roles = rolesInUse().map(r => [esc(r.title), esc(deptName(r.dept)) || '—', roleStatus(r).h.map(p => esc(p.name)).join(', ') || '—', esc(roleStatus(r).label)]);
   const byDept = {}; reps.forEach(r => { const k = deptName(r.dept) || 'Uten avdeling'; byDept[k] = (byDept[k] || 0) + 1; });
   const ms = months12(), perMonth = ms.map(m => reps.filter(r => String(r.date).slice(0, 7) === m).length);
-  const ck = S.checks.filter(c => c.active), recs12 = ck.flatMap(c => (c.records || []).filter(r => inP(r.date, a, b))), ckOk = recs12.filter(r => r.onTime !== false).length;
+  const ck = S.checks.filter(c => c.active), recs12 = ck.flatMap(c => (c.records || []).filter(r => !r.prior && inP(r.date, a, b))), ckOk = recs12.filter(r => r.onTime !== false).length;
   const prevTasks = prevLag ? (prevLag.actions || []) : [];
   const mrv = k => esc((srb && srb.mr && srb.mr.items && srb.mr.items[k] || {}).v || '—'), mrn = k => esc((srb && srb.mr && srb.mr.items && srb.mr.items[k] || {}).n || '');
   printHtml(`${rptName('mr')} ${y}`, `<h1>${esc(rptName('mr'))} ${y}</h1><p>${esc(S.site)} · ${srb ? `referat ${srb.id} ${fmtD(srb.date)}` : 'ingen ledelsens gjennomgang gjennomført i år'} · laget ${fmtD(today())}</p>
@@ -6056,7 +6084,7 @@ function viewChecks() {
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Kontroll eller øvelse</th><th>Avdeling</th><th>Ansvarlig</th><th>Frekvens</th><th>Sist</th><th>Neste</th><th>Status</th><th></th></tr></thead><tbody>
     ${list.map(({c, st}) => `<tr><td style="min-width:240px"><button type="button" class="text-left font-semibold" data-check="${c.id}">${esc(c.title)}</button><div class="mt-1">${kravPill(c)}${c.kravRef ? ` <span class="ref">${esc(c.kravRef)}</span>` : ''}</div></td>
       <td>${esc(deptName(c.dept)) || '<span class="muted">—</span>'}</td><td class="text-sm">${whoText(c.owner) || '<span class="muted">—</span>'}</td><td class="text-sm" style="min-width:120px">${esc(c.freq)}</td><td class="mono text-xs">${fmtD(st.last)}</td><td class="mono text-xs">${fmtD(st.due)}</td><td>${pill(st.label, st.tone)}</td>
-      <td><button type="button" class="btn btn-sm" data-checkrec="${c.id}">Registrer</button></td></tr>`).join('') || `<tr><td colspan="8" class="muted">${act.length ? 'Ingen i denne avdelingen.' : 'Ingen kontroller er tatt i bruk ennå. Velg fra biblioteket under.'}</td></tr>`}
+      <td style="white-space:nowrap"><button type="button" class="btn btn-sm" data-checkrec="${c.id}">Registrer</button>${!(c.records || []).length && canPick() ? ` <button type="button" class="btn btn-sm btn-ghost" data-ckprior="${esc(c.id)}" title="Registrer når kontrollen sist ble utført før den ble lagt inn i LuBaS">Registrer sist utført før LuBaS</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="8" class="muted">${act.length ? 'Ingen i denne avdelingen.' : 'Ingen kontroller er tatt i bruk ennå. Velg fra biblioteket under.'}</td></tr>`}
     </tbody></table></div>
     <p class="panel-body text-xs muted" style="border-top:1px solid var(--line)">Øvelser med debrief krever evaluering etter hver gjennomføring.</p></section>
   ${onbOn(S) ? onbPanel() : ''}
@@ -6281,7 +6309,7 @@ function viewCommittees() {
     ${lib.length ? `<div style="border-top:1px solid var(--line)"><div class="panel-body text-sm font-semibold">Fora som ikke er tatt i bruk</div>${[...lib].sort(kravSort).map(x => `<div class="row" style="cursor:default"><span class="min-w-0 flex-1"><span class="title block"><span class="code">${esc(x.code)}</span> ${esc(x.name)}</span><span class="text-xs muted">${esc(kravTxt(x))} · ${freqLabel(x.freqMonths)} · ${esc(x.ref || '')}${x.onb && x.onb.state === 'off' ? ' · Valgt bort: ' + esc(x.onb.reason || '') : ''}</span></span>${kravMangler(x) && onbCan() ? `<button type="button" class="btn btn-sm btn-ghost" data-kravoff="board:${esc(x.code)}">Velg bort</button>` : ''}${canPick() ? `<button type="button" class="btn btn-sm" data-bdon="${esc(x.code)}">Ta i bruk</button>` : ''}</div>`).join('')}</div>` : ''}</section>
   ${BL.length ? `<div class="tabs mb-4" role="tablist">${BL.map(x => `<button type="button" role="tab" aria-selected="${UI.board === x.code}" data-board="${esc(x.code)}">${esc(x.code)}</button>`).join('')}</div>
   <div class="mb-6">
-    <section class="panel"><div class="panel-head"><h2>Møter og referater</h2>${can && !plan ? `<button type="button" class="btn btn-sm btn-primary" data-mplan="${esc(b.code)}">Planlegg møte</button>` : ''}</div>
+    <section class="panel"><div class="panel-head"><h2>Møter og referater</h2><span class="flex flex-wrap gap-2">${canPick() && !(S.meetings || []).some(m => m.board === b.code && m.status === 'Gjennomført') ? `<button type="button" class="btn btn-sm" data-bdprior="${esc(b.code)}">Registrer sist gjennomført før LuBaS</button>` : ''}${can && !plan ? `<button type="button" class="btn btn-sm btn-primary" data-mplan="${esc(b.code)}">Planlegg møte</button>` : ''}</span></div>
       ${plan ? `<div class="panel-body flex flex-wrap items-center gap-3" style="background:var(--accent-soft)"><span class="min-w-0 flex-1"><b>Neste møte ${fmtD(plan.date)}</b>${plan.auto ? ' <span class="text-xs muted">(planlagt automatisk)</span>' : ''}<div class="text-xs muted">${(plan.parts || []).map(personName).filter(Boolean).map(esc).join(', ') || 'Ingen deltakere valgt'}</div></span>
         ${can ? `<span class="flex gap-2"><button type="button" class="btn btn-sm" data-mplanedit="${esc(plan.id)}">Endre plan</button><button type="button" class="btn btn-sm btn-primary" data-mreg="${esc(plan.id)}">Registrer gjennomført</button></span>` : ''}</div>` : ''}
       <div>${meets.filter(m => m !== plan).map(m => `<button type="button" class="row" data-open="meeting:${m.id}"><span class="stripe" style="background:var(--${m.status === 'Planlagt' ? 'info' : 'line'})"></span>
@@ -6544,6 +6572,7 @@ function showMeeting(id) {
   openModal(m.id, `
     <div class="flex flex-col gap-3">
       <div class="flex flex-wrap gap-2">${pill(m.status, m.status === 'Planlagt' ? 'info' : 'ok')}${pill(b.name, 'muted', 'nodot')}${srcTag(b)}</div>
+        ${m.prior ? `<div class="notice">Gjennomført før LuBaS. Registrert${m.prior.by ? ' av ' + esc(m.prior.by) : ''} ${fmtD(String(m.prior.at || '').slice(0, 10))}. Grunnlag: ${esc(m.prior.basis || '')}</div>` : ''}
       <dl class="meta"><div><dt>Dato</dt><dd class="num">${fmtD(m.date)}</dd></div><div><dt>Leder</dt><dd>${esc(m.chair || b.chair || '—')}</dd></div>
         <div style="grid-column:1/-1"><dt>${m.status === 'Planlagt' ? 'Innkalt' : 'Til stede'}</dt><dd>${(m.status === 'Planlagt' ? m.parts : m.present) ? ((m.status === 'Planlagt' ? m.parts : m.present) || []).map(personName).filter(Boolean).map(esc).join(', ') || '—' : esc(m.attendees) || '—'}</dd></div></dl>
     </div>
@@ -7321,6 +7350,29 @@ function ensureDepts(st) {
   if (onbOn(st)) { (st.checks || []).forEach(c => { if (!c.onb) c.active = false; else c.active = c.onb.state === 'on'; }); (st.boards || []).forEach(b => { if (b.source !== 'sentral') return; if (!b.onb) b.active = false; else b.active = b.onb.state === 'on'; }); }
   return st;
 }
+/* ================= Status fra før LuBaS (1.102.0) =================
+   En kontroll uten gjennomføringer eller et møteforum uten gjennomførte møter kan få datoen det sist ble gjort før det ble lagt inn i LuBaS, med grunnlag.
+   Serveren sjekker tilgangen og datoen, stempler hvem og når, og fører det i journalen. Det kan ikke endres senere. */
+function priorForm(title, label, onSave) {
+  MODAL_OK = true;
+  openModal(title, `<form id="prForm" class="grid gap-3">
+    <p class="text-sm">Bruk dette når det ble gjort før det ble lagt inn i LuBaS. Neste frist regnes fra datoen. Registreringen kan ikke endres senere.</p>
+    ${fld(label, `<input class="inp" type="date" name="d" max="${today()}" required>`)}
+    ${fld('Grunnlag', `<input class="inp" name="b" maxlength="500" required placeholder="F.eks. protokoll i tidligere system, arkivert i saksmappen">`, 'Hvor det er dokumentert. Føres i journalen.')}
+    <div class="flex justify-end gap-2"><button type="button" class="btn" data-close>Avbryt</button><button class="btn btn-primary">Lagre registreringen</button></div></form>`, {onMount: b => {
+      $('#prForm', b).addEventListener('submit', e => { e.preventDefault(); const fd = new FormData(e.target), d = String(fd.get('d') || ''), g = String(fd.get('b') || '').trim();
+        if (!d || d > today()) return toast('Datoen kan ikke være frem i tid.'); if (g.length < 3) return toast('Skriv grunnlaget for registreringen.');
+        onSave(d, g); closeModal(); render(); });
+    }});
+}
+document.addEventListener('click', e => {
+  const c0 = e.target.closest && e.target.closest('[data-ckprior]');
+  if (c0) { const c = (S.checks || []).find(x => x.id === c0.dataset.ckprior); if (!c || (c.records || []).length || !canPick()) return;
+    return priorForm(`Sist utført før LuBaS: ${esc(c.title)}`, 'Sist utført', (d, g) => { c.records.push({id:uid(), date:d, by:MY_NAME, result:'Utført', note:'Utført før LuBaS. Grunnlag: ' + g, prior:{basis:g}, due:'', onTime:null}); save(`${c.title}: sist utført før LuBaS ${fmtD(d)}`, c.service); }); }
+  const b0 = e.target.closest && e.target.closest('[data-bdprior]');
+  if (b0) { const code = b0.dataset.bdprior, bd = boardBy(code); if (!canPick() || (S.meetings || []).some(m => m.board === code && m.status === 'Gjennomført')) return;
+    return priorForm(`Sist gjennomført før LuBaS: ${esc(bd.name)}`, 'Sist gjennomført', (d, g) => { const nm = {id:nextId(code), board:code, date:d, status:'Gjennomført', prior:{basis:g}, parts:[], present:[], attendees:'', notes:{}, decisions:[], actions:[], goals:[], riskIds:[], mr:null}; S.meetings.push(nm); save(`${bd.name}: sist gjennomført før LuBaS ${fmtD(d)}`, nm.id); }); }
+});
 /* ================= Oppstartsveiviser (grunnlaget 3b) =================
    En ny landingsplass starter med alle kontroller og møteforum som «Ikke aktivert». Safety Manager velger for hvert punkt:
    ta i bruk fra en startdato (fristen regnes fra startdatoen), eller velg bort med begrunnelse (bare valgfrie punkter).
@@ -7678,7 +7730,7 @@ async function boot() {
   try { d = BR ? await BR.load() : null; } catch (e) { $('#view').innerHTML = `<div class="notice crit">SMS kunne ikke hentes: ${esc(e && e.message || e)}</div>`; return; }
   if (d && !Object.keys(d).length) d = null; /* tømt av Master Admin */
   if (!d) { if (!BR) { S = emptyFor(); BASE = JSON.parse(JSON.stringify(S)); renderNav(); render(); } else startScreen(); return; }
-  S = JSON.parse(JSON.stringify(d)); applyMaster(S, CTX.master); ensureDepts(S); hazIds(S); BASE = JSON.parse(JSON.stringify(d)); eskSweep();
+  S = JSON.parse(JSON.stringify(d)); applyMaster(S, CTX.master); ensureDepts(S); hazIds(S); NEEDS0 = compNeeds(S.depts || [], S.roles); BASE = JSON.parse(JSON.stringify(d)); eskSweep();
   renderNav(); render();
   { const po = BR && BR.takeOpen ? BR.takeOpen() : null; if (po) LPP_open(po); }
   if (JSON.stringify(S) !== JSON.stringify(d) && CTX.canEdit) save(); /* lagre endringer fra master-innstillingene */

@@ -459,7 +459,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.100.0 (testfase)';
+const VER = 'LuBaS 1.102.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -1469,12 +1469,13 @@ const AUDIT_LABEL = { login: 'Logget inn', 'login.failed': 'Mislykket innlogging
 /* Brukerlisten for modulene (ansvarlig-valg, avdelinger) oppdateres straks etter endringer i brukere. */
 async function refreshStaff() { if (Store.b && Store.b.refresh) return Store.b.refresh(); }
 const UserOrg = {
-  depts: {}, loading: false, loaded: false,
+  depts: {}, roles: {}, loading: false, loaded: false,
   async load(force) {
     if (this.loading) return; if (!force && Object.keys(this.depts).length) return; this.loading = true; const out = {};
     /* Master Admin leser ikke SMS-registrene. Avdeling settes av Safety Manager på landingsplassen. */
-    if (!S.role.canAdmin) for (const a of airportList()) { try { const d = await Store.modGet('sms', a.id); out[a.id] = d && Array.isArray(d.depts) ? d.depts : null; } catch { out[a.id] = null; } }
-    this.depts = out; this.loaded = true; this.loading = false; if (S.view === 'brukere') renderMain();
+    const rl = {};
+    if (!S.role.canAdmin) for (const a of airportList()) { try { const d = await Store.modGet('sms', a.id); out[a.id] = d && Array.isArray(d.depts) ? d.depts : null; rl[a.id] = d && Array.isArray(d.roles) ? d.roles : []; } catch { out[a.id] = null; } }
+    this.depts = out; this.roles = rl; this.loaded = true; this.loading = false; if (S.view === 'brukere') renderMain();
   },
   of(uid, aid) { const L = this.depts[aid]; if (!L) return null; const d = L.find(x => (x.members || []).includes(uid) || x.leader === uid || x.deputy === uid); if (!d) return null;
     const roles = [...(d.leader === uid ? ['Leder'] : []), ...(d.deputy === uid ? ['Stedfortreder'] : []), ...(d.duties || []).filter(u => (u.holders || []).includes(uid)).map(u => u.title)]; return { name: d.name, roles }; },
@@ -1505,8 +1506,49 @@ const UserOrg = {
       return `<div class="card p-3 flex flex-col gap-2"><b class="text-sm">${esc(a.name || aid)}</b>
         <select class="select" data-change="userNewDept" data-a="${esc(aid)}" aria-label="Avdeling på ${esc(a.name || aid)}"><option value="">Velg avdeling …</option>${L.map(x => `<option value="${esc(x.id)}" ${o.dept === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
         ${d ? `<div class="flex flex-wrap gap-1">${(d.duties || []).map(u => [u.id, u.title]).map(([k, l]) => `<button type="button" class="ctog" aria-pressed="${(o.roles || []).includes(k)}" data-act="userNewOrgRole" data-a="${esc(aid)}" data-r="${esc(k)}">${esc(l)}</button>`).join('')}</div>
-          <div class="flex flex-wrap items-center gap-3 text-sm"><label class="flex items-center gap-2"><span>Kurs for flyoperative flater gjennomført</span><input class="input !w-auto" type="date" data-change="userNewAsf" data-a="${esc(aid)}" value="${esc(o.asf || '')}" aria-label="Kurs for flyoperative flater gjennomført, dato"></label><label class="flex items-center gap-2"><span>ellers oppfølging innen</span><input class="input !w-auto" type="date" data-change="userNewAsfDue" data-a="${esc(aid)}" value="${esc(o.asfDue || '')}" aria-label="Kurs for flyoperative flater oppfølging innen, dato"></label><span class="text-xs text-muted">Ikke gjennomført: sett en dato for oppfølging. Vises gult til da, rødt etter, og loggføres.</span></div>
+          ${this.compBlock(aid, o)}
           <p class="text-xs text-muted">${d.mgmt ? 'Landingsplassjef er alltid leder for denne avdelingen (settes med funksjonen over). ' : ''}Roller i avdelingen. Kompetansekrav, møter og kontroller følger rollene. Leder og stedfortreder settes under Avdelinger og roller.</p>` : ''}</div>`; }).join('')}</fieldset>`;
+  },
+  /* 1.102.0: kompetansekravene personen får i avdelingen og rollene som er valgt (som userRoles i SMS): rollene personen har, alt personell (EASA),
+     ferdsel på flyoperative flater i avdelinger merket airside, og krav til alle i avdelingen. */
+  reqsFrom(depts, roles, o) {
+    const d = (depts || []).find(x => x.id === (o || {}).dept); if (!d) return [];
+    const sel = o.roles || [], out = new Map(), add = (q, t) => { if (q && q.id && !out.has(q.id)) out.set(q.id, { q, t }); };
+    (roles || []).forEach(r => { if (r.id === 'c-e-alle' || (r.id === 'c-airside' && d.airside) || sel.includes(r.id)) (r.reqs || []).forEach(q => add(q, r.title)); });
+    (d.reqs || []).forEach(q => add(q, 'Alle i ' + d.name));
+    return [...out.values()];
+  },
+  /* Kompetanse som allerede er tatt, registreres når brukeren opprettes, med grunnlag. Krav uten dato får oppfølging (gult), ikke «Mangler» (rødt). */
+  compBlock(aid, o) {
+    const L = this.reqsFrom(this.depts[aid], this.roles[aid], o); if (!L.length) return '<p class="text-xs text-muted">Avdelingen og rollene som er valgt, har ingen kompetansekrav.</p>';
+    const c = o.comp || {}, t = lppDay(), ar = `data-a="${esc(aid)}"`, lvl = [['', 'Velg nivå'], ['3', 'Under operativt nivå (1–3)'], ['4', 'Operativt nivå (4)'], ['5', 'Utvidet nivå (5)'], ['6', 'Ekspertnivå (6)']];
+    const isLang = q => q.lang === true || q.id === 'kp-lang';
+    return `<fieldset class="flex flex-col gap-2"><legend class="label">Kompetanse personen allerede har</legend>
+      <p class="text-xs text-muted">Fyll inn dato tatt for det personen har fra før. Utløpet regnes fra gyldigheten når feltet står tomt. Krav uten dato får oppfølging. Står oppfølging tom, settes den til 30 dager fra i dag. Det vises gult til da, ikke som avvik.</p>
+      ${L.map(({ q, t: rt }) => { const e = c[q.id] || {}, qa = `${ar} data-q="${esc(q.id)}"`, nm = esc(q.name || q.id);
+        return `<div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_140px_140px_140px] items-end" style="border-top:1px dashed rgb(var(--line));padding-top:6px">
+          <div class="text-sm min-w-0"><div>${nm}${q.required === false ? ' <span class="text-xs text-muted">(anbefalt)</span>' : ''}</div><div class="text-xs text-muted">${esc(rt)}${q.ref ? ' · ' + esc(q.ref) : ''}${q.validMonths ? ` · gyldig ${esc(String(q.validMonths))} mnd` : ' · ingen utløp'}</div></div>
+          <label class="text-xs">Dato tatt<input class="input" type="date" max="${t}" data-change="userNewComp" data-f="date" ${qa} value="${esc(e.date || '')}" aria-label="Dato tatt: ${nm}"></label>
+          ${q.validMonths || isLang(q) ? `<label class="text-xs">Utløper<input class="input" type="date" data-change="userNewComp" data-f="exp" ${qa} value="${esc(e.exp || '')}" aria-label="Utløper: ${nm}"></label>` : '<span></span>'}
+          ${q.required === false ? '<span></span>' : `<label class="text-xs">Ellers oppfølging innen<input class="input" type="date" min="${t}" data-change="userNewComp" data-f="due" ${qa} value="${esc(e.due || '')}" aria-label="Oppfølging innen: ${nm}"></label>`}
+          ${isLang(q) ? `<div class="grid gap-2 sm:grid-cols-3 sm:col-span-4"><label class="text-xs">Nivå på sertifikatet<select class="select" data-change="userNewComp" data-f="level" ${qa} aria-label="Nivå: ${nm}">${lvl.map(([k, l]) => `<option value="${k}" ${String(e.level || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="text-xs">Språk<input class="input" data-change="userNewComp" data-f="lang" ${qa} value="${esc(e.lang || 'Engelsk')}" maxlength="120" aria-label="Språk: ${nm}"></label><label class="text-xs">Vurdert av<input class="input" data-change="userNewComp" data-f="issuer" ${qa} value="${esc(e.issuer || '')}" maxlength="160" aria-label="Vurdert av: ${nm}"></label></div>` : ''}</div>`; }).join('')}
+      <label class="text-sm">Grunnlag for datoene<input class="input" data-change="userNewCompBasis" ${ar} value="${esc(o.basis || '')}" maxlength="500" placeholder="F.eks. kursbevis sett 14.12.2026, kopi i personalmappen"></label>
+      <p class="text-xs text-muted">Grunnlaget kreves når en dato er fylt inn. Det lagres med registreringen og føres i journalen.</p></fieldset>`;
+  },
+  /* Feil i kompetansen i skjemaet. Sjekkes før brukeren opprettes, så ingenting blir halvveis. */
+  compProblems(org) {
+    const t = lppDay();
+    for (const [aid, o] of Object.entries(org || {})) {
+      const a = (S.data.airports[aid] || {}).name || aid, L = this.reqsFrom(this.depts[aid], this.roles[aid], o), c = o.comp || {}; let dato = false;
+      for (const { q } of L) { const e = c[q.id] || {}, n = q.name || q.id;
+        if (e.date && e.date > t) return `${a}: dato tatt for «${n}» kan ikke være frem i tid.`;
+        if (e.date && e.exp && e.exp < e.date) return `${a}: utløpet for «${n}» kan ikke være før dato tatt.`;
+        if (e.date && (q.lang === true || q.id === 'kp-lang') && !e.level) return `${a}: velg nivået på sertifikatet for «${n}».`;
+        if (!e.date && e.due && e.due < t) return `${a}: oppfølgingen for «${n}» kan ikke være tilbake i tid.`;
+        if (e.date) dato = true; }
+      if (dato && String(o.basis || '').trim().length < 3) return `${a}: skriv grunnlaget for kompetansen som er registrert, for eksempel «Kursbevis sett».`;
+    }
+    return '';
   },
   async apply(uid, org) {
     for (const [aid, o] of Object.entries(org || {})) {
@@ -1519,10 +1561,16 @@ const UserOrg = {
       if (roles.includes('__dep') && !dept.mgmt) dept.deputy = uid;
       (dept.duties || []).forEach(u => { if (roles.includes(u.id)) u.holders = [...new Set([...(u.holders || []), uid])]; });
       const keys = { depts: { t: 'arr', id: 'id', up: [dept], rm: [], nw: [], order: d0.depts.map(x => x.id) } };
-      /* kurs for flyoperative flater kan registreres som gjennomført allerede når brukeren opprettes (engangskrav). */
-      if (o.asf || o.asfDue) { const me = ME() || {}, who = me.name || me.username || '', rec = { id: uid + ':asf', user: uid, req: 'asf', date: o.asf || '', exp: '', due: o.asf ? '' : o.asfDue, by: who, via: 'opprettelse', at: lppDay() }; keys.comps = { t: 'arr', id: 'id', up: [rec], rm: [], nw: [rec.id], order: [...(d0.comps || []).map(x => x.id).filter(i => i !== rec.id), rec.id] };
-        const p = (S.staff[aid] || []).find(x => x.id === uid) || {}, msg = o.asf ? `Kurs for flyoperative flater registrert gjennomført ${fmtDate(o.asf)} for ${p.name || uid} ved opprettelse` : `${p.name || uid} opprettet uten kurs for flyoperative flater – oppfølging innen ${fmtDate(o.asfDue)}`;
-        const le = { ts: new Date().toISOString().slice(0, 19), user: who, msg, ref: p.name || '' }; keys.log = { t: 'log', add: [le] }; }
+      /* 1.102.0: kompetansen registreres når brukeren opprettes. Med dato: grunnlaget følger med, og serveren stempler og fører journal.
+         Uten dato: oppfølging innen datoen som er valgt, ellers 30 dager. Det gamle feltet for flyoperative flater skrev til et krav som ikke finnes, og er tatt bort. */
+      const me = ME() || {}, who = me.name || me.username || '', recs = [], basis = String(o.basis || '').trim(), c = o.comp || {};
+      for (const { q } of this.reqsFrom(d0.depts, d0.roles, o)) { const e = c[q.id] || {}, id = uid + ':' + q.id, lang = q.lang === true || q.id === 'kp-lang';
+        if (e.date) recs.push({ id, user: uid, req: q.id, date: e.date, exp: lang && ['3', '6'].includes(String(e.level)) ? '' : (e.exp || ''), due: '', by: who, via: 'opprettelse', at: lppDay(), prior: { basis },
+          ...(lang ? { level: +e.level, lang: String(e.lang || 'Engelsk').trim().slice(0, 120), issuer: String(e.issuer || '').trim().slice(0, 160) } : {}) });
+        else if (q.required !== false) recs.push({ id, user: uid, req: q.id, date: '', exp: '', due: e.due || lppDay(30), by: who, via: 'opprettelse', at: lppDay() }); }
+      if (recs.length) { const ids = new Set(recs.map(r => r.id)); keys.comps = { t: 'arr', id: 'id', up: recs, rm: [], nw: recs.map(r => r.id).filter(i => !(d0.comps || []).some(x => x.id === i)), order: [...(d0.comps || []).map(x => x.id).filter(i => !ids.has(i)), ...ids] };
+        const p = (S.staff[aid] || []).find(x => x.id === uid) || {}, n = recs.filter(r => r.date).length, m = recs.length - n;
+        keys.log = { t: 'log', add: [{ ts: new Date().toISOString().slice(0, 19), user: who, msg: `${p.name || uid} opprettet: ${n} kompetanse${n === 1 ? '' : 'r'} registrert, ${m} med oppfølging`, ref: p.name || '' }] }; }
       await Store.modPatch('sms', aid, { v: 1, keys });
     }
     await this.load(true);
@@ -1647,16 +1695,15 @@ function viewUsers() {
     <p class="text-sm text-muted">Fyll inn én rad per person. Alle feil vises før noen opprettes. Etter opprettelsen får du en passordliste til utskrift.</p>
     ${canFunc && u.rows.some(r => r.func) ? `<div class="max-w-xl"><label class="label" for="rowsHenv">Henvisning til dokumentet ledelsesfunksjonene er utpekt i</label><input id="rowsHenv" class="input" data-bind="ui.users.rowsHenv" value="${esc(u.rowsHenv || '')}" placeholder="f.eks. Flyplassmanual kap. 1.3"></div>` : ''}
     ${!L ? '<p class="text-sm"><span class="chip tone-warn">SMS er ikke tatt i bruk på landingsplassen</span> Avdelingen kan settes etterpå under Avdelinger og roller.</p>' : ''}
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Navn</th><th>${UNL()}</th><th>Avdeling</th><th>Tilgang</th><th>Ledelsesfunksjon</th><th>Kurs for flyoperative flater gjennomført</th><th>ellers oppfølging innen</th><th></th></tr></thead><tbody>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Navn</th><th>${UNL()}</th><th>Avdeling</th><th>Tilgang</th><th>Ledelsesfunksjon</th><th></th></tr></thead><tbody>
       ${u.rows.map((r, i) => `<tr><td><input class="input" data-bind="ui.users.rows.${i}.name" data-input="userRows" value="${esc(r.name)}" placeholder="Ola Nordmann" aria-label="Navn rad ${i + 1}"></td>
         <td><input class="input font-mono" data-bind="ui.users.rows.${i}.username" data-input="userRows" data-change="userRowsChk" value="${esc(r.username)}" placeholder="ola.nordmann" autocapitalize="none" spellcheck="false" aria-label="${UNL()} rad ${i + 1}"></td>
         <td><select class="select" data-bind="ui.users.rows.${i}.dept" aria-label="Avdeling rad ${i + 1}"><option value="">Ingen</option>${(L || []).filter(d => !d.mgmt).map(d => `<option value="${esc(d.id)}" ${r.dept === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></td>
         <td><select class="select" data-bind="ui.users.rows.${i}.role" aria-label="Tilgang rad ${i + 1}">${roleOpts.map(k => `<option value="${k}" ${r.role === k ? 'selected' : ''}>${ROLE_LABEL[k]}</option>`).join('')}</select></td>
         <td>${canFunc ? `<select class="select" data-bind="ui.users.rows.${i}.func" aria-label="Ledelsesfunksjon rad ${i + 1}"><option value="">Ingen</option>${funcEntries([r.func]).map(([k, l]) => `<option value="${k}" ${r.func === k ? 'selected' : ''}>${l}</option>`).join('')}</select>` : '<span class="text-xs text-muted">—</span>'}</td>
-        <td><input class="input" type="date" data-bind="ui.users.rows.${i}.asf" value="${esc(r.asf || '')}" aria-label="Kurs for flyoperative flater gjennomført rad ${i + 1}" title="Dato gjennomført. Tom = ikke gjennomført."></td>
-        <td><input class="input" type="date" data-bind="ui.users.rows.${i}.asfDue" value="${esc(r.asfDue || '')}" aria-label="Kurs for flyoperative flater oppfølging innen rad ${i + 1}" title="Brukes når kurs for flyoperative flater ikke er gjennomført."></td>
         <td><button class="btn btn-sm btn-ghost" data-act="userRowDel" data-i="${i}" aria-label="Fjern rad ${i + 1}">×</button></td></tr>`).join('')}
     </tbody></table></div>
+    <p class="text-xs text-muted">Kompetansekravene i avdelingen får oppfølging om 30 dager. Det vises gult, ikke som avvik. Registrer datoene for det personene har fra før under Kompetanse i SMS, eller bruk «Ny bruker» for én og én.</p>
     <div class="flex flex-wrap gap-2"><button class="btn btn-sm" data-act="userRowAdd">Legg til rad</button></div>
     <div id="rowsProbs">${userRowsProbsHtml(probs)}</div>
     <div class="flex gap-2"><button class="btn btn-primary" id="rowsCreate" data-act="userRowsCreate" ${probs.length || !u.rows.some(r => r.username.trim()) ? 'disabled' : ''}>Opprett ${u.rows.filter(r => r.username.trim()).length} brukere</button><button class="btn" data-act="userRowsCancel">Avbryt</button></div>
@@ -1898,8 +1945,8 @@ const Actions = {
     if (err) Toast.warn(`${n} av ${ids.length} ble ${v === 'del' ? 'slettet' : v === 'off' ? 'deaktivert' : 'aktivert'}. Siste feil: ${err}`); else Toast.ok(`${n} brukere er ${v === 'del' ? 'slettet' : v === 'off' ? 'deaktivert' : 'aktivert'}.`);
     renderMain();
   },
-  userRowsStart() { const u = S.ui.users, me = ME() || {}, own = S.role.canAdmin ? airportList() : airportList().filter(a => (me.airportIds || []).includes(a.id)); u.form = null; u.rowsAid = (own[0] || {}).id || ''; u.rows = [0, 1, 2].map(() => ({ name: '', username: '', dept: '', role: 'user', func: '', asf: '', asfDue: '' })); if (!Object.keys(UserOrg.depts).length) UserOrg.load(true); renderMain(); },
-  userRowAdd() { S.ui.users.rows.push({ name: '', username: '', dept: '', role: 'user', func: '', asf: '', asfDue: '' }); renderMain(); },
+  userRowsStart() { const u = S.ui.users, me = ME() || {}, own = S.role.canAdmin ? airportList() : airportList().filter(a => (me.airportIds || []).includes(a.id)); u.form = null; u.rowsAid = (own[0] || {}).id || ''; u.rows = [0, 1, 2].map(() => ({ name: '', username: '', dept: '', role: 'user', func: '' })); if (!Object.keys(UserOrg.depts).length) UserOrg.load(true); renderMain(); },
+  userRowAdd() { S.ui.users.rows.push({ name: '', username: '', dept: '', role: 'user', func: '' }); renderMain(); },
   userRowDel(el) { S.ui.users.rows.splice(+el.dataset.i, 1); if (!S.ui.users.rows.length) S.ui.users.rows.push({ name: '', username: '', dept: '', role: 'user', func: '' }); renderMain(); },
   userRowsCancel() { S.ui.users.rows = null; renderMain(); },
   async userRowsCreate() {
@@ -1908,12 +1955,12 @@ const Actions = {
     const made = []; let err = null;
     for (const r of rows) {
       try { const j = await UserSvc.create({ username: r.username.trim().toLowerCase(), name: r.name.trim(), role: r.func && (r.role || 'user') === 'user' ? 'mgmt' : (r.role || 'user'), airportIds: [aid], funcsAt: { [aid]: r.func ? [r.func] : [] }, henvisning: r.func ? String(u.rowsHenv || '').trim() : '' });
-        made.push({ name: j.user.name, username: j.user.username, pw: j.tempPassword, id: j.user.id, dept: r.dept, asf: r.asf, asfDue: r.asfDue });
+        made.push({ name: j.user.name, username: j.user.username, pw: j.tempPassword, id: j.user.id, dept: r.dept });
         u.list = [...(u.list || []), j.user]; }
       catch (e) { err = `${r.username}: ${dbMsg(e)}`; break; }
     }
     await refreshStaff();
-    for (const m of made) { if (m.dept) { try { await UserOrg.apply(m.id, { [aid]: { dept: m.dept, roles: [], asf: m.asf || '', asfDue: m.asfDue || '' } }); } catch (e) { Toast.warn(`${m.name}: avdelingen ble ikke lagret.`); } } }
+    for (const m of made) { if (m.dept) { try { await UserOrg.apply(m.id, { [aid]: { dept: m.dept, roles: [] } }); } catch (e) { Toast.warn(`${m.name}: avdelingen ble ikke lagret.`); } } }
     u.list = (u.list || []).sort((a, b) => String(a.name || a.username).localeCompare(String(b.name || b.username), 'nb'));
     u.secrets = made; u.rows = null;
     if (err) Toast.err(`${made.length} av ${rows.length} ble opprettet. Stoppet ved ${err}`); else Toast.ok(`${made.length} brukere er opprettet.`);
@@ -1933,6 +1980,7 @@ const Actions = {
     const u = S.ui.users, f = u.form;
     if (anyFuncs(f.funcsAt) && f.role === 'user') f.role = 'mgmt';
     const fa = Object.fromEntries((f.airportIds || []).map(a => [a, (f.funcsAt || {})[a] || []]));
+    const kp = UserOrg.compProblems(Object.fromEntries(Object.entries(f.org || {}).filter(([a, o]) => (f.airportIds || []).includes(a) && o.dept))); if (kp) return Toast.warn(kp);
     try { const j = await UserSvc.create({ ...f, funcsAt: fa }); await refreshStaff(); try { await UserOrg.apply(j.user.id, f.org); } catch (e) { Toast.err('Brukeren er opprettet, men avdelingen ble ikke lagret: ' + dbMsg(e)); } u.list = [...(u.list || []), j.user].sort((a, b) => String(a.name || a.username).localeCompare(String(b.name || b.username), 'nb')); u.form = null; u.secret = { name: j.user.name, username: j.user.username, pw: j.tempPassword, kind: 'ny' }; Toast.ok(`${j.user.username} er opprettet.`); renderMain(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     catch (e) { Toast.err(dbMsg(e)); }
   },
@@ -2239,9 +2287,9 @@ const Changes = {
   async userFull(el) { const x = (S.ui.users.list || []).find(y => y.id === el.dataset.id); if (!x) return; const f = { ...(x.full || {}) }; if (el.dataset.k === 'on') f.on = el.checked; else f[el.dataset.k] = el.value; try { const j = await UserSvc.update(x.id, { full: f }); S.ui.users.list = S.ui.users.list.map(y => y.id === x.id ? j.user : y); Toast.ok(f.on ? 'Full SMS-meny lagret.' : 'Full SMS-meny fjernet.'); await refreshStaff(); renderMain(); } catch (e) { Toast.err(dbMsg(e)); } },
   auditFilter(el) { S.ui.audit = S.ui.audit || { user: '', action: '' }; S.ui.audit[el.dataset.k] = el.value; renderMain(); },
   async userDept(el) { try { await UserOrg.move(el.dataset.id, el.dataset.a, el.value); Toast.ok('Avdeling lagret.'); renderMain(); } catch (e) { Toast.err(dbMsg(e)); } },
-  userNewDept(el) { const f = S.ui.users.form; f.org = f.org || {}; f.org[el.dataset.a] = { dept: el.value, roles: [], asf: (f.org[el.dataset.a] || {}).asf || '', asfDue: (f.org[el.dataset.a] || {}).asfDue || '' }; renderMain(); },
-  userNewAsf(el) { const f = S.ui.users.form; f.org = f.org || {}; const o = f.org[el.dataset.a] || (f.org[el.dataset.a] = {}); o.asf = el.value; },
-  userNewAsfDue(el) { const f = S.ui.users.form; f.org = f.org || {}; const o = f.org[el.dataset.a] || (f.org[el.dataset.a] = {}); o.asfDue = el.value; },
+  userNewDept(el) { const f = S.ui.users.form; f.org = f.org || {}; f.org[el.dataset.a] = { dept: el.value, roles: [], comp: (f.org[el.dataset.a] || {}).comp || {}, basis: (f.org[el.dataset.a] || {}).basis || '' }; renderMain(); },
+  userNewComp(el) { const f = S.ui.users.form; f.org = f.org || {}; const o = f.org[el.dataset.a] || (f.org[el.dataset.a] = {}); o.comp = o.comp || {}; const e = o.comp[el.dataset.q] || (o.comp[el.dataset.q] = {}); e[el.dataset.f] = el.value; },
+  userNewCompBasis(el) { const f = S.ui.users.form; f.org = f.org || {}; const o = f.org[el.dataset.a] || (f.org[el.dataset.a] = {}); o.basis = el.value; },
   userPick(el) { const u = S.ui.users, id = el.dataset.id; u.picked = el.checked ? [...new Set([...(u.picked || []), id])] : (u.picked || []).filter(x => x !== id); renderMain(); },
   userRowsAid(el) { S.ui.users.rowsAid = el.value; renderMain(); },
   userRowsChk() { userRowsRefresh(); },
