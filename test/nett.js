@@ -910,6 +910,12 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   // Samsvarsovervåking på militær plass: det militære kravregisteret
   await sm.evaluate(() => { location.hash = 'sms'; renderRail(); });
   ok(await sm.evaluate(() => !!document.querySelector('a[href="#samsvar"]')), 'Samsvarsovervåking også på militær plass');
+  // Rollemodellen (1.111.0): Administrator oppretter avdelinger under Brukere og organisasjon → Avdelinger og roller.
+  await sm.evaluate(() => { S.ui.users.tab = 'avd'; go('brukere'); }); await sm.waitForTimeout(2500);
+  let orgF = null; for (let t = 0; t < 20 && !orgF; t++) { for (const f of sm.frames()) { try { if (await f.evaluate(() => typeof CTX !== 'undefined' && !!CTX.orgMode && typeof S !== 'undefined' && !!S)) orgF = f; } catch { /* lastes */ } } if (!orgF) await sm.waitForTimeout(500); }
+  const nyAvd = orgF ? await orgF.evaluate(() => ({ knapp: !!document.querySelector('[data-new="dept"]'), tekst: /Administrator oppretter/.test(document.body.innerText) })) : {};
+  ok(nyAvd.knapp && nyAvd.tekst, 'Rollemodellen: Administrator har knappen «Opprett avdeling» ' + JSON.stringify(nyAvd));
+  await sm.evaluate(() => { S.ui.users.tab = 'brukere'; });
   await sm.evaluate(() => { location.hash = 'samsvar'; }); await sm.waitForTimeout(1500);
   const smT = await sm.textContent('#main');
   ok(/Kravregister \(24 punkter\)/.test(smT) && smT.includes('Forskriften § 6') && !/BR-bestemmelsen|Landingsplassbestemmelsen|ADR\.OR\.D\.005/.test(smT) && !!(await sm.$('[data-v="roller"][data-act="samTab"]')) && !!(await sm.$('[data-v="lt"][data-act="samTab"]')), 'Militær plass: kravregisteret fra forskriften (24 punkter), rollekombinasjoner og Til myndigheten');

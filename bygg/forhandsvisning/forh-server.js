@@ -70,8 +70,8 @@
       if (u.rolle === 'admin' && !u.disabled) admins++;
       if (u.disabled || u.rolle === 'admin' || u.rolle === 'mlfm') return;
       u.airportIds.forEach(a => { if (m.rolle !== 'admin' && !m.airportIds.includes(a)) return;
-        (staff[a] = staff[a] || []).push({ id: u.id, name: u.navn, username: u.epost, role: u.rolle, funcs: u.funcs, full: false });
-        if (u.funcs.includes('smgr')) (contacts[a] = contacts[a] || []).push(u.navn); });
+        const fa = (u.funcsAt && u.funcsAt[a]) || (u.funcsAt ? [] : u.funcs); (staff[a] = staff[a] || []).push({ id: u.id, name: u.navn, username: u.epost, role: u.rolle, funcs: fa, full: false });
+        if (fa.includes('smgr')) (contacts[a] = contacts[a] || []).push(u.navn); });
     });
     return { staff, contacts, admins: m.rolle === 'admin' ? admins : null };
   }
@@ -120,9 +120,9 @@
     fbSet(a) { me(); const x = D.fb.find(f => f.id === a.id); if (x) Object.assign(x, a.patch || {}); save(); return { ok: true }; },
     usersList() { const u = me(); return { users: D.users.filter(x => u.rolle === 'admin' || x.id === u.id || (x.rolle !== 'admin' && x.airportIds.some(i => u.airportIds.includes(i)))).map(pub), authMode: 'local', minLength: 12, audit: D.log.slice(0, 100) }; },
     userCreate(a) { const u = me(); const b = a.b || {}; const x = U('u-' + (++D.seq), String(b.email || b.username || '').toLowerCase(), b.name || b.email, b.role || 'user', b.funcs || [], b.airportIds || [], { must_change: true, totp: false, last_login: null, prev_login: null, created_at: now() });
-      D.users.push(x); logg(u, 'user.create', 'users', x.id); save(); return { user: pub(x), tempPassword: 'Forhåndsvisning-ingen-passord' }; },
+      if (b.funcsAt) { x.funcsAt = b.funcsAt; x.funcs = [...new Set(Object.values(b.funcsAt).flat())]; } D.users.push(x); logg(u, 'user.create', 'users', x.id); save(); return { user: pub(x), tempPassword: 'Forhåndsvisning-ingen-passord' }; },
     userUpdate(a) { const u = me(); const x = D.users.find(y => y.id === a.id); const b = a.b || {};
-      if (b.name != null) x.navn = b.name; if (b.role) x.rolle = b.role; if (b.funcs) x.funcs = b.funcs; if (b.airportIds) x.airportIds = b.airportIds; if (b.disabled != null) x.disabled = !!b.disabled;
+      if (b.name != null) x.navn = b.name; if (b.role) x.rolle = b.role; if (b.funcs) x.funcs = b.funcs; if (b.airportIds) x.airportIds = b.airportIds; if (b.disabled != null) x.disabled = !!b.disabled; if (b.funcsAt) { x.funcsAt = b.funcsAt; x.funcs = [...new Set(Object.values(b.funcsAt).flat())]; }
       logg(u, 'user.update', 'users', x.id); save(); return { user: pub(x) }; },
     userResetPw() { return { tempPassword: 'Forhåndsvisning-ingen-passord' }; }, userResetTotp() { return { ok: true }; },
     userDelete(a) { const u = me(); D.users = D.users.filter(y => y.id !== a.id); logg(u, 'user.delete', 'users', a.id); save(); return { ok: true }; },
