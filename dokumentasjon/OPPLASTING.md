@@ -1,6 +1,6 @@
 # Slik legger du LuBaS-portalen ut på eitlandgruppen.no
 
-> **Ren restart?** Bruk `LES-MEG-FØRST-RESTART.md`. Portalen ligger på `eitlandgruppen.no/intern`, og `lubas.` og `heli.eitlandgruppen.no` sender videre dit.
+> **Ren restart?** Bruk `LES-MEG-FØRST-RESTART.md`. Portalen ligger på `eitlandgruppen.no/intern`, og `lubas.eitlandgruppen.no` sender videre dit. `heli.eitlandgruppen.no` er tatt bort.
 
 Veiledningen gjelder nettversjonen av LuBaS-portalen på et webhotell hos Domeneshop. Portalen havner på `https://eitlandgruppen.no/intern/`.
 
@@ -183,6 +183,7 @@ Slik virker det:
 | `www/intern` | `index.php`, `api.php`, `.htaccess`, `robots.txt` | Ja, men bare disse filene kan åpnes |
 | `lpp-app` | Programmet, sentralt innhold, `config.php` | Nei |
 | `lpp-app/data` | Opplastede filer, økter og sikkerhetskopier | Nei |
+| `lpp-app/video` | Opplæringsvideoene til veiledningene (`<kapittel>.mp4`). Valgfri | Nei |
 | Databasen | Landingsplasser, brukere, SMS, logg | Nei, bare PHP på serveren kobler til |
 
 Nettleseren får bare data fra landingsplassene brukeren har tilgang til. Det avgjøres i PHP på serveren. `/intern/` er merket slik at søkemotorer ikke skal vise den.

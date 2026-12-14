@@ -1,81 +1,81 @@
 <p>For alle som setter opp en ny landingsplass i LuBaS. Veiledningen viser hvem som gjør hva, og i hvilken rekkefølge. Gå gjennom stegene ovenfra og ned. Hvert steg bygger på stegene over.</p>
-<h2 data-kap="rollene-ved-oppstart">Rollene ved oppstart</h2>
-<p>Plasstypen avgjør hvilke roller plassen har.</p>
-<table><thead><tr><th>Rolle</th><th>Militær</th><th>EASA-sertifisert</th><th>Begge</th></tr></thead><tbody>
-<tr><td>Master Admin</td><td>Ja</td><td>Ja</td><td>Ja</td></tr>
+<h2 data-kap="oppstart-roller">Rollene ved oppstart</h2>
+<p>Profilen til plassen avgjør hvilke ledelsesfunksjoner den har. En plass med flere profiler får funksjonene fra hver av dem.</p>
+<table><thead><tr><th>Funksjon</th><th>Militær</th><th>EASA-sertifisert</th><th>Nasjonal godkjenning (BSL)</th></tr></thead><tbody>
+<tr><td>Administrator (kundens)</td><td>Ja</td><td>Ja</td><td>Ja</td></tr>
 <tr><td>Safety Manager</td><td>Ja</td><td>Ja</td><td>Ja</td></tr>
-<tr><td>Landingsplassjef</td><td>Ja</td><td>–</td><td>Ja</td></tr>
-
+<tr><td>Landingsplassjef</td><td>Ja</td><td>–</td><td>Ja, som flyplassjef</td></tr>
 <tr><td>Ansvarlig leder (Accountable Manager)</td><td>–</td><td>Ja</td><td>Ja</td></tr>
-<tr><td>Leder for samsvarsovervåking (Compliance Monitoring Manager)</td><td>–</td><td>Ja</td><td>Ja</td></tr>
+<tr><td>Leder for samsvarsovervåking (Compliance Monitoring Manager)</td><td>–</td><td>Ja</td><td>–</td></tr>
 <tr><td>Avdelingsledere og stedfortredere</td><td>Ja</td><td>Ja</td><td>Ja</td></tr>
 <tr><td>Brukere og lesetilgang</td><td>Ja</td><td>Ja</td><td>Ja</td></tr>
 </tbody></table>
-<p>Myndigheten bruker ikke LuBaS. Meldinger og rapporter til myndigheten lastes ned og sendes utenfor portalen. For militær plass er myndigheten MLFM. For EASA-sertifisert plass er det Luftfartstilsynet.</p>
-<h2 data-kap="steg-1-master-admin-opprett-landingsplassen">Steg 1. Master Admin: opprett landingsplassen</h2>
-<p><strong>Ansvar:</strong> Plassen finnes, har riktig plasstype og har en Safety Manager.</p>
-<ol><li>Gå til <strong>Landingsplassregister</strong> og trykk <strong>Legg til landingsplass</strong>.</li>
-<li>Fyll inn navn og ICAO-kode. Kryss av for <strong>Militær landingsplass</strong>, <strong>EASA-sertifisert</strong>, <strong>Nasjonal godkjenning (BSL)</strong> eller en kombinasjon. BSL kan ikke kombineres med EASA.</li>
-<li>For EASA: fyll inn sertifikatnummer og kodetall. For BSL: velg plasstype, godkjenning og flygeregler, og legg inn fly- og helikoptertypene.</li>
-<li>Velg Safety Manager, eller velg «+ Ny bruker …». Det midlertidige passordet vises én gang. Gi det til Safety Manager på en trygg måte.</li>
+<p>BSL kan kombineres med militær, men ikke med EASA. Master Admin setter opp plassen, men har ingen funksjon på den.</p>
+<p>Myndighetene bruker ikke LuBaS. For militær plass er myndigheten MLFM. For EASA-sertifisert plass og BSL-plass er det Luftfartstilsynet. Det som sendes, føres under Samsvarsovervåking → Til myndigheten.</p>
+<h2 data-kap="oppstart-steg-1">Steg 1. Master Admin: opprett landingsplassen</h2>
+<p><strong>Ansvar:</strong> Plassen finnes, har riktig profil og har en administrator.</p>
+<ol><li>Gå til <strong>Landingsplassregister</strong> og trykk <strong>Legg til landingsplass</strong>. Har kunden fylt ut oppstartsskjemaet, trykker du <strong>Last inn oppstartsskjema</strong> i stedet, ser over oversikten og trykker <strong>Opprett landingsplass</strong>.</li>
+<li>Fyll inn navn, ICAO-kode og kunde. Kryss av for <strong>Militær landingsplass</strong>, <strong>EASA-sertifisert</strong>, <strong>Nasjonal godkjenning (BSL)</strong> eller en kombinasjon.</li>
+<li>For EASA: fyll inn sertifikatnummer, kodetall, utstedelsesdato, vilkår og rettigheter. For BSL: velg plasstype, godkjenning og flygeregler, og legg inn fly- og helikoptertypene.</li>
+<li>Velg <strong>Administrator</strong>, eller <strong>Opprett bruker …</strong>.</li>
 <li>Trykk <strong>Lagre landingsplass</strong>.</li></ol>
-<p><strong>Ferdig når:</strong> Kortet for plassen viser Safety Manager som «Satt».</p>
-<h2 data-kap="steg-2-safety-manager-logg-inn-forste-gang">Steg 2. Safety Manager: logg inn første gang</h2>
+<p><strong>Ferdig når:</strong> Plassen står i registeret med riktig profil.</p>
+<h2 data-kap="oppstart-steg-2">Steg 2. Administrator: logg inn første gang</h2>
 <p><strong>Ansvar:</strong> Kontoen er sikret.</p>
-<ol><li>Logg inn med e-post og det midlertidige passordet.</li>
-<li>Sett opp tofaktor med en autentiseringsapp på telefonen.</li>
-<li>Lag ditt eget passord.</li></ol>
-<p><strong>Ferdig når:</strong> SMS for landingsplassen åpnes. SMS tas i bruk automatisk, og oppstarten begynner.</p>
-<h2 data-kap="steg-3-safety-manager-sett-ledelsen">Steg 3. Safety Manager: sett ledelsen</h2>
-<p><strong>Ansvar:</strong> Ledelsesfunksjonene som plasstypen krever, er besatt.</p>
+<ol><li>Åpne lenken i e-posten (gjelder i 48 timer), eller logg inn med det midlertidige passordet du har fått.</li>
+<li>Lag ditt eget passord (minst 12 tegn).</li>
+<li>Sett opp tofaktor med en autentiseringsapp på telefonen.</li></ol>
+<p><strong>Ferdig når:</strong> Landingsplassen åpnes.</p>
+<h2 data-kap="oppstart-steg-3">Steg 3. Administrator: sett ledelsen</h2>
+<p><strong>Ansvar:</strong> Ledelsesfunksjonene som profilen krever, er besatt.</p>
 <ol><li>Gå til <strong>Brukere og organisasjon</strong>. Oppstartslisten viser hva som mangler.</li>
-<li>Opprett eller velg brukerne, og gi dem funksjonene. Militær plass: Safety Manager og landingsplassjef. EASA-sertifisert plass: Safety Manager, ansvarlig leder og CMM. Begge: alle fire.</li>
-<li>For EASA: se under <strong>Samsvarsovervåking → Rollekombinasjoner</strong> om noen har flere roller. Bekreft vilkåret og skriv hvor det er dokumentert. Kombinasjoner som ikke er tillatt, stoppes.</li></ol>
-<p><strong>Ferdig når:</strong> Ledelsen står som «Satt» på kortet for plassen.</p>
-<h2 data-kap="steg-4-safety-manager-bygg-organisasjonen">Steg 4. Safety Manager: bygg organisasjonen</h2>
+<li>Opprett eller velg brukerne, og gi dem funksjonene i tabellen over. Skriv henvisning til dokumentet de er utpekt i.</li></ol>
+<div data-profil="easa,bsl"><p>Se under <strong>Samsvarsovervåking → Rollekombinasjoner</strong> om noen har flere roller. Bekreft vilkåret og skriv hvor det er dokumentert. Kombinasjoner som ikke er tillatt, stoppes når rollen gis.</p></div>
+<p><strong>Ferdig når:</strong> Oppstartslisten ikke lenger viser manglende ledelse.</p>
+<h2 data-kap="oppstart-steg-4">Steg 4. Safety Manager: bygg organisasjonen</h2>
 <p><strong>Ansvar:</strong> Hver sak har en mottaker, og hver rolle har en innehaver.</p>
 <ol><li>Opprett avdelingene under <strong>Brukere og organisasjon → Avdelinger og roller</strong>.</li>
 <li>Sett leder og stedfortreder for hver avdeling.</li>
 <li>Velg hvilke fagområder hver avdeling får saker for. Alle fagområder skal ha en mottaker.</li>
 <li>Kryss av for avdelinger som ferdes på flyoperative flater.</li></ol>
-<p><strong>Ferdig når:</strong> Oppstartslisten viser at avdelingsledere er satt og roller er fordelt.</p>
-<h2 data-kap="steg-5-safety-manager-legg-inn-kartet">Steg 5. Safety Manager: legg inn kartet</h2>
+<p><strong>Ferdig når:</strong> Oppstartslisten viser at avdelingsledere er satt og fagområdene har mottaker.</p>
+<h2 data-kap="oppstart-steg-5">Steg 5. Safety Manager: legg inn kartet</h2>
 <p><strong>Ansvar:</strong> Saker kan markeres der de skjer.</p>
-<p>Last opp kartet over landingsplassen under <strong>Brukere og organisasjon → Innstillinger for landingsplassen</strong>.</p>
-<h2 data-kap="steg-6-safety-manager-ga-gjennom-oppstartsveiviser">Steg 6. Safety Manager: gå gjennom oppstartsveiviseren</h2>
+<p>Last opp kartet over landingsplassen under <strong>Brukere og organisasjon → Innstillinger</strong>.</p>
+<h2 data-kap="oppstart-steg-6">Steg 6. Safety Manager: gå gjennom oppstartsveiviseren</h2>
 <p><strong>Ansvar:</strong> Bare det plassen faktisk gjør, gir frister og varsler.</p>
 <ol><li>På <strong>Min oversikt</strong> står panelet <strong>Oppstart av landingsplassen</strong>. Trykk <strong>Åpne oppstartsveiviseren</strong>.</li>
 <li>For hver kontroll og hvert møteforum velger du <strong>Ta i bruk</strong> med en startdato, eller <strong>Velg bort</strong> med en begrunnelse. Påkrevde punkter kan ikke velges bort, men kan få en senere startdato.</li>
-<li>Fristen for et punkt regnes fra startdatoen. Punkter du ikke har valgt, står som «Ikke aktivert». De gir ingen frister og vises ikke som avvik.</li>
+<li>Fristen for et punkt regnes fra startdatoen. Punkter du ikke har valgt, gir ingen frister og vises ikke som avvik.</li>
 <li>Begrunnelsen for et bortvalg står i journalen, så den kan vises ved tilsyn.</li>
-<li>Etter 30 dager får du en påminnelse om punkter som ikke er valgt. Du kan endre antall dager i veiviseren.</li>
-<li>Sett lokal hyppighet under <strong>Kontroller</strong> der det står «Hyppighet settes lokalt». En hyppighet kan bare gjøres strengere.</li>
-<li>Når alle punktene er valgt, trykker du <strong>Fullfør oppstarten</strong>.</li></ol>
-<h2 data-kap="steg-7-ledelsen-godkjenn-dokumentasjonen">Steg 7. Ledelsen: godkjenn dokumentasjonen</h2>
+<li>Sett lokal hyppighet under <strong>Kontroller</strong> der det står «settes lokalt». En hyppighet kan bare gjøres strengere.</li>
+<li>Når alle punktene er valgt, trykker du <strong>Ta systemet i bruk</strong>.</li></ol>
+<h2 data-kap="oppstart-steg-7">Steg 7. Ledelsen: godkjenn dokumentasjonen</h2>
 <p><strong>Ansvar:</strong> Plassens dokumenter er på plass og godkjent.</p>
-<ol><li>Safety Manager legger inn flyplasshåndbok og prosedyrer under <strong>Dokumentasjon</strong>.</li>
-<li>Flyplasshåndbok, sikkerhetspolicy og beredskapsplan godkjennes av landingsplassjefen. Har plassen ikke landingsplassjef, for eksempel en plass med bare EASA, godkjenner Safety Manager. Andre dokumenter godkjennes av landingsplassjefen eller Safety Manager.</li></ol>
-<h2 data-kap="steg-8-avdelingslederne-sett-opp-folkene-sine">Steg 8. Avdelingslederne: sett opp folkene sine</h2>
+<ol><li>Safety Manager legger inn flyplasshåndbok, sikkerhetspolicy, beredskapsplan og prosedyrer under <strong>Dokumentasjon</strong>.</li>
+<li>Den som laster opp, kan ikke godkjenne sin egen versjon når det finnes en annen som kan.</li></ol>
+<div data-profil="mil,bsl"><p>Flyplasshåndbok, AIP, sikkerhetspolicy og beredskapsplan godkjennes av landingsplassjefen (flyplassjefen på BSL-plass). Andre dokumenter godkjennes av landingsplassjefen eller Safety Manager.</p></div>
+<div data-profil="easa"><p>På EASA-plass signeres flyplasshåndboken av ansvarlig leder. Har plassen ikke landingsplassjef, godkjenner Safety Manager de andre dokumentene.</p></div>
+<h2 data-kap="oppstart-steg-8">Steg 8. Avdelingslederne: sett opp folkene sine</h2>
 <p><strong>Ansvar:</strong> Folkene i avdelingen har roller og gyldig kompetanse.</p>
 <ol><li>Opprett brukerne i egen avdeling under <strong>Brukere og organisasjon</strong>.</li>
 <li>Gi rollene i avdelingen.</li>
-<li>Registrer kurs og gyldighet.</li></ol>
+<li>Registrer kurs og gyldighet under Min oversikt → Kompetanse i min avdeling.</li></ol>
 <p><strong>Ferdig når:</strong> Ingen roller i avdelingen er røde.</p>
-<h2 data-kap="steg-9-alle-brukere-forste-innlogging">Steg 9. Alle brukere: første innlogging</h2>
+<h2 data-kap="oppstart-steg-9">Steg 9. Alle brukere: første innlogging</h2>
 <p><strong>Ansvar:</strong> Alle kan melde fra og ser sine oppgaver.</p>
-<ol><li>Logg inn, sett opp tofaktor og lag eget passord.</li>
-<li>Les <strong>Veiledning for bruker</strong>.</li>
+<ol><li>Åpne lenken i e-posten, lag eget passord og sett opp tofaktor.</li>
+<li>Les <strong>Veiledning for bruker</strong> og <strong>Veiledning for LuBaS APP</strong>. Begge åpnes med <strong>Veiledning</strong> nederst i menyen.</li>
 <li>Sjekk at du ser Min oversikt og knappen <strong>Meld fra</strong>.</li></ol>
-<h2 data-kap="steg-10-ledelsen-sett-plassen-i-drift">Steg 10. Ledelsen: sett plassen i drift</h2>
+<h2 data-kap="oppstart-steg-10">Steg 10. Ledelsen: sett plassen i drift</h2>
 <p><strong>Ansvar:</strong> Statusen for plassen er riktig.</p>
 <ol><li>Trykk <strong>Endre status</strong> øverst på siden. Velg <strong>I drift</strong>, eller <strong>I drift med restriksjoner</strong> med årsak hvis noe ikke er klart.</li>
 <li>Si fra til Master Admin at plassen er satt opp.</li></ol>
-<p><strong>Ferdig når:</strong> Master Admin ser «SMS i bruk» på kortet for plassen.</p>
-<h2 data-kap="sjekkliste">Sjekkliste</h2>
+<h2 data-kap="oppstart-sjekkliste">Sjekkliste</h2>
 <table><thead><tr><th>Steg</th><th>Hvem</th><th>Ferdig</th></tr></thead><tbody>
 <tr><td>1 Opprett landingsplassen</td><td>Master Admin</td><td>☐</td></tr>
-<tr><td>2 Første innlogging</td><td>Safety Manager</td><td>☐</td></tr>
-<tr><td>3 Sett ledelsen</td><td>Safety Manager</td><td>☐</td></tr>
+<tr><td>2 Første innlogging</td><td>Administrator</td><td>☐</td></tr>
+<tr><td>3 Sett ledelsen</td><td>Administrator</td><td>☐</td></tr>
 <tr><td>4 Bygg organisasjonen</td><td>Safety Manager</td><td>☐</td></tr>
 <tr><td>5 Legg inn kartet</td><td>Safety Manager</td><td>☐</td></tr>
 <tr><td>6 Gå gjennom oppstartsveiviseren</td><td>Safety Manager</td><td>☐</td></tr>

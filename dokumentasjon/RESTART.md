@@ -34,12 +34,13 @@ Alt ligger under `eitlandgruppen.no`. «Logg inn» på nettsiden peker til `inte
 | `https://eitlandgruppen.no/intern/app/` | LuBaS APP | `www/intern/app` |
 | `https://eitlandgruppen.no/intern/heli/` | LuBaS APP, Heli-utgaven først | (samme app) |
 
-`lubas.eitlandgruppen.no` og `heli.eitlandgruppen.no` er korte snarveier. De sender brukeren videre til adressene over.
+`lubas.eitlandgruppen.no` er en kort snarvei. Den sender brukeren videre til adressene over. `heli.eitlandgruppen.no` er tatt bort (12.12.2026). Bruk `eitlandgruppen.no/intern/heli/`.
 
 1. I kontrollpanelet hos Domeneshop: **Mine domener** → **eitlandgruppen.no** → fanen **Webhotell**.
-2. Sjekk at både `lubas` og `heli` peker til mappen `www/intern`. Står det noe annet, endrer du det og lagrer. Det kan ta 20 minutter.
+2. Sjekk at `lubas` peker til mappen `www/intern`. Står det noe annet, endrer du det og lagrer. Det kan ta 20 minutter.
+3. Fjern `heli` hvis den står der. Står den fortsatt, svarer adressen bare «borte» (410).
 
-Finner du ikke innstillingen, spør Domeneshop: «Jeg vil at lubas.eitlandgruppen.no og heli.eitlandgruppen.no skal peke til mappen www/intern.»
+Finner du ikke innstillingen, spør Domeneshop: «Jeg vil at lubas.eitlandgruppen.no skal peke til mappen www/intern, og at heli.eitlandgruppen.no fjernes.»
 
 Innloggingen gjelder bare `eitlandgruppen.no/intern`. Derfor sender snarveiene alltid dit.
 
@@ -144,7 +145,7 @@ Slik skal det se ut:
 | Alle | `https://eitlandgruppen.no/intern/app/` |
 | Helikopterplass | `https://eitlandgruppen.no/intern/heli/` |
 
-Snarveiene `lubas.eitlandgruppen.no` og `heli.eitlandgruppen.no` virker også. Åpner du Heli-adressen én gang, husker appen på telefonen det.
+Snarveien `lubas.eitlandgruppen.no` virker også. Åpner du Heli-adressen én gang, husker appen på telefonen det.
 
 1. Åpne adressen på telefonen og logg inn. Første innlogging, tofaktor og nytt passord gjøres i portalen.
 2. **iPhone (Safari):** Del → **Legg til på Hjem-skjerm**.
@@ -167,7 +168,7 @@ Uten cron virker portalen. Den tar en kopi første gang noen logger inn hver dag
 
 - [ ] `https://eitlandgruppen.no` viser nettsiden, og **Logg inn** åpner portalen med hengelås.
 - [ ] `https://eitlandgruppen.no/intern/heli/` åpner appen.
-- [ ] `https://lubas.eitlandgruppen.no` sender deg til portalen, og `https://heli.eitlandgruppen.no` til appen.
+- [ ] `https://lubas.eitlandgruppen.no` sender deg til portalen. `https://heli.eitlandgruppen.no` virker ikke (tatt bort 12.12.2026).
 - [ ] `https://eitlandgruppen.no/intern/oppsett.php` gir en feilside (oppsett.php er slettet).
 - [ ] Nederst i menyen står **LuBaS 1.14.0 (testfase)**.
 - [ ] I `lpp-app/data/sikkerhetskopi` finnes en kopi fra i dag etter første innlogging.
