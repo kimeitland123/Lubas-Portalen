@@ -72,7 +72,7 @@ final class Api {
         return ['user' => Brukere::pub($me), 'airports' => (object)Landingsplasser::synlige($me), 'meta' => (object)array_diff_key(Sentralt::alle(), Sentralt::INTERNE)] + Brukeradmin::stab($me);
       case 'kunder': return Kunder::liste($me);
       case 'kundePut': return Kunder::lagre($me, felt($a, 'k'));
-      /* Oppstartsskjema (Excel): mal, kontroll uten lagring, og oppretting. Bare Master Admin. */
+      /* Oppstartsskjema (Excel): mal, kontroll uten lagring, og oppretting. Bare Driftsadministrator. */
       case 'oppstartMal': return Oppstart::mal($me);
       case 'oppstartSjekk': return Oppstart::sjekk($me, self::s($a, 'fil', 3000000));
       case 'oppstartOpprett': return Oppstart::opprett($me, self::s($a, 'fil', 3000000));
@@ -90,7 +90,7 @@ final class Api {
       case 'modGet': { $m = self::mod($a); $aid = self::s($a, 'aid', 60); return ['data' => Tjenester::hentModul($me, $m, $aid), 'versjon' => Register::versjon($m, $aid)]; }
       case 'modVersion': { $m = self::mod($a); $aid = self::s($a, 'aid', 60); Tilgang::krevLese($me, $aid); return ['versjon' => Register::versjon($m, $aid)]; }
       case 'modPatch': { $m = self::mod($a); $aid = self::s($a, 'aid', 60);
-        if ($m === 'sms') return Sms::endre($me, $aid, felt($a, 'patch'), false); /* Master Admin endrer ikke SMS direkte (flytting av oppgaver går via userMoveWork) */
+        if ($m === 'sms') return Sms::endre($me, $aid, felt($a, 'patch'), false); /* Driftsadministrator endrer ikke SMS direkte (flytting av oppgaver går via userMoveWork) */
         return Tjenester::endreModul($me, $m, $aid, felt($a, 'patch')); }
       case 'smsInbox': Sms::innboks($me, self::s($a, 'from', 60), self::s($a, 'to', 60), felt($a, 'msg')); return ['ok' => true];
       case 'clearUserData':
@@ -126,7 +126,7 @@ final class Api {
 
       case 'comboStatus': { $aid = self::s($a, 'aid', 60); Tilgang::krevLese($me, $aid); return ['rules' => Rollekombinasjoner::regler(), 'breaches' => Rollekombinasjoner::brudd($aid, Register::data('sms', $aid))]; }
 
-      /* 1.29.0: drift av kunder, bare for Master Admin i testmiljøet. Bare driftsdata, aldri kundedata. */
+      /* 1.29.0: drift av kunder, bare for Driftsadministrator i testmiljøet. Bare driftsdata, aldri kundedata. */
       case 'kundeDrift': return Kundedrift::status($me);
       case 'kundeDriftOppdater': return Kundedrift::oppdaterAlle($me);
       case 'kundeDriftKopi': return Kundedrift::kopiAlle($me);

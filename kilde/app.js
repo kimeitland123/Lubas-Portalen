@@ -106,7 +106,7 @@ let EN = false; try { EN = localStorage.getItem('lubas-spraak') === 'en'; } catc
 const T = (nb, en) => EN ? en : nb;
 const TYPER = [['Hendelse', 'Occurrence'], ['Nestenulykke', 'Near miss'], ['Farlig forhold/avvik', 'Hazard / non-conformity'], ['Forbedringsforslag', 'Improvement proposal']];
 /* 1.99.1 (Liam 14.12.2026): «Meld fra» i appen krever det samme som i portalen: tittel, fagområde, dato, beskrivelse og alvorlighet. Bilde og resten er valgfritt.
-   Fagområdene er de samme som i SMS: plassens egen liste, ellers listen fra Master Admin, ellers standarden. Saken går til avdelingen som har fagområdet. */
+   Fagområdene er de samme som i SMS: plassens egen liste, ellers listen fra Driftsadministrator, ellers standarden. Saken går til avdelingen som har fagområdet. */
 const OMRADER_STD = [['surf', 'Bevegelsesområdet'], ['winter', 'Vinterdrift'], ['wild', 'Fugl og vilt'], ['obst', 'Hinder'], ['light', 'Plassbelysning og strøm'], ['infra', 'Dekker, bygg og infrastruktur'],
   ['atc', 'Lufttrafikktjeneste'], ['cns', 'Navigasjon og overvåking'], ['cfr', 'Brann og redning'], ['apron', 'Oppstillingsplass og bakketjenester'], ['fuel', 'Tanking og drivstoff'], ['sec', 'Sikring og adgang'],
   ['contract', 'Anleggsarbeid og kontraktert aktivitet'], ['other', 'Annet / usikker']];
@@ -930,7 +930,7 @@ async function boot() {
   if (st.stage !== 'ok') { $('#app').innerHTML = `<div class="login"><img src="${LOGO}" alt="LuBaS"><h1 style="margin:0;font:700 28px/1.1 var(--fd)">Fullfør i portalen</h1><p>Du må sette opp tofaktor eller lage nytt passord først. Det gjør du i portalen. Kom tilbake hit etterpå.</p><a class="big" href="../index.php">Åpne portalen</a></div>`; return; }
   const r = await Api.call('start');
   S.user = r.user; S.airports = r.airports || {}; S.staff = r.staff || {}; S.meta = r.meta || {};
-  if (S.user.role === 'admin') { $('#app').innerHTML = `<div class="login"><img src="${LOGO}" alt="LuBaS"><h1 style="margin:0;font:700 28px/1.1 var(--fd)">Master Admin bruker portalen</h1><p>Appen er for dem som jobber på en landingsplass. Master Admin har ikke innsyn i innholdet.</p><a class="big" href="../index.php">Åpne portalen</a><button type="button" class="ghost" data-act="logout">Logg ut</button></div>`; return; }
+  if (S.user.role === 'admin') { $('#app').innerHTML = `<div class="login"><img src="${LOGO}" alt="LuBaS"><h1 style="margin:0;font:700 28px/1.1 var(--fd)">Driftsadministrator bruker portalen</h1><p>Appen er for dem som jobber på en landingsplass. Driftsadministrator har ikke innsyn i innholdet.</p><a class="big" href="../index.php">Åpne portalen</a><button type="button" class="ghost" data-act="logout">Logg ut</button></div>`; return; }
   let lagret = ''; try { lagret = localStorage.getItem('lubas-app-plass') || ''; } catch { /* ok */ }
   const ss = sites(), hs = HELI_HOST ? ss.filter(a => a.plasstype === 'heli') : ss; S.aid = S.airports[lagret] && !S.airports[lagret].archived && (!HELI_HOST || !hs.length || S.airports[lagret].plasstype === 'heli') ? lagret : ((hs[0] || ss[0]) || {}).id || '';
   if (!S.aid) { $('#app').innerHTML = `<div class="login"><img src="${LOGO}" alt="LuBaS"><p>Du har ikke tilgang til noen landingsplass ennå. Spør Safety Manager.</p><button type="button" class="ghost" data-act="logout">Logg ut</button></div>`; return; }

@@ -21,7 +21,7 @@ php $CLI/installer.php --kunde=charlie >/dev/null 2>&1; [ $? = 1 ]; ok $? "ukjen
 php $CLI/installer.php --kunde=alfa >/dev/null && php $CLI/installer.php --kunde=bravo >/dev/null; ok $? "tabellene lages for hver kunde"
 PA=$(php $CLI/opprett-master-admin.php --kunde=alfa eier@test.no "Eier Alfa" | sed -n 's/.*(vises bare nå): //p')
 PB=$(php $CLI/opprett-master-admin.php --kunde=bravo eier@test.no "Eier Bravo" | sed -n 's/.*(vises bare nå): //p')
-[ "$(mariadb -uroot -N -e "SELECT COUNT(*) FROM lpp_kunde_a.brukere")" = 1 ] && [ "$(mariadb -uroot -N -e "SELECT COUNT(*) FROM lpp_kunde_b.brukere")" = 1 ] && [ "$(mariadb -uroot -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='lpp_kunde_test'")" = 0 ]; ok $? "Master Admin lages i hver kundes database, ikke i testmiljøet"
+[ "$(mariadb -uroot -N -e "SELECT COUNT(*) FROM lpp_kunde_a.brukere")" = 1 ] && [ "$(mariadb -uroot -N -e "SELECT COUNT(*) FROM lpp_kunde_b.brukere")" = 1 ] && [ "$(mariadb -uroot -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='lpp_kunde_test'")" = 0 ]; ok $? "Driftsadministrator lages i hver kundes database, ikke i testmiljøet"
 php $CLI/alle-kunder.php migrer.php >/tmp/lpp-kunder-alle.log 2>&1 && grep -q "Kunder: 2. Feilet: 0." /tmp/lpp-kunder-alle.log; ok $? "alle-kunder.php kjører migrasjonene for begge kundene"
 ls /tmp/lpp-kunder-data/alfa/sikkerhetskopi/ 2>/dev/null | grep -q for-oppdatering && ls /tmp/lpp-kunder-data/bravo/sikkerhetskopi/ 2>/dev/null | grep -q for-oppdatering; S=$?
 [ $S = 0 ] || [ "$(mariadb -uroot -N -e "SELECT COUNT(*) FROM lpp_kunde_a.skjemaversjon")" -gt 0 ]; ok $? "hver kunde har sin egen databaseversjon"

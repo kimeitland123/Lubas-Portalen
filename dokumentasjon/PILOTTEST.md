@@ -16,7 +16,7 @@ Runde 1 (1.99.1) er bestått. Testrapporten ligger i `LuBaS-1.99.1-TESTRAPPORT-P
 
 ## Før du starter
 
-Bruk plassene fra runde 1 der det går. Master Admin endrer regelverket og plassprofilen der tabellen sier det. Ingen data skal forsvinne når profilen endres.
+Bruk plassene fra runde 1 der det går. Driftsadministrator endrer regelverket og plassprofilen der tabellen sier det. Ingen data skal forsvinne når profilen endres.
 
 | Plass | Profil i runde 2 | Endring fra runde 1 | Brukes til |
 |---|---|---|---|
@@ -30,7 +30,7 @@ Lag også en ny plass, **Foxtrot** (EASA, kunde 1), helt fra start. Den brukes t
 
 ## 1. Oppdatering og data fra runde 1
 
-- [ ] **Master Admin → Sikkerhetskopi og lagring → Ta sikkerhetskopi nå** før oppdateringen. Kopien vises i listen.
+- [ ] **Driftsadministrator → Sikkerhetskopi og lagring → Ta sikkerhetskopi nå** før oppdateringen. Kopien vises i listen.
 - [ ] Last opp pakken med WinSCP etter `OPPDATERING.md`. Vent til alle filene er oppe før du åpner portalen.
 - [ ] Sakene, risikovurderingene, journalen, oppgavene og kontrollene fra runde 1 er der på alle plassene.
 - [ ] En melding som lå i kø på en telefon før oppdateringen, sendes én gang etter oppdateringen.
@@ -172,7 +172,7 @@ Bruk avdelingsleder og lesetilgang på Delta og Charlie. Sist ble appen testet i
 - [ ] Echo (militær, kunde 2): ingen plassnavn, personer, saker, overstyringer, opplæringer eller utstyr fra kunde 1, heller ikke i søket.
 - [ ] **Bevisste avvik** og opplæringsoversikten på Echo viser bare Echo.
 - [ ] **Sammenlign plassene** viser bare plassene hos samme kunde.
-- [ ] Master Admin ser status og antall, men ikke innholdet og ingen tall under 5.
+- [ ] Driftsadministrator ser status og antall, men ikke innholdet og ingen tall under 5.
 
 ## 16. E-post, kopi og personvern på serveren
 

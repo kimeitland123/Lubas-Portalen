@@ -2,7 +2,7 @@
 /* Forhåndsvisning: verktøylinje nederst for å bytte oppdiktet bruker. Ikke en del av portalen. */
 (function () {
   const F = window.LUBAS_FORH, cur = F.me();
-  const ROLLE = { admin: 'Master Admin', mgmt: 'Ledelse', user: 'Bruker', reader: 'Lesetilgang' };
+  const ROLLE = { admin: 'Driftsadministrator', mgmt: 'Ledelse', user: 'Bruker', reader: 'Lesetilgang' };
   const FUNK = { smgr: 'Safety Manager', lpsjef: 'Landingsplassjef', am: 'Ansvarlig leder', cmm: 'Leder for samsvarsovervåking' };
   const lab = u => u.navn + ' – ' + (u.funcs.map(f => FUNK[f]).filter(Boolean).join(', ') || ROLLE[u.rolle] || u.rolle);
   const e = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

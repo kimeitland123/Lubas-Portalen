@@ -28,6 +28,8 @@ echo; echo "== 1b Regelverksprofil: samme innhold som 1.4.0 for militær, EASA o
 echo; echo "== 2 Tilgang direkte mot PHP-laget"; php "$D/tilgang.php" systemeier@test.no "$PW" || RC=1
 echo; echo "== 2a Første lagring av SMS og navn under Min profil (1.114.0)"; OUT3=$(php "$R/server/app/cli/opprett-master-admin.php" forste@test.no "Første Lagring") || exit 1; PW3=$(echo "$OUT3" | sed -n 's/.*(vises bare nå): //p')
 LPP_EPOST_AV=1 php "$D/forste-lagring.php" forste@test.no "$PW3" || RC=1
+echo; echo "== 2a2 Top-administrator (1.115.0)"; OUT4=$(php "$R/server/app/cli/opprett-master-admin.php" drift.top@test.no "Drift Top") || exit 1; PW4=$(echo "$OUT4" | sed -n 's/.*(vises bare nå): //p')
+LPP_EPOST_AV=1 php "$D/top-administrator.php" drift.top@test.no "$PW4" || RC=1
 echo; echo "== 2b Oppstartsskjema (Excel)"
 OUT2=$(php "$R/server/app/cli/opprett-master-admin.php" oppstart@test.no "Oppstart Test") || exit 1; PW2=$(echo "$OUT2" | sed -n 's/.*(vises bare nå): //p')
 php "$D/oppstart.php" oppstart@test.no "$PW2" "${LPP_OPPSTART_FIL:-}" || RC=1

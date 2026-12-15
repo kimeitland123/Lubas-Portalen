@@ -74,7 +74,7 @@ $r = Varslinger::sett(Brukere::hent($br['id']), $o(['frist' => false]));
 sjekk((int)Db::verdi('SELECT varsel_epost FROM brukere WHERE id=?', [$br['id']]) === 0 && !isset($nye($br)['frist']), '«frist i morgen» følger den gamle bryteren (varsel_epost)');
 Varslinger::sett(Brukere::hent($br['id']), $o(['frist' => true, 'lese' => true]));
 foreach ([['skript' => true], ['lese' => 'ja'], 'lese'] as $galt) { try { Varslinger::sett(Brukere::hent($br['id']), is_array($galt) ? $o($galt) : $galt); sjekk(false, 'ugyldig valg avvises: ' . J($galt)); } catch (Feil $e) { sjekk(true, 'ugyldig valg avvises: ' . J($galt)); } }
-try { Varslinger::sett($adm, $o(['lese' => false])); sjekk(false, 'Master Admin har ingen varselvalg'); } catch (Feil $e) { sjekk(true, 'Master Admin har ingen varselvalg'); }
+try { Varslinger::sett($adm, $o(['lese' => false])); sjekk(false, 'Driftsadministrator har ingen varselvalg'); } catch (Feil $e) { sjekk(true, 'Driftsadministrator har ingen varselvalg'); }
 
 echo "== Den daglige kjøringen\n";
 Db::q('UPDATE brukere SET varsel_sendt=NULL, varsel_logg=NULL');

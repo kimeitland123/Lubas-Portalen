@@ -21,7 +21,7 @@ Alle kopiene på serveren er **fulle kopier** (fra 1.23.0). De har hele database
 
 ### Hver uke (2 minutter)
 
-1. Logg inn som Master Admin. Gå til **Sikkerhetskopi og lagring**.
+1. Logg inn som Driftsadministrator. Gå til **Sikkerhetskopi og lagring**.
 2. Se på kortet **Kopi utenfor webhotellet**. Status skal være grønn og fra i dag eller i går.
 3. Sjekk at e-posten med kopien har kommet.
 
@@ -129,12 +129,12 @@ Du trenger opplastingspakken for versjonen som kjører. Mappen `verktoy` i pakke
 
 Hver kunde har egen adresse, egen database og egen datamappe. Alle bruker samme kode. Oppsettet står i `lpp-app/kunder/<kode>.php` (se `kunder/LES-MEG.md`).
 
-- **Drift av kunder** finnes bare i testmiljøet (eitlandgruppen.no/intern) og bare for Master Admin. Kortet viser versjon, siste sikkerhetskopi og feil per kunde. Kundenes saker, dokumenter og brukere vises ikke.
+- **Drift av kunder** finnes bare i testmiljøet (eitlandgruppen.no/intern) og bare for Driftsadministrator. Kortet viser versjon, siste sikkerhetskopi og feil per kunde. Kundenes saker, dokumenter og brukere vises ikke.
 - **Oppdater alle kunder** kjører oppdateringene som mangler, kunde for kunde, med kopi først.
 - **Ta kopi av alle kunder** tar en full kopi for hver kunde, i kundens egen mappe `sikkerhetskopi`.
 - Kommandolinjen: `php cli/alle-kunder.php migrer.php` eller `sikkerhetskopi.php`. For én kunde: `--kunde=<kode>`. For testmiljøet når det finnes kunder: sett `LPP_FELLES=1` foran kommandoen.
 - **Legge tilbake en kopi hos én kunde:** som under, men legg `oppsett_nokkel` i kundens fil `kunder/<kode>.php` og åpne `gjenopprett.php` på kundens adresse. Bare den kundens database berøres.
-- **Kopi utenfor webhotellet** lages per kunde, med kundens egen nøkkel. Master Admin logger inn på kundens adresse og setter den opp under **Sikkerhetskopi og lagring**. Da kan én kunde få sin kopi utlevert uten at de andre berøres.
+- **Kopi utenfor webhotellet** lages per kunde, med kundens egen nøkkel. Driftsadministrator logger inn på kundens adresse og setter den opp under **Sikkerhetskopi og lagring**. Da kan én kunde få sin kopi utlevert uten at de andre berøres.
 - **Ny kunde:** følg «Før første kunde legges inn» i `oppdatering/1.26.0/ENDRINGER.md`.
 
 ---

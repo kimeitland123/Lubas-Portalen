@@ -1,7 +1,7 @@
 <?php
 /* LuBaS-portalen: første oppsett i nettleseren, for webhotell uten skall.
    Virker bare når config.php har en oppsettnøkkel (minst 20 tegn), databasen ikke har brukere, og oppsettet ikke er gjort før.
-   Lager tabellene og første Master Admin, viser det midlertidige passordet én gang, og sperrer seg selv. Slett filen etterpå. */
+   Lager tabellene og første Driftsadministrator, viser det midlertidige passordet én gang, og sperrer seg selv. Slett filen etterpå. */
 declare(strict_types=1);
 require (getenv('LPP_APP_DIR') ?: __DIR__ . '/../../lpp-app') . '/bootstrap.php';
 header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-store'); header('X-Robots-Tag: noindex, nofollow');
@@ -30,7 +30,7 @@ $forklar = function (Throwable $e, string $trinn) use ($h): string {
     1142 => 'Databasebrukeren mangler rettighet til å lage tabeller.',
     1071 => 'Databasen godtar ikke lengden på en nøkkel. Send feilkoden til den som lager portalen.',
   ];
-  $sted = ['kobling' => 'Kobling til databasen', 'tabeller' => 'Oppretting av tabeller og datamappe', 'admin' => 'Oppretting av Master Admin'][$trinn] ?? $trinn;
+  $sted = ['kobling' => 'Kobling til databasen', 'tabeller' => 'Oppretting av tabeller og datamappe', 'admin' => 'Oppretting av Driftsadministrator'][$trinn] ?? $trinn;
   if ($e instanceof PDOException) {
     $tekst = $hva[$kode] ?? ($trinn === 'kobling' ? 'Kunne ikke koble til databasen. Sjekk db_dsn, db_user og db_pass i config.php.' : 'Databasen godtok ikke en kommando. Send feilkoden til den som lager portalen.');
     $kodeTekst = 'Feilkode ' . ($kode ?: '–') . ($tilstand !== '' ? ' (SQLSTATE ' . $tilstand . ')' : '');
@@ -52,12 +52,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if (Oppsett::harBrukere()) throw new Feil('exists', 'Det finnes allerede brukere.');
     $pw = Oppsett::masterAdmin((string)($_POST['epost'] ?? ''), (string)($_POST['navn'] ?? ''), 'oppsett.php');
     file_put_contents(Oppsett::laasefil(), naa() . "\n");
-    $side('<p class="ok">' . implode('<br>', array_map($h, $linjer)) . '</p><p>Master Admin er opprettet: <b>' . $h(mb_strtolower(trim((string)$_POST['epost']))) . '</b></p><p>Midlertidig passord (vises bare nå):<br><code>' . $h($pw) . '</code></p><p>Skriv det ned eller kopier det nå. Gå så til portalen og logg inn. Du setter opp tofaktor og lager ditt eget passord første gang.</p><p><b>Slett oppsett.php fra webhotellet nå</b>, og fjern oppsettnøkkelen fra config.php. Siden er uansett sperret fra nå av.</p>');
+    $side('<p class="ok">' . implode('<br>', array_map($h, $linjer)) . '</p><p>Driftsadministrator er opprettet: <b>' . $h(mb_strtolower(trim((string)$_POST['epost']))) . '</b></p><p>Midlertidig passord (vises bare nå):<br><code>' . $h($pw) . '</code></p><p>Skriv det ned eller kopier det nå. Gå så til portalen og logg inn. Du setter opp tofaktor og lager ditt eget passord første gang.</p><p><b>Slett oppsett.php fra webhotellet nå</b>, og fjern oppsettnøkkelen fra config.php. Siden er uansett sperret fra nå av.</p>');
   } catch (Feil $e) { $melding = '<p class="feil">' . $h($e->getMessage()) . '</p>'; }
   catch (Throwable $e) { error_log('LPP oppsett: ' . $e->getMessage()); $melding = $forklar($e, $trinn ?? 'kobling'); }
 }
-$side($melding . '<p>Siden lager tabellene i databasen og første Master Admin. Den kan brukes én gang.</p><form method="post" autocomplete="off">
+$side($melding . '<p>Siden lager tabellene i databasen og første Driftsadministrator. Den kan brukes én gang.</p><form method="post" autocomplete="off">
 <label>Oppsettnøkkel (fra config.php)<input name="nokkel" type="password" required></label>
 <label>Din e-post (blir innloggingen din)<input name="epost" type="email" required></label>
 <label>Navnet ditt<input name="navn" required></label>
-<button type="submit">Opprett tabeller og Master Admin</button></form>');
+<button type="submit">Opprett tabeller og Driftsadministrator</button></form>');

@@ -16,7 +16,7 @@ final class Veiledning {
     'ledelse' => 'Veiledning for ansvarlig leder og leder for samsvarsovervåking',
     'les' => 'Veiledning for lesetilgang',
     'oppstart' => 'Sett opp systemet klart til bruk',
-    'admin' => 'Veiledning for Master Admin',
+    'admin' => 'Veiledning for Driftsadministrator',
   ];
   const PROFILER = ['mil', 'easa', 'bsl'];
   const ID = '/^[a-z0-9][a-z0-9-]{0,59}$/';
@@ -39,6 +39,8 @@ final class Veiledning {
   public static function roller(array $me): array {
     if ($me['rolle'] === 'admin') return ['guider' => array_keys(self::GUIDER), 'standard' => 'admin'];
     if ($me['rolle'] === 'reader') return ['guider' => ['app', 'les'], 'standard' => 'les'];
+    /* Top-administrator (1.115.0) setter opp brukere og roller på kundens plasser. Oppstartsveiledningen beskriver det. */
+    if ($me['rolle'] === 'topadm') return ['guider' => ['oppstart'], 'standard' => 'oppstart'];
     $sm = Tilgang::isSmUser($me); $mgmt = Tilgang::isMgmt($me); $full = Tilgang::hasFull($me); $leder = Tilgang::isLeader($me);
     $amCmm = false; $lps = false; $sivil = false;
     foreach ($me['airportIds'] ?? [] as $aid) {
@@ -62,9 +64,10 @@ final class Veiledning {
     return $a ? Landingsplasser::profil($a) : ['mil' => false, 'easa' => false, 'bsl' => false];
   }
 
-  /** Profilene kapitlene velges etter: alle profilene til brukerens plasser. Master Admin og brukere uten plass får alle. */
+  /** Profilene kapitlene velges etter: alle profilene til brukerens plasser. Driftsadministrator og brukere uten plass får alle. */
   public static function profiler(array $me): array {
     if ($me['rolle'] === 'admin') return self::PROFILER;
+    if ($me['rolle'] === 'topadm') { $p = []; foreach (Tilgang::kundePlasser($me) as $aid) foreach (self::plassprofil($aid) as $k => $paa) if ($paa) $p[$k] = true; return $p ? array_values(array_intersect(self::PROFILER, array_keys($p))) : self::PROFILER; }
     $p = [];
     foreach ($me['airportIds'] ?? [] as $aid) foreach (self::plassprofil((string)$aid) as $k => $paa) if ($paa) $p[$k] = true;
     return $p ? array_values(array_intersect(self::PROFILER, array_keys($p))) : self::PROFILER;

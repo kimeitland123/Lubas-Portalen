@@ -55,7 +55,7 @@ final class Varslinger {
   }
   /** Lagrer valgene. Bare kjente typer og sann/usann godtas. */
   public static function sett(array $me, $valg): array {
-    if ($me['rolle'] === 'admin') feil('invalid', 'Master Admin får ikke disse varslene.');
+    if ($me['rolle'] === 'admin') feil('invalid', 'Driftsadministrator får ikke disse varslene.');
     if (!er_obj($valg)) feil('invalid', 'Ugyldige valg for varsler.');
     $ny = self::valg($me);
     foreach (get_object_vars($valg) as $t => $v) {

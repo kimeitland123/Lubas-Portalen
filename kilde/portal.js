@@ -97,10 +97,10 @@ function dbMsg(e) {
 }
 /* ---------- 4c. Innlogget bruker ---------- */
 let AUTHUSER = null;
-/* antall aktive Master Admin. Under 2 gir varsel om å lage en reserve (glemt passord kan bare nullstilles av en annen Master Admin). */
+/* antall aktive Driftsadministrator. Under 2 gir varsel om å lage en reserve (glemt passord kan bare nullstilles av en annen Driftsadministrator). */
 let ADMIN_N = 0;
-const reserveWarn = () => S.role.canAdmin && ADMIN_N > 0 && ADMIN_N < 2 ? `<section class="card p-4 mb-4 flex flex-wrap items-center justify-between gap-3" style="border-color:rgb(var(--warn))"><span class="text-sm"><b>Bare én Master Admin.</b> Glemmer du passordet, kan ingen sette et nytt. Opprett en reserve-Master Admin under Brukere og organisasjon, og oppbevar innloggingen etter rutinen for passord på stedet. Se Veiledning → Master Admin → Reserve og glemt passord.</span><a class="btn btn-sm" href="#brukere">Brukere og organisasjon</a></section>` : '';
-/* Revisjonsloggen føres på serveren. Nettleseren leser den bare (Master Admin). */
+const reserveWarn = () => S.role.canAdmin && ADMIN_N > 0 && ADMIN_N < 2 ? `<section class="card p-4 mb-4 flex flex-wrap items-center justify-between gap-3" style="border-color:rgb(var(--warn))"><span class="text-sm"><b>Bare én Driftsadministrator.</b> Glemmer du passordet, kan ingen sette et nytt. Opprett en reserve-Driftsadministrator under Brukere og organisasjon, og oppbevar innloggingen etter rutinen for passord på stedet. Se Veiledning → Driftsadministrator → Reserve og glemt passord.</span><a class="btn btn-sm" href="#brukere">Brukere og organisasjon</a></section>` : '';
+/* Revisjonsloggen føres på serveren. Nettleseren leser den bare (Driftsadministrator). */
 const AuditLog = {
   add() { return Promise.resolve(); },
   list(n) { return Api.call('logList', { limit: n || 100 }); }
@@ -116,7 +116,7 @@ const TJENESTE_FUNCS = ['lpt', 'el', 'lbr'];
 const anyEasa = () => Object.values(S.data.airports || {}).some(a => apProf(a).easa);
 const anyBsl = () => Object.values(S.data.airports || {}).some(a => apProf(a).bsl);
 /* BSL-plass: flyplassjef bruker funksjonen landingsplassjef, og ansvarlig leder bruker samme funksjon som på EASA-plass. */
-/* 1.26.0: Administrator gis av Master Admin eller av en administrator på plassen (Liam 12.12.2026). Serveren kontrollerer det samme. */
+/* 1.26.0: Administrator gis av Driftsadministrator eller av en administrator på plassen (Liam 12.12.2026). Serveren kontrollerer det samme. */
 /* Funksjonene på én plass følger plassens profil (punkt 3): militær har landingsplassjef, EASA ansvarlig leder og CMM, BSL flyplassjef og ansvarlig leder.
    Safety Manager finnes overalt. En funksjon personen allerede har, vises alltid, så den kan tas bort. */
 const funcEntriesAt = (sel, aid) => { const a = (S.data.airports || {})[aid]; if (!a) return funcEntries(sel); const p = apProf(a), has = k => (sel || []).includes(k);
@@ -137,7 +137,11 @@ const hasFull = u => !!u && !!u.full && u.full.on !== false && inPeriod(u.full);
 const smDepNow = (u, only) => { try { return !!u && (u.airportIds || []).filter(x => !only || x === only).some(aid => { const a = S.data.airports[aid], mc = a && ModCache.get(a), st = mc && mc.sms; if (!st) return false; const per = (st.deputiesP || {}).smgr || {}; return (st.deputies || {}).smgr === u.id && inPeriod(per); }); } catch { return false; } };
 /* K10 og rollemodellen (1.111.0): Administrator er en fullmakt på plassen. Den gir brukere, avdelinger, roller og innstillinger, men ikke Safety Managers innsyn i fortrolige felt.
    Safety Manager har bare SMS-oppgavene, med mindre personen også er Administrator. Serveren sjekker det samme (Tilgang::adminAt). */
-const isUserAdm = (u, aid) => !!u && u.role === 'mgmt' && (aid ? effFuncs(u, aid).includes('opadm') : (u.airportIds || []).some(a => effFuncs(u, a).includes('opadm')));
+const isUserAdm = (u, aid) => !!u && (u.role === 'topadm' ? (aid ? (u.kundePlasser || []).includes(aid) : (u.kundePlasser || []).length > 0) : u.role === 'mgmt' && (aid ? effFuncs(u, aid).includes('opadm') : (u.airportIds || []).some(a => effFuncs(u, a).includes('opadm'))));
+/* 1.115.0 (SaaS-modellen): Top-administrator er kundens øverste administrator. Brukere og roller på alle kundens plasser, uten innholdet.
+   Serveren sjekker det samme (Tilgang::topAt). */
+const isTop = u => !!u && u.role === 'topadm';
+const myAids = u => !u ? [] : isTop(u) ? (u.kundePlasser || []) : (u.airportIds || []);
 const isSmUser = (u, aid) => !!u && ((u.role === 'admin' && MA_AS_SM) || (u.role !== 'admin' && (effFuncs(u, aid).includes('smgr') || smDepNow(u, aid))));
 const isMgmt = u => !!u && (u.role === 'mgmt' || effFuncs(u).length > 0);
 /* Avdelinger brukeren leder (eller er stedfortreder for nå) på landingsplassen, fra SMS-dataene i ModCache. */
@@ -145,12 +149,12 @@ function ledDeptsOf(u, aid) { const a = S.data.airports[aid]; const mc = a && Mo
 const isLeader = u => !!u && (u.airportIds || []).some(a => ledDeptsOf(u, a).length);
 /* Kan sette opp organisasjonen på alle avdelinger: ledelsen og de med full SMS-meny. */
 const orgAll = u => !!u && (u.role === 'admin' || isMgmt(u) || hasFull(u));
-/* Master Admin har alle rettighetene til Safety Manager på alle landingsplassene fram til v.1.0. Settes til false i v.1.0. */
-const MA_AS_SM = false; /* Master Admin har ikke lenger Safety Managers rettigheter (firøyneprinsippet) */
+/* Driftsadministrator har alle rettighetene til Safety Manager på alle landingsplassene fram til v.1.0. Settes til false i v.1.0. */
+const MA_AS_SM = false; /* Driftsadministrator har ikke lenger Safety Managers rettigheter (firøyneprinsippet) */
 const cleanFuncs = (role, f) => role !== 'mgmt' ? [] : [...new Set((Array.isArray(f) ? f : []).filter(x => FUNC_LABEL[x]))];
 const myFuncs = aid => { const me = ME(); return !me ? [] : me.role === 'admin' && MA_AS_SM ? ['smgr'] : cleanFuncs(me.role, funcsOn(me, aid)); };
-/* Hvem kan endre: SMS og dokumentasjonen alle unntatt lesetilgang. Master Admin endrer ikke SMS (firøyneprinsippet). */
-function modCanEdit(mod, role, funcs) { if (role === 'reader') return false; if (mod === 'sms') return role !== 'admin' || MA_AS_SM; /* Master Admin er systemeier og endrer ikke SMS på landingsplassene */ return true; }
+/* Hvem kan endre: SMS og dokumentasjonen alle unntatt lesetilgang. Driftsadministrator endrer ikke SMS (firøyneprinsippet). */
+function modCanEdit(mod, role, funcs) { if (role === 'reader') return false; if (mod === 'sms') return role !== 'admin' || MA_AS_SM; /* Driftsadministrator er systemeier og endrer ikke SMS på landingsplassene */ return true; }
 /* Safety Manager per landingsplass (navn), til visning på landingsplassene. */
 function staffOf(users) {
   const out = {}; Object.values(users || {}).filter(u => !u.disabled && u.role !== 'admin').forEach(u => (u.airportIds || []).forEach(a => { (out[a] = out[a] || []).push({ id: u.id, name: u.name || u.username, username: u.username || '', role: u.role, funcs: cleanFuncs(u.role, effFuncs(u, a)), full: hasFull(u) }); }));
@@ -164,13 +168,13 @@ function smContacts(users) {
 let UserSvc = null;
 const ME = () => AUTHUSER || null;
 /* Safety Manager administrerer brukere på egne landingsplasser: kan gi rollene Safety Manager, Landingsplassbruker og Lesetilgang,
-   og bare tilgang til landingsplasser han selv har. Master Admin administrerer alle. */
+   og bare tilgang til landingsplasser han selv har. Driftsadministrator administrerer alle. */
 const UserScope = {
-  within: (me, ids) => Array.isArray(ids) && ids.length > 0 && ids.every(a => (me.airportIds || []).includes(a)),
+  within: (me, ids) => Array.isArray(ids) && ids.length > 0 && ids.every(a => myAids(me).includes(a)),
   /* Administrator eier brukerregisteret på sine landingsplasser (rollemodellen 1.111.0). Ingen andre på plassen oppretter brukere. */
-  manageable(me, t) { return !!me && (me.role === 'admin' || (isUserAdm(me) && t.role !== 'admin' && this.within(me, t.airportIds) && (t.airportIds || []).every(a => isUserAdm(me, a)))); },
+  manageable(me, t) { return !!me && (me.role === 'admin' || (isUserAdm(me) && !['admin', 'topadm'].includes(t.role) && this.within(me, t.airportIds) && (t.airportIds || []).every(a => isUserAdm(me, a)))); },
   canCreate(me) { return !!me && (me.role === 'admin' || isUserAdm(me)); },
-  roles: me => me && me.role === 'admin' ? ['admin', 'mgmt', 'user', 'reader'] : isUserAdm(me) ? ['mgmt', 'user', 'reader'] : [],
+  roles: me => me && me.role === 'admin' ? ['admin', 'topadm', 'mgmt', 'user', 'reader'] : isUserAdm(me) ? ['mgmt', 'user', 'reader'] : [],
   check(me, role, airportIds) {
     if (!this.canCreate(me)) throw { code: 'forbidden', message: 'Du har ikke tilgang til brukeradministrasjon.' };
     if (!this.roles(me).includes(role)) throw { code: 'forbidden', message: 'Du kan ikke tildele denne tilgangen.' };
@@ -179,11 +183,13 @@ const UserScope = {
 };
 /* Avdelingsledere kommer bare inn på fanen «Avdelinger og roller», der de endrer sin egen avdeling. Brukere, innstillinger og forslag er for Administrator. */
 const canUsers = () => { const me = ME(); return S.role.canAdmin || (!!me && (isUserAdm(me) || isLeader(me))); };
-/* Bare Administrator (og Master Admin) endrer tilgang, deaktiverer og sletter. */
+/* Bare Administrator (og Driftsadministrator) endrer tilgang, deaktiverer og sletter. */
 const canUsersFull = () => { const me = ME(); return S.role.canAdmin || (!!me && isUserAdm(me)); };
-/* Master Admin har ikke innsyn i innholdet på landingsplassene (UI-punkt 1): ingen SMS, dokumentasjon eller samsvar. */
+/* Driftsadministrator har ikke innsyn i innholdet på landingsplassene (UI-punkt 1): ingen SMS, dokumentasjon eller samsvar. */
 const AP_ROUTES = ['sms', 'adm', 'samsvar', 'kalender', 'opplaering', 'overstyring'];
-const routeOk = id => (S.role.canAdmin ? !AP_ROUTES.includes(id) : !ROUTES[id] || ROUTES[id].group !== 'admin' || (id === 'brukere' && canUsers()));
+const routeOk = id => (S.role.canAdmin ? !AP_ROUTES.includes(id) : isTop(ME()) ? id === 'brukere' || id === 'om' : !ROUTES[id] || ROUTES[id].group !== 'admin' || (id === 'brukere' && canUsers()));
+/* Siden brukeren sendes til når en side ikke er tillatt. Top-administrator har bare brukerne. */
+const homeView = () => (isTop(ME()) ? 'brukere' : 'hub');
 /* Skjermene før innlogging. Innloggingen (e-post, passord og tofaktor) ligger i WebGate i web.js. */
 const PW_MIN = 12;
 const Gate = {
@@ -216,7 +222,7 @@ const SmsHost = {
   frame: null, aid: null, view: 'oversikt', views: null, status: '', unwatch: null, _src: null, pendingOpen: null,
   src() { if (this._src == null) { const el = document.getElementById('lpp-sms-src'); this._src = el ? el.textContent.replace(/<\\(\/?)script/gi, '<$1script') : ''; } return this._src; },
   role() { const me = ME(); if (me) return me.role; return S.role.canAdmin ? 'admin' : S.role.readOnly ? 'reader' : 'user'; },
-  /* Master-innstillingene (Master Admin) åpnes i samme ramme, men uten landingsplass. De lagres i meta/smsmaster. */
+  /* Master-innstillingene (Driftsadministrator) åpnes i samme ramme, men uten landingsplass. De lagres i meta/smsmaster. */
   MASTER_VIEWS: { m_atm: 'Saker: fagområder', m_frist: 'Saker: frister og eskalering', m_fare: 'Risiko: farebibliotek', m_krit: 'Risiko: kriterier', m_kontroller: 'Kontroller og øvelser', m_forum: 'Møter: forum', m_rev: 'Revisjoner', m_avd: 'Organisasjon: avdelinger', m_roller: 'Organisasjon: roller og kompetansekrav', m_ind: 'Indikatorer', m_rapp: 'Rapporter' },
   mview: 'm_krit',
   master() { const m = S.data.meta.smsmaster; if (!m) return null; const { id, updatedAt, updatedBy, ...rest } = m; return clone(rest); },
@@ -224,7 +230,7 @@ const SmsHost = {
     if (this.frame && this.aid === '__master' && main.contains(this.frame)) return;
     this.unmount(); this.aid = '__master'; const host = this;
     window.LPP_SMS = {
-      ctx: () => { const me = ME(); return { masterMode: true, airportId: '', airportName: 'Alle landingsplasser', user: { name: me ? (me.name || me.username) : 'Master Admin', username: me ? me.username : '', role: 'admin', roleLabel: 'Master Admin' }, canEdit: true, canManage: true, isAdmin: true }; },
+      ctx: () => { const me = ME(); return { masterMode: true, airportId: '', airportName: 'Alle landingsplasser', user: { name: me ? (me.name || me.username) : 'Driftsadministrator', username: me ? me.username : '', role: 'admin', roleLabel: 'Driftsadministrator' }, canEdit: true, canManage: true, isAdmin: true }; },
       load: () => Promise.resolve(host.master()),
       saveMaster: async m => { const me = ME(), doc = { id: 'smsmaster', ...clone(m), updatedAt: nowIso(), updatedBy: me ? (me.name || me.username) : '' }; await Store.put('meta', doc); S.data.meta.smsmaster = doc; return doc; },
       view: v => { if (host.aid !== '__master') return; if (host.mview !== v) { host.mview = v; renderRail(); } },
@@ -373,10 +379,11 @@ const Store = {
 };
 
 /* Hvor brukeren lander etter innlogging: rett i SMS Min oversikt for sin landingsplass. Med flere landingsplasser velges landingsplass først.
-   Master Admin lander på landingsplassoversikten. Settes bare ved innlogging (S.landPending), ikke ved oppfrisking. */
+   Driftsadministrator lander på landingsplassoversikten. Settes bare ved innlogging (S.landPending), ikke ved oppfrisking. */
 function applyLanding() {
   const me = ME(); if (!me) return;
   if (me.role === 'admin') { S.view = 'hub'; history.replaceState(null, '', '#hub'); return; }
+  if (isTop(me)) { S.view = 'brukere'; history.replaceState(null, '', '#brukere'); return; }
   const as = airportList();
   if (as.length === 1 && modOn('sms')) { selectAirport(as[0].id); S.ui.rail.ap = as[0].id; S.ui.rail.lp = true; SmsHost.view = 'oversikt'; S.view = 'sms'; history.replaceState(null, '', '#sms'); return; }
   S.view = 'hub'; history.replaceState(null, '', '#hub');
@@ -419,7 +426,7 @@ const Toast = {
   show(msg, tone = 'info', ms = 4500) { const el = document.createElement('div'); el.className = 'toast tone-' + tone; el.setAttribute('role', tone === 'bad' ? 'alert' : 'status'); el.textContent = msg; $('#toasts').appendChild(el); setTimeout(() => el.remove(), ms); },
   ok(m) { this.show(m, 'ok'); }, warn(m) { this.show(m, 'warn', 7000); }, err(m) { this.show(m, 'bad', 9000); }
 };
-/* 1.18.0: kopien utenfor webhotellet. Tre steg for Master Admin: e-postadresse, kopinøkkel, test. */
+/* 1.18.0: kopien utenfor webhotellet. Tre steg for Driftsadministrator: e-postadresse, kopinøkkel, test. */
 function kopiKort(u) {
   if (u.copy == null && !u.copyLoading) { u.copyLoading = true; Api.call('copyStatus').then(r => { u.copy = r; }).catch(() => { u.copy = { feil: true }; }).finally(() => { u.copyLoading = false; if (S.view === 'innstillinger') renderMain(); }); }
   const c = u.copy; if (!c) return '<p class="text-xs text-muted">Henter status …</p>';
@@ -465,14 +472,14 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.112.0 (testfase)';
+const VER = 'LuBaS 1.115.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
 const LOGO_STD = { merke: '__LOGO_IKON__', lys: '__LOGO_LYS__', mork: '__LOGO_MORK__', meny: '__LOGO_MORK_MENY__' };
 let MERKE = LOGO_STD.merke, LOGO_LYS = LOGO_STD.lys, LOGO_MORK = LOGO_STD.mork, LOGO_MORK_MENY = LOGO_STD.meny, LOGO_EGEN = { lys: null, mork: null };
 window.LPP_MERKE = MERKE; window.LPP_LOGO = LOGO_LYS;
-/* Master Admin kan bytte logoen (PNG fra serveren). Den lyse brukes på lys bakgrunn og utskrift, den mørke i menyen og i mørk modus. */
+/* Driftsadministrator kan bytte logoen (PNG fra serveren). Den lyse brukes på lys bakgrunn og utskrift, den mørke i menyen og i mørk modus. */
 function applyLogo(l) {
   l = l || {}; LOGO_EGEN = { lys: l.lys || null, mork: l.mork || null };
   LOGO_LYS = l.lys || l.mork || LOGO_STD.lys; LOGO_MORK = l.mork || l.lys || LOGO_STD.mork; LOGO_MORK_MENY = l.mork || l.lys || LOGO_STD.meny; MERKE = l.lys || l.mork || LOGO_STD.merke;
@@ -482,7 +489,7 @@ function applyLogo(l) {
 /* Den lyse logoen på innloggingen og Om-siden (mørk i mørk modus), den mørke i sidemenyen. */
 const BRAND = (lg) => lg ? `<div class="brand brand-lg"><img class="lb-logo lb-lys" src="${LOGO_LYS}" alt="LuBaS – Luft- og bakke sikkerhetsstyringssystem"><img class="lb-logo lb-mork" src="${LOGO_MORK}" alt="LuBaS – Luft- og bakke sikkerhetsstyringssystem"></div>`
   : `<div class="brand"><img class="lb-meny" src="${LOGO_MORK_MENY}" alt="LuBaS"></div>`;
-/* Modulens fargeklasse (CSS: .m-sms). Rutene under Master Admin får modulens farge også. */
+/* Modulens fargeklasse (CSS: .m-sms). Rutene under Driftsadministrator får modulens farge også. */
 const MOD_CLS = { sms: 'm-sms', adm: 'm-sms' };
 const ROUTE_MOD = { sms: 'sms', smsinnst: 'sms', smsdata: 'sms', adm: 'sms', adminnst: 'sms' };
 const modClsOf = id => MOD_CLS[ROUTE_MOD[id] || id] || '';
@@ -494,7 +501,7 @@ const MODULES = [
 ];
 const NAV_MODULES = MODULES.filter(m => !m.inSms);
 
-/* Tilgjengelig for alle landingsplasser (Master Admin → Moduler). */
+/* Tilgjengelig for alle landingsplasser (Driftsadministrator → Moduler). */
 const modAvail = m => { if (typeof m === 'string') m = MODULES.find(x => x.id === m) || {}; return m.status === 'aktiv'; };
 /* SMS og dokumentasjonen er alltid på. */
 const modOn = m => modAvail(m);
@@ -517,20 +524,20 @@ function renderRail() {
   const modIds = MODULES.map(m => m.id), inMod = modIds.includes(S.view), inAp = inMod;
   const ap = inAp ? curAirport() : null, curMod = inMod ? MODULES.find(m => m.id === 'sms') : null;
   const isAdminRoute = (ROUTES[S.view] || {}).group === 'admin';
-  /* Menyen viser bare det nivået du står på: Master Admin, landingsplassene, én landingsplass med modulene, eller én modul med sidene sine.
+  /* Menyen viser bare det nivået du står på: Driftsadministrator, landingsplassene, én landingsplass med modulene, eller én modul med sidene sine.
      En tilbakeknapp tar deg ett nivå opp. */
   const adminOpen = R.admin != null ? R.admin : isAdminRoute;
   const GEN = ['flyplasser', 'brukere', 'sammenligning', 'logg', 'tilbakemeldinger', 'innstillinger'];
   const nav = (id, cls = '', label = '') => { const r = ROUTES[id]; const count = id === 'flyplasser' ? Object.keys(S.data.airports).length : id === 'tilbakemeldinger' ? ((S.feedback || []).filter(f => f.status !== 'behandlet').length || null) : null; return `<a href="#${id}" class="nav-item ${cls} ${S.view === id ? 'is-active' : ''}">${cls ? '<span class="nav-dot"></span>' : ''}<span class="flex-1 min-w-0 truncate">${esc(label || r.label)}</span>${count != null ? `<span class="nav-count tabnum">${count}</span>` : ''}</a>`; };
   const back = (href, label, act = '') => `<a href="${href}" class="nav-item nav-back" ${act ? `data-act="${act}"` : ''}><span class="chev">‹</span><span class="flex-1 min-w-0 truncate">${esc(label)}</span></a>`;
-  /* Master Admin: Generelt (register, brukere, logg, sikkerhetskopi) og Moduler (av/på og innstillingene for hver modul). Hver gruppe åpnes for seg. */
+  /* Driftsadministrator: Generelt (register, brukere, logg, sikkerhetskopi) og Moduler (av/på og innstillingene for hver modul). Hver gruppe åpnes for seg. */
   const adminMenu = () => {
     if (!S.role.canAdmin) return '';
-    if (!adminOpen) return `<button type="button" class="nav-group nav-toggle" data-act="railToggle" data-g="admin" aria-expanded="false">Master Admin<span class="chev">▸</span></button>`;
+    if (!adminOpen) return `<button type="button" class="nav-group nav-toggle" data-act="railToggle" data-g="admin" aria-expanded="false">Driftsadministrator<span class="chev">▸</span></button>`;
     const modRoute = MODULES.some(m => m.admin === S.view || (ROUTES[S.view] || {}).parent === m.admin);
     const genOpen = R.gen != null ? R.gen : GEN.includes(S.view), modsOpen = R.mods != null ? R.mods : modRoute;
     const mods = NAV_MODULES.filter(m => m.admin && m.status === 'aktiv').map(m => nav(m.admin, MOD_CLS[m.id], 'Innstillinger') + ((S.view === m.admin || (ROUTES[S.view] || {}).parent === m.admin) ? (() => { const kids = Object.keys(ROUTES).filter(k => ROUTES[k].parent === m.admin); const mv = m.admin === 'smsinnst' ? Object.entries(SmsHost.MASTER_VIEWS).map(([k, l]) => `<button type="button" class="nav-item ${S.view === 'smsinnst' && SmsHost.mview === k ? 'is-active' : ''}" data-act="smsMasterGo" data-v="${k}">${esc(l)}</button>`).join('') : ''; return kids.length || mv ? `<div class="nav-sub nav-sub3">${mv}${kids.map(k => nav(k)).join('')}</div>` : ''; })() : '')).join('');
-    return `<button type="button" class="nav-group nav-toggle" data-act="railToggle" data-g="admin" aria-expanded="true">Master Admin<span class="chev">▾</span></button>
+    return `<button type="button" class="nav-group nav-toggle" data-act="railToggle" data-g="admin" aria-expanded="true">Driftsadministrator<span class="chev">▾</span></button>
       <button type="button" class="nav-item nav-sec ${genOpen ? 'is-open' : ''}" data-act="railToggle" data-g="gen" aria-expanded="${genOpen}"><span class="flex-1">Generelt</span><span class="chev">${genOpen ? '▾' : '▸'}</span></button>
       ${genOpen ? `<div class="nav-sub">${GEN.map(k => nav(k, '', k === 'brukere' ? 'Brukere' : '')).join('')}</div>` : ''}
       <button type="button" class="nav-item nav-sec ${modsOpen ? 'is-open' : ''}" data-act="railToggle" data-g="mods" aria-expanded="${modsOpen}"><span class="flex-1">SMS</span><span class="chev">${modsOpen ? '▾' : '▸'}</span></button>
@@ -568,15 +575,15 @@ function renderRail() {
           <div class="nav-mod-list" role="group" aria-label="Bytt landingsplass">${andre.map(a => `<button type="button" class="nav-item nav-ap" data-act="hubOpen" data-id="${esc(a.id)}">${a.icao ? `<span class="nav-mod-code" style="font-size:13px">${esc(a.icao)}</span>` : ''}<span class="truncate">${esc(a.name)}</span></button>`).join('')}</div></details>`; })()}
       ${pages ? `<div class="nav-sub nav-pages">${pages}</div>` : ''}`;
   };
-  /* Nivå 1: landingsplassene (og Master Admin for systemeier). */
+  /* Nivå 1: landingsplassene (og Driftsadministrator for systemeier). */
   const topMenu = () => `${adminMenu()}
       <a href="#hub" class="nav-item nav-top ${S.view === 'hub' ? 'is-active' : ''}">Landingsplasser<span class="nav-count tabnum">${airportList().length}</span></a>
       ${typeof minKalPaa === 'function' && minKalPaa() ? `<a href="#kalender" class="nav-item nav-top ${S.view === 'kalender' ? 'is-active' : ''}">Min kalender</a>` : ''}
       ${S.view === 'hub' || !isAdminRoute ? `<div class="nav-sub">${airportList().map(a => `<button type="button" class="nav-item nav-ap" data-act="hubOpen" data-id="${esc(a.id)}"><span class="truncate">${esc(a.name)}</span></button>`).join('') || '<div class="nav-empty">Ingen landingsplasser</div>'}</div>` : ''}`;
-  const body = ap && curMod ? moduleMenu() : topMenu();
+  const body = isTop(me) ? '' : ap && curMod ? moduleMenu() : topMenu();
   /* «Min oversikt» øverst på alle nivåer for alle med en landingsplass: SMS-oversikten med oppgaver fra alle modulene. Tallet er uleste varsler. */
-  const mineAp = ap || (me && me.role !== 'admin' && airportList().length === 1 ? airportList()[0] : null);
-  const mine = mineAp && modAvail('sms') && me && me.role !== 'admin' ? `<button type="button" class="nav-item nav-mine ${S.view === 'sms' && SmsHost.view === 'oversikt' ? 'is-active' : ''}" data-act="mineOpen" data-id="${esc(mineAp.id)}">${lppIco('home', 'nav-ico')}<span class="flex-1">Min oversikt</span>${SmsHost.badge > 0 ? `<span class="nav-badge" aria-label="${SmsHost.badge} uleste varsler">${SmsHost.badge}</span>` : ''}</button>` : '';
+  const mineAp = ap || (me && me.role !== 'admin' && !isTop(me) && airportList().length === 1 ? airportList()[0] : null);
+  const mine = mineAp && modAvail('sms') && me && me.role !== 'admin' && !isTop(me) ? `<button type="button" class="nav-item nav-mine ${S.view === 'sms' && SmsHost.view === 'oversikt' ? 'is-active' : ''}" data-act="mineOpen" data-id="${esc(mineAp.id)}">${lppIco('home', 'nav-ico')}<span class="flex-1">Min oversikt</span>${SmsHost.badge > 0 ? `<span class="nav-badge" aria-label="${SmsHost.badge} uleste varsler">${SmsHost.badge}</span>` : ''}</button>` : '';
   const mobAp = ap ? curAirport() : null;
   $('#rail').innerHTML = `<div class="rail-inner${S.ui.mobMenu ? ' mob-open' : ''}">
     ${BRAND(false)}
@@ -593,7 +600,7 @@ function renderRail() {
       if (!['sms', 'adm'].includes(S.view) || !SmsHost.views || !Object.keys(SmsHost.views).length) return '';
       return `<div class="mob-sub" role="navigation" aria-label="Sider for landingsplassen">${Object.entries(SmsHost.views).map(([k, v]) => `<button type="button" class="${S.view === 'sms' && SmsHost.view === k ? 'is-active' : ''}" data-act="smsGo" data-v="${esc(k)}">${esc(v[0])}</button>`).join('')}<button type="button" class="${S.view === 'adm' ? 'is-active' : ''}" data-act="admGo">Dokumentasjon</button></div>`; })()}
     <div class="rail-foot">
-      ${me ? `<div class="flex items-center justify-between gap-2"><span class="min-w-0"><b class="block truncate">${esc(me.name || me.username || me.email)}</b><span>${esc(ROLE_LABEL[me.role] || me.role)}</span>${SERVER ? ' · <a class="underline" href="#" data-act="profileOpen">Min profil</a>' : ''} · <a class="underline" href="#" data-act="gateChangeOpen">Bytt passord</a> · <a class="underline" href="#" data-act="myData">Last ned mine data</a>${SERVER && me.role !== 'admin' ? ` · <a class="underline" href="#" data-act="profileOpen" title="Velg hvilke varsler du får på e-post. E-posten sier ikke noe om innholdet.">Varsler på e-post</a>` : ''}</span><button type="button" class="btn btn-sm rail-btn" data-act="logout">Logg ut</button></div>` : ''}
+      ${me ? `<div class="flex items-center justify-between gap-2"><span class="min-w-0"><b class="block truncate">${esc(me.name || me.username || me.email)}</b><span>${esc(ROLE_LABEL[me.role] || me.role)}</span>${SERVER ? ' · <a class="underline" href="#" data-act="profileOpen">Min profil</a>' : ''} · <a class="underline" href="#" data-act="gateChangeOpen">Bytt passord</a> · <a class="underline" href="#" data-act="myData">Last ned mine data</a>${SERVER && me.role !== 'admin' && !isTop(me) ? ` · <a class="underline" href="#" data-act="profileOpen" title="Velg hvilke varsler du får på e-post. E-posten sier ikke noe om innholdet.">Varsler på e-post</a>` : ''}</span><button type="button" class="btn btn-sm rail-btn" data-act="logout">Logg ut</button></div>` : ''}
       <div class="flex items-center justify-between gap-2"><a href="#om" class="text-xs" style="color:inherit">Om portalen</a><span class="lpp-version" title="Versjon av LuBaS-portalen">${esc(VER)}</span></div>
     </div>
   </div>`;
@@ -658,12 +665,12 @@ function compareOwn(rows) {
       <td class="tabnum">${r.kultur ? `${c(r.kultur.snitt, kBest, v => v.toFixed(1))} <span class="text-xs text-muted">${esc(r.kultur.aar)}</span>` : '<span class="text-muted">—</span>'}</td><td style="white-space:nowrap">${trend(r)}</td></tr>`).join('')}
     </tbody></table></div></section>`;
 }
-/* Master Admin: status og anonymiserte tall per landingsplass, uten navn og uten å åpne SMS (UI-punkt 1). Tallene kommer fra sammenligningen på serveren. */
+/* Driftsadministrator: status og anonymiserte tall per landingsplass, uten navn og uten å åpne SMS (UI-punkt 1). Tallene kommer fra sammenligningen på serveren. */
 function viewHubAdmin(as, fbCard) {
   const u = S.ui.compare; if (!u.loading && (!u.at || Date.now() - u.at > 20000)) setTimeout(loadCompare, 0);
   const rad = {}; (u.rows || []).forEach(r => { rad[r.aid] = r; });
   const tall = (l, v, bad) => `<div class="text-sm flex items-baseline justify-between gap-3"><span class="text-muted">${esc(l)}</span><b class="tabnum ${bad && v > 0 ? 'text-bad' : ''}">${v == null ? '—' : v}</b></div>`;
-  const forklaring = infoTip('Hva Master Admin ser', 'Master Admin har ikke innsyn i SMS og dokumentasjonen på landingsplassene. Du ser om SMS er tatt i bruk, om ledelsesfunksjonene er besatt, og antall saker. Ingen navn og ingen innhold.');
+  const forklaring = infoTip('Hva Driftsadministrator ser', 'Driftsadministrator har ikke innsyn i SMS og dokumentasjonen på landingsplassene. Du ser om SMS er tatt i bruk, om ledelsesfunksjonene er besatt, og antall saker. Ingen navn og ingen innhold.');
   return `${head('LuBaS-portalen', 'Landingsplasser', '', '<a class="btn" href="#flyplasser">Åpne landingsplassregisteret</a>')}${reserveWarn()}${fbCard}
   <p class="text-sm text-muted mb-3 flex items-center gap-2">Status og antall for hver landingsplass. ${forklaring}</p>
   <section class="hub-grid">${as.map(a => { const r = rad[a.id]; return `<article class="card hub-tile">
@@ -678,7 +685,7 @@ function viewHubAdmin(as, fbCard) {
 const ModCache = {
   aid: null, t: 0, sms: null, busy: false,
   get(a) {
-    if (!a || S.role.canAdmin) return null; /* Master Admin leser ikke SMS-registrene */
+    if (!a || S.role.canAdmin || isTop(ME())) return null; /* Driftsadministrator og Top-administrator leser ikke SMS-registrene */
     if ((this.aid !== a.id || Date.now() - this.t > 20000) && !this.busy) {
       this.busy = true; const aid = a.id;
       Store.modGet('sms', aid).catch(() => null).then(sms => {
@@ -714,7 +721,7 @@ const adsVOk = v => !!v && (!v.status || v.status === 'Godkjent');
 const ADS_OWN = { dept: 'Lederen for avdelingen', lpsjef: 'Landingsplassjef', smgr: 'Safety Manager' };
 /* LPOS er tatt ut (1.13.0). Dokumenter som hadde LPOS som ansvarlig, vises med Safety Manager. */
 const adsOwner = o => o === 'opsjef' ? 'smgr' : o;
-/* tekstdokumenter skrevet i portalen er gyldige i N dager (Master Admin → SMS → Dokumentasjon; standard 7). */
+/* tekstdokumenter skrevet i portalen er gyldige i N dager (Driftsadministrator → SMS → Dokumentasjon; standard 7). */
 const adsTextDays = () => { const m = S.data.meta.admmaster || {}; const n = parseInt(m.textValidDays, 10); return n > 0 ? n : 7; };
 const adsTypes = () => { const m = S.data.meta.admmaster || S.data.meta.adsmaster, t = m && Array.isArray(m.types) && m.types.length ? m.types : ADS_TYPES; const loc = Ads.sms && Array.isArray(Ads.sms.docTypesLocal) ? Ads.sms.docTypesLocal : []; const all = [...new Set([...t, ...loc])]; const out0 = all.includes('Sikkerhetspolicy') ? all : [...all, 'Sikkerhetspolicy']; const used = new Set(Ads.docs().map(d => d.type).filter(Boolean)); const out = [...out0, ...[...used].filter(t => !out0.includes(t))]; /* typer som dokumenter allerede har, beholdes */ if (apProf(curAirport()).mil) return [...out.filter(t => t !== 'Annet'), ...ADS_MIL_TYPES.filter(t => !out.includes(t)), ...(out.includes('Annet') ? ['Annet'] : [])]; return out.filter(t => !ADS_MIL_TYPES.includes(t) || used.has(t)); };
 /* dokumenttyper som bare gjelder militær plass. På plass med bare EASA vises de bare hvis et dokument allerede har typen. */
@@ -927,15 +934,15 @@ function adsForm(f) {
 function viewAdsSettings() {
   const t = S.ui.adsTypes != null ? S.ui.adsTypes : adsTypes().join('\n');
   const tv = S.ui.adsTextDays != null ? S.ui.adsTextDays : adsTextDays();
-  return `${head('Master Admin', 'SMS – dokumentasjon', 'Dokumenttypene som kan velges på alle landingsplasser, og hvor lenge et dokument skrevet rett i portalen er gyldig.')}
+  return `${head('Driftsadministrator', 'SMS – dokumentasjon', 'Dokumenttypene som kan velges på alle landingsplasser, og hvor lenge et dokument skrevet rett i portalen er gyldig.')}
   <section class="card p-5 flex flex-col gap-3 max-w-[640px]"><label class="label" for="adsTy">Dokumenttyper (én per linje)</label><textarea id="adsTy" class="input" rows="9" data-bind="ui.adsTypes">${esc(t)}</textarea>
     <label class="label" for="adsTv">Gyldighet for tekstdokumenter skrevet i portalen (dager)</label><div class="flex flex-wrap items-center gap-2"><input id="adsTv" class="input !w-28" type="number" min="1" max="3650" data-bind="ui.adsTextDays" value="${esc(String(tv))}"><span class="text-sm text-muted">Et tekstdokument (f.eks. et notat eller en midlertidig instruks) får revisjonsdato ${esc(String(tv))} dager fram, og må revideres eller erstattes av en fil innen da. Standard 7.</span></div>
     <div><button class="btn btn-primary" data-act="adsTypesSave">Lagre</button></div></section>`;
 }
-/* Master Admin: innstillinger og data for SMS per landingsplass (risikokriterier, admin-modus for sentrale krav, eksport, import og nullstilling). */
-/* Master Admin: SMS-registrene per landingsplass. Tømming fjerner registeret helt, og landingsplassen starter på nytt med «Ta i bruk SMS».
+/* Driftsadministrator: innstillinger og data for SMS per landingsplass (risikokriterier, admin-modus for sentrale krav, eksport, import og nullstilling). */
+/* Driftsadministrator: SMS-registrene per landingsplass. Tømming fjerner registeret helt, og landingsplassen starter på nytt med «Ta i bruk SMS».
    Sentrale innstillinger (master) ligger for seg og berøres ikke. */
-/* Master Admin: status per landingsplass fra sammenligningen på serveren (bare antall). Master Admin leser ikke SMS-registrene og tømmer dem ikke. */
+/* Driftsadministrator: status per landingsplass fra sammenligningen på serveren (bare antall). Driftsadministrator leser ikke SMS-registrene og tømmer dem ikke. */
 const SmsAdmin = {
   info: null, busy: false,
   async load() {
@@ -949,8 +956,8 @@ function viewSmsSettings() {
   if (!I && !SmsAdmin.busy) setTimeout(() => SmsAdmin.load(), 0);
   const st = a => !I ? '<span class="text-muted text-sm">Henter …</span>' : !I[a.id] ? '<span class="chip tone-na">Ikke tatt i bruk</span>' : I[a.id].error ? '<span class="chip tone-bad">Kunne ikke hente status</span>' : !I[a.id].used ? '<span class="chip tone-na">Ikke tatt i bruk</span>' : `<span class="text-sm">${I[a.id].open} åpne saker · ${I[a.id].reports30} rapporter siste 30 dager</span>`;
   const sm = a => (S.contacts || {})[a.id] && S.contacts[a.id].length ? '<span class="chip tone-ok">Satt</span>' : '<span class="chip tone-warn">Mangler</span>';
-  return `${head('Master Admin · SMS', 'Data per landingsplass', 'Status for SMS på hver landingsplass. Risikokriterier, roller, møteforum, kontroller og farebibliotek endres i master-innstillingene og gjelder alle landingsplasser.', '')}
-  <p class="text-sm text-muted mb-3 flex items-center gap-2">Bare status og antall. ${infoTip('Hvorfor Master Admin ikke ser innholdet', 'Master Admin har ikke innsyn i SMS-dataene på landingsplassene. Data slettes aldri herfra. Safety Manager på landingsplassen eier innholdet.')}</p>
+  return `${head('Driftsadministrator · SMS', 'Data per landingsplass', 'Status for SMS på hver landingsplass. Risikokriterier, roller, møteforum, kontroller og farebibliotek endres i master-innstillingene og gjelder alle landingsplasser.', '')}
+  <p class="text-sm text-muted mb-3 flex items-center gap-2">Bare status og antall. ${infoTip('Hvorfor Driftsadministrator ikke ser innholdet', 'Driftsadministrator har ikke innsyn i SMS-dataene på landingsplassene. Data slettes aldri herfra. Safety Manager på landingsplassen eier innholdet.')}</p>
   <section class="card min-w-0">${as.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Landingsplass</th><th>Safety Manager</th><th>Status</th></tr></thead><tbody>${as.map(a => `<tr><td class="font-semibold">${esc(a.name)}</td><td>${sm(a)}</td><td>${st(a)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><p>Ingen landingsplasser registrert.</p></div>'}</section>`;
 }
 
@@ -1029,7 +1036,7 @@ function staffLine(a, compact) {
   const adm = [];
   /* label over navnet, ingen avkorting – lange navn og lange titler brytes i stedet for å gå ut av kortet. */
   const row = (label, names) => `<div class="text-sm" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);column-gap:12px;align-items:baseline"><span class="text-muted">${esc(label)}</span>${names.length ? `<b class="text-right" style="overflow-wrap:anywhere">${esc(names.join(', '))}</b>` : '<span class="chip tone-warn justify-self-end">Mangler</span>'}</div>`;
-  /* Master Admin ser ikke navn, bare om funksjonen er besatt. */
+  /* Driftsadministrator ser ikke navn, bare om funksjonen er besatt. */
   if (S.role.canAdmin) return `<div class="flex flex-col gap-1">${keyFuncs(a).map(([f, l, sh]) => `<div class="text-sm flex items-baseline justify-between gap-3"><span class="text-muted">${esc(compact ? sh : l)}</span>${who(f).length ? '<span class="chip tone-ok">Satt</span>' : '<span class="chip tone-warn">Mangler</span>'}</div>`).join('')}</div>`;
   return `<div class="flex flex-col gap-1">${keyFuncs(a).map(([f, l, sh]) => row(compact ? sh : l, who(f))).join('')}</div>`;
 }
@@ -1107,7 +1114,7 @@ function apIcaoForm(d) {
 const REG_LABEL = { mil: 'Militær landingsplass', easa: 'EASA-sertifisert', bsl: 'Nasjonal godkjenning (BSL)' };
 const regsOfDraft = d => ['mil', 'easa', 'bsl'].filter(r => d[r]);
 const apProfileLabel = a => apProf(a).regs.map(r => REG_LABEL[r]).join(' · ');
-/* Nasjonal godkjenning (BSL) vises når Master Admin har slått den på, eller når plassen alt har BSL. */
+/* Nasjonal godkjenning (BSL) vises når Driftsadministrator har slått den på, eller når plassen alt har BSL. */
 const bslOn = () => !!(S.data.meta && S.data.meta.bsl && S.data.meta.bsl.paa);
 /* 1.94.0: sertifikatet på EASA-plass (ADR.OR.B.005, B.030 og B.035). */
 const CERT_ST = [['gyldig', 'Gyldig'], ['overgitt', 'Overgitt'], ['tilbakekalt', 'Tilbakekalt']];
@@ -1160,8 +1167,8 @@ function apProfileForm(d, isNew) {
     ${!isNew && !was ? '<p class="text-xs text-muted">Landingsplassen er i drift. Når EASA krysses av nå, kommer EASA-innholdet som forslag. Safety Manager tar det i bruk.</p>' : ''}` : ''}
   </fieldset>${d.mil || d.easa || d.bsl ? apIcaoForm(d) : ''}`;
 }
-/* Kunder (K8): hvem som eier landingsplassene og har bestilt dem. Master Admin registrerer kundene. */
-function loadKunder(force) { const k = S.ui.kunder || (S.ui.kunder = { list: null, loading: false, form: null }); if ((k.list && !force) || k.loading) return; k.loading = true; Api.call('kunder').then(l => { k.list = l || []; }).catch(e => { k.list = []; Toast.err(dbMsg(e)); }).finally(() => { k.loading = false; if (S.view === 'flyplasser') renderMain(); }); }
+/* Kunder (K8): hvem som eier landingsplassene og har bestilt dem. Driftsadministrator registrerer kundene. */
+function loadKunder(force) { const k = S.ui.kunder || (S.ui.kunder = { list: null, loading: false, form: null }); if ((k.list && !force) || k.loading) return; k.loading = true; Api.call('kunder').then(l => { k.list = l || []; }).catch(e => { k.list = []; Toast.err(dbMsg(e)); }).finally(() => { k.loading = false; if (S.view === 'flyplasser' || S.view === 'brukere') renderMain(); }); }
 const kundeNavn = id => (((S.ui.kunder || {}).list || []).find(k => k.id === id) || {}).navn || id || '–';
 /* Hva i skjemaet som krever kundens bestilling: ny plass, endret regelverk, endret kunde eller mindre kompleks organisasjon. */
 function apOrderWhy(d, isNew) {
@@ -1201,7 +1208,7 @@ function kunderSection() {
     ${list.length ? `<div class="tbl-wrap divider"><table class="tbl"><thead><tr><th>Kunde</th><th>Avtale</th><th>Databehandleravtale</th><th>Kontakt</th><th>Plasser</th><th><span class="sr-only">Handling</span></th></tr></thead><tbody>${list.map(x => `<tr><td class="font-semibold">${esc(x.navn)}${x.orgnr ? ` <span class="text-xs text-muted font-mono">${esc(x.orgnr)}</span>` : ''}${x.militaer && !x.skjerming ? ' <span class="chip-plain" style="color:rgb(var(--bad))">Mangler bekreftelse om skjerming</span>' : ''}</td><td class="text-sm">${esc(x.avtale || '–')}</td><td class="text-sm">${esc(x.dba || '–')}</td><td class="text-sm">${esc([x.kontakt, x.kontaktEpost].filter(Boolean).join(', ') || '–')}</td><td class="tabnum">${tall(x.id)}</td><td><button class="btn btn-sm" data-act="kundeEdit" data-id="${esc(x.id)}">Endre</button></td></tr>`).join('')}</tbody></table></div>` : k.loading ? '<div class="empty divider"><p>Henter kunder …</p></div>' : ''}
   </section>`;
 }
-/* Oppstartsskjema (Excel): Master Admin laster ned malen, plassen fyller den ut, og Master Admin laster den inn. Serveren kontrollerer alt.
+/* Oppstartsskjema (Excel): Driftsadministrator laster ned malen, plassen fyller den ut, og Driftsadministrator laster den inn. Serveren kontrollerer alt.
    Oversikten vises før noe lagres. «Opprett landingsplass» sender filen på nytt, og serveren kontrollerer den igjen før den lagrer. */
 function oppstartSection(o) {
   const r = o.res || {}, v = r.oversikt, feil = r.feil || [], varsler = r.varsler || [];
@@ -1233,7 +1240,7 @@ function viewAirports() {
       ${u.editing === 'new' ? keyPeopleForm(d) : ''}
       <div class="flex gap-2"><button class="btn btn-primary" data-act="apSave">Lagre landingsplass</button><button class="btn" data-act="apCancel">Avbryt</button></div>
     </section>` : '';
-  return `${head('Master Admin', 'Landingsplassregister', `Landingsplassene i portalen. Organisasjonen (avdelinger, roller og kompetanse) settes opp av Safety Manager på hver landingsplass.`, d || u.opp ? '' : `<button class="btn" data-act="oppMal">Last ned oppstartsskjema</button><button class="btn" data-act="oppLast">Last inn oppstartsskjema</button><button class="btn btn-primary" data-act="apNew">Legg til landingsplass</button>`)}
+  return `${head('Driftsadministrator', 'Landingsplassregister', `Landingsplassene i portalen. Organisasjonen (avdelinger, roller og kompetanse) settes opp av Safety Manager på hver landingsplass.`, d || u.opp ? '' : `<button class="btn" data-act="oppMal">Last ned oppstartsskjema</button><button class="btn" data-act="oppLast">Last inn oppstartsskjema</button><button class="btn btn-primary" data-act="apNew">Legg til landingsplass</button>`)}
   ${u.secrets ? `<section class="card p-5 flex flex-col gap-2 min-w-0" style="border-color:rgb(var(--warn))"><h2 class="h-display text-xl">Nye brukere</h2>
     <p class="text-sm">Gi brukernavn og midlertidig passord til hver person på en sikker måte. Passordene vises bare nå, og må byttes ved første innlogging.</p>
     ${u.secrets.map(x => `<div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-[15px]"><b>${esc(x.name)}</b><span>${UNL()}: <b class="font-mono">${esc(x.username)}</b></span><span>Passord: <b class="font-mono select-all" style="letter-spacing:.04em">${(x.pw ? esc(x.pw) : 'Invitasjon sendt på e-post')}</b></span></div>`).join('')}
@@ -1260,14 +1267,14 @@ function viewAirports() {
 /* Hvilke tilbakemeldinger lokal administrator ser: forslag til egne landingsplasser, og det hen selv har sendt videre. */
 function fbWaiting() { const me = ME() || {}; return (S.feedback || []).filter(f => !['behandlet', 'avvist'].includes(f.status) && (S.role.canAdmin ? (f.to || 'master') === 'master' : fbMine(f, me) && f.to === 'sm')).length; }
 function fbMine(x, me) { const ids = (me && me.airportIds) || []; return (x.to === 'sm' && ids.includes(x.airportId)) || (x.forwardedById && x.forwardedById === me.id); }
-/* ===== Tilbakemeldinger: «Meld feil eller forslag» nederst i menyen. Siden og landingsplassen følger med. Master Admin ser alt under Generelt → Tilbakemeldinger. ===== */
+/* ===== Tilbakemeldinger: «Meld feil eller forslag» nederst i menyen. Siden og landingsplassen følger med. Driftsadministrator ser alt under Generelt → Tilbakemeldinger. ===== */
 function pageLabel() {
   const v = S.view, r = ROUTES[v] || {}; let label = r.label || v;
   if (v === 'sms' && SmsHost.views && SmsHost.views[SmsHost.view]) label = 'SMS → ' + SmsHost.views[SmsHost.view][0];
   if (v === 'brukere') label = 'Brukere og organisasjon → ' + (USERS_TABS.find(t => t[0] === usersTab()) || ['', ''])[1];
   return label;
 }
-/* Feil går til Master Admin. Forslag går til lokal administrator på landingsplassen – unntatt når avsenderen selv er lokal administrator eller Master Admin, eller ingen landingsplass er valgt. */
+/* Feil går til Driftsadministrator. Forslag går til lokal administrator på landingsplassen – unntatt når avsenderen selv er lokal administrator eller Driftsadministrator, eller ingen landingsplass er valgt. */
 function fbTarget(kind) { const me = ME() || {}, a = curAirport(); return kind === 'forslag' && a && me.role !== 'admin' && !isSmUser(me) ? 'sm' : 'master'; }
 function viewFeedbackHandleModal(m) {
   const f = (S.feedback || []).find(x => x.id === m.id) || {};
@@ -1275,7 +1282,7 @@ function viewFeedbackHandleModal(m) {
     <div class="flex items-start justify-between gap-3"><h2 class="h-display text-2xl" id="fbhTitle">Behandle forslag</h2><button class="btn btn-sm btn-ghost" data-act="closeModal" aria-label="Lukk">✕</button></div>
     <div class="card p-3 text-sm" style="white-space:pre-wrap">${esc(f.text || '')}</div><p class="text-xs text-muted">Fra ${esc(f.by || '')} · ${esc(f.page || '')} · ${esc(f.at ? new Date(f.at).toLocaleString('nb-NO', { dateStyle: 'short', timeStyle: 'short' }) : '')}</p>
     <div><label class="label" for="fbAnswer">Svar eller begrunnelse</label><textarea id="fbAnswer" class="textarea" rows="4" data-input="feedbackAnswer" placeholder="Hva gjør dere med forslaget? Begrunnelsen følger med hvis du sender det videre.">${esc(m.answer || '')}</textarea></div>
-    <div class="flex flex-wrap items-center justify-end gap-2"><button class="btn" data-act="closeModal">Avbryt</button><button class="btn" data-act="feedbackDecide" data-v="reject">Avvis</button><button class="btn" data-act="feedbackDecide" data-v="forward">Send til Master Admin</button><button class="btn btn-primary" data-act="feedbackDecide" data-v="done">Merk behandlet</button></div>
+    <div class="flex flex-wrap items-center justify-end gap-2"><button class="btn" data-act="closeModal">Avbryt</button><button class="btn" data-act="feedbackDecide" data-v="reject">Avvis</button><button class="btn" data-act="feedbackDecide" data-v="forward">Send til Driftsadministrator</button><button class="btn btn-primary" data-act="feedbackDecide" data-v="done">Merk behandlet</button></div>
   </div></div>`;
 }
 /* ===== Veiledning (1.100.0). Serveren gir veiledningene og kapitlene for rollene og plassprofilene til brukeren (api: veiledning).
@@ -1306,7 +1313,7 @@ function viewFeedbackModal(m) {
   const d = m.draft, a = curAirport();
   return `<div class="modal-back" data-act="closeModal" data-self="1"><div class="modal card p-6 flex flex-col gap-4" role="dialog" aria-modal="true" aria-labelledby="fbTitle" style="width:min(560px,100%)">
     <div class="flex items-start justify-between gap-3"><h2 class="h-display text-2xl" id="fbTitle">Meld feil eller forslag</h2><button class="btn btn-sm btn-ghost" data-act="closeModal" aria-label="Lukk">✕</button></div>
-    <p class="text-sm text-muted">Siden du står på (<b>${esc(pageLabel())}</b>)${a ? ` og landingsplassen (<b>${esc(a.name)}</b>)` : ''} følger med automatisk. ${fbTarget(d.kind) === 'sm' ? 'Forslag går til Safety Manager, som svarer eller sender det videre til Master Admin.' : 'Feil går rett til Master Admin.'}</p>
+    <p class="text-sm text-muted">Siden du står på (<b>${esc(pageLabel())}</b>)${a ? ` og landingsplassen (<b>${esc(a.name)}</b>)` : ''} følger med automatisk. ${fbTarget(d.kind) === 'sm' ? 'Forslag går til Safety Manager, som svarer eller sender det videre til Driftsadministrator.' : 'Feil går rett til Driftsadministrator.'}</p>
     <div class="grid gap-2 sm:grid-cols-2">${[['feil', 'Feil', 'Noe virker ikke'], ['forslag', 'Forslag', 'Noe kan bli bedre']].map(([k, l, h]) => `<label class="radio-card"><input type="radio" name="fbKind" value="${k}" data-bind="ui.modal.draft.kind" data-change="feedbackKind" ${d.kind === k ? 'checked' : ''}><span><span class="font-semibold text-sm">${l}</span><span class="block text-xs text-muted mt-0.5">${h}</span></span></label>`).join('')}</div>
     <div><label class="label" for="fbText">Hva gjorde du, hva skjedde, og hva forventet du?</label><textarea id="fbText" class="textarea" rows="5" data-bind="ui.modal.draft.text" data-input="feedbackText" placeholder="F.eks. L3: Trykket «Opprett 3 brukere», fikk feilmelding …">${esc(d.text)}</textarea></div>
     <div class="flex items-center justify-between gap-2"><span class="text-xs text-muted">Skriv gjerne scenarionummeret fra testplanen (f.eks. L3).</span><span class="flex gap-2"><button class="btn" data-act="closeModal">Avbryt</button><button class="btn btn-primary" data-act="feedbackSend" ${d.text.trim().length < 3 ? 'disabled' : ''}>Send</button></span></div>
@@ -1321,7 +1328,7 @@ function viewFeedback(local) {
   const stat = f => f.status === 'behandlet' ? '<span class="chip tone-ok">Behandlet</span>' : f.status === 'avvist' ? '<span class="chip tone-na">Avvist</span>' : f.to === 'sm' ? '<span class="chip tone-warn">Hos Safety Manager</span>' : '';
   const via = f => f.forwardedBy ? `<div class="text-xs mt-1"><b>Via Safety Manager ${esc(f.forwardedBy)}:</b> ${esc(f.forwardNote || '')}</div>` : '';
   const ans = f => f.answer && !f.forwardedBy ? `<div class="text-xs mt-1 text-muted"><b>Svar:</b> ${esc(f.answer)}</div>` : '';
-  const act = f => done(f) ? stat(f) : local ? (f.to === 'sm' ? `<button class="btn btn-sm" data-act="feedbackHandle" data-id="${esc(f.id)}">Behandle</button>` : '<span class="chip tone-info">Sendt til Master Admin</span>')
+  const act = f => done(f) ? stat(f) : local ? (f.to === 'sm' ? `<button class="btn btn-sm" data-act="feedbackHandle" data-id="${esc(f.id)}">Behandle</button>` : '<span class="chip tone-info">Sendt til Driftsadministrator</span>')
     : f.to === 'sm' ? stat(f) : `<button class="btn btn-sm" data-act="feedbackDone" data-id="${esc(f.id)}">Merk behandlet</button>`;
   const row = f => `<tr class="${done(f) ? 'is-muted' : ''}"><td class="whitespace-nowrap tabnum text-sm">${esc(new Date(f.at).toLocaleString('nb-NO', { dateStyle: 'short', timeStyle: 'short' }))}</td><td><span class="chip ${f.kind === 'feil' ? 'tone-bad' : 'tone-info'}">${f.kind === 'feil' ? 'Feil' : 'Forslag'}</span></td>
     <td class="text-sm" style="min-width:260px"><div style="white-space:pre-wrap">${esc(f.text)}</div>${via(f)}${ans(f)}</td><td class="text-xs text-muted">${esc(f.page || '')}${f.airport ? '<br>' + esc(f.airport) : ''}</td><td class="text-xs">${esc(f.by || '')}<br><span class="text-muted">${esc(f.role || '')} · v${esc(String(f.version || ''))}</span></td>
@@ -1331,8 +1338,8 @@ function viewFeedback(local) {
   const bar = `<div class="flex flex-wrap items-center gap-2">${seg}<button class="btn" data-act="feedbackReload">Oppdater</button>${local ? '' : '<button class="btn" data-act="feedbackCsv">Last ned CSV</button>'}</div>`;
   const table = `${u.error ? `<div class="card p-4 text-sm" style="border-color:rgb(var(--bad))">${esc(u.error)}</div>` : ''}
   <section class="card min-w-0">${list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tid</th><th>Type</th><th>Melding</th><th>Side</th><th>Fra</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>` : `<div class="empty"><p>${u.loading ? 'Henter …' : (local ? 'Ingen forslag' : 'Ingen tilbakemeldinger') + (fl === 'nye' ? ' som venter' : '') + '.'}</p></div>`}</section>`;
-  if (local) return `<section class="card p-4 mb-4 flex flex-wrap items-center justify-between gap-3"><p class="text-sm text-muted max-w-[70ch]">Forslag fra brukerne på landingsplassen. Safety Manager svarer og merker behandlet, avviser, eller sender videre til Master Admin med en begrunnelse. Feil går rett til Master Admin.</p>${bar}</section>${table}`;
-  return `${head('Master Admin', 'Tilbakemeldinger', 'Feil meldt med «Meld feil eller forslag», og forslag Safety Manager har sendt videre. Listen hentes på nytt hver gang siden åpnes.', bar)}${table}`;
+  if (local) return `<section class="card p-4 mb-4 flex flex-wrap items-center justify-between gap-3"><p class="text-sm text-muted max-w-[70ch]">Forslag fra brukerne på landingsplassen. Safety Manager svarer og merker behandlet, avviser, eller sender videre til Driftsadministrator med en begrunnelse. Feil går rett til Driftsadministrator.</p>${bar}</section>${table}`;
+  return `${head('Driftsadministrator', 'Tilbakemeldinger', 'Feil meldt med «Meld feil eller forslag», og forslag Safety Manager har sendt videre. Listen hentes på nytt hver gang siden åpnes.', bar)}${table}`;
 }
 /* Gjennomgang 13.12.2026: en celle som begynner med =, +, -, @ eller tabulator, får en apostrof foran, så regnearket viser teksten og ikke regner den ut som en formel. */
 const csvCell = v => { let t = String(v ?? ''); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(t)) t = "'" + t; t = t.replace(/"/g, '""'); return /[";\n\r]/.test(t) ? `"${t}"` : t; };
@@ -1341,7 +1348,7 @@ function feedbackCsv() {
   return '﻿' + [...rows].map(r => r.map(csvCell).join(';')).join('\r\n');
 }
 
-/* Sikkerhetsindikatorene med grensene fra Master Admin. Brukes i sammenligningen og på startsiden for ledelsen. */
+/* Sikkerhetsindikatorene med grensene fra Driftsadministrator. Brukes i sammenligningen og på startsiden for ledelsen. */
 function indDefs() {
   const m = (S.data.meta.smsmaster && S.data.meta.smsmaster.ind) || {};
   return [['tid', 'Saksbehandlingstid', 'lo', 30, 60], ['alv', 'Alvorlige hendelser', 'lo', 0, 1], ['tof', 'Andel tiltak over frist (%)', 'lo', 10, 20], ['kon', 'Kontroller utført i tide', 'hi', 95, 85], ['kom', 'Kompetansekrav oppfylt', 'hi', 100, 90], ['dok', 'Dokumenter lest', 'hi', 95, 80]]
@@ -1360,11 +1367,11 @@ function viewCompare() {
   const u = S.ui.compare; if (!u.at || Date.now() - u.at > 20000) setTimeout(loadCompare, 0);
   const IND = indDefs(), tone = indTone;
   const rows = u.rows || [];
-  return `${head('Master Admin', 'Sammenligning', 'Alle landingsplassene side om side: nøkkeltall fra sakene nå, og sikkerhetsindikatorene fra siste månedlige øyeblikksbilde i SMS.', '<button class="btn" data-act="compareReload">Oppdater</button>')}
+  return `${head('Driftsadministrator', 'Sammenligning', 'Alle landingsplassene side om side: nøkkeltall fra sakene nå, og sikkerhetsindikatorene fra siste månedlige øyeblikksbilde i SMS.', '<button class="btn" data-act="compareReload">Oppdater</button>')}
   <section class="card min-w-0">${rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Landingsplass</th><th>SMS</th><th>Rapporter 30 d</th><th>Åpne saker</th><th>Tiltak over frist</th><th>Risikovurderinger til aksept</th><th>Møter forfalt</th>${IND.map(d => `<th>${esc(d.n)}</th>`).join('')}</tr></thead><tbody>
     ${rows.map(r => `<tr><td class="font-semibold">${esc(r.a.name)}${r.a.icao ? ` <span class="font-mono text-xs">${esc(r.a.icao)}</span>` : ''}</td><td>${statusChip(r)}</td><td class="tabnum">${r.reports30}</td><td class="tabnum">${r.open}</td><td class="tabnum">${r.overdue ? `<span class="chip tone-bad">${r.overdue}</span>` : 0}</td><td class="tabnum">${r.orm}</td><td class="tabnum">${r.meetings ? `<span class="chip tone-bad">${r.meetings}</span>` : 0}</td>
       ${IND.map(d => { const v = r.ind ? r.ind[d.k] : null; return `<td>${v == null ? '<span class="text-muted">—</span>' : `<span class="chip tone-${tone(d, v)}">${v}</span>`}</td>`; }).join('')}</tr>`).join('')}
-    </tbody></table></div><p class="p-3 text-xs text-muted">Indikatorene er fra ${[...new Set(rows.map(r => r.indAt).filter(Boolean))].join(', ') || 'ingen øyeblikksbilder ennå'}. Grensene er standardgrensene fra Master Admin; landingsplassene kan ha justert sine egne.</p>` : `<div class="empty"><p>${u.loading ? 'Henter …' : 'Ingen landingsplasser.'}</p></div>`}</section>`;
+    </tbody></table></div><p class="p-3 text-xs text-muted">Indikatorene er fra ${[...new Set(rows.map(r => r.indAt).filter(Boolean))].join(', ') || 'ingen øyeblikksbilder ennå'}. Grensene er standardgrensene fra Driftsadministrator; landingsplassene kan ha justert sine egne.</p>` : `<div class="empty"><p>${u.loading ? 'Henter …' : 'Ingen landingsplasser.'}</p></div>`}</section>`;
 }
 
 /* ===== Admin: Innstillinger ===== */
@@ -1372,7 +1379,7 @@ async function kundeDriftKjor(f, tekst) {
   const u = S.ui.settings; u.driftBusy = tekst; u.driftRes = null; renderMain();
   try { const r = await Api.call(f); u.drift = r; u.driftRes = r.resultat || []; } catch (e) { Toast.err(dbMsg(e)); } finally { u.driftBusy = null; renderMain(); }
 }
-/* 1.29.0: Drift av kunder. Vises bare for Master Admin i testmiljøet når det finnes kunder med egen database.
+/* 1.29.0: Drift av kunder. Vises bare for Driftsadministrator i testmiljøet når det finnes kunder med egen database.
    Bare driftsdata: versjon, siste kopi og feil. Ingen kundedata. */
 function kundeDriftKort(u) {
   if (u.drift == null && !u.driftLoading) { u.driftLoading = true; Api.call('kundeDrift').then(r => { u.drift = r; }).catch(() => { u.drift = { aktiv: false }; }).finally(() => { u.driftLoading = false; if (S.view === 'innstillinger') renderMain(); }); }
@@ -1404,7 +1411,7 @@ function viewSettings() {
       : `<div class="flex flex-wrap gap-2"><button class="btn btn-danger" data-act="testdataAsk">Slett testdataene …</button><button class="btn" data-act="testdataKeep">Behold dataene</button></div>`}
   </section>` : ''}${u.tdDone ? `<div class="card p-4 mb-4 text-sm" style="color:rgb(var(--ok))">${esc(u.tdDone)}</div>` : ''}
   ${kundeDriftKort(u)}
-  ${head('Master Admin', 'Sikkerhetskopi og lagring', 'Portalen lagrer alt i databasen på serveren. Opplastede filer ligger i en egen mappe utenfor den offentlige delen av nettstedet.', `<span class="chip-plain">${esc(VER)}</span>`)}
+  ${head('Driftsadministrator', 'Sikkerhetskopi og lagring', 'Portalen lagrer alt i databasen på serveren. Opplastede filer ligger i en egen mappe utenfor den offentlige delen av nettstedet.', `<span class="chip-plain">${esc(VER)}</span>`)}
   <section class="card p-5 mb-4 flex flex-col gap-2 min-w-0" id="bslCard"><h2 class="h-display text-xl">Nasjonal godkjenning (BSL)</h2>
     <p class="text-sm leading-relaxed">${bslOn() ? 'Slått på. Landingsplasser kan registreres med «Nasjonal godkjenning (BSL)» i landingsplassregisteret.' : 'Slått av. Slå på for å registrere plasser med nasjonal godkjenning.'} Kravregisteret for BSL er kontrollert mot ordrett tekst og godkjent av systemeier 11.12.2026.</p>
     <p class="text-xs text-muted">Gå ikke tilbake til en eldre versjon etter at en BSL-plass er opprettet. Eldre versjoner viser plassen uten innhold. BSL kan bare slås av når ingen plass har BSL.</p>
@@ -1469,10 +1476,10 @@ async function loadUsers() {
   catch (e) { u.error = dbMsg(e); }
   finally { u.loading = false; if (S.view === 'brukere') renderMain(); }
 }
-const ROLE_LABEL = { admin: 'Master Admin', sm: 'Lokal administrator (utgått)', mgmt: 'Ledelse', user: 'Bruker', reader: 'Lesetilgang' };
+const ROLE_LABEL = { admin: 'Driftsadministrator', topadm: 'Top-administrator', sm: 'Lokal administrator (utgått)', mgmt: 'Ledelse', user: 'Bruker', reader: 'Lesetilgang' };
 /* ledelsesfunksjonene kan bare gis til Landingsplassledelse (og lokal administrator, som normalt er Safety Manager). */
 const FUNC_ROLES = ['mgmt'];
-const ROLE_DESC = { admin: 'Systemeier og Master Admin: landingsplassregister, brukere, sentrale innstillinger for SMS og sikkerhetskopi. Endrer ikke SMS på landingsplassene.', mgmt: 'Ledelse: Safety Manager, landingsplassjef, ansvarlig leder og CMM. Settes automatisk når en ledelsesfunksjon velges.', user: 'Vanlig bruker på landingsplassen: Min oversikt, rapporter, oppgaver og kontroller. Avdelingsleder og roller settes under Avdelinger og roller.', reader: 'Kan lese, men ikke endre.' };
+const ROLE_DESC = { admin: 'Driftsadministrator i EitlandGruppen: landingsplassregister, kunder, brukere, sentrale innstillinger for SMS og sikkerhetskopi. Ser ikke innholdet på landingsplassene.', topadm: 'Kundens øverste administrator: brukere, funksjonen Administrator og rollene på alle kundens landingsplasser. Ser ikke innholdet på landingsplassene.', mgmt: 'Ledelse: Safety Manager, landingsplassjef, ansvarlig leder og CMM. Settes automatisk når en ledelsesfunksjon velges.', user: 'Vanlig bruker på landingsplassen: Min oversikt, rapporter, oppgaver og kontroller. Avdelingsleder og roller settes under Avdelinger og roller.', reader: 'Kan lese, men ikke endre.' };
 const AUDIT_LABEL = { login: 'Logget inn', 'login.failed': 'Mislykket innlogging', put: 'Lagret', bulk_put: 'Lagret flere', delete: 'Slettet', 'codes.reserve': 'Reserverte kravkoder', clear_all: 'Tømte databasen', 'user.update': 'Endret bruker', 'user.create': 'Opprettet bruker', 'user.delete': 'Slettet bruker', 'user.bootstrap': 'Første administrator opprettet', 'password.change': 'Byttet passord', 'password.reset': 'Nytt midlertidig passord', 'compliance.set': 'Compliance-vurdering' };
 /* Funksjoner (nominerte roller) for Safety Manager og landingsplassbrukere. */
 /* Avdeling og roller ligger i SMS-registeret for hver landingsplass (depts). Brukerskjemaet leser dem og skriver medlemskap og roller dit. */
@@ -1482,9 +1489,9 @@ const UserOrg = {
   depts: {}, roles: {}, loading: false, loaded: false,
   async load(force) {
     if (this.loading) return; if (!force && Object.keys(this.depts).length) return; this.loading = true; const out = {};
-    /* Master Admin leser ikke SMS-registrene. Avdeling settes av Safety Manager på landingsplassen. */
+    /* Driftsadministrator leser ikke SMS-registrene. Avdeling settes av Safety Manager på landingsplassen. */
     const rl = {};
-    if (!S.role.canAdmin) for (const a of airportList()) { try { const d = await Store.modGet('sms', a.id); out[a.id] = d && Array.isArray(d.depts) ? d.depts : null; rl[a.id] = d && Array.isArray(d.roles) ? d.roles : []; } catch { out[a.id] = null; } }
+    if (!S.role.canAdmin && !isTop(ME())) for (const a of airportList()) { try { const d = await Store.modGet('sms', a.id); out[a.id] = d && Array.isArray(d.depts) ? d.depts : null; rl[a.id] = d && Array.isArray(d.roles) ? d.roles : []; } catch { out[a.id] = null; } }
     this.depts = out; this.roles = rl; this.loaded = true; this.loading = false; if (S.view === 'brukere') renderMain();
   },
   of(uid, aid) { const L = this.depts[aid]; if (!L) return null; const d = L.find(x => (x.members || []).includes(uid) || x.leader === uid || x.deputy === uid); if (!d) return null;
@@ -1596,7 +1603,7 @@ function airportToggles(selected, act, extra) {
 }
 /* Roller per landingsplass (K2): ett sett funksjoner for hver plass brukeren har tilgang til. */
 const funcsAtOf = x => Object.fromEntries((x.airportIds || []).map(a => [a, [...funcsOn(x, a)]]));
-const userDraft = x => ({ role: x.role, airportIds: [...x.airportIds], funcsAt: funcsAtOf(x), henvisning: '' });
+const userDraft = x => ({ role: x.role, airportIds: [...x.airportIds], funcsAt: funcsAtOf(x), henvisning: '', kunde: x.kunde || '' });
 const anyFuncs = fa => Object.values(fa || {}).some(f => (f || []).length);
 function funcsPerAirport(d, act, extra, canA) {
   const aids = (d.airportIds || []).filter(a => !canA || canA(a));
@@ -1608,9 +1615,12 @@ function funcsText(x) { return (x.airportIds || []).map(a => { const f = funcsOn
 function henvField(d, id, orig) {
   const ny = Object.entries(d.funcsAt || {}).some(([a, f]) => (f || []).some(k => !funcsOn(orig || {}, a).includes(k)));
   if (!ny) return '';
+  return henvInput(d, id);
+}
+function henvInput(d, id) {
   return `<label class="label mt-2" for="henv-${esc(id)}">Henvisning til dokumentet rollen er utpekt i</label><input id="henv-${esc(id)}" class="input" data-change="userHenv" data-id="${esc(id)}" value="${esc(d.henvisning || '')}" placeholder="f.eks. Flyplassmanual kap. 1.3">`;
 }
-/* Loggen: hvem som gjorde hva. Master Admin ser alt under Generelt → Logg; lokal administrator ser loggen for sine brukere under Brukere og organisasjon. */
+/* Loggen: hvem som gjorde hva. Driftsadministrator ser alt under Generelt → Logg; lokal administrator ser loggen for sine brukere under Brukere og organisasjon. */
 function auditSection(u) {
   /* forklaring og filter på bruker og type hendelse. */
   const f = S.ui.audit || (S.ui.audit = { user: '', action: '' }), all = u.audit || [];
@@ -1624,28 +1634,30 @@ function auditSection(u) {
 function viewLogg() {
   const u = S.ui.users;
   if (!u.list && !u.loading && !u.error) setTimeout(loadUsers, 0);
-  return `${head('Master Admin', 'Logg', 'Hvem som gjorde hva i portalen: innlogginger, brukere, landingsplasser, innstillinger og endringer i modulene.', '<button class="btn" data-act="usersReload">Oppdater</button>')}${auditSection(u)}`;
+  return `${head('Driftsadministrator', 'Logg', 'Hvem som gjorde hva i portalen: innlogginger, brukere, landingsplasser, innstillinger og endringer i modulene.', '<button class="btn" data-act="usersReload">Oppdater</button>')}${auditSection(u)}`;
 }
 /* Brukere og organisasjon: fire faner. Brukere (opprette én eller flere, tilgang, funksjoner, deaktivere og slette flere), Avdelinger og roller (SMS-registeret
    for landingsplassen, vises i SMS-rammen), Innstillinger for landingsplassen (indikatorgrenser og egne indikatorer) og Logg. */
 const USERS_TABS = [['brukere', 'Brukere'], ['avd', 'Avdelinger og roller'], ['innst', 'Innstillinger'], ['forslag', 'Forslag']];
-const usersTab = () => { const t = S.ui.users.tab || (canUsersFull() ? 'brukere' : 'avd'); return canUsersFull() || t === 'avd' ? t : 'avd'; };
+const usersTab = () => { if (isTop(ME())) return 'brukere'; const t = S.ui.users.tab || (canUsersFull() ? 'brukere' : 'avd'); return canUsersFull() || t === 'avd' ? t : 'avd'; };
 /* Landingsplassen fanene Avdelinger og Innstillinger gjelder: lokal administrator har normalt én. */
 function orgAirport() { const u = S.ui.users, as = airportList(); if (u.orgAid && as.some(a => a.id === u.orgAid)) return as.find(a => a.id === u.orgAid); return as[0] || null; }
 function usersHead() {
   const isAdm = S.role.canAdmin, u = S.ui.users, f = u.form, local = true, tab = usersTab(), as = airportList(), ap = orgAirport();
+  const top = isTop(ME());
   const lede = isAdm ? 'Brukere, tilgang og ledelsesfunksjoner for alle landingsplasser. Avdelinger, roller og innstillinger settes per landingsplass.'
+    : top ? 'Brukere, tilgang og roller på alle kundens landingsplasser. Avdelinger og innstillingene for SMS settes av Administrator på hver plass.'
     : canUsersFull() ? 'Her setter Administrator opp organisasjonen: brukere med tilgang og roller, avdelinger med ledere, stedfortredere og fagområder, og innstillingene for landingsplassen.' : 'Her oppretter du brukere i din avdeling, setter stedfortreder og gir rollene i avdelingen. Resten gjøres av Safety Manager.';
   const right = tab === 'brukere' ? `${local && !f && !u.rows ? '<button class="btn btn-primary" data-act="userNew">Ny bruker</button><button class="btn" data-act="userRowsStart">Flere brukere</button>' : ''}<button class="btn" data-act="usersReload">Oppdater</button>`
     : (tab === 'avd' || tab === 'innst') && as.length > 1 ? `<label class="sr-only" for="orgAidSel">Landingsplass</label><select id="orgAidSel" class="select !w-auto font-semibold" data-change="orgAid">${as.map(a => `<option value="${esc(a.id)}" ${ap && a.id === ap.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>` : '';
-  return `${head(isAdm ? 'Master Admin' : canUsersFull() ? 'Administrator' : 'Avdelingsleder', 'Brukere og organisasjon', lede, right)}
-  ${(() => { const ap0 = orgAirport(); return ap0 && canUsersFull() ? setupSection(ap0, ModCache.get(ap0)) : ''; })()}
-  <div class="seg seg-plain" role="tablist" aria-label="Brukere og organisasjon">${USERS_TABS.filter(([k]) => canUsersFull() || k === 'avd').map(([k, l]) => `<button type="button" role="tab" aria-pressed="${tab === k}" aria-selected="${tab === k}" data-act="usersTab" data-v="${k}">${l}${k === 'forslag' && fbWaiting() ? ` <span class="nav-count tabnum">${fbWaiting()}</span>` : ''}</button>`).join('')}</div>`;
+  return `${head(isAdm ? 'Driftsadministrator' : top ? 'Top-administrator' : canUsersFull() ? 'Administrator' : 'Avdelingsleder', 'Brukere og organisasjon', lede, right)}
+  ${(() => { const ap0 = orgAirport(); return ap0 && canUsersFull() && !top ? setupSection(ap0, ModCache.get(ap0)) : ''; })()}
+  ${top ? '' : `<div class="seg seg-plain" role="tablist" aria-label="Brukere og organisasjon">${USERS_TABS.filter(([k]) => canUsersFull() || k === 'avd').map(([k, l]) => `<button type="button" role="tab" aria-pressed="${tab === k}" aria-selected="${tab === k}" data-act="usersTab" data-v="${k}">${l}${k === 'forslag' && fbWaiting() ? ` <span class="nav-count tabnum">${fbWaiting()}</span>` : ''}</button>`).join('')}</div>`}`;
 }
 /* Nettversjonen: brukeren logger inn med e-post. */
 const UNL = () => 'E-post';
 const USERNAME_RX = { test: s => /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(String(s)) && String(s).length <= 190 };
-/* «Full SMS-meny» på brukerraden: fases ut (rollemodellen steg 2). Før satt av Safety Manager, med valgfri fra–til. Gjelder landingsplassbrukere og ledelsen, ikke Master Admin eller lesetilgang. */
+/* «Full SMS-meny» på brukerraden: fases ut (rollemodellen steg 2). Før satt av Safety Manager, med valgfri fra–til. Gjelder landingsplassbrukere og ledelsen, ikke Driftsadministrator eller lesetilgang. */
 function fullLine(x) {
   if (!['user', 'mgmt'].includes(x.role)) return '';
   const me = ME() || {}, can = canUsersFull() && x.id !== me.id, f = x.full || {}, on = hasFull(x);
@@ -1654,25 +1666,32 @@ function fullLine(x) {
   if (!f.on) return '';
   return `<div class="flex flex-wrap items-center gap-2 text-xs mt-1"><span class="chip tone-warn">Full SMS-meny fases ut</span>${f.to ? `<span class="text-muted">til ${esc(fmtDate(f.to))}</span>` : ''}${on ? '' : '<span class="chip tone-na">ikke aktiv nå</span>'}<button type="button" class="btn btn-sm" data-act="userFullOff" data-id="${esc(x.id)}">Fjern Full SMS-meny</button></div>`;
 }
+/* 1.115.0: kunden en Top-administrator hører til. Bare Driftsadministrator velger den. */
+function kundeSelect(val, act, extra) {
+  const l = (S.ui.kunder || {}).list || [];
+  return `<select class="select" data-change="${act}" ${extra} aria-label="Kunde"><option value="">Velg kunde</option>${l.map(k => `<option value="${esc(k.id)}" ${k.id === val ? 'selected' : ''}>${esc(k.navn)}</option>`).join('')}</select>`;
+}
 function viewUsers() {
   const u = S.ui.users, local = u.authMode === 'local', tab = usersTab();
   if (!u.list && !u.loading && !u.error) setTimeout(loadUsers, 0);
-  if (!S.ui.feedback.at && !S.ui.feedback.loading && Store.b && Store.b.feedbackList) setTimeout(loadFeedback, 0);
-  if (!UserOrg.loaded && !UserOrg.loading) setTimeout(() => UserOrg.load(), 0);
+  const topV = isTop(ME());
+  if (!topV && !S.ui.feedback.at && !S.ui.feedback.loading && Store.b && Store.b.feedbackList) setTimeout(loadFeedback, 0);
+  if (!topV && !UserOrg.loaded && !UserOrg.loading) setTimeout(() => UserOrg.load(), 0);
+  if ((S.role.canAdmin || topV) && (!S.ui.kunder || (!S.ui.kunder.list && !S.ui.kunder.loading))) setTimeout(loadKunder, 0);
   /* avdelingsleder: listen hentes på nytt når organisasjonen er lastet, så egen avdeling vises. */
   if (UserOrg.loaded && u.list && u.list.length <= 1 && !u.reloaded && !S.role.canAdmin && isLeader(ME())) { u.reloaded = true; setTimeout(loadUsers, 0); }
   const auditTable = () => auditSection(u);
   if (tab === 'forslag') return usersHead() + viewFeedback(true);
   const f = u.form, sc = u.secret, isAdm = S.role.canAdmin, roles = UserScope.roles(ME()), me = ME() || {};
   /* to nivåer (rollemodellen 1.111.0). Administrator (smFull): alt. Avdelingsleder: egen avdeling, under Avdelinger og roller. */
-  const smFull = canUsersFull(), orgWide = smFull, ap0u = !isAdm && orgAirport(), myDepts = !orgWide && ap0u ? ledDeptsOf(me, ap0u.id) : null;
+  const smFull = canUsersFull(), orgWide = smFull && !topV, ap0u = !isAdm && !topV && orgAirport(), myDepts = !orgWide && ap0u ? ledDeptsOf(me, ap0u.id) : null;
   const status = x => x.disabled ? '<span class="chip tone-na">Deaktivert</span>' : x.lockedUntil > Date.now() ? '<span class="chip tone-bad">Låst etter feil passord</span>' : x.mustChange ? '<span class="chip tone-warn">Må bytte passord</span>' : '<span class="chip tone-ok">Aktiv</span>';
   u.picked = u.picked || [];
-  /* brukerne grupperes etter avdeling med ledelsen øverst, og kan søkes i. Master Admin (alle landingsplasser) ser den flate listen. */
-  const q = (u.q || '').trim().toLowerCase(), ap0 = !isAdm && orgAirport(), grpOf = x => { if (!ap0) return ''; if (x.role === 'admin') return 'Master Admin'; if (x.role === 'mgmt' || x.role === 'sm' || funcsOn(x, ap0.id).length) return 'Landingsplassledelse'; const o = UserOrg.of(x.id, ap0.id); return o ? o.name : 'Uten avdeling'; };
+  /* brukerne grupperes etter avdeling med ledelsen øverst, og kan søkes i. Driftsadministrator (alle landingsplasser) ser den flate listen. */
+  const q = (u.q || '').trim().toLowerCase(), ap0 = !isAdm && !topV && orgAirport(), grpOf = x => { if (!ap0) return ''; if (x.role === 'admin') return 'Driftsadministrator'; if (x.role === 'mgmt' || x.role === 'sm' || funcsOn(x, ap0.id).length) return 'Landingsplassledelse'; const o = UserOrg.of(x.id, ap0.id); return o ? o.name : 'Uten avdeling'; };
   const inMine = x => !myDepts || x.id === me.id || myDepts.some(d => (d.members || []).includes(x.id) || d.leader === x.id || d.deputy === x.id || (d.duties || []).some(dd => (dd.holders || []).includes(x.id)));
   const listed = (u.list || []).filter(x => inMine(x) && (!q || [x.name, x.username, x.email, ROLE_LABEL[x.role], grpOf(x)].some(v => String(v || '').toLowerCase().includes(q))));
-  const order = g => g === 'Landingsplassledelse' ? '0' : g === 'Uten avdeling' ? '2' : g === 'Master Admin' ? '3' : '1' + g;
+  const order = g => g === 'Landingsplassledelse' ? '0' : g === 'Uten avdeling' ? '2' : g === 'Driftsadministrator' ? '3' : '1' + g;
   const sorted = ap0 ? [...listed].sort((a, b) => order(grpOf(a)).localeCompare(order(grpOf(b)), 'nb') || String(a.name || a.username).localeCompare(String(b.name || b.username), 'nb')) : listed;
   let lastG = null;
   const rows = sorted.map(x => {
@@ -1680,13 +1699,13 @@ function viewUsers() {
     const d = u.drafts[x.id] || userDraft(x); const dirty = !!u.drafts[x.id], isMe = x.id === me.id, locked = (isMe && !isAdm) || !smFull;
     return `${gh}<tr class="${x.disabled ? 'is-muted' : ''}"><td class="w-4">${isMe || !smFull ? '' : `<input type="checkbox" data-change="userPick" data-id="${esc(x.id)}" ${u.picked.includes(x.id) ? 'checked' : ''} aria-label="Velg ${esc(x.name || x.username)}">`}</td><td class="min-w-[14rem]"><div class="font-semibold">${esc(x.name || x.username || x.email)}</div><div class="text-xs text-muted">${x.username ? UNL() + ': <b class="font-mono">' + esc(x.username) + '</b>' : esc(x.email || '')}${isMe ? ' · deg' : ''}</div><div class="mt-1">${status(x)}</div>${UserOrg.summary(x)}${UserOrg.picker(x, orgWide && local && !(isMe && !isAdm))}${fullLine(x)}<div class="text-xs text-muted mt-1">${x.lastLogin ? 'Sist innlogget ' + fmtDate(x.lastLogin) : 'Har ikke logget inn ennå'}</div></td>
       <td style="min-width:10rem">${locked ? `<span class="text-sm">${esc(ROLE_LABEL[x.role] || x.role)}</span>` : `<select class="select" data-change="userRole" data-id="${esc(x.id)}" aria-label="Tilgang for ${esc(x.username || x.email || x.name)}">${roles.filter(k => k !== 'mgmt' || d.role === 'mgmt' || anyFuncs(d.funcsAt)).map(k => `<option value="${k}" ${d.role === k ? 'selected' : ''}>${ROLE_LABEL[k]}</option>`).join('')}</select>`}</td>
-      <td class="min-w-[16rem]">${d.role === 'admin' ? '<span class="text-sm text-muted">Har tilgang til alle landingsplasser</span>' : locked ? `<span class="text-sm">${esc(x.airportIds.map(a => (S.data.airports[a] || {}).name || a).join(', ') || '–')}${funcsText(x) ? ' · ' + esc(funcsText(x)) : ''}</span>${isMe && isSmUser(me) && d.role === 'mgmt' ? funcsPerAirport(d, 'userFunc', `data-id="${esc(x.id)}"`, a => isSmUser(me, a)) + henvField(d, x.id, x) + '<p class="text-xs text-muted mt-1">Tilgang og landingsplasser endres av Master Admin.</p>' : ''}` : airportToggles(d.airportIds, 'userAirport', `data-id="${esc(x.id)}"`) + (['user', 'mgmt'].includes(d.role) ? funcsPerAirport(d, 'userFunc', `data-id="${esc(x.id)}"`, isAdm ? null : a => isUserAdm(me, a)) + henvField(d, x.id, x) : '')}</td>
+      <td class="min-w-[16rem]">${d.role === 'admin' ? '<span class="text-sm text-muted">Har tilgang til alle landingsplasser</span>' : d.role === 'topadm' ? (isAdm && !locked ? kundeSelect(d.kunde, 'userKunde', `data-id="${esc(x.id)}"`) : `<span class="text-sm">Kunde: ${esc(kundeNavn(x.kunde))}. Brukere og roller på alle kundens landingsplasser.</span>`) + (isAdm && !locked && d.role !== x.role ? henvInput(d, x.id) : '') : locked ? `<span class="text-sm">${esc(x.airportIds.map(a => (S.data.airports[a] || {}).name || a).join(', ') || '–')}${funcsText(x) ? ' · ' + esc(funcsText(x)) : ''}</span>${isMe && isSmUser(me) && d.role === 'mgmt' ? funcsPerAirport(d, 'userFunc', `data-id="${esc(x.id)}"`, a => isSmUser(me, a)) + henvField(d, x.id, x) + '<p class="text-xs text-muted mt-1">Tilgang og landingsplasser endres av Driftsadministrator.</p>' : ''}` : airportToggles(d.airportIds, 'userAirport', `data-id="${esc(x.id)}"`) + (['user', 'mgmt'].includes(d.role) ? funcsPerAirport(d, 'userFunc', `data-id="${esc(x.id)}"`, isAdm ? null : a => isUserAdm(me, a)) + henvField(d, x.id, x) : '')}</td>
       <td class="min-w-[11rem]">${dirty ? `<div class="flex gap-1.5"><button class="btn btn-sm btn-primary" data-act="userSave" data-id="${esc(x.id)}">Lagre</button><button class="btn btn-sm" data-act="userReset" data-id="${esc(x.id)}">Angre</button></div>`
         : u.confirmAnon === x.id ? `<div class="flex flex-col gap-1.5"><span class="text-sm">Anonymisere ${esc(x.name || x.username)}? Navnet og e-posten byttes ut med «Tidligere ansatt» i saker, tiltak, dokumenter og samsvar på alle landingsplasser. Sakene blir liggende. Det tas en sikkerhetskopi først. Dette kan ikke angres i portalen.</span><span class="text-xs text-muted">Opplæring, kompetanse og kjøretillatelser skal kunne knyttes til personen i minst fire år etter at arbeidsforholdet sluttet (EASA: ADR.OR.D.035(d)(5) og (7)). Vent med å anonymisere til tiden er ute, eller til området er revidert av myndigheten.</span><label class="text-xs" for="anon-${esc(x.id)}">Skriv ANONYMISER for å bekrefte</label><input id="anon-${esc(x.id)}" class="input font-mono" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="flex gap-1.5"><button class="btn btn-sm btn-danger-solid" data-act="userAnon" data-id="${esc(x.id)}">Anonymiser brukeren</button><button class="btn btn-sm" data-act="userAnonCancel">Avbryt</button></div></div>`
         : u.confirmDel === x.id ? `<div class="flex flex-col gap-1.5"><span class="text-sm">Slette ${esc(x.username || x.name)} for godt? Loggen beholdes, men brukeren forsvinner fra avdelinger og roller. Navnet blir stående i sakene. Anonymiser i stedet når en person har sluttet.</span><div class="flex gap-1.5"><button class="btn btn-sm btn-danger-solid" data-act="userDelete" data-id="${esc(x.id)}">Ja, slett</button><button class="btn btn-sm" data-act="userCancelDel">Avbryt</button></div></div>`
         : `<div class="flex flex-wrap gap-1.5">${SERVER && smFull && (!isMe || isAdm) ? `<button class="btn btn-sm" data-act="identityOpen" data-id="${esc(x.id)}">Endre navn og e-post</button>` : ''}${x.local && !isMe && smFull ? `<button class="btn btn-sm" data-act="userResetPw" data-id="${esc(x.id)}">Lag nytt passord</button>` : ''}${x.totp && !isMe && smFull ? `<button class="btn btn-sm" data-act="userResetTotp" data-id="${esc(x.id)}">Nullstill tofaktor</button>` : ''}${SERVER && smFull && !isMe ? `<button class="btn btn-sm" data-act="personData" data-id="${esc(x.id)}">Hent personopplysninger</button>` : ''}${SERVER && smFull && !isMe && x.disabled && !x.owner && x.name !== 'Tidligere ansatt' ? `<button class="btn btn-sm" data-act="userAnonAsk" data-id="${esc(x.id)}">Anonymiser</button>` : ''}${isMe || !smFull ? '' : `<button class="btn btn-sm" data-act="userToggle" data-id="${esc(x.id)}">${x.disabled ? 'Aktiver' : 'Deaktiver'}</button><button class="btn btn-sm btn-danger" data-act="userAskDel" data-id="${esc(x.id)}">Slett</button>`}</div>`}</td></tr>`;
   }).join('');
-  const own = isAdm ? airportList() : airportList().filter(a => (me.airportIds || []).includes(a.id));
+  const own = isAdm ? airportList() : airportList().filter(a => myAids(me).includes(a.id));
   const form = f ? `<section class="card p-5 flex flex-col gap-3 min-w-0">
     <h2 class="h-display text-xl">Ny bruker</h2>
     <div class="grid gap-3 sm:grid-cols-2">
@@ -1694,7 +1713,7 @@ function viewUsers() {
       <div><label class="label" for="nuName">Navn</label><input id="nuName" class="input" data-bind="ui.users.form.name" value="${esc(f.name)}" placeholder="Ola Nordmann"></div>
     </div>
     <fieldset><legend class="label">Tilgang</legend><div class="grid gap-2 sm:grid-cols-2 ${roles.length > 3 ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}">${roles.filter(k => k !== 'mgmt').map(k => [k, ROLE_LABEL[k]]).map(([k, l]) => `<label class="radio-card"><input type="radio" name="nuRole" value="${k}" data-bind="ui.users.form.role" data-change="userFormRole" ${f.role === k ? 'checked' : ''}><span><span class="font-semibold text-sm">${l}</span><span class="block text-xs text-muted mt-0.5">${ROLE_DESC[k]}</span></span></label>`).join('')}</div></fieldset>
-    ${f.role === 'admin' ? '' : `<fieldset><legend class="label">Landingsplasser (velg én eller flere${isAdm ? '' : ' av dine'})</legend>${airportToggles(f.airportIds, 'userNewAirport', '')}${roles.includes('mgmt') && f.role !== 'reader' ? funcsPerAirport(f, 'userNewFunc', '', isAdm ? null : a => isUserAdm(me, a)) + henvField(f, 'ny', null) + '<p class="text-xs text-muted mt-1">Velges en ledelsesfunksjon, får brukeren tilgangen Landingsplassledelse på den plassen.</p>' : ''}</fieldset>${f.role === 'reader' ? '' : UserOrg.formBlock(f)}`}
+    ${f.role === 'admin' ? '' : f.role === 'topadm' ? `<fieldset><legend class="label">Kunden Top-administratoren hører til</legend>${kundeSelect(f.kunde, 'userNewKunde', '')}<label class="label mt-2" for="henv-ny">Henvisning til bestillingen eller utnevnelsen</label><input id="henv-ny" class="input" data-bind="ui.users.form.henvisning" value="${esc(f.henvisning || '')}" placeholder="f.eks. Kundens bestilling 2026-02"></fieldset>` : `<fieldset><legend class="label">Landingsplasser (velg én eller flere${isAdm ? '' : topV ? ' av kundens' : ' av dine'})</legend>${airportToggles(f.airportIds, 'userNewAirport', '')}${roles.includes('mgmt') && f.role !== 'reader' ? funcsPerAirport(f, 'userNewFunc', '', isAdm ? null : a => isUserAdm(me, a)) + henvField(f, 'ny', null) + '<p class="text-xs text-muted mt-1">Velges en ledelsesfunksjon, får brukeren tilgangen Landingsplassledelse på den plassen.</p>' : ''}</fieldset>${f.role === 'reader' ? '' : UserOrg.formBlock(f)}`}
     <p class="text-xs text-muted">Brukeren får et midlertidig passord som vises én gang etter at du har trykket «Opprett». Gi det til brukeren på en sikker måte. Passordet må byttes ved første innlogging (minst ${u.minLength || 12} tegn).</p>
     <div class="flex gap-2"><button class="btn btn-primary" data-act="userCreate">Opprett bruker</button><button class="btn" data-act="userNewCancel">Avbryt</button></div>
   </section>` : '';
@@ -1735,7 +1754,7 @@ function viewUsers() {
   const bulk = !smFull ? '' : `<div class="p-3 flex flex-wrap items-center gap-2 divider"><span class="text-sm">${nP ? `<b>${nP}</b> valgt` : 'Kryss av brukere for å deaktivere, aktivere eller slette flere samtidig'}</span><button class="btn btn-sm" data-act="userBulk" data-v="off" ${dis}>Deaktiver valgte</button><button class="btn btn-sm" data-act="userBulk" data-v="on" ${dis}>Aktiver valgte</button>${u.confirmBulk && nP ? `<span class="text-sm">Slette ${nP} brukere for godt?</span><button class="btn btn-sm btn-danger-solid" data-act="userBulk" data-v="del">Ja, slett</button><button class="btn btn-sm" data-act="userBulkCancel">Avbryt</button>` : `<button class="btn btn-sm btn-danger" data-act="userBulkAsk" ${dis}>Slett valgte …</button>`}${nP ? '<button class="btn btn-sm btn-ghost" data-act="userPickNone">Fjern valg</button>' : ''}</div>`;
   const search = `<div class="p-3 flex items-center gap-2 divider"><input class="input" style="max-width:320px" data-input="usersSearch" value="${esc(u.q || '')}" placeholder="Søk på navn, ${UNL().toLowerCase()} eller avdeling" aria-label="Søk i brukerlisten"><span class="text-xs text-muted">${listed.length} av ${(u.list || []).length}</span></div>`;
   const usersTable = () => `<section class="card min-w-0">${search}${u.error ? `<div class="empty"><h3>Kunne ikke hente brukere</h3><p>${esc(u.error)}</p></div>` : !u.list ? '<div class="empty"><p>Henter brukere …</p></div>' : `<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="w-4"><span class="sr-only">Velg</span></th><th>Bruker</th><th class="w-[190px]">Tilgang</th><th>Landingsplasser og ledelsesfunksjon</th><th class="w-[180px]"><span class="sr-only">Handlinger</span></th></tr></thead><tbody>${rows}</tbody></table></div>${bulk}`}</section>`;
-  const warn = isAdm && local && u.list && u.list.filter(x => x.role === 'admin' && !x.disabled).length < 2 ? '<section class="card p-4 text-sm" style="border-color:rgb(var(--warn))"><b>Bare én Master Admin.</b> Opprett minst én Master Admin til. Hvis den eneste Master Admin glemmer passordet, kan ingen gi nytt passord.</section>' : '';
+  const warn = isAdm && local && u.list && u.list.filter(x => x.role === 'admin' && !x.disabled).length < 2 ? '<section class="card p-4 text-sm" style="border-color:rgb(var(--warn))"><b>Bare én Driftsadministrator.</b> Opprett minst én Driftsadministrator til. Hvis den eneste Driftsadministrator glemmer passordet, kan ingen gi nytt passord.</section>' : '';
   /* lokal administrator ser loggen nederst under Brukere; fanen Logg er borte. */
   const logBelow = !isAdm ? `<div class="mt-4">${auditSection(u)}</div>` : '';
   /* Rollemodellen steg 2 (Liam 14.12.2026): listen over dem som fortsatt har Full SMS-meny. Administrator gir dem en rolle og fjerner den. */
@@ -1834,7 +1853,7 @@ function viewAbout() {
     <h2 class="h-display text-xl">Innhold</h2>
     <ul class="text-sm leading-relaxed" style="list-style:disc;padding-left:20px">
       <li>Militære plasser følger forskrift om militære landingsplasser (FOR-2025-11-25-2328). EASA-innhold er hentet fra Easy Access Rules for Aerodromes (EU) 139/2014. BSL-innhold er hentet fra ordrett tekst fra Lovdata. Hyppigheter fra AMC og GM; der regelverket ikke fastsetter en hyppighet, settes den lokalt.</li>
-      <li>Det som gjelder på en landingsplass, legges inn av Master Admin og Safety Manager.</li>
+      <li>Det som gjelder på en landingsplass, legges inn av Driftsadministrator og Safety Manager.</li>
     </ul>
     <h2 class="h-display text-xl mt-2">Sikkerhet</h2>
     <ul class="text-sm leading-relaxed" style="list-style:disc;padding-left:20px">
@@ -1847,7 +1866,7 @@ function viewAbout() {
     <h2 class="h-display text-xl mt-2">Faste regler</h2>
     <p class="text-sm">Reglene ligger fast i portalen og kan ikke slås av.</p>
     <ul class="text-sm leading-relaxed" style="list-style:disc;padding-left:20px">
-      <li>Master Admin og Eitland Gruppen ser ikke innholdet i meldingene. Oversikten viser bare status og antall, og tall fra 1 til 4 vises som «under 5».</li>
+      <li>Driftsadministrator og Eitland Gruppen ser ikke innholdet i meldingene. Oversikten viser bare status og antall, og tall fra 1 til 4 vises som «under 5».</li>
       <li>Navnet i en konfidensiell melding er kryptert. Bare Safety Manager og stedfortreder kan åpne det.</li>
       <li>Myndigheten får aldri navnet på den som meldte.</li>
       <li>LuBaS gir aldri klarering. Fartøysjefen avgjør.</li>
@@ -1887,8 +1906,8 @@ function go(view) { if (location.hash.slice(1) !== view) location.hash = view; e
 /* en bruker med åpne oppgaver kan ikke deaktiveres før oppgavene har fått ny eier. */
 const Reassign = {
   async collect(user) {
-    /* Master Admin får bare antall per type fra serveren, og serveren flytter oppgavene. */
-    if (S.role.canAdmin) return (await Api.call('userOpenWork', { id: user.id })).map(g => ({ aid: g.aid, name: g.name, items: g.items, count: g.count, to: '' }));
+    /* Driftsadministrator får bare antall per type fra serveren, og serveren flytter oppgavene. */
+    if (S.role.canAdmin || isTop(ME())) return (await Api.call('userOpenWork', { id: user.id })).map(g => ({ aid: g.aid, name: g.name, items: g.items, count: g.count, to: '' }));
     const ref = 'u:' + user.id, out = [], open = st => !['Fullført', 'Verifisert'].includes(st);
     for (const aid of user.airportIds || []) {
       const m = await Store.modGet('sms', aid); if (!m) continue; const a = S.data.airports[aid] || {}, items = []; /* lesefeil stopper deaktiveringen */
@@ -2016,7 +2035,7 @@ const Actions = {
   async userSecretCopy() { const sc = S.ui.users.secret; try { await navigator.clipboard.writeText(sc.pw); Toast.ok('Passordet er kopiert.'); } catch { Toast.warn('Kunne ikke kopiere automatisk. Merk teksten og kopier den.'); } },
   async userSave(el) {
     const u = S.ui.users, id = el.dataset.id, d = u.drafts[id];
-    const body = { role: d.role, airportIds: d.airportIds, funcsAt: Object.fromEntries((d.airportIds || []).map(a => [a, (d.funcsAt || {})[a] || []])), henvisning: d.henvisning || '' };
+    const body = d.role === 'topadm' ? { role: d.role, kunde: d.kunde || '', henvisning: d.henvisning || '' } : { role: d.role, airportIds: d.airportIds, funcsAt: Object.fromEntries((d.airportIds || []).map(a => [a, (d.funcsAt || {})[a] || []])), henvisning: d.henvisning || '' };
     try { const j = await UserSvc.update(id, body); await refreshStaff(); u.list = u.list.map(x => x.id === id ? j.user : x); delete u.drafts[id]; Toast.ok(`${j.user.name || j.user.email} er oppdatert.`); renderMain(); }
     catch (e) { Toast.err(dbMsg(e)); }
   },
@@ -2124,7 +2143,7 @@ const Actions = {
     const m = S.ui.modal; if (!m || m.kind !== 'feedback') return; const d = m.draft, me = ME() || {}, a = curAirport();
     const to = fbTarget(d.kind);
     const f = { id: uid('fb'), at: nowIso(), kind: d.kind || 'feil', text: d.text.trim(), page: pageLabel(), hash: location.hash, airport: a ? a.name : '', airportId: a ? a.id : '', by: me.name || me.username || '', userId: me.id || '', role: ROLE_LABEL[me.role] || me.role || '', version: VER, status: 'ny', to };
-    try { await Store.feedbackAdd(f); S.ui.modal = null; renderModal(); Toast.ok(to === 'sm' ? 'Takk! Forslaget er sendt til Safety Manager.' : 'Takk! Tilbakemeldingen er sendt til Master Admin.'); } catch (e) { Toast.err(dbMsg(e)); }
+    try { await Store.feedbackAdd(f); S.ui.modal = null; renderModal(); Toast.ok(to === 'sm' ? 'Takk! Forslaget er sendt til Safety Manager.' : 'Takk! Tilbakemeldingen er sendt til Driftsadministrator.'); } catch (e) { Toast.err(dbMsg(e)); }
   },
   feedbackFilter(el) { S.ui.feedback.filter = el.dataset.v; renderMain(); },
   feedbackHandle(el) { const f = (S.feedback || []).find(x => x.id === el.dataset.id); if (!f) return; S.ui.modal = { kind: 'feedbackHandle', id: f.id, answer: f.answer || '' }; renderModal(); setTimeout(() => { const t = $('#fbAnswer'); t && t.focus(); }, 0); },
@@ -2134,7 +2153,7 @@ const Actions = {
     if (act === 'forward' && !answer) return Toast.warn('Skriv en kort begrunnelse før du sender videre.');
     const patch = act === 'forward' ? { to: 'master', status: 'ny', forwardedAt: nowIso(), forwardedBy: me.name || me.username || '', forwardedById: me.id || '', forwardNote: answer }
       : { status: act === 'reject' ? 'avvist' : 'behandlet', doneAt: nowIso(), doneBy: me.username || '', answer };
-    try { await Store.feedbackSet(f.id, patch); Object.assign(f, patch); S.ui.modal = null; renderModal(); Toast.ok(act === 'forward' ? 'Sendt videre til Master Admin.' : act === 'reject' ? 'Forslaget er avvist.' : 'Merket som behandlet.'); renderAll(); } catch (e) { Toast.err(dbMsg(e)); }
+    try { await Store.feedbackSet(f.id, patch); Object.assign(f, patch); S.ui.modal = null; renderModal(); Toast.ok(act === 'forward' ? 'Sendt videre til Driftsadministrator.' : act === 'reject' ? 'Forslaget er avvist.' : 'Merket som behandlet.'); renderAll(); } catch (e) { Toast.err(dbMsg(e)); }
   },
   feedbackReload() { S.ui.feedback.at = 0; loadFeedback(); },
   async feedbackDone(el) { try { await Store.feedbackSet(el.dataset.id, { status: 'behandlet', doneAt: nowIso(), doneBy: (ME() || {}).username || '' }); const f = (S.feedback || []).find(x => x.id === el.dataset.id); if (f) f.status = 'behandlet'; renderAll(); } catch (e) { Toast.err(dbMsg(e)); } },
@@ -2298,6 +2317,8 @@ const Changes = {
   feedbackKind(el) { const m = S.ui.modal; if (m && m.kind === 'feedback') { m.draft.kind = el.value; renderModal(); } },
   userRole(el) { const u = S.ui.users, x = u.list.find(y => y.id === el.dataset.id); const d = u.drafts[x.id] || (u.drafts[x.id] = userDraft(x)); d.role = el.value; renderMain(); },
   userFormRole() { renderMain(); },
+  userNewKunde(el) { S.ui.users.form.kunde = el.value; },
+  userKunde(el) { const u = S.ui.users, x = u.list.find(y => y.id === el.dataset.id); const d = u.drafts[x.id] || (u.drafts[x.id] = userDraft(x)); d.kunde = el.value; renderMain(); },
   adsFilter() { renderMain(); },
   adsFile(el) { S.ui.ads.file = el.files && el.files[0] || null; },
   async userFull(el) { const x = (S.ui.users.list || []).find(y => y.id === el.dataset.id); if (!x) return; const f = { ...(x.full || {}) }; if (el.dataset.k === 'on') f.on = el.checked; else f[el.dataset.k] = el.value; try { const j = await UserSvc.update(x.id, { full: f }); S.ui.users.list = S.ui.users.list.map(y => y.id === x.id ? j.user : y); Toast.ok(f.on ? 'Full SMS-meny lagret.' : 'Full SMS-meny fjernet.'); await refreshStaff(); renderMain(); } catch (e) { Toast.err(dbMsg(e)); } },
@@ -2354,6 +2375,6 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { const b = document.querySelector('.info-btn[aria-expanded="true"]'); if (b) { infoClose(); b.focus(); return; } }
   if (e.key === 'Escape' && S.ui.modal) { S.ui.modal = null; renderModal(); }
 });
-window.addEventListener('hashchange', () => { if (!AUTHUSER) return; const h = location.hash.slice(1); if (ROUTES[h]) { if (!routeOk(h)) { location.hash = 'hub'; return; } S.view = h; window.scrollTo(0, 0); renderAll(); } });
+window.addEventListener('hashchange', () => { if (!AUTHUSER) return; const h = location.hash.slice(1); if (ROUTES[h]) { if (!routeOk(h)) { location.hash = homeView(); return; } S.view = h; window.scrollTo(0, 0); renderAll(); } });
 
 /* ---------- 13. Oppstart: web.js starter portalen (WebGate). ---------- */

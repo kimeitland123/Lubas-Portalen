@@ -324,7 +324,7 @@ final class Opplaering {
     return ['moduler' => $ut, 'krav' => (object)self::kravStatus($mods, $st, $o), 'intervall' => $o['intervall'], 'easa' => $o['easa'], 'oversikt' => self::ledelse($me, $aid) || $leder, 'styrer' => self::styrer($me, $aid)];
   }
 
-  /** Oversikten for ledelsen (alle) og avdelingsledere (egne avdelinger). Personer med tilgang til plassen, unntatt Master Admin og deaktiverte. */
+  /** Oversikten for ledelsen (alle) og avdelingsledere (egne avdelinger). Personer med tilgang til plassen, unntatt Driftsadministrator og deaktiverte. */
   public static function oversikt(array $me, string $aid): array {
     Tilgang::krevLese($me, $aid);
     $depts = SmsLager::samling($aid, 'depts'); $led = self::ledelse($me, $aid);

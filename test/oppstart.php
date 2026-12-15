@@ -1,6 +1,6 @@
 <?php
 /* Oppstartsskjema (Excel): malen, kontrollen uten lagring og opprettingen. Kjøres av test/kjor-tester.sh mot testdatabasen.
-   Argument: e-post og midlertidig passord for en Master Admin. Valgfritt tredje argument: sti der en utfylt fil lagres for kontroll i Excel/LibreOffice. */
+   Argument: e-post og midlertidig passord for en Driftsadministrator. Valgfritt tredje argument: sti der en utfylt fil lagres for kontroll i Excel/LibreOffice. */
 declare(strict_types=1);
 require __DIR__ . '/klient.php';
 require_once __DIR__ . '/../server/app/lib/oppstart.php';
@@ -106,7 +106,7 @@ $bombe .= pack('VvvvvVVv', 0x06054b50, 0, 0, 1, 1, 46 + $nl, 30 + $nl + strlen($
 [$h, $j] = $adm->raa('oppstartSjekk', ['fil' => base64_encode($bombe)]);
 T::sjekk($h === 400 && str_contains((string)$j->message, 'for stor'), 'en ZIP-bombe avvises');
 
-echo "== Bare Master Admin\n";
+echo "== Bare Driftsadministrator\n";
 $lise0 = $adm->kall('userCreate', ['b' => ['email' => 'mgmt.annen@test.no', 'name' => 'Annen Leder', 'role' => 'mgmt', 'airportIds' => ['lp-gammel'], 'funcsAt' => ['lp-gammel' => ['smgr']], 'henvisning' => 'Manual']]);
 $pwM = $lise0->tempPassword; $sm = new Klient('sm-annen'); $sm->loggInn('mgmt.annen@test.no', $pwM);
 T::nektet($sm, 'oppstartMal', null, 'Safety Manager kan ikke laste ned malen');

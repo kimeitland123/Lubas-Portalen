@@ -13,7 +13,7 @@ final class Tjenester {
         $best = felt($o, 'bestilling');
         $a = Landingsplasser::rens(kopi($o), $gammel);
         unset($a->bestilling);
-        /* K19: eksporten føres bare av serveren. Kundens bekreftelse av sletting føres av Master Admin, med hvem og når. */
+        /* K19: eksporten føres bare av serveren. Kundens bekreftelse av sletting føres av Driftsadministrator, med hvem og når. */
         unset($a->eksportert); if ($gammel && er_obj(felt($gammel, 'eksportert'))) $a->eksportert = $gammel->eksportert;
         $sb = felt($o, 'slettBekreftet'); $gsb = $gammel ? felt($gammel, 'slettBekreftet') : null; unset($a->slettBekreftet);
         if (er_obj($sb) && trim((string)felt($sb, 'ref', '')) !== '') $a->slettBekreftet = (er_obj($gsb) && (string)felt($gsb, 'ref', '') === trim((string)$sb->ref)) ? $gsb : (object)['ref' => mb_substr(trim((string)$sb->ref), 0, 300), 'at' => naa(), 'av' => $me['navn']];
@@ -77,9 +77,9 @@ final class Tjenester {
     Db::tx(function () use ($ids) { foreach ($ids as $id) { Db::q('DELETE FROM landingsplasser WHERE id=?', [$id]); Db::q('DELETE FROM tilgang WHERE landingsplass_id=?', [$id]); } });
     Logg::skriv('delete', 'airports', count($ids) === 1 ? (string)$ids[0] : null, ['count' => count($ids)], $me);
   }
-  /* Testdata fra testfasen (fase 3, Liam 11.12.2026): Master Admin kan slette landingsplassene og alt som er registrert på dem, én gang.
+  /* Testdata fra testfasen (fase 3, Liam 11.12.2026): Driftsadministrator kan slette landingsplassene og alt som er registrert på dem, én gang.
      Brukerne, de sentrale innstillingene, logoen og loggen beholdes. Journalen kan ikke slettes og blir liggende, men vises ikke. Serveren tar sikkerhetskopi først. Filene på disken blir liggende.
-     Valget er bare åpent så lenge migrasjon 3 har merket databasen. Velger Master Admin å beholde dataene, fjernes merket. */
+     Valget er bare åpent så lenge migrasjon 3 har merket databasen. Velger Driftsadministrator å beholde dataene, fjernes merket. */
   const TESTDATA_TABELLER = ['sms_register', 'sms_plass', 'sms_fortrolig', 'sms_poster', 'dokumenter', 'filer', 'mlfm_saker', 'delte_meldinger', 'samsvar', 'kultur_maaling', 'kultur_svart', 'kultur_sum', 'opplaering_kvittering', 'opplaering_oppsett', 'opplaering_lokal', 'overstyring', 'overstyring_oppsett', 'tilgang', 'roller', 'landingsplasser'];
   public static function testdataStatus(array $me): array {
     Tilgang::krevAdmin($me); $m = Sentralt::hent('testdata');
@@ -113,7 +113,7 @@ final class Tjenester {
 
   /* Safety Manager tar moduler i bruk på sin landingsplass (bare feltet mods). */
   public static function moduler(array $me, string $aid, $mods): object {
-    if (!($me['rolle'] === 'admin' || Tilgang::smAt($me, $aid) || Tilgang::adminAt($me, $aid))) nekt('Bare Master Admin, Safety Manager og Administrator tar moduler i bruk.');
+    if (!($me['rolle'] === 'admin' || Tilgang::smAt($me, $aid) || Tilgang::adminAt($me, $aid))) nekt('Bare Driftsadministrator, Safety Manager og Administrator tar moduler i bruk.');
     return Db::tx(function () use ($me, $aid, $mods) {
       $a = Landingsplasser::hent($aid); if (!$a) feil('not_found', 'Landingsplassen finnes ikke.', 404);
       $m = er_obj(felt($a, 'mods')) ? $a->mods : new stdClass(); foreach (get_object_vars(er_obj($mods) ? $mods : new stdClass()) as $k => $v) if (preg_match('/^[a-z]{2,10}$/', $k)) $m->$k = (bool)$v;
@@ -130,7 +130,7 @@ final class Tjenester {
     }
   }
 
-  /* ---------- Logo: Master Admin kan bytte LuBaS-logoen. Bare PNG, høyst 500 kB og 2000 × 2000 px. Bildet lagres på nytt med GD,
+  /* ---------- Logo: Driftsadministrator kan bytte LuBaS-logoen. Bare PNG, høyst 500 kB og 2000 × 2000 px. Bildet lagres på nytt med GD,
      slik at bare pikslene blir med. SVG tas ikke imot, fordi en SVG kan inneholde skript. Logoen er ikke hemmelig og vises på innloggingen. */
   const LOGO_MAKS = 512000, LOGO_PX = 2000;
   public static function logo(): array { $l = Sentralt::hent('logo'); $l = is_object($l) ? (array)$l : $l; return ['lys' => is_array($l) ? ($l['lys'] ?? null) : null, 'mork' => is_array($l) ? ($l['mork'] ?? null) : null]; }
@@ -286,7 +286,7 @@ final class Tjenester {
       Logg::skriv('lt.set', 'lt', $id, ['status' => felt($patch, 'status')], $me);
     });
   }
-  /* Status og tall per landingsplass. Master Admin: alle plasser, bare anonymiserte tall, ingen navn eller innhold.
+  /* Status og tall per landingsplass. Driftsadministrator: alle plasser, bare anonymiserte tall, ingen navn eller innhold.
      Andre (D7, D11): bare egne plasser, med eksakte tall og hva som venter på deg. */
   public static function sammenligning(array $me): array {
     $admin = $me['rolle'] === 'admin';
@@ -311,7 +311,7 @@ final class Tjenester {
         'status' => !(er_obj($s) && count(get_object_vars($s)) > 0) ? 'ikke' : (er_obj(felt($s, 'onboard')) && !felt($s->onboard, 'doneAt') ? 'oppsett' : 'i bruk'),
         'risikoHoy' => $g(count(array_filter((array)felt($s, 'risks', []), fn($k) => er_obj($k) && felt($k, 'status') !== 'Akseptert' && in_array(Signatur::restniva($k, $s), ['Høy', 'Intolerabel'], true)))),
         'venter' => $admin ? null : count(array_filter((array)felt($s, 'risks', []), fn($k) => er_obj($k) && felt($k, 'status') === 'Til akseptanse' && ($n = Signatur::restniva($k, $s)) && Signatur::kanAkseptere($me, (string)$id, $s, $n)))]
-        /* 1.34.0: mer å sammenligne for ledelsen på egne plasser. Master Admin får ikke disse (bare status og antall). */
+        /* 1.34.0: mer å sammenligne for ledelsen på egne plasser. Driftsadministrator får ikke disse (bare status og antall). */
         + ($admin ? [] : self::sammenligningMer((string)$id, $s, $hist));
     }
     return $out;
@@ -335,7 +335,7 @@ final class Tjenester {
       'funn' => $funn, 'svakeBarrierer' => $svake, 'kultur' => $kultur, 'hist' => array_slice($hist, -12, 12, true)];
   }
   /* ---------- Åpne oppgaver når en bruker deaktiveres (v.15) ----------
-     Master Admin får bare antall per type, aldri teksten i sakene. Oppgavene flyttes på serveren. */
+     Driftsadministrator får bare antall per type, aldri teksten i sakene. Oppgavene flyttes på serveren. */
   private static function oppgaver($reg, string $uid, ?string $til): array {
     $ref = 'u:' . $uid; $antall = []; $keys = new stdClass(); $apen = fn($st) => !in_array($st, ['Fullført', 'Verifisert'], true);
     $tell = function (string $hva, int $n = 1) use (&$antall) { $antall[$hva] = ($antall[$hva] ?? 0) + $n; };
@@ -391,7 +391,7 @@ final class Tjenester {
      Hvem som behandlet eller sendte videre, settes av serveren. */
   const FB_SM = ['to', 'status', 'answer', 'doneAt', 'doneBy', 'forwardedAt', 'forwardedBy', 'forwardedById', 'forwardNote'];
   public static function fbListe(array $me): array {
-    if (!($me['rolle'] === 'admin' || Tilgang::isSmUser($me))) nekt('Bare Master Admin og Safety Manager ser tilbakemeldingene.');
+    if (!($me['rolle'] === 'admin' || Tilgang::isSmUser($me))) nekt('Bare Driftsadministrator og Safety Manager ser tilbakemeldingene.');
     $out = [];
     foreach (Db::rader('SELECT data FROM tilbakemeldinger ORDER BY lagret_at DESC LIMIT 2000') as $r) { $x = JD($r['data']); if ($me['rolle'] === 'admin' || self::fbMin($x, $me)) $out[] = $x; }
     return $out;
@@ -405,7 +405,7 @@ final class Tjenester {
     return $x;
   }
   public static function fbSett(array $me, string $id, $patch): void {
-    if (!($me['rolle'] === 'admin' || Tilgang::isSmUser($me))) nekt('Bare Master Admin og Safety Manager behandler tilbakemeldinger.');
+    if (!($me['rolle'] === 'admin' || Tilgang::isSmUser($me))) nekt('Bare Driftsadministrator og Safety Manager behandler tilbakemeldinger.');
     Db::tx(function () use ($me, $id, $patch) {
       $r = Db::rad('SELECT data FROM tilbakemeldinger WHERE id=? FOR UPDATE', [$id]); if (!$r) return; $x = JD($r['data']);
       if ($me['rolle'] !== 'admin' && !self::fbMin($x, $me)) nekt('Forslaget gjelder ikke din landingsplass.');
@@ -534,7 +534,7 @@ final class Varsel {
 /* Personvern (grunnlaget 6.8, gjennomgang 1.22.0). Kunden er behandlingsansvarlig, EitlandGruppen er databehandler.
    - mineData: hver bruker laster ned det portalen har om seg selv: kontoen, tilgangen, loggen over egne handlinger, og postene på egne
      landingsplasser der brukeren er nevnt (slik brukeren selv ser dem, så fortrolige felt følger de vanlige reglene).
-   - person: Master Admin og Safety Manager henter alt om én person for å svare på en forespørsel om innsyn. Master Admin får konto,
+   - person: Driftsadministrator og Safety Manager henter alt om én person for å svare på en forespørsel om innsyn. Driftsadministrator får konto,
      tilgang og logg, men aldri innhold fra plassene. Safety Manager får kontoen og postene på plassene der hen er Safety Manager.
    - anonymiser: når en person har sluttet og er deaktivert, byttes navn og e-post ut med «Tidligere ansatt» i alle registrene.
      Sakene, tiltakene og historikken blir liggende. Journalen og loggen kan ikke endres (bevis), og beholdes etter oppbevaringstiden.
@@ -554,7 +554,7 @@ final class Personvern {
       'merknad' => 'Passord og tofaktornøkkel lagres bare som sikre verdier og er ikke med. «omtalt» er postene på landingsplassene dine der du er nevnt, slik du selv ser dem.'];
   }
 
-  /* Innsyn for én person. Bare den som kan administrere personen (Master Admin, eller Safety Manager på alle plassene til personen). */
+  /* Innsyn for én person. Bare den som kan administrere personen (Driftsadministrator, eller Safety Manager på alle plassene til personen). */
   public static function person(array $me, string $id): array {
     $t = Brukere::hent($id); if (!$t) feil('not_found', 'Brukeren finnes ikke.', 404);
     if (!Tilgang::administrerbar($me, $t)) nekt('Du kan bare hente opplysninger om brukere på dine egne landingsplasser.');
@@ -563,11 +563,14 @@ final class Personvern {
       'landingsplasser' => array_map(fn($a) => ['id' => $a, 'navn' => (string)felt(Landingsplasser::hent($a), 'name', ''), 'roller' => Roller::paa($t, $a)], $t['airportIds'])];
     if ($me['rolle'] === 'admin') {
       $ut['logg'] = []; foreach (Db::rader('SELECT at, handling, samling, dok_id, ip FROM logg WHERE bruker_id=? ORDER BY nr DESC LIMIT 5000', [$id]) as $r) $ut['logg'][] = ['tid' => $r['at'], 'handling' => $r['handling'], 'hva' => $r['samling'], 'id' => $r['dok_id'], 'ip' => $r['ip']];
-      $ut['merknad'] = 'Master Admin ser ikke innholdet på landingsplassene. Safety Manager på plassen henter postene der personen er nevnt.';
+      $ut['merknad'] = 'Driftsadministrator ser ikke innholdet på landingsplassene. Safety Manager på plassen henter postene der personen er nevnt.';
+    } elseif ($me['rolle'] === 'topadm') {
+      /* Top-administrator ser ikke innholdet på landingsplassene (SaaS-modellen 1.115.0). */
+      $ut['merknad'] = 'Top-administrator ser ikke innholdet på landingsplassene. Administrator på plassen henter postene der personen er nevnt.';
     } else {
       $om = []; foreach ($t['airportIds'] as $a) if (Tilgang::adminAt($me, $a) && Landingsplasser::finnes($a)) $om[$a] = self::omtale($me, $t, $a);
       $ut['omtalt'] = (object)$om;
-      $ut['merknad'] = 'Postene der personen er nevnt, slik du ser dem. Loggen over personens handlinger hentes av Master Admin.';
+      $ut['merknad'] = 'Postene der personen er nevnt, slik du ser dem. Loggen over personens handlinger hentes av Driftsadministrator.';
     }
     Logg::skriv('personvern.innsyn', 'brukere', $id, ['plasser' => count($t['airportIds'])], $me);
     return $ut;
@@ -656,7 +659,7 @@ final class Personvern {
 }
 
 /* «Min kalender» (fra 1.4.0): fristene som er brukerens egne, samlet fra alle landingsplassene brukeren har tilgang til.
-   Serveren leser bare plasser brukeren har tilgang til, og sender bare type, nummer, tittel, dato og plass. Master Admin får ingenting fra plassene.
+   Serveren leser bare plasser brukeren har tilgang til, og sender bare type, nummer, tittel, dato og plass. Driftsadministrator får ingenting fra plassene.
    Logikken følger «Bare mine» i kalenderen i SMS (calItems og whoUsers). Ikke arkiverte plasser. */
 final class Kalender {
   private static function dagPlus(string $d, int $n): string { $x = new DateTime($d . ' 12:00', new DateTimeZone('Europe/Oslo')); $x->modify(($n >= 0 ? '+' : '') . $n . ' days'); return $x->format('Y-m-d'); }

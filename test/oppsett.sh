@@ -10,10 +10,10 @@ cat > $LPP_CONFIG <<CFG
 CFG
 LPP_APP_DIR="$R/server/app" php -S 127.0.0.1:$PORT -t "$R/server/public" >/tmp/lpp-oppsett.log 2>&1 & SRV=$!; trap 'kill $SRV 2>/dev/null' EXIT; sleep 1
 U="http://127.0.0.1:$PORT/oppsett.php"
-curl -s $U | grep -q "Opprett tabeller og Master Admin"; ok $? "skjemaet vises når nøkkel finnes og databasen er tom"
+curl -s $U | grep -q "Opprett tabeller og Driftsadministrator"; ok $? "skjemaet vises når nøkkel finnes og databasen er tom"
 # Feilsøking: feil passord og feil server gir feilkode og forklaring, uten passord eller brukernavn
 # PHP (OPcache) kan bruke en mellomlagret config.php i opptil 2 sekunder etter en endring. Uten pausen kan forespørselen bruke den gamle
-# filen, og da lages Master Admin med feil e-post, så resten av testene feiler. Derfor «sleep 3» etter hver endring av config.php.
+# filen, og da lages Driftsadministrator med feil e-post, så resten av testene feiler. Derfor «sleep 3» etter hver endring av config.php.
 sed -i "s/'db_pass'=>'lokaltest-bare-her'/'db_pass'=>'galt-passord-x'/" $LPP_CONFIG; sleep 3
 OUT=$(curl -s --form-string nokkel="$K" --form-string epost=a@test.no --form-string navn=A $U)
 echo "$OUT" | grep -q "Feilkode 1045" && echo "$OUT" | grep -q "Feil brukernavn eller passord" && ! echo "$OUT" | grep -q "galt-passord-x" && ! echo "$OUT" | grep -q "'lpp'@"; ok $? "feil passord gir feilkode 1045 og forklaring, uten å vise passord eller bruker"
@@ -22,19 +22,19 @@ curl -s --form-string nokkel="$K" --form-string epost=a@test.no --form-string na
 sed -i "s/host=finnes-ikke.invalid/host=localhost/" $LPP_CONFIG; sleep 3
 curl -s --form-string nokkel=feil --form-string epost=a@test.no --form-string navn=A $U | grep -q "Feil oppsettnøkkel"; ok $? "feil nøkkel avvises"
 OUT=$(curl -s --form-string nokkel="$K" --form-string epost=eier@test.no --form-string navn="Eier Test" $U)
-echo "$OUT" | grep -q "Midlertidig passord"; ok $? "riktig nøkkel lager tabeller og Master Admin"
-[ "$(mariadb -uroot -N -e "SELECT COUNT(*) FROM $DB.brukere WHERE rolle='admin' AND owner=1")" = 1 ]; ok $? "Master Admin finnes i databasen"
+echo "$OUT" | grep -q "Midlertidig passord"; ok $? "riktig nøkkel lager tabeller og Driftsadministrator"
+[ "$(mariadb -uroot -N -e "SELECT COUNT(*) FROM $DB.brukere WHERE rolle='admin' AND owner=1")" = 1 ]; ok $? "Driftsadministrator finnes i databasen"
 curl -s --form-string nokkel="$K" --form-string epost=b@test.no --form-string navn=B $U | grep -q "allerede gjort"; ok $? "siden sperrer seg selv etterpå"
 [ "$(mariadb -uroot -N -e "SELECT COUNT(*) FROM $DB.brukere")" = 1 ]; ok $? "ingen ekstra bruker kan lages"
-# Ny innlogging for Master Admin (nullstill-admin.php): nøkkel, ny Master Admin, nytt passord til eksisterende, én gang per nøkkel
+# Ny innlogging for Driftsadministrator (nullstill-admin.php): nøkkel, ny Driftsadministrator, nytt passord til eksisterende, én gang per nøkkel
 N="http://127.0.0.1:$PORT/nullstill-admin.php"
 curl -s --form-string nokkel=feil-nokkel-som-er-lang-nok --form-string epost=liam@test.no $N | grep -q "Feil oppsettnøkkel"; ok $? "nullstill: feil nøkkel avvises"
-curl -s --form-string nokkel="$K" --form-string epost=liam@test.no --form-string navn="Liam Test" $N | grep -q "Ny Master Admin er laget"; ok $? "nullstill: ny Master Admin lages"
+curl -s --form-string nokkel="$K" --form-string epost=liam@test.no --form-string navn="Liam Test" $N | grep -q "Ny Driftsadministrator er laget"; ok $? "nullstill: ny Driftsadministrator lages"
 [ "$(mariadb -uroot -N -e "SELECT CONCAT(rolle,must_change,ISNULL(totp_secret)) FROM $DB.brukere WHERE epost='liam@test.no'")" = admin11 ]; ok $? "nullstill: må bytte passord og sette opp tofaktor"
 curl -s --form-string nokkel="$K" --form-string epost=eier@test.no $N | grep -q "allerede brukt"; ok $? "nullstill: samme nøkkel virker bare én gang"
 sed -i "s/'oppsett_nokkel'=>'$K'/'oppsett_nokkel'=>'$K-to'/" $LPP_CONFIG; sleep 3  # PHP mellomlagrer config.php i 2 sekunder
 mariadb -uroot -e "UPDATE $DB.brukere SET totp_secret='ABC', must_change=0, locked_until=99999999999999 WHERE epost='eier@test.no'"
-curl -s --form-string nokkel="$K-to" --form-string epost=eier@test.no $N  | grep -q "har fått nytt midlertidig passord"; ok $? "nullstill: eksisterende Master Admin får nytt passord"
+curl -s --form-string nokkel="$K-to" --form-string epost=eier@test.no $N  | grep -q "har fått nytt midlertidig passord"; ok $? "nullstill: eksisterende Driftsadministrator får nytt passord"
 [ "$(mariadb -uroot -N -e "SELECT CONCAT(must_change,ISNULL(totp_secret),locked_until) FROM $DB.brukere WHERE epost='eier@test.no'")" = 110 ]; ok $? "nullstill: tofaktor og sperre er nullstilt"
 # Legg tilbake en sikkerhetskopi (gjenopprett.php, 1.23.0): øvelsen i DRIFT.md, først på samme database, så på en tom database.
 G="http://127.0.0.1:$PORT/gjenopprett.php"

@@ -114,7 +114,7 @@ Slik skal det se ut:
 
 1. Åpne `https://eitlandgruppen.no/intern/oppsett.php`.
 2. Fyll ut oppsettnøkkelen fra del 6, e-posten din og navnet ditt.
-3. Trykk **Opprett tabeller og Master Admin**.
+3. Trykk **Opprett tabeller og Driftsadministrator**.
 4. Siden viser et **midlertidig passord**, bare denne ene gangen. Skriv det ned.
 
 ## Del 8: Rydd opp
@@ -132,7 +132,7 @@ Slik skal det se ut:
 
 ## Del 10: Sett opp portalen
 
-1. **Reserve-Master Admin:** **Master Admin** → **Generelt** → **Brukere** → **Ny bruker** → tilgang **Master Admin**. Bruk en annen e-postadresse.
+1. **Reserve-Driftsadministrator:** **Driftsadministrator** → **Generelt** → **Brukere** → **Ny bruker** → tilgang **Driftsadministrator**. Bruk en annen e-postadresse.
 2. **Faste avdelinger:** Under **Sentralt oppsett** → **Avdelinger** ligger Landingsplassledelse, Operativ avdeling, Plasstjenesten, Brann og redning, Vakthold/Sikkerhet, Eiendom og drift, Elektro, Lufttrafikktjeneste, Flysikring, Teknisk avdeling og Drivstoff. Endre dem nå hvis du vil. Nye plasser får dem når SMS tas i bruk.
 3. **Landingsplasser:** **Generelt** → **Landingsplassregister** → **Legg til landingsplass**. Kryss av for Militær, EASA eller BSL.
 4. **Helikopterplass:** Velg plasstype **Helikopterplass**. Da får plassen Heli-utgaven i appen. EASA-plasser er alltid flyplasser.
@@ -172,7 +172,7 @@ Uten cron virker portalen. Den tar en kopi første gang noen logger inn hver dag
 - [ ] `https://eitlandgruppen.no/intern/oppsett.php` gir en feilside (oppsett.php er slettet).
 - [ ] Nederst i menyen står **LuBaS 1.14.0 (testfase)**.
 - [ ] I `lpp-app/data/sikkerhetskopi` finnes en kopi fra i dag etter første innlogging.
-- [ ] Reserve-Master Admin er laget.
+- [ ] Reserve-Driftsadministrator er laget.
 
 ## Hvis noe ikke virker
 

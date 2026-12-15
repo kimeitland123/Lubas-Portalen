@@ -100,7 +100,7 @@ sjekk(count($l['rader']) === 2 && $l['alle'] && $l['styrer'] && count($l['regler
 sjekk(count(Overstyring::liste($les, $aid)['rader']) === 2 && !Overstyring::liste($les, $aid)['kanVurdere'], 'lesetilgang ser rapporten, men kan ikke vurdere');
 sjekk(count(Overstyring::liste($br, $aid)['rader']) === 0 && !Overstyring::liste($br, $aid)['alle'], 'bruker ser bare sine egne');
 sjekk(nektes(fn() => Overstyring::liste($milU, $aid)), 'bruker på en annen plass får ingenting');
-sjekk(nektes(fn() => Overstyring::liste($adm, $aid)), 'Master Admin har ikke innsyn i plassens overstyringer');
+sjekk(nektes(fn() => Overstyring::liste($adm, $aid)), 'Driftsadministrator har ikke innsyn i plassens overstyringer');
 
 echo "== Vurdering\n";
 $id = $l['rader'][0]['id'];

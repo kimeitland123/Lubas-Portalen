@@ -1,8 +1,8 @@
-# Lag ny Master Admin i LuBaS
+# Lag ny Driftsadministrator i LuBaS
 
-Bruk dette når ingen Master Admin kommer inn i portalen. Det tar rundt 10 minutter.
+Bruk dette når ingen Driftsadministrator kommer inn i portalen. Det tar rundt 10 minutter.
 
-Siden lager en ny Master Admin med din e-post. Den viser et midlertidig passord én gang. Første gang du logger inn, skanner du en QR-kode med autentiseringsappen og lager ditt eget passord.
+Siden lager en ny Driftsadministrator med din e-post. Den viser et midlertidig passord én gang. Første gang du logger inn, skanner du en QR-kode med autentiseringsappen og lager ditt eget passord.
 
 Skriv aldri passord eller nøkkelen i chat, e-post eller dokumenter.
 
@@ -25,7 +25,7 @@ Skriv aldri passord eller nøkkelen i chat, e-post eller dokumenter.
 3. **Høyre side** (webhotellet): gå til hjemmemappen. Dobbeltklikk `www`, deretter `intern`. Du ser blant annet `index.php` og `api.php`.
 4. Dra filen `nullstill-admin.php` fra venstre til høyre. Trykk **OK**.
 
-## 3. Lag Master Admin
+## 3. Lag Driftsadministrator
 
 1. Åpne nettleseren og gå til `https://eitlandgruppen.no/intern/nullstill-admin.php`.
 2. **Oppsettnøkkel:** skriv nøkkelen fra trinn 1.
@@ -34,7 +34,7 @@ Skriv aldri passord eller nøkkelen i chat, e-post eller dokumenter.
 5. Trykk **Lag ny innlogging**.
 6. Siden viser et **midlertidig passord**. Det vises bare denne ene gangen. Skriv det ned på papir.
 
-Står det «E-postadressen tilhører en bruker som ikke er Master Admin», bruk en annen e-postadresse.
+Står det «E-postadressen tilhører en bruker som ikke er Driftsadministrator», bruk en annen e-postadresse.
 
 ## 4. Rydd opp med en gang
 
@@ -53,7 +53,7 @@ Nøkkelen virker uansett bare én gang på siden.
 4. Skriv den sekssifrede koden fra appen. Trykk **Bekreft kode**.
 5. Lag ditt eget passord, minst 12 tegn.
 
-Nå er du inne som Master Admin. Lag gjerne en reserve-Master Admin med en annen e-postadresse: **Master Admin** → **Brukere** → **Ny bruker**.
+Nå er du inne som Driftsadministrator. Lag gjerne en reserve-Driftsadministrator med en annen e-postadresse: **Driftsadministrator** → **Brukere** → **Ny bruker**.
 
 ## Hvis noe ikke virker
 

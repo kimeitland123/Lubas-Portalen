@@ -1,5 +1,5 @@
 <?php
-/* Første oppsett: tabeller, utløsere, datamappe og første Master Admin. Brukes av cli/installer.php, cli/opprett-master-admin.php og public/oppsett.php. */
+/* Første oppsett: tabeller, utløsere, datamappe og første Driftsadministrator. Brukes av cli/installer.php, cli/opprett-master-admin.php og public/oppsett.php. */
 declare(strict_types=1);
 
 final class Oppsett {
@@ -24,7 +24,7 @@ final class Oppsett {
     return $ut;
   }
   public static function harBrukere(): bool { try { return (int)Db::verdi('SELECT COUNT(*) FROM brukere') > 0; } catch (Throwable $e) { return false; } }
-  /* Første (eller ekstra) Master Admin. Gir det midlertidige passordet, som vises én gang. */
+  /* Første (eller ekstra) Driftsadministrator. Gir det midlertidige passordet, som vises én gang. */
   public static function masterAdmin(string $epost, string $navn, string $via): string {
     $epost = mb_strtolower(trim($epost));
     if (!filter_var($epost, FILTER_VALIDATE_EMAIL)) feil('invalid', 'Ugyldig e-postadresse.');

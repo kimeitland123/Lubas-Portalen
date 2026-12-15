@@ -5,7 +5,8 @@ declare(strict_types=1);
 
 final class Brukere {
   /* Myndighetene bruker ikke portalen. En bruker med en rolle som ikke står her (for eksempel en eldre rolle), får ingen data. */
-  const ROLLER = ['admin', 'mgmt', 'user', 'reader'];
+  /* 1.115.0 (SaaS-modellen, Liam 15.12.2026): admin er Driftsadministrator (EitlandGruppen). topadm er Top-administrator, kundens øverste administrator. */
+  const ROLLER = ['admin', 'topadm', 'mgmt', 'user', 'reader'];
   /* Ledelsesfunksjoner. am og cmm er EASA-rollene ansvarlig leder (Accountable Manager) og leder for samsvarsovervåking (Compliance Monitoring Manager). Navnene følger beslutningen 11.12.2026: norsk navn først, EASA-navnet i parentes. */
   const FUNCS = ['smgr' => 'Safety Manager', 'lpsjef' => 'Landingsplassjef', 'am' => 'Ansvarlig leder (Accountable Manager)', 'cmm' => 'Leder for samsvarsovervåking (Compliance Monitoring Manager)', 'opadm' => 'Administrator', 'ops' => 'Leder for operative tjenester (Operational Services Manager)', 'mnt' => 'Leder for vedlikehold (Maintenance Manager)', 'trm' => 'Opplæringsleder (Training Manager)', 'lpt' => 'Leder for plasstjenesten', 'el' => 'Leder for elektrotjenesten', 'lbr' => 'Leder for brann og redning'];
   private static array $cache = [];
@@ -15,6 +16,8 @@ final class Brukere {
     if (!$r) return null;
     $r['funcs'] = JD($r['funcs']) ?: []; $r['full_meny'] = JD($r['full_meny']);
     foreach (['must_change', 'disabled', 'owner'] as $k) $r[$k] = (bool)$r[$k];
+    /* Kunden en Top-administrator hører til (migrasjon 18). Tom for alle andre. */
+    $r['kunde'] = $r['rolle'] === 'topadm' ? (string)($r['kunde_id'] ?? '') : '';
     $r['airportIds'] = $tilgang !== null ? ($tilgang[$r['id']] ?? []) : array_column(Db::rader('SELECT landingsplass_id FROM tilgang WHERE bruker_id=? ORDER BY landingsplass_id', [$r['id']]), 'landingsplass_id');
     $r['funcsAt'] = Roller::perPlass($r, $roller !== null ? ($roller[$r['id']] ?? []) : null);
     return $r;
@@ -31,7 +34,8 @@ final class Brukere {
   public static function pub(array $u): array {
     return ['id' => $u['id'], 'username' => $u['epost'], 'name' => $u['navn'], 'email' => $u['epost'], 'phone' => $u['telefon'] ?? null, 'role' => $u['rolle'], 'airportIds' => $u['airportIds'] ?? [],
       'funcs' => self::rensFuncs($u['rolle'], $u['funcs']), 'funcsAt' => (object)($u['funcsAt'] ?? []), 'full' => $u['full_meny'], 'createdAt' => $u['created_at'], 'lastLogin' => $u['last_login'], 'prevLogin' => $u['prev_login'],
-      'mustChange' => (bool)$u['must_change'], 'mailNotify' => !array_key_exists('varsel_epost', $u) || (bool)$u['varsel_epost'], 'mailPrefs' => $u['rolle'] === 'admin' ? null : Varslinger::valg($u), 'start' => Startside::les($u), 'disabled' => (bool)$u['disabled'], 'lockedUntil' => (int)$u['locked_until'], 'totp' => !empty($u['totp_secret']), 'owner' => (bool)$u['owner']];
+      'mustChange' => (bool)$u['must_change'], 'mailNotify' => !array_key_exists('varsel_epost', $u) || (bool)$u['varsel_epost'], 'mailPrefs' => in_array($u['rolle'], ['admin', 'topadm'], true) ? null : Varslinger::valg($u), 'start' => Startside::les($u), 'disabled' => (bool)$u['disabled'], 'lockedUntil' => (int)$u['locked_until'], 'totp' => !empty($u['totp_secret']), 'owner' => (bool)$u['owner'],
+      'kunde' => ($u['kunde'] ?? '') !== '' ? $u['kunde'] : null, 'kundePlasser' => Tilgang::kundePlasser($u)];
   }
   public static function settTilgang(string $uid, array $aids): void {
     Db::q('DELETE FROM tilgang WHERE bruker_id=?', [$uid]);
@@ -130,25 +134,44 @@ final class Tilgang {
   public static function isLeader(?array $u): bool { if (!$u) return false; foreach ($u['airportIds'] as $a) if (self::lederAt($u, $a)) return true; return false; }
   public static function orgAll(?array $u): bool { return $u && ($u['rolle'] === 'admin' || self::isMgmt($u) || self::hasFull($u)); }
 
-  /* Lese data fra en landingsplass (SMS, dokumentasjon, filer). Master Admin har ikke innsyn i innholdet (UI-punkt 1). */
+  /* Lese data fra en landingsplass (SMS, dokumentasjon, filer). Driftsadministrator har ikke innsyn i innholdet (UI-punkt 1). */
   public static function kanLese(array $u, string $aid): bool { return (in_array($u['rolle'], ['mgmt', 'user', 'reader'], true) && self::har($u, $aid)); }
   public static function krevLese(array $u, string $aid): void { if (!self::kanLese($u, $aid)) nekt('Du har ikke tilgang til denne landingsplassen.'); if (!Landingsplasser::finnes($aid)) feil('not_found', 'Landingsplassen finnes ikke.', 404); }
-  /* Skrive i SMS og dokumentasjonen. Master Admin endrer ikke SMS-dataene (firøyneprinsippet). Lesetilgang skriver ikke. */
+  /* Skrive i SMS og dokumentasjonen. Driftsadministrator endrer ikke SMS-dataene (firøyneprinsippet). Lesetilgang skriver ikke. */
   public static function kanSkrive(array $u, string $aid): bool { return in_array($u['rolle'], ['mgmt', 'user'], true) && self::har($u, $aid); }
   public static function krevSkrive(array $u, string $aid): void { if ($u['rolle'] === 'reader') nekt('Du har bare lesetilgang.'); if (!self::kanSkrive($u, $aid)) nekt('Du har ikke tilgang til å endre data på denne landingsplassen.'); if (!Landingsplasser::finnes($aid)) feil('not_found', 'Landingsplassen finnes ikke.', 404); }
-  public static function krevAdmin(array $u): void { if ($u['rolle'] !== 'admin') nekt('Bare Master Admin kan gjøre dette.'); }
+  /* Top-administrator (1.115.0): kundens øverste administrator. Administrerer brukere og roller på alle landingsplassene til kunden sin,
+     men har ikke tilgang til innholdet (SMS, dokumentasjon, samsvar). Får aldri noe fra andre kunder. */
+  public static function topAt(?array $u, string $aid): bool {
+    if (!$u || $u['rolle'] !== 'topadm' || ($u['kunde'] ?? '') === '') return false;
+    $a = Landingsplasser::hent($aid); return $a !== null && Landingsplasser::kunde($a) === $u['kunde'];
+  }
+  public static function kundePlasser(array $u): array {
+    if ($u['rolle'] !== 'topadm' || ($u['kunde'] ?? '') === '') return [];
+    $o = []; foreach (Landingsplasser::alle() as $id => $a) if (Landingsplasser::kunde($a) === $u['kunde']) $o[] = (string)$id;
+    return $o;
+  }
+  public static function topPaaAlle(array $me, array $ids): bool { if (!$ids) return false; foreach ($ids as $a) if (!self::topAt($me, (string)$a)) return false; return true; }
+  public static function krevAdmin(array $u): void { if ($u['rolle'] !== 'admin') nekt('Bare Driftsadministrator kan gjøre dette.'); }
 
   /* Brukeradministrasjon (v.19 UserScope). */
   public static function innenfor(array $me, array $ids): bool { if (!$ids) return false; foreach ($ids as $a) if (!self::har($me, $a)) return false; return true; }
   /* Administrator administrerer brukere bare på plasser der vedkommende selv er Administrator (K2). */
   public static function smPaaAlle(array $me, array $ids): bool { if (!$ids) return false; foreach ($ids as $a) if (!self::adminAt($me, $a)) return false; return true; }
-  public static function administrerbar(array $me, array $t): bool { return $me['rolle'] === 'admin' || (self::isUserAdmin($me) && in_array($t['rolle'], Brukere::ROLLER, true) && $t['rolle'] !== 'admin' && self::smPaaAlle($me, $t['airportIds'])); }
-  /* Rollemodellen (1.111.0): bare Master Admin og Administrator oppretter brukere. Før kunne også ledelsen, Full SMS-meny og avdelingsledere det. */
-  public static function kanOpprette(array $me): bool { return $me['rolle'] === 'admin' || self::isUserAdmin($me); }
-  public static function roller(array $me): array { return $me['rolle'] === 'admin' ? Brukere::ROLLER : (self::isUserAdmin($me) ? ['mgmt', 'user', 'reader'] : []); }
+  public static function administrerbar(array $me, array $t): bool {
+    if ($me['rolle'] === 'admin') return true;
+    if (!in_array($t['rolle'], ['mgmt', 'user', 'reader'], true)) return false;
+    if ($me['rolle'] === 'topadm') return self::topPaaAlle($me, $t['airportIds']);
+    return self::isUserAdmin($me) && self::smPaaAlle($me, $t['airportIds']);
+  }
+  /* Rollemodellen (1.111.0): bare Driftsadministrator og Administrator oppretter brukere. Før kunne også ledelsen, Full SMS-meny og avdelingsledere det. */
+  public static function kanOpprette(array $me): bool { return $me['rolle'] === 'admin' || ($me['rolle'] === 'topadm' && ($me['kunde'] ?? '') !== '') || self::isUserAdmin($me); }
+  public static function roller(array $me): array { return $me['rolle'] === 'admin' ? Brukere::ROLLER : (self::kanOpprette($me) ? ['mgmt', 'user', 'reader'] : []); }
   public static function sjekkTildeling(array $me, string $rolle, array $aids): void {
     if (!self::kanOpprette($me)) nekt('Du har ikke tilgang til brukeradministrasjon.');
     if (!in_array($rolle, self::roller($me), true)) nekt('Du kan ikke tildele denne tilgangen.');
-    if ($me['rolle'] !== 'admin' && !self::innenfor($me, $aids)) nekt('Velg minst én landingsplass. Du kan bare gi tilgang til dine egne landingsplasser.');
+    if ($me['rolle'] === 'admin') return;
+    if ($me['rolle'] === 'topadm') { if (!self::topPaaAlle($me, $aids)) nekt('Velg minst én landingsplass. Du kan bare gi tilgang til landingsplassene til kunden din.'); return; }
+    if (!self::innenfor($me, $aids)) nekt('Velg minst én landingsplass. Du kan bare gi tilgang til dine egne landingsplasser.');
   }
 }

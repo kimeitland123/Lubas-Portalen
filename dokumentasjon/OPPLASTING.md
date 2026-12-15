@@ -101,7 +101,7 @@ Innstillingsfilen har passordet til databasen. Den skal bare finnes på serveren
    - **Oppsettnøkkel:** nøkkelen fra trinn 6.
    - **Din e-post:** blir innloggingen din.
    - **Navnet ditt.**
-3. Trykk **Opprett tabeller og Master Admin**.
+3. Trykk **Opprett tabeller og Driftsadministrator**.
 4. Siden viser et **midlertidig passord**. Det vises bare denne ene gangen. Skriv det ned eller kopier det.
 
 Siden sperrer seg selv etter at den er brukt.
@@ -118,19 +118,19 @@ Siden sperrer seg selv etter at den er brukt.
 3. **Sett opp tofaktor:** åpne autentiseringsappen på telefonen, velg å legge til en konto, og skann QR-koden på skjermen. Skriv inn den sekssifrede koden fra appen og trykk **Bekreft kode**.
 4. **Lag ditt eget passord:** minst 12 tegn. En setning med flere ord er både sikker og lett å huske.
 
-Nå er du inne som Master Admin.
+Nå er du inne som Driftsadministrator.
 
-## Trinn 10: Lag en reserve-Master Admin
+## Trinn 10: Lag en reserve-Driftsadministrator
 
-Glemmer den eneste Master Admin passordet, eller mister telefonen, kan ingen andre slippe deg inn. Lag derfor en Master Admin til med en annen e-postadresse:
+Glemmer den eneste Driftsadministrator passordet, eller mister telefonen, kan ingen andre slippe deg inn. Lag derfor en Driftsadministrator til med en annen e-postadresse:
 
-**Master Admin** → **Generelt** → **Brukere** → **Ny bruker** → velg tilgangen **Master Admin** → **Opprett bruker**.
+**Driftsadministrator** → **Generelt** → **Brukere** → **Ny bruker** → velg tilgangen **Driftsadministrator** → **Opprett bruker**.
 
 Oppbevar innloggingen etter rutinen dere har for passord.
 
 ## Trinn 11: Legg inn landingsplasser og brukere
 
-1. **Master Admin** → **Generelt** → **Landingsplassregister** → **Legg til landingsplass**.
+1. **Driftsadministrator** → **Generelt** → **Landingsplassregister** → **Legg til landingsplass**.
 2. Kryss av for **Militær landingsplass**, **EASA-sertifisert** eller begge. For EASA fyller du ut sertifikatnummer og kodetall.
 3. Opprett Safety Manager for landingsplassen. Safety Manager lager resten av brukerne.
 
@@ -142,7 +142,7 @@ Hver ny bruker får et midlertidig passord som vises én gang. Gi det til bruker
 
 - **Automatisk:** Serveren tar en full kopi av databasen første gang noen logger inn hver dag. De 30 siste beholdes, i `lpp-app/data/sikkerhetskopi`. Andre kopier slettes etter 90 dager, men de tre nyeste beholdes alltid.
 - **Legg tilbake en kopi, og øv på det hvert halvår:** se `DRIFT.md`.
-- **Med knappen:** **Master Admin** → **Sikkerhetskopi og lagring** → **Ta sikkerhetskopi nå**.
+- **Med knappen:** **Driftsadministrator** → **Sikkerhetskopi og lagring** → **Ta sikkerhetskopi nå**.
 - **Ta en kopi hjem jevnlig,** for eksempel hver måned: i WinSCP, dra `lpp-app/data/sikkerhetskopi` og `lpp-app/data/filer` over til en kryptert mappe på PC-en. Kopiene inneholder alt som er registrert, og skal behandles like varsomt som portalen.
 - **Nattlig kopi med cron (valgfritt):** Har webhotellet skall (Web Standard eller større), kan Domeneshop-skallet kjøre `php ~/lpp-app/cli/sikkerhetskopi.php` hver natt. Den tar også med de opplastede filene. Spør Domeneshop hvordan du setter opp en cron-jobb hvis du vil ha dette. Portalen virker uten.
 

@@ -6,7 +6,7 @@ Kopien kan bare åpnes med kopinøkkelen. Den er en liten fil som bare du har. W
 
 ## Det du gjør (cirka fem minutter, én gang)
 
-Alt gjøres i portalen som Master Admin. Du trenger ikke logge inn hos Domeneshop, og du trenger ingen ny konto.
+Alt gjøres i portalen som Driftsadministrator. Du trenger ikke logge inn hos Domeneshop, og du trenger ingen ny konto.
 
 Gå til **Sikkerhetskopi og lagring** og finn kortet **Kopi utenfor webhotellet**.
 
