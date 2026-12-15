@@ -12,3 +12,5 @@ Mal: `eksempel-kunde.txt`. Kopier den til `<kode>.php` og fyll inn.
 - Uten filer her virker portalen som før, med databasen i config.php (testmiljøet).
 - Når det finnes kunder, må kommandolinjen for testmiljøet ha `LPP_FELLES=1` foran, for eksempel `LPP_FELLES=1 php cli/migrer.php`.
 - Master Admin i testmiljøet ser alle kundene under **Sikkerhetskopi og lagring → Drift av kunder** (1.29.0), uten kundedata.
+
+**Fra 1.116.0:** nye kunder legges i driftsinstallasjonen `lpp-app-drift`, adskilt fra testmiljøet. Følg `dokumentasjon/NY-KUNDE.md`. Første bruker hos kunden er en Top-administrator, opprettet av Driftsadministrator.

@@ -135,7 +135,7 @@ Hver kunde har egen adresse, egen database og egen datamappe. Alle bruker samme 
 - Kommandolinjen: `php cli/alle-kunder.php migrer.php` eller `sikkerhetskopi.php`. For én kunde: `--kunde=<kode>`. For testmiljøet når det finnes kunder: sett `LPP_FELLES=1` foran kommandoen.
 - **Legge tilbake en kopi hos én kunde:** som under, men legg `oppsett_nokkel` i kundens fil `kunder/<kode>.php` og åpne `gjenopprett.php` på kundens adresse. Bare den kundens database berøres.
 - **Kopi utenfor webhotellet** lages per kunde, med kundens egen nøkkel. Driftsadministrator logger inn på kundens adresse og setter den opp under **Sikkerhetskopi og lagring**. Da kan én kunde få sin kopi utlevert uten at de andre berøres.
-- **Ny kunde:** følg «Før første kunde legges inn» i `oppdatering/1.26.0/ENDRINGER.md`.
+- **Ny kunde:** følg `NY-KUNDE.md` (fra 1.116.0: egen driftsinstallasjon, Driftsadministrator oppretter kunden og første Top-administrator).
 
 ---
 
