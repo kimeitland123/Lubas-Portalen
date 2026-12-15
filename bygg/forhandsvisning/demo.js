@@ -21,7 +21,7 @@
       <h3>Velg rolle</h3>
       <div class="dv-l">${valg.map(u => `<button type="button" data-id="${e(u.id)}"><b>${e(OM[u.id][0])}</b><span>${e(u.navn)}. ${e(OM[u.id][1])}</span></button>`).join('')}</div>
       <p class="dv-f">Du bytter rolle når som helst i linjen nederst. Mobilappen står til høyre med de samme dataene.</p>
-      <div class="dv-b"><a href="/">Gå tilbake til eitlandgruppen.no</a><button type="button" id="demoLukk">Lukk og se innloggingen</button></div></div>`;
+      <div class="dv-b"><a href="../">Gå tilbake til eitlandgruppen.no</a><button type="button" id="demoLukk">Lukk og se innloggingen</button></div></div>`;
     document.body.appendChild(d);
     d.querySelectorAll('.dv-l button').forEach(b => b.addEventListener('click', () => F.as(b.dataset.id)));
     d.querySelector('#demoLukk').addEventListener('click', () => d.remove());
