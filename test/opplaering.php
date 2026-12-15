@@ -52,7 +52,7 @@ sjekk(str_contains($mmM['sms-grunnlag']['henvisning'], 'FOR-2025-11-25-2328') &&
 
 echo "== Tilgang\n";
 sjekk(nektes(fn() => Opplaering::mine($br, $mil)), 'bruker får ikke opplæringen på en annen plass');
-sjekk(nektes(fn() => Opplaering::mine($adm, $easa)), 'Master Admin har ikke innsyn i plassens opplæring');
+sjekk(nektes(fn() => Opplaering::mine($adm, $easa)), 'Driftsadministrator har ikke innsyn i plassens opplæring');
 sjekk(nektes(fn() => Opplaering::oversikt($br, $easa)), 'vanlig bruker ser ikke oversikten');
 sjekk(nektes(fn() => Opplaering::oversikt($les, $easa)), 'lesetilgang ser ikke oversikten');
 sjekk(nektes(fn() => Opplaering::fullfor($br, $easa, 'saksflyt', $o(['q1' => 0]), 'portal')), 'bruker kan ikke fullføre en modul som ikke gjelder for henne');

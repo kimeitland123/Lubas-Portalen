@@ -68,7 +68,7 @@ const Opplaering = (() => {
       <tr><th>Fullført</th><td>${esc(tid(k.tid))} i ${esc(KANAL[k.kanal] || k.kanal)}</td></tr>
       <tr><th>Kompetansevurdering</th><td>${esc(k.riktige)} av ${esc(k.antall)} kontrollspørsmål riktig${k.forsok ? `, etter ${esc(k.forsok)} ${k.forsok === 1 ? 'forsøk' : 'forsøk'} som ikke var bestått` : ''}</td></tr>
       <tr><th>Kvitteringsnummer</th><td>${esc(k.id)}</td></tr>
-      <tr><th>Kontrollsum (SHA-256)</th><td class="mono">${esc(k.hash)}<br>${k.kjede ? 'Kjeden av kvitteringer på landingsplassen er hel.' : '<b>Kjeden av kvitteringer på landingsplassen er brutt. Kontakt Master Admin.</b>'}</td></tr>
+      <tr><th>Kontrollsum (SHA-256)</th><td class="mono">${esc(k.hash)}<br>${k.kjede ? 'Kjeden av kvitteringer på landingsplassen er hel.' : '<b>Kjeden av kvitteringer på landingsplassen er brutt. Kontakt Driftsadministrator.</b>'}</td></tr>
       </tbody></table>
       ${k.sporsmal && k.sporsmal.length ? `<h2 style="font-size:13pt">Kontrollspørsmålene</h2><ol>${k.sporsmal.map(q => `<li>${esc(q)}</li>`).join('')}</ol>` : ''}
       <p style="font-size:9pt;color:#4F5964">Kvitteringen er lagret i LuBaS og kan ikke endres eller slettes. Utskrevet ${esc(tid(new Date().toISOString()))}.</p></body></html>`;
@@ -83,7 +83,7 @@ const Opplaering = (() => {
     const P = d.personer || [], aktive = (d.moduler || []).filter(m => !m.av), kravIds = [...new Set(P.flatMap(p => Object.keys(p.krav || {})))].sort();
     const celle = s => !s ? '<td class="opl-ingen" aria-label="Gjelder ikke">–</td>' : `<td>${ui.chip(s.kode === 'ok' ? 'Fullført' : s.tekst, s.tone)}${s.dato ? `<span class="opl-dato">${esc(dato(s.dato))}</span>` : ''}</td>`;
     const tall = P.reduce((a, p) => { Object.values(p.status || {}).forEach(s => { a.n++; if (s.kode === 'ok') a.ok++; else if (s.tone === 'crit') a.crit++; }); return a; }, { n: 0, ok: 0, crit: 0 });
-    return `<p class="opl-tall">${tall.ok} av ${tall.n} opplæringer fullført${tall.crit ? `, ${tall.crit} utløpt` : ''}.${d.kjede ? (d.kjede.ok ? ` Kjeden av ${d.kjede.antall} kvitteringer er hel.` : ' <b>Kjeden av kvitteringer er brutt. Kontakt Master Admin.</b>') : ''}</p>
+    return `<p class="opl-tall">${tall.ok} av ${tall.n} opplæringer fullført${tall.crit ? `, ${tall.crit} utløpt` : ''}.${d.kjede ? (d.kjede.ok ? ` Kjeden av ${d.kjede.antall} kvitteringer er hel.` : ' <b>Kjeden av kvitteringer er brutt. Kontakt Driftsadministrator.</b>') : ''}</p>
       <div class="opl-tabell"><table><thead><tr><th>Navn</th>${aktive.map(m => `<th title="${esc(m.henvisning)}">${esc(m.tittel)}</th>`).join('')}${kravIds.map(k => `<th>Krav ${esc(k)}</th>`).join('')}</tr></thead><tbody>
       ${P.map(p => `<tr><th scope="row"><button type="button" class="opl-person" data-act="oplPerson" data-id="${esc(p.id)}">${esc(p.navn)}</button></th>${aktive.map(m => celle((p.status || {})[m.id])).join('')}${kravIds.map(k => { const x = (p.krav || {})[k]; return !x ? '<td class="opl-ingen">–</td>' : `<td>${ui.chip(x.fullfort ? 'Oppfylt' : `${x.ferdige} av ${x.moduler}`, x.fullfort ? 'ok' : 'warn')}</td>`; }).join('')}</tr>`).join('') || `<tr><td colspan="${1 + aktive.length + kravIds.length}">Ingen personer.</td></tr>`}
       </tbody></table></div>`;

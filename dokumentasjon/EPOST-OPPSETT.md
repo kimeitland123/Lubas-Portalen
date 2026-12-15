@@ -52,7 +52,7 @@ Finnes ikke linjene, limer du dem inn rett over linjen `'base_path'`.
 
 ## 4 Send en testmelding
 
-1. Vent et halvt minutt. Åpne `https://eitlandgruppen.no/intern/` og logg inn som Master Admin.
+1. Vent et halvt minutt. Åpne `https://eitlandgruppen.no/intern/` og logg inn som Driftsadministrator.
 2. Gå til **Sikkerhetskopi og lagring**.
 3. Trykk **Send testmelding** i kortet «E-post og logg».
 4. Står det «Testmeldingen er sendt», sjekker du innboksen din. Se også i søppelpost.

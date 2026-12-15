@@ -6,9 +6,11 @@ final class Landingsplasser {
   public static function alle(): array { $out = []; foreach (Db::rader('SELECT id, doc FROM landingsplasser ORDER BY id') as $r) $out[$r['id']] = JD($r['doc']); return $out; }
   public static function hent(string $id) { $r = Db::verdi('SELECT doc FROM landingsplasser WHERE id=?', [$id]); return $r === null ? null : JD($r); }
   public static function finnes(string $id): bool { return Db::verdi('SELECT 1 FROM landingsplasser WHERE id=?', [$id]) !== null; }
-  /* Det brukeren får se av landingsplassregisteret: Master Admin ser alle (navn, ICAO, profil), andre bare sine egne. */
+  /* Det brukeren får se av landingsplassregisteret: Driftsadministrator ser alle (navn, ICAO, profil), andre bare sine egne. */
   public static function synlige(array $u): array {
     $alle = self::alle(); if ($u['rolle'] === 'admin') return $alle;
+    /* Top-administrator (1.115.0) ser kundens egne plasser, så brukere kan gis tilgang til dem. */
+    if ($u['rolle'] === 'topadm') return array_filter($alle, fn($a) => ($u['kunde'] ?? '') !== '' && self::kunde($a) === $u['kunde']);
     if (!in_array($u['rolle'], ['mgmt', 'user', 'reader'], true)) return [];
     return array_filter($alle, fn($id) => Tilgang::har($u, (string)$id), ARRAY_FILTER_USE_KEY);
   }
@@ -44,7 +46,7 @@ final class Landingsplasser {
     $p = self::profil($o); $o->mil = $p['mil']; $o->easa = $p['easa']; unset($o->type);
     if (!$p['mil'] && !$p['easa'] && !$p['bsl']) feil('invalid', 'Kryss av for minst ett regelverk.');
     if ($p['bsl'] && $p['easa']) feil('invalid', 'En plass kan ikke være både EASA-sertifisert og ha nasjonal godkjenning (BSL). BSL E 1-2, E 3-2 og A 1-9 gjelder ikke EASA-sertifiserte plasser.');
-    if ($p['bsl'] && !Sentralt::bslPaa() && !($gammel && self::profil($gammel)['bsl'])) feil('invalid', 'Nasjonal godkjenning (BSL) er ikke slått på. Master Admin slår det på under Sikkerhetskopi og lagring.');
+    if ($p['bsl'] && !Sentralt::bslPaa() && !($gammel && self::profil($gammel)['bsl'])) feil('invalid', 'Nasjonal godkjenning (BSL) er ikke slått på. Driftsadministrator slår det på under Sikkerhetskopi og lagring.');
     $o->regelverk = array_keys(array_filter($p));
     self::hvilende($o, $gammel, $p);
     self::rensProfil($o, $p);
@@ -135,12 +137,12 @@ final class Landingsplasser {
 }
 
 final class Sentralt {
-  /* Driftsdata som bare serveren og Master Admin bruker. Sendes ikke med «start» til alle brukere (gjennomgang 13.12.2026): mottakeren av kopien utenfor webhotellet,
+  /* Driftsdata som bare serveren og Driftsadministrator bruker. Sendes ikke med «start» til alle brukere (gjennomgang 13.12.2026): mottakeren av kopien utenfor webhotellet,
      status for kopiene, nøkkelen for kopien, varselkjøringen og merket for testdata. Logoen hentes for seg. */
   const INTERNE = ['logo' => 1, 'kopinokkel' => 1, 'kopioppsett' => 1, 'kopistatus' => 1, 'varselkjoring' => 1, 'testdata' => 1];
   public static function alle(): array { $out = []; foreach (Db::rader('SELECT id, doc FROM sentralt') as $r) $out[$r['id']] = JD($r['doc']); return $out; }
   public static function hent(string $id) { $r = Db::verdi('SELECT doc FROM sentralt WHERE id=?', [$id]); return $r === null ? null : JD($r); }
-  /* Bryter for nasjonal godkjenning (BSL). Av til Master Admin slår den på. */
+  /* Bryter for nasjonal godkjenning (BSL). Av til Driftsadministrator slår den på. */
   public static function bslPaa(): bool { $d = self::hent('bsl'); return $d !== null && (bool)felt($d, 'paa', false); }
 }
 
@@ -277,7 +279,7 @@ final class SmsLager {
     $kontroll = self::les($aid);
     if (J($kontroll ?? new stdClass()) !== J($reg)) throw new RuntimeException("SMS for $aid ble ikke likt etter flyttingen til egne tabeller.");
   }
-  /* Flytter plasser som har registeret i sms_register, men ikke er flyttet ennå. Brukes av migrasjon 11 og av kontrollen hos Master Admin. Gir [flyttet, i alt]. */
+  /* Flytter plasser som har registeret i sms_register, men ikke er flyttet ennå. Brukes av migrasjon 11 og av kontrollen hos Driftsadministrator. Gir [flyttet, i alt]. */
   public static function flyttManglende(): array {
     $n = 0; $alle = 0;
     foreach (Db::rader('SELECT r.landingsplass_id, r.data, r.versjon, p.landingsplass_id AS ferdig FROM sms_register r LEFT JOIN sms_plass p ON p.landingsplass_id = r.landingsplass_id') as $r) {
@@ -296,7 +298,7 @@ final class Poster {
 }
 
 /* Kunder (K8): en kunde har avtale og databehandleravtale med Eitland Gruppen, og en eller flere landingsplasser.
-   Bare Master Admin oppretter og endrer kunder. Andre ser navnet på kunden til sine egne plasser. */
+   Bare Driftsadministrator oppretter og endrer kunder. Andre ser navnet på kunden til sine egne plasser. */
 final class Kunder {
   public const FELT = ['orgnr' => 20, 'avtale' => 300, 'dba' => 300, 'kontakt' => 190, 'kontaktEpost' => 190, 'notat' => 1000, 'skjerming' => 300];
   private static function tabell(): bool { static $f = null; if ($f === null) { try { Db::verdi('SELECT 1 FROM kunder LIMIT 1'); $f = true; } catch (Throwable $e) { $f = false; } } return $f; }

@@ -1,4 +1,4 @@
-// Nettlesertest av nettversjonen mot lokal server: innlogging med tofaktor, Master Admin, Safety Manager, bruker, lesetilgang, og at ingenting vises uten innlogging.
+// Nettlesertest av nettversjonen mot lokal server: innlogging med tofaktor, Driftsadministrator, Safety Manager, bruker, lesetilgang, og at ingenting vises uten innlogging.
 // Bruk: LPP_URL=http://127.0.0.1:8099 node test/nett.js <admin-epost> <midlertidig-passord>
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const crypto = require('crypto');
@@ -38,8 +38,8 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     await p.waitForFunction(() => S.storage === 'server' && !S.loading, null, { timeout: 15000 }).catch(async e => { await p.screenshot({ path: OUT + 'n-feil.png' }); console.log('SIDE:', (await p.textContent('#main')).slice(0, 400), 'FEIL:', p.errs, await p.evaluate(() => [S.storage, S.loading, !!AUTHUSER])); throw e; }); await p.waitForTimeout(1500);
   }
 
-  // 1 Master Admin
-  const a = await page('Master Admin');
+  // 1 Driftsadministrator
+  const a = await page('Driftsadministrator');
   await a.goto(URL0); await a.waitForSelector('form[data-submit="webLogin"]');
   const t0 = await a.textContent('#main');
   ok(!/kunstig intelligens|Laget med KI|kvalitetssikre|ugradert|skjermingsverdig/i.test(t0), 'Innloggingen har ingen slik merking og ingen påminnelse om gradering');
@@ -47,7 +47,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await a.fill('#gUser', ADMIN); await a.fill('#gPw', 'feil-passord-123'); await a.click('button[type=submit]'); await a.waitForTimeout(600);
   ok((await a.textContent('#main')).includes('Feil e-post eller passord') || (await a.textContent('#main')).includes('Feil'), 'Feil passord avvises');
   await first(a, ADMIN, TEMP);
-  ok(await a.evaluate(() => S.role.canAdmin && S.storage === 'server'), 'Master Admin er inne, lagring på serveren');
+  ok(await a.evaluate(() => S.role.canAdmin && S.storage === 'server'), 'Driftsadministrator er inne, lagring på serveren');
   ok(!/Laget med KI|kunstig intelligens/i.test(await a.textContent('.rail')) && (await a.textContent('.rail')).includes('Om portalen'), 'Ingen slik merking i menyen, lenken heter «Om portalen»');
   // Landingsplasser
   for (const [n, i] of [['Testplass Nord', 'ZZTN'], ['Testplass Sør', 'ZZTS']]) {
@@ -78,7 +78,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await a.locator('#copyCard').screenshot({ path: BILDER + 'kopi-1-start.png' });
   await a.fill('#copyCard input[type=email]', 'kopi@ekstern.test'); await a.fill('#copyCard input[type=password]', NEWPW);
   await a.click('[data-act="copyMail"]'); await a.waitForTimeout(900);
-  ok((await a.textContent('#copyCard')).includes('E-postadressen er lagret'), 'Master Admin velger e-postadresse for kopien');
+  ok((await a.textContent('#copyCard')).includes('E-postadressen er lagret'), 'Driftsadministrator velger e-postadresse for kopien');
   await a.fill('#copyCard input[type=password]', NEWPW);
   const [dl] = await Promise.all([a.waitForEvent('download'), a.click('[data-act="copyKey"]')]); await a.waitForTimeout(900);
   ok(/^lubas-kopinokkel-\d{8}\.txt$/.test(dl.suggestedFilename()) && (await a.textContent('#copyCard')).includes('Lagre filen på PC-en'), 'Kopinøkkelen lastes ned som fil, med beskjed om å ta vare på den');
@@ -88,7 +88,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await a.locator('#copyCard').screenshot({ path: BILDER + 'kopi-3-sendt.png' });
   // Tekster på nett: ingen slik merking og ingen påminnelse om gradering
   const guides = await a.evaluate(async () => { const v = await Store.veiledning(); Veiledning.sett(v); return v.guider.map(g => Veiledning.html(g.id, { utskrift: true })); });
-  ok(guides.length === 9, 'Master Admin får alle ni veiledningene fra serveren');
+  ok(guides.length === 9, 'Driftsadministrator får alle ni veiledningene fra serveren');
   ok(guides.every(g => !/kunstig intelligens|Laget med KI|fellesmapp|lukket nett|lukkede nett|LPP-data/i.test(g)), 'Ingen av veiledningene har slik merking eller omtaler fellesmappe eller lukket nett');
   ok(guides.every(g => !/ugradert|gradert informasjon|skjermingsverdig/i.test(g)), 'Veiledningene har ingen påminnelse om gradering');
   await a.click('[data-act="helpOpen"]'); await a.waitForSelector('#helpSok', { timeout: 15000 });
@@ -100,10 +100,10 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   await a.keyboard.press('Escape'); await a.waitForTimeout(200);
   const seen = [];
   for (const r of ['hub', 'flyplasser', 'brukere', 'logg', 'tilbakemeldinger', 'innstillinger', 'om', 'sammenligning', 'smsdata']) { await a.evaluate(x => { location.hash = x; }, r); await a.waitForTimeout(900); const t = await a.evaluate(() => document.querySelector('#main').innerText + document.querySelector('#rail').innerText); if (/fellesmapp|lukket nett|LPP-data|kunstig intelligens|Laget med KI|kvalitetssikres av dokumenteier|skjermingsverdig|ugradert informasjon/i.test(t)) seen.push(r); }
-  ok(seen.length === 0, 'Ingen sider for Master Admin har slik merking eller omtaler fellesmappe eller lukket nett ' + JSON.stringify(seen));
+  ok(seen.length === 0, 'Ingen sider for Driftsadministrator har slik merking eller omtaler fellesmappe eller lukket nett ' + JSON.stringify(seen));
   ok(!/ugradert|skjermingsverdig/i.test(await a.evaluate(() => { location.hash = 'om'; return new Promise(r => setTimeout(() => r(document.querySelector('#main').textContent), 800)); })), 'Om-siden har ingen påminnelse om gradering');
   await a.evaluate(() => { location.hash = 'smsinnst'; }); await a.waitForTimeout(3000);
-  ok(a.frames().length > 1, 'Master Admin åpner sentrale SMS-innstillinger');
+  ok(a.frames().length > 1, 'Driftsadministrator åpner sentrale SMS-innstillinger');
 
   // 2 Safety Manager på Nord
   const sm = await page('Safety Manager');
@@ -209,10 +209,10 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   const w = await rd.evaluate(async aid => { try { await Store.smsPatch(aid, { v: 1, keys: { site: { t: 'set', v: 'x' } } }); return 'lagret'; } catch (e) { return e.code; } }, nord);
   ok(w === 'forbidden', 'Lesetilgang kan ikke lagre (' + w + ')');
 
-  // 5 Master Admin uten innsyn i innhold (UI-punkt 1), og roller etter plasstype (UI-punkt 3)
+  // 5 Driftsadministrator uten innsyn i innhold (UI-punkt 1), og roller etter plasstype (UI-punkt 3)
   await a.evaluate(() => { S.ui.compare.at = 0; location.hash = 'hub'; renderAll(); }); await a.waitForTimeout(2500);
   const hubTxt = await a.textContent('#main');
-  ok(!(await a.$('#main [data-act="hubOpen"]')) && !/Åpne SMS/.test(hubTxt), 'Master Admin har ikke «Åpne SMS» på kortene');
+  ok(!(await a.$('#main [data-act="hubOpen"]')) && !/Åpne SMS/.test(hubTxt), 'Driftsadministrator har ikke «Åpne SMS» på kortene');
   ok(!/Sara Safety/.test(hubTxt) && /I bruk|Under oppsett/.test(hubTxt) && /Åpne saker/.test(hubTxt), 'Kortene viser status og antall, ikke navn ' + hubTxt.slice(0, 600));
   const ib = await a.$('#main .info-btn');
   ok(!!ib, 'Kortene har (i)-forklaring');
@@ -222,16 +222,49 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(await a.evaluate(() => { const b = document.querySelector('#main .info-btn'); return b.getAttribute('aria-expanded') === 'false' && document.getElementById(b.getAttribute('aria-controls')).hidden && document.activeElement === b; }), 'Esc lukker forklaringen og gir fokus tilbake');
   await a.screenshot({ path: OUT + 'n-admin-kort.png' });
   const admSms = await a.evaluate(async aid => { try { await Store.smsGet(aid); return 'fikk data'; } catch (e) { return e.code; } }, nord);
-  ok(admSms === 'forbidden', 'Master Admin får ikke lese SMS (' + admSms + ')');
-  ok(await a.evaluate(() => { location.hash = 'sms'; return new Promise(r => setTimeout(() => r(S.view !== 'sms'), 600)); }), 'Master Admin kommer ikke inn i SMS via adressen');
+  ok(admSms === 'forbidden', 'Driftsadministrator får ikke lese SMS (' + admSms + ')');
+  ok(await a.evaluate(() => { location.hash = 'sms'; return new Promise(r => setTimeout(() => r(S.view !== 'sms'), 600)); }), 'Driftsadministrator kommer ikke inn i SMS via adressen');
   const roller = await a.evaluate(() => [keyFuncs({ mil: true, easa: false }), keyFuncs({ mil: false, easa: true }), keyFuncs({ mil: true, easa: true })].map(l => l.map(x => x[2]).join(',')));
   ok(roller[0] === 'SM,Landingsplassjef' && roller[1] === 'SM,AM,CMM' && roller[2] === 'SM,Landingsplassjef,AM,CMM', 'Rollene på kortene følger plasstypen ' + JSON.stringify(roller));
+
+  // 5b Top-administrator (1.115.0, SaaS-modellen): kundens øverste administrator. Brukere på alle kundens plasser, uten innholdet.
+  await a.evaluate(() => { location.hash = 'brukere'; S.ui.users.list = null; renderMain(); }); await a.waitForTimeout(1500);
+  await a.click('[data-act="userNew"]'); await a.waitForTimeout(300);
+  await a.fill('#nuUser', 'top@test.no'); await a.fill('#nuName', 'Tina Toppadmin');
+  await a.check('input[name="nuRole"][value="topadm"]'); await a.waitForTimeout(400);
+  ok(await a.isVisible('select[data-change="userNewKunde"]') && !(await a.$('[data-act="userNewAirport"]')), 'Driftsadministrator velger kunde, ikke landingsplasser, for en Top-administrator');
+  await a.selectOption('select[data-change="userNewKunde"]', 'k1'); await a.fill('#henv-ny', 'Kundens bestilling 2026-02');
+  await a.click('[data-act="userCreate"]'); await a.waitForTimeout(1500);
+  const topPw = await a.evaluate(() => S.ui.users.secret && S.ui.users.secret.pw);
+  ok(!!topPw, 'Driftsadministrator oppretter en Top-administrator for kunden');
+  await a.click('[data-act="userSecretClose"]').catch(() => {});
+  const tp = await page('Top-administrator');
+  await first(tp, 'top@test.no', topPw);
+  ok(await tp.evaluate(() => S.view === 'brukere' && AUTHUSER.role === 'topadm'), 'Top-administrator lander på Brukere og organisasjon');
+  ok(JSON.stringify(await tp.evaluate(() => Object.keys(S.data.airports).sort())) === JSON.stringify([nord, sor].sort()), 'Top-administrator får kundens plasser fra serveren');
+  await tp.waitForTimeout(1500);
+  const tpRail = await tp.textContent('#rail'), tpMain = await tp.evaluate(() => { const t = document.querySelector('#main table.tbl'); return t ? t.textContent : ''; });
+  ok(!(await tp.$('#rail [data-act="hubOpen"]')) && !(await tp.$('#rail a[href="#hub"]')) && !tpRail.includes('Min oversikt'), 'Menyen har ingen inngang til SMS eller landingsplassene');
+  ok(tpMain.includes('sm@test.no') && tpMain.includes('sor@test.no') && !tpMain.includes(ADMIN), 'Brukerlisten har kundens brukere, ikke Driftsadministrator');
+  ok(!(await tp.$('[data-act="usersTab"]')), 'Ingen faner for avdelinger og innstillinger i SMS');
+  ok(await tp.evaluate(() => { location.hash = 'sms'; return new Promise(r => setTimeout(() => r(S.view === 'brukere'), 700)); }), 'Top-administrator kommer ikke inn i SMS via adressen');
+  const tpSms = await tp.evaluate(async aid => { try { await Store.smsGet(aid); return 'fikk data'; } catch (e) { return e.code; } }, nord);
+  ok(tpSms === 'forbidden', 'Top-administrator får ikke lese SMS (' + tpSms + ')');
+  await tp.click('[data-act="userNew"]'); await tp.waitForTimeout(300);
+  ok(!(await tp.$('input[name="nuRole"][value="topadm"]')) && !(await tp.$('input[name="nuRole"][value="admin"]')), 'Top-administrator kan ikke gi tilgangsnivåene Driftsadministrator og Top-administrator');
+  await tp.fill('#nuUser', 'top.ny@test.no'); await tp.fill('#nuName', 'Nils Nyansatt');
+  await tp.click(`[data-act="userNewAirport"][data-a="${sor}"]`); await tp.waitForTimeout(200);
+  await tp.click('[data-act="userCreate"]'); await tp.waitForTimeout(1500);
+  ok(await tp.evaluate(() => !!(S.ui.users.secret && S.ui.users.secret.pw) && S.ui.users.list.some(x => x.username === 'top.ny@test.no')), 'Top-administrator oppretter en bruker på en av kundens plasser');
+  await tp.screenshot({ path: OUT + 'n-top-administrator.png' });
+  ok(tp.errs.length === 0, 'Ingen feil i nettleseren for Top-administrator ' + JSON.stringify(tp.errs));
+  await tp.close();
 
   // 6 Nullstill tofaktor og utlogging
   await a.evaluate(() => { location.hash = 'brukere'; S.ui.users.list = null; renderMain(); }); await a.waitForTimeout(1500);
   const sorId = await a.evaluate(() => (S.ui.users.list || []).find(x => x.username === 'sor@test.no').id);
   await a.click(`[data-act="userResetTotp"][data-id="${sorId}"]`); await a.waitForTimeout(1000);
-  ok((await a.textContent('#toasts')).includes('Tofaktor er nullstilt'), 'Master Admin nullstiller tofaktor');
+  ok((await a.textContent('#toasts')).includes('Tofaktor er nullstilt'), 'Driftsadministrator nullstiller tofaktor');
   await us.reload(); await us.waitForTimeout(1500);
   ok(await us.evaluate(() => S.storage === 'server' && !!AUTHUSER), 'Bruker er fortsatt innlogget etter ny innlasting (økten lever)');
   await us.evaluate(() => Actions.logout()); await us.waitForTimeout(1500);
@@ -905,7 +938,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok((await ds.textContent('#main')).includes('LT-2026-1'), 'Rapport til Luftfartstilsynet registreres');
   await ds.screenshot({ path: OUT + 'n-samsvar.png', fullPage: false });
   const admLt = await a.evaluate(async () => (await Store.b.ltList()).length);
-  ok(admLt === 0, 'Master Admin ser ikke rapportene til Luftfartstilsynet');
+  ok(admLt === 0, 'Driftsadministrator ser ikke rapportene til Luftfartstilsynet');
   // Avvik fra krav på EASA-plass
   await ds.click('[data-act="samTab"][data-v="avvik"]'); await ds.click('[data-act="samAvvikNew"]'); await ds.waitForTimeout(300);
   const avTyper = await ds.$$eval('#avK option', o => o.map(x => x.textContent));
@@ -1106,12 +1139,12 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
     return { en, to }; });
   ok(cmp.en === '' && cmp.to.includes('Sammenlign plassene') && cmp.to.includes('<span class="font-semibold text-ok">90 %</span>') && cmp.to.includes('3.8') && /[▁▂▃▄▅▆▇█]{3}/.test(cmp.to), 'Sammenligning: bare med flere plasser, beste verdi uthevet og trend');
 
-  // 6c Nasjonal godkjenning (BSL), bak bryteren til Master Admin
+  // 6c Nasjonal godkjenning (BSL), bak bryteren til Driftsadministrator
   await a.evaluate(() => { location.hash = 'flyplasser'; }); await a.waitForTimeout(500); await a.click('[data-act="apNew"]'); await a.waitForTimeout(300);
-  ok(!(await a.$('input[data-bind="ui.airports.draft.bsl"]')), 'BSL vises ikke før Master Admin har slått det på');
+  ok(!(await a.$('input[data-bind="ui.airports.draft.bsl"]')), 'BSL vises ikke før Driftsadministrator har slått det på');
   await a.click('[data-act="apCancel"]');
   await a.evaluate(() => { location.hash = 'innstillinger'; }); await a.waitForTimeout(600); await a.click('[data-act="bslToggle"]'); await a.waitForTimeout(800);
-  ok(await a.evaluate(() => bslOn()), 'Master Admin slår på BSL');
+  ok(await a.evaluate(() => bslOn()), 'Driftsadministrator slår på BSL');
   await a.evaluate(() => { location.hash = 'flyplasser'; }); await a.waitForTimeout(500); await a.click('[data-act="apNew"]'); await a.waitForTimeout(300);
   await a.fill('#apName', 'Testplass Foxtrot'); await a.fill('#apIcao', 'ZZTH'); await a.uncheck('input[data-bind="ui.airports.draft.mil"]');
   await a.check('input[data-bind="ui.airports.draft.bsl"]'); await a.waitForTimeout(300);
@@ -1277,7 +1310,7 @@ const NEWPW = 'Lange-ord-paa-rullebanen-2026';
   ok(kT.includes('Min kalender') && !kT.includes('kunne ikke hentes'), 'Min kalender vises og henter fra serveren');
   await kp.evaluate(k => { MinKal.mnd = mndFor(k, 6).slice(0, 7); renderMain(); }, konsTil); await kp.waitForTimeout(1500);
   ok((await kp.textContent('#main')).includes('Søk om fornyet konsesjon'), 'Min kalender viser fristen for konsesjonen til Safety Manager');
-  ok(!(await a.$('a[href="#kalender"]')), 'Master Admin har ingen Min kalender');
+  ok(!(await a.$('a[href="#kalender"]')), 'Driftsadministrator har ingen Min kalender');
   for (const p of [es, ds, fs, kp]) { ok(p.errs.length === 0, `${p.label}: ingen feil i konsollen ${JSON.stringify(p.errs)}`); }
 
   // 6b D9: komprimering, og tid til «Meld fra» på mobil med begrenset nett (4 Mbit/s, 100 ms)

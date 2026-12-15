@@ -36,14 +36,14 @@ LuBaS skal ikke brukes til helseopplysninger eller andre særlige kategorier. In
 - Tilgangen styres på serveren. Nettleseren får aldri data fra andre landingsplasser.
 - Brukere på en landingsplass ser navnet på kollegaer på samme plass.
 - Konfidensielle saker viser ikke hvem som meldte, unntatt for Safety Manager og den som meldte.
-- Master Admin (Eitland Gruppen) ser brukerkontoer og logg, men ikke innholdet på landingsplassene.
+- Driftsadministrator (Eitland Gruppen) ser brukerkontoer og logg, men ikke innholdet på landingsplassene.
 
 ## Rettighetene til de registrerte
 
 | Rettighet | Slik gjøres det i LuBaS |
 |---|---|
 | Innsyn i egne opplysninger | Brukeren velger «Last ned mine data». Med: kontoen, tilgangen, loggen over egne handlinger og postene på egne plasser der brukeren er nevnt |
-| Innsyn på forespørsel til kunden | Safety Manager velger «Hent personopplysninger» på brukeren. Med: kontoen og postene på plassene der personen er nevnt. Loggen over personens handlinger hentes av Master Admin |
+| Innsyn på forespørsel til kunden | Safety Manager velger «Hent personopplysninger» på brukeren. Med: kontoen og postene på plassene der personen er nevnt. Loggen over personens handlinger hentes av Driftsadministrator |
 | Retting | Brukeren endrer navn og telefon under «Min profil». E-post endres med kode til den nye adressen |
 | Sletting når en person slutter | Brukeren deaktiveres, og Safety Manager velger «Anonymiser». Navn og e-post byttes ut med «Tidligere ansatt» overalt. Sakene og historikken blir liggende, fordi de er dokumentasjon etter regelverket |
 
@@ -62,7 +62,7 @@ På EASA-plasser skal opplæring, kompetanse og kjøretillatelser kunne knyttes 
 - Webhotell i Norge (Domeneshop). Database og filer ligger hos webhotellet.
 - Passord lagres som sikker hash. Tofaktornøkkelen og navnet i konfidensielle saker lagres kryptert.
 - Loggen er kjedet med kontrollsum, så endringer kan oppdages.
-- Én kryptert kopi i døgnet sendes på e-post til en adresse som Master Admin har valgt, utenfor webhotellet. Bare Master Admin har nøkkelen. Webhotellet kan ikke åpne kopien.
+- Én kryptert kopi i døgnet sendes på e-post til en adresse som Driftsadministrator har valgt, utenfor webhotellet. Bare Driftsadministrator har nøkkelen. Webhotellet kan ikke åpne kopien.
 - E-postvarsler sier ikke noe om innholdet i saker. De har bare tall, uten navn og uten landingsplass.
 - For at hver ting bare skal varsles én gang, lagrer portalen hva som er varslet til hver bruker (id-er og datoer, ikke innhold). Det som ikke venter lenger, tas ut ved neste kjøring.
 

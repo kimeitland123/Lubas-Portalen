@@ -2,7 +2,7 @@
 /* 1.114.0 (gjennomgang 14.12.2026): to hull i tilgangen på serveren.
    1) Første lagring av SMS på en ny plass hoppet over alle sjekkene. En vanlig bruker som åpnet SMS først, kunne gjøre seg til stedfortreder for Safety Manager.
    2) En bruker kunne gi seg selv samme navn som en annen bruker under Min profil, og få innsyn i saker som bare er merket med navnet.
-   Kjøres av test/kjor-tester.sh. Argument: e-post og passord for en Master Admin. 
+   Kjøres av test/kjor-tester.sh. Argument: e-post og passord for en Driftsadministrator. 
    1.114.0: rettet og med i test/kjor-tester.sh. */
 declare(strict_types=1);
 require __DIR__ . '/klient.php';

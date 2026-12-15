@@ -1,7 +1,7 @@
 <?php
 /* Oppstartsskjema for nye landingsplasser (Liam 11.12.2026).
-   Master Admin laster ned en Excel-mal, landingsplassen fyller den ut, og Master Admin laster den inn igjen.
-   LuBaS kontrollerer alt og viser en oversikt. Ingenting lagres før Master Admin trykker «Opprett landingsplass».
+   Driftsadministrator laster ned en Excel-mal, landingsplassen fyller den ut, og Driftsadministrator laster den inn igjen.
+   LuBaS kontrollerer alt og viser en oversikt. Ingenting lagres før Driftsadministrator trykker «Opprett landingsplass».
    Da lages plassen med profil, personene med tilgang og roller, og avdelingene med ledere (tas i bruk når SMS startes).
    Nye personer får invitasjon på e-post. Uten e-post på serveren vises et midlertidig passord én gang. */
 declare(strict_types=1);
@@ -210,12 +210,12 @@ final class Oppstart {
     'sertifikat' => ['Sertifikatnummer', 'Bare for EASA-sertifisert plass.'],
     'mindre' => ['Mindre kompleks organisasjon', 'Bare for EASA. Svar Ja bare når det er avklart med Luftfartstilsynet.'],
     'mindreRef' => ['Hvor avklaringen er dokumentert', 'Må fylles ut når svaret over er Ja. For eksempel brev fra Luftfartstilsynet med dato og referanse.'],
-    'kunde' => ['Kunde', 'Navnet på kunden slik det står i LuBaS. Master Admin fyller ut hvis plassen ikke vet det.'],
+    'kunde' => ['Kunde', 'Navnet på kunden slik det står i LuBaS. Driftsadministrator fyller ut hvis plassen ikke vet det.'],
     'bestiltAv' => ['Bestilt av', 'Navn og stilling hos kunden som ber om oppstarten.'],
     'bestilling' => ['Henvisning til bestillingen', 'Avtale, e-post eller brev med dato.'],
     'utpekt' => ['Dokument der rollene er utpekt', 'For eksempel «Flyplassmanual kap. 1.3» eller en utnevnelse med dato.'],
   ];
-  /* Standardavdelingene når Master Admin ikke har satt egne (samme som i SMS). */
+  /* Standardavdelingene når Driftsadministrator ikke har satt egne (samme som i SMS). */
   const AVDELINGER_STD = [['d-led', 'Landingsplassledelse', true], ['d-drift', 'Operativ avdeling', false], ['d-plass', 'Plasstjenesten', false], ['d-br', 'Brann og redning', false],
     ['d-vakt', 'Vakthold/Sikkerhet', false], ['d-fbdrift', 'Eiendom og drift', false], ['d-fbel', 'Elektro', false], ['d-lts', 'Lufttrafikktjeneste', false],
     ['d-fs', 'Flysikring', false], ['d-ts', 'Teknisk avdeling', false], ['d-flo', 'Drivstoff', false]];
@@ -223,7 +223,7 @@ final class Oppstart {
   private static function rolleNavn(string $f): string { return $f === 'lpsjef' ? 'Landingsplassjef' : Brukere::FUNCS[$f]; }
   private static function n(string $s): string { return mb_strtolower(trim(preg_replace('/\s+/u', ' ', $s))); }
 
-  /* Avdelingene som gjelder nye plasser: Master Admins standard (SMS-innstillingene), ellers LuBaS-standarden. Ledelsen står alltid først. */
+  /* Avdelingene som gjelder nye plasser: Driftsadministrators standard (SMS-innstillingene), ellers LuBaS-standarden. Ledelsen står alltid først. */
   public static function avdelinger(): array {
     $m = Sentralt::hent('smsmaster'); $liste = $m ? felt($m, 'deptStd') : null; $ut = [];
     if (is_array($liste) && $liste) foreach ($liste as $d) {
@@ -247,14 +247,14 @@ final class Oppstart {
       '2. Før opp alle som skal bruke LuBaS i arket «Personer»: navn, e-post, telefon, tilgang og avdeling. E-posten brukes til innlogging.',
       '3. Skriv e-posten til personene som har rollene i arket «Roller». Personene må stå i arket «Personer».',
       '4. Svar Ja eller Nei for hver avdeling i arket «Avdelinger», og skriv e-posten til lederen.',
-      '5. Lagre filen som Excel-arbeidsbok (.xlsx) og send den til Master Admin.', '',
+      '5. Lagre filen som Excel-arbeidsbok (.xlsx) og send den til Driftsadministrator.', '',
       ['Tilgang', 'overskrift'],
       'Ledelse: Landingsplassjef, Safety Manager og andre i ledelsen. Ser og behandler alt på landingsplassen.',
       'Bruker: melder saker, utfører kontroller og oppgaver, og ser det som gjelder egen avdeling.',
       'Lesetilgang: kan lese, men ikke endre.',
       'Personer med en rolle i arket «Roller» får tilgang Ledelse.', '',
       ['Dette skjer når skjemaet lastes inn', 'overskrift'],
-      'Master Admin laster inn skjemaet. LuBaS kontrollerer alt og viser en oversikt før noe lagres.',
+      'Driftsadministrator laster inn skjemaet. LuBaS kontrollerer alt og viser en oversikt før noe lagres.',
       'Landingsplassen opprettes med riktig regelverk, krav, kontroller og myndighet. Personene får tilgang og roller.',
       'Hver ny person får en invitasjon på e-post. Lenken virker i 48 timer. Personen lager eget passord og setter opp tofaktor.',
       'Avdelingene og lederne tas i bruk når Safety Manager åpner SMS første gang.', '',
@@ -430,7 +430,7 @@ final class Oppstart {
       $u = Brukere::hentEpost($e);
       if ($u) {
         $p['id'] = $u['id']; $p['finnes'] = true;
-        if ($u['rolle'] === 'admin') { $feil[] = "{$e} er Master Admin og kan ikke føres opp på en landingsplass."; continue; }
+        if ($u['rolle'] === 'admin') { $feil[] = "{$e} er Driftsadministrator og kan ikke føres opp på en landingsplass."; continue; }
         if ($u['disabled']) { $feil[] = "{$e} finnes i LuBaS, men er deaktivert. Aktiver personen under Brukere først."; continue; }
         if (!in_array($u['rolle'], Brukere::ROLLER, true)) { $feil[] = "{$e} har en tilgang LuBaS ikke bruker lenger. Rett den under Brukere først."; continue; }
         if ($p['rolle'] === 'mgmt' && $u['rolle'] !== 'mgmt') $feil[] = "{$p['navn']} ({$e}) finnes i LuBaS med tilgang " . array_search($u['rolle'], self::TILGANG, true) . ', men trenger Ledelse for rollen. Endre tilgangen under Brukere først. Det påvirker også de andre plassene personen har.';

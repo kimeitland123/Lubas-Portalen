@@ -13,7 +13,7 @@
   const KLIENT = JSON.parse(blokkTekst('forh-klient') || '{}');
   /* Veiledningene. Den ekte serveren velger etter rolle, funksjon og plassprofil. Forhåndsvisningen velger etter rolle og funksjon og viser alle profilene. */
   const VEIL = JSON.parse(blokkTekst('forh-veil') || '{}');
-  const VEIL_TITLER = { bruker: 'Veiledning for bruker', 'bruker-en': 'User guide (English)', app: 'Veiledning for LuBaS APP', leder: 'Veiledning for avdelingsleder', sm: 'Veiledning for Safety Manager og landingsplassjef', ledelse: 'Veiledning for ansvarlig leder og leder for samsvarsovervåking', les: 'Veiledning for lesetilgang', oppstart: 'Sett opp systemet klart til bruk', admin: 'Veiledning for Master Admin' };
+  const VEIL_TITLER = { bruker: 'Veiledning for bruker', 'bruker-en': 'User guide (English)', app: 'Veiledning for LuBaS APP', leder: 'Veiledning for avdelingsleder', sm: 'Veiledning for Safety Manager og landingsplassjef', ledelse: 'Veiledning for ansvarlig leder og leder for samsvarsovervåking', les: 'Veiledning for lesetilgang', oppstart: 'Sett opp systemet klart til bruk', admin: 'Veiledning for Driftsadministrator' };
   const veilRoller = u => {
     if (u.rolle === 'admin') return { guider: Object.keys(VEIL_TITLER), standard: 'admin' };
     if (u.rolle === 'reader') return { guider: ['app', 'les'], standard: 'les' };
@@ -90,7 +90,7 @@
       return { guider: r.guider.filter(k => VEIL[k]).map(k => ({ id: k, tittel: VEIL_TITLER[k], intro: VEIL[k].intro, kapitler: VEIL[k].kapitler.map(c => ({ id: c.id, tittel: c.tittel, profil: c.profil || [], html: c.deler.map(d => d.html).join(''), video: false })) })),
         standard: r.standard, profiler: ['mil', 'easa', 'bsl'] }; },
     start() { const u = me(); return Object.assign({ user: pub(u), airports: synlige(u), meta: D.meta }, stab(u)); },
-    airportsPut(a) { const u = me(); if (u.rolle !== 'admin') err('forbidden', 'Bare Master Admin.');
+    airportsPut(a) { const u = me(); if (u.rolle !== 'admin') err('forbidden', 'Bare Driftsadministrator.');
       const out = (a.items || []).map(o => { const x = Object.assign({}, D.airports[o.id] || {}, o, { updatedAt: now() }); if (!x.createdAt) x.createdAt = now(); D.airports[x.id] = x; return x; });
       logg(u, 'put', 'airports', out[0] && out[0].id); save(); return out; },
     airportsDel(a) { const u = me(); (a.ids || []).forEach(id => delete D.airports[id]); logg(u, 'delete', 'airports'); save(); return { ok: true }; },

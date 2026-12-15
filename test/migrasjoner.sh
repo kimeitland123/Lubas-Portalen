@@ -54,6 +54,7 @@ q "SELECT COUNT(*) FROM logg WHERE handling='migrering'" | grep -qv '^0$'; ok $?
 [ "$(q "SELECT COUNT(*) FROM roller WHERE bruker_id='zz-sm' AND landingsplass_id='lp-x' AND funksjon='opadm' AND til IS NULL")" = 1 ] && [ "$(q "SELECT COUNT(*) FROM roller WHERE bruker_id='zz-sm' AND funksjon='smgr'")" = 1 ]; ok $? "migrasjon 17: Safety Manager beholder rollen og får fullmakten Administrator"
 [ "$(q "SELECT COUNT(*) FROM roller WHERE bruker_id='zz-lps' AND funksjon='opadm'")" = 0 ]; ok $? "migrasjon 17: landingsplassjefen får ikke fullmakten Administrator"
 q "SELECT funcs FROM brukere WHERE id='zz-sm'" | grep -q opadm; ok $? "migrasjon 17: brukere.funcs er oppdatert, så forrige versjon ser det samme"
+q "SELECT kunde_id FROM brukere LIMIT 1" >/dev/null && [ "$(q "SELECT COUNT(*) FROM brukere WHERE kunde_id IS NOT NULL")" = 0 ] && [ "$(q "SELECT COUNT(*) FROM brukere")" = "$FOR_B" ]; ok $? "migrasjon 18: kolonnen kunde_id er lagt til, tom for alle, og ingen brukere er borte"
 st >/dev/null; [ "$(q 'SELECT COUNT(*) FROM skjemaversjon')" = "$(( $(ls "$APP"/migrasjoner/[0-9][0-9][0-9]-*.sql | wc -l) + 1 ))" ]; ok $? "migrasjonene kjøres bare én gang"
 
 # 5 Mens en migrasjon går: API-et svarer 503 «maintenance».

@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS brukere (
   id            VARCHAR(40)  NOT NULL PRIMARY KEY,
   epost         VARCHAR(190) NOT NULL,
   navn          VARCHAR(190) NOT NULL,
-  rolle         VARCHAR(16)  NOT NULL,            -- admin, mgmt, user, reader
+  rolle         VARCHAR(16)  NOT NULL,            -- admin (Driftsadministrator), topadm (Top-administrator, 1.115.0), mgmt, user, reader
   funcs         TEXT         NOT NULL,            -- JSON-liste: smgr, lpsjef, opsjef, am, cmm
   full_meny     TEXT         NULL,                -- JSON {on, from, to}: Full SMS-meny i en periode
   pw_hash       VARCHAR(255) NOT NULL,            -- password_hash()
@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS landingsplasser (
   updated_at  VARCHAR(30)  NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Sentrale innstillinger fra Master Admin (smsmaster, admmaster).
+-- Sentrale innstillinger fra Driftsadministrator (smsmaster, admmaster).
 CREATE TABLE IF NOT EXISTS sentralt (
   id          VARCHAR(60)  NOT NULL PRIMARY KEY,
   doc         LONGTEXT     NOT NULL,

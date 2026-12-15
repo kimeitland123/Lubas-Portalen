@@ -1,13 +1,13 @@
 <?php
-/* Drift av kunder (1.29.0): Master Admin i testmiljøet ser versjon, kopier og feil for hver kunde, og kan oppdatere og ta kopi av alle.
+/* Drift av kunder (1.29.0): Driftsadministrator i testmiljøet ser versjon, kopier og feil for hver kunde, og kan oppdatere og ta kopi av alle.
    Siden viser bare driftsdata. Ingen saker, dokumenter, brukere eller andre kundedata hentes eller vises (Liam 12.12.2026:
-   Master Admin har ikke tilgang til kundens saker).
+   Driftsadministrator har ikke tilgang til kundens saker).
    Hver kunde behandles for seg: oppsettet byttes til kundens, databasen åpnes på nytt, og alt settes tilbake etterpå, også ved feil.
    Feiler én kunde, fortsetter de andre. */
 declare(strict_types=1);
 
 final class Kundedrift {
-  /** Bare Master Admin, og bare i testmiljøet (adressene i felles_verter). Kundenes egne adresser har ikke siden. */
+  /** Bare Driftsadministrator, og bare i testmiljøet (adressene i felles_verter). Kundenes egne adresser har ikke siden. */
   private static function krev(array $me): void {
     Tilgang::krevAdmin($me);
     if ((string)Konfig::get('kunde', '') !== '') nekt('Drift av kunder finnes bare i testmiljøet til EitlandGruppen.');

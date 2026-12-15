@@ -66,7 +66,7 @@ final class Epost {
     try { $kmd('QUIT', [221]); } catch (Throwable $e) { /* svaret på QUIT spiller ingen rolle */ }
     fclose($s);
   }
-  /* Master Admin sender en testmelding til seg selv. */
+  /* Driftsadministrator sender en testmelding til seg selv. */
   public static function test(array $me): array {
     Tilgang::krevAdmin($me);
     $ok = self::send($me['epost'], 'LuBaS: testmelding', "Dette er en testmelding fra LuBaS.\n\nKommer den fram, er e-posten satt opp riktig.\n\nDenne e-posten kan ikke besvares.");
@@ -178,7 +178,7 @@ final class Fjernkopi {
 
 /* Kopien utenfor webhotellet (1.18.0). Lages én gang i døgnet: første gang noen bruker portalen, eller av cli/sikkerhetskopi.php hvis cron er satt opp.
    Pakken har hele databasen (alle tabeller og kolonner, også passord-hasher, tofaktornøkler og loggen), fillageret, nøklene og loggens anker.
-   Den pakkes, krypteres med den offentlige nøkkelen og sendes som vedlegg på e-post til adressen Master Admin har valgt.
+   Den pakkes, krypteres med den offentlige nøkkelen og sendes som vedlegg på e-post til adressen Driftsadministrator har valgt.
    Er offsite_* satt i config.php, lastes den også opp dit. Ukrypterte mellomfiler slettes. De tre siste krypterte kopiene beholdes på serveren.
    Serveren kan lage kopien, men ikke lese den: den private nøkkelen finnes bare i nøkkelfilen hos eieren. */
 final class Nattkopi {
@@ -241,7 +241,7 @@ final class Nattkopi {
   private static function lagre(array $s): void { Db::q('INSERT INTO sentralt (id, doc, updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE doc=VALUES(doc), updated_at=VALUES(updated_at)', ['kopistatus', J($s), naa()]); }
   private static function tekst(?array $a, bool $vedlegg): string {
     $t = $vedlegg ? "Vedlagt er dagens krypterte kopi av LuBaS. Den kan bare åpnes med kopinøkkelen (nøkkelfilen) du lagret da du laget nøkkelen.\n\nDu trenger ikke gjøre noe med e-posten. La den ligge i innboksen.\n\n" : '';
-    if ($a !== null && $a['nr'] > 0) $t .= "Kontrollsum for loggen:\nLinje: {$a['nr']}\nKontrollsum: {$a['hash']}\nTid (UTC): {$a['at']}\n\nVil du kontrollere at loggen ikke er endret i ettertid, skriver du linjen og kontrollsummen inn under «Kopi utenfor webhotellet» hos Master Admin.\n\n";
+    if ($a !== null && $a['nr'] > 0) $t .= "Kontrollsum for loggen:\nLinje: {$a['nr']}\nKontrollsum: {$a['hash']}\nTid (UTC): {$a['at']}\n\nVil du kontrollere at loggen ikke er endret i ettertid, skriver du linjen og kontrollsummen inn under «Kopi utenfor webhotellet» hos Driftsadministrator.\n\n";
     return $t . "Denne e-posten kan ikke besvares.";
   }
   private static function varsleFeil(string $til, string $feil, ?array $a): void {
@@ -260,7 +260,7 @@ final class Nattkopi {
     if ((int)$me['locked_until'] > ms()) feil('locked', 'For mange feil forsøk. Vent litt og prøv igjen.', 429);
     if (!Innlogging::riktig($pw, $me['pw_hash'])) { Innlogging::feilForsok($me); Logg::skriv('kopi.passordfeil', 'kopi', null, null, $me); feil('invalid', 'Passordet er feil.'); }
   }
-  /* Master Admin velger hvor kopien skal sendes. Krever passord, så en overtatt økt ikke kan sende kopiene et annet sted. */
+  /* Driftsadministrator velger hvor kopien skal sendes. Krever passord, så en overtatt økt ikke kan sende kopiene et annet sted. */
   public static function settEpost(array $me, string $pw, string $epost): array {
     Tilgang::krevAdmin($me); self::passord($me, $pw);
     $e = mb_strtolower(trim($epost));
@@ -271,7 +271,7 @@ final class Nattkopi {
     if ($gml !== '' && $gml !== $e) Epost::send($gml, 'LuBaS: kopien sendes til en ny adresse', "Kopien av LuBaS sendes fra nå til $e.\n\nVar ikke dette deg, ta kontakt med systemeier med en gang.\n\nDenne e-posten kan ikke besvares.");
     return self::status($me);
   }
-  /* Lager nøkkelparet på serveren og gir det til Master Admin én gang, som en fil. Serveren lagrer bare den offentlige delen.
+  /* Lager nøkkelparet på serveren og gir det til Driftsadministrator én gang, som en fil. Serveren lagrer bare den offentlige delen.
      Den private delen skrives aldri til disk eller database på webhotellet. */
   public static function lagNokkel(array $me, string $pw): array {
     Tilgang::krevAdmin($me); self::passord($me, $pw);

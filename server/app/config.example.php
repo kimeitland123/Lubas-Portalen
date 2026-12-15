@@ -55,7 +55,7 @@ return [
   // Da sendes ingen e-post og ingen kopi ut, selv om dataene er ekte.
   'ovelse' => false,
 
-  // Kryptert kopi utenfor webhotellet. Fra 1.18.0 lages nøkkelen og e-postadressen med knapper hos Master Admin
+  // Kryptert kopi utenfor webhotellet. Fra 1.18.0 lages nøkkelen og e-postadressen med knapper hos Driftsadministrator
   // (Sikkerhetskopi og lagring), og ingenting trenger å stå her. backup_public_key brukes bare hvis du heller vil lage
   // nøkkelparet på din egen PC med cli/lag-kopinokkel.php. Den private nøkkelen skal aldri ligge på webhotellet.
   'backup_public_key' => '',

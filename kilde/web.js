@@ -143,7 +143,7 @@ const WebGate = {
         ${Gate.pw('gPw', 'Passord', 'current-password')}
         <div><button class="btn btn-primary" type="submit">Logg inn</button></div>
       </form>
-      <p class="text-xs text-muted">Glemt passordet eller mistet telefonen med autentiseringsappen? Kontakt Safety Manager eller Master Admin. De kan gi deg et nytt midlertidig passord eller nullstille tofaktor.</p>
+      <p class="text-xs text-muted">Glemt passordet eller mistet telefonen med autentiseringsappen? Kontakt Safety Manager eller Driftsadministrator. De kan gi deg et nytt midlertidig passord eller nullstille tofaktor.</p>
       ${this.demoCard()}${this.note()}`);
   },
   demoCard: () => '', /* Nettversjonen har ingen demo. */
@@ -208,11 +208,11 @@ GateForms.webInvite = f => webForm(f, async () => {
   catch (e) { WebGate.invite(WebGate.tok, dbMsg(e)); }
 });
 
-/* Skjermene for oppstart i nettversjonen. Første Master Admin lages på serveren. */
+/* Skjermene for oppstart i nettversjonen. Første Driftsadministrator lages på serveren. */
 Gate.enter = function (fresh = true) {
   if (!Klient.ok) { Gate.shell('<p class="text-sm">Henter portalen …</p>'); Klient.hent().then(() => Gate.enter(fresh), e => WebGate.login(dbMsg(e))); return; }
   S.role.canAdmin = AUTHUSER.role === 'admin'; S.role.readOnly = AUTHUSER.role === 'reader';
-  if (!routeOk(S.view)) { S.view = 'hub'; history.replaceState(null, '', '#' + S.view); }
+  if (!routeOk(S.view)) { S.view = homeView(); history.replaceState(null, '', '#' + S.view); }
   S.loading = true; S.landPending = fresh; Store.use(ServerBackend()); renderAll();
 };
 
@@ -291,12 +291,12 @@ Actions.userResetTotp = async el => {
 };
 
 /* ---- Sikkerhetskopi: tas på serveren (daglig med cron, og med knappen under) ---- */
-/* ---- Master Admin: oversiktene regnes ut på serveren, så nettleseren ikke henter hele registrene ---- */
+/* ---- Driftsadministrator: oversiktene regnes ut på serveren, så nettleseren ikke henter hele registrene ---- */
 
 /* ---- Regelverksprofil: sentralt innhold per landingsplass ----
    Innholdssettet (innhold.json) har militære punkter, EASA-punkter og felles punkter med to henvisninger.
    Landingsplassen får punktene for sin profil. På plass med begge regelverk gjelder den strengeste hyppigheten.
-   Etter at Master Admin har lagret sentrale SMS-innstillinger, er de lagrede listene grunnlaget. */
+   Etter at Driftsadministrator har lagret sentrale SMS-innstillinger, er de lagrede listene grunnlaget. */
 /* Innholdssettet og SMS-kildekoden ligger ikke i siden. De hentes fra serveren etter innlogging med tofaktor. Veiledningene hentes når de åpnes (1.100.0). */
 let INNHOLD = null;
 const Klient = {
@@ -378,8 +378,8 @@ const UTFORMING = { e36: 'BSL E 3-6 (små helikopterplasser)', e35: 'BSL E 3-5 (
 /* Gjelder et BSL-krav for plassen? Alle vilkårene må være oppfylt. */
 const bslGjelder = (k, a) => { const b = bslInfo(a); return (k.vilkar || []).every(v => v === 'tog' ? b.tog : v === 'stor' ? b.stor : v === 'lys' ? b.lys : v === 'allmenn' ? b.allmenn : v === 'heli' ? b.heli : v === 'fly' ? !b.heli : v === 'ats' ? b.ats : v === 'rute' ? b.rute : v === 'bygning' ? b.bygning : /^e3\d$/.test(v) ? b.utforming === v : true); };
 const VARIANT = { roles: ['title', 'duties'], checks: ['title', 'freq', 'intervalDays', 'owner', 'service', 'eventDriven', 'krav', 'kravRef'], boards: ['name', 'freq', 'freqMonths', 'mandate', 'chair', 'krav', 'kravRef'], hazLib: ['title', 'controls', 'cause'] };
-/* 1.24.0: hvor sterkt regelverket krever punktet (IR, AMC eller GM), fra innholdsfilen (innhold/krav_regelverk.py). Master Admin endrer det ikke.
-   Lister Master Admin har lagret før 1.24.0, mangler feltet. Da hentes det fra innholdsfilen. */
+/* 1.24.0: hvor sterkt regelverket krever punktet (IR, AMC eller GM), fra innholdsfilen (innhold/krav_regelverk.py). Driftsadministrator endrer det ikke.
+   Lister Driftsadministrator har lagret før 1.24.0, mangler feltet. Da hentes det fra innholdsfilen. */
 function medKrav(kind, x) {
   if (!INNHOLD || !['checks', 'boards'].includes(kind)) return x;
   const key = kind === 'boards' ? 'code' : 'id', base = (INNHOLD[kind] || []).find(z => z[key] === x[key]); if (!base) return x;
@@ -460,7 +460,7 @@ const BSL_AUTHORITY = { Intolerabel: 'Ansvarlig leder (aktiviteten stanses til r
 /* Militær plass: akseptansenivåene settes lokalt (1.4.0). */
 const MIL_AUTHORITY = { Intolerabel: 'Settes lokalt', Tolerabel: 'Settes lokalt', Akseptabel: 'Settes lokalt' };
 /* ICAO-matrisen er standard på alle plasser fra 1.4.0. Landingsplassen kan sette sin egen. */
-/* Tilpasning til plassprofilen på BSL-plass. Brukes både for innholdet (contentFor) og listene fra Master Admin (masterFor), så SMS-en får det samme.
+/* Tilpasning til plassprofilen på BSL-plass. Brukes både for innholdet (contentFor) og listene fra Driftsadministrator (masterFor), så SMS-en får det samme.
    1.89.0: BSL E 4-2 § 6 (4) og BSL E 4-3 § 6 (3). 1.92.0: vilkår på kontroller og sjekkpunkter. */
 function bslTilpass(c, a) {
   /* 1.92.0: kontroller og sjekkpunkter med vilkår fra plassprofilen (stor, fly, heli, ats, lys). Plassen får bare det som gjelder den. */
@@ -478,11 +478,11 @@ function contentFor(a) {
   return c;
 }
 function masterFor(a) {
-  /* Listene fra Master Admin gjelder bare når de er lagret mot samme innholdsversjon. Ny innholdsversjon (som 1.4.0) går foran eldre lister. */
+  /* Listene fra Driftsadministrator gjelder bare når de er lagret mot samme innholdsversjon. Ny innholdsversjon (som 1.4.0) går foran eldre lister. */
   const prof = profileOf(a), m = SmsHost.master(), egne = m && LISTS.some(k => Array.isArray(m[k])) && (!INNHOLD || m.innholdV === INNHOLD.versjon), src = egne ? m : INNHOLD; if (!src) return m;
   const out = { ...(m ? clone(m) : {}), ...composeLists(src, prof) };
   if (prof.bsl) bslTilpass(out, a);
-  delete out.matrix; delete out.authority; /* matrisen kommer ikke lenger fra Master Admin. Plassen beholder sin egen. */
+  delete out.matrix; delete out.authority; /* matrisen kommer ikke lenger fra Driftsadministrator. Plassen beholder sin egen. */
   return out;
 }
 const bridge0 = SmsHost.bridge;
@@ -661,7 +661,7 @@ function viewSamsvar() {
   const tabs = `<div class="seg seg-plain mt-4" role="tablist" aria-label="Samsvarsovervåking">${vis.map(([k, l]) => `<button type="button" role="tab" aria-pressed="${u.tab === k}" aria-selected="${u.tab === k}" data-act="samTab" data-v="${k}">${l}</button>`).join('')}</div>`;
   const regTxt = p.regs.map(r => SAM_REG[r].label).join(' og ');
   const fr = plassFrister(a).filter(x => x.tone), mg = plassMangler(a);
-  const varsel = fr.length || mg.length ? `<section class="card p-4 mt-4 flex flex-col gap-1" style="border-color:rgb(var(--warn) / .6)">${fr.map(x => `<p class="text-sm"><b>${esc(x.kind)}:</b> ${esc(x.text)}. Frist ${esc(fmtDate(x.date))} (${esc(x.ref)}).</p>`).join('')}${mg.length ? `<p class="text-sm text-muted">Landingsplassregisteret mangler ${esc(mg.join(' og '))}. Master Admin legger det inn.</p>` : ''}</section>` : '';
+  const varsel = fr.length || mg.length ? `<section class="card p-4 mt-4 flex flex-col gap-1" style="border-color:rgb(var(--warn) / .6)">${fr.map(x => `<p class="text-sm"><b>${esc(x.kind)}:</b> ${esc(x.text)}. Frist ${esc(fmtDate(x.date))} (${esc(x.ref)}).</p>`).join('')}${mg.length ? `<p class="text-sm text-muted">Landingsplassregisteret mangler ${esc(mg.join(' og '))}. Driftsadministrator legger det inn.</p>` : ''}</section>` : '';
   const top = `${head(`${a.name} · ${regTxt}`, 'Samsvarsovervåking', `Overvåker at landingsplassen følger kravene i regelverkene den har (${regTxt}). Funn rapporteres til ${samLeder(a)}.`, ed ? '' : '<span class="chip">Lesetilgang</span>')}${varsel}${tabs}`;
   if (Sam.err) return `${top}<section class="card p-5 mt-4"><p>${esc(Sam.err)}</p></section>`;
   if (!Sam.data) return `${top}<section class="card empty mt-4"><h3>Henter …</h3></section>`;
@@ -1000,7 +1000,7 @@ ROUTES.samsvar = { group: 'client', label: 'SMS – Samsvarsovervåking' };
 MOD_CLS.samsvar = 'm-sms'; ROUTE_MOD.samsvar = 'sms';
 
 /* ---- Min kalender (fra 1.4.0): egne frister fra alle plassene brukeren har. Serveren leser bare plasser brukeren har tilgang til.
-   Master Admin har ingen kalender. Fristene fra plassprofilen (konsesjon, godkjenning, flyplassrapport) vises for Safety Manager og landingsplassjef. */
+   Driftsadministrator har ingen kalender. Fristene fra plassprofilen (konsesjon, godkjenning, flyplassrapport) vises for Safety Manager og landingsplassjef. */
 const MinKal = { mnd: '', data: null, mndHentet: '', loading: false, err: '' };
 const minKalPaa = () => !!SERVER && !S.role.canAdmin && airportList().length > 1;
 async function minKalLast(ym) {
@@ -1030,7 +1030,11 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.115.0 (testfase)', date: '15.12.2026', items: [
+  'Master Admin heter nå Driftsadministrator. Det er EitlandGruppen, som drifter LuBaS og ikke ser innholdet på landingsplassene.',
+  'Nytt tilgangsnivå: Top-administrator. Kundens øverste administrator oppretter brukere og gir roller på alle kundens landingsplasser, uten å se innholdet i SMS.',
+  'Versjonsnummeret nederst i menyen viser riktig versjon.'] },
+{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', items: [
   'SMS tas i bruk på en ny landingsplass av Safety Manager, ledelsen eller Administrator. En vanlig bruker kan ikke lagre i SMS før det er tatt i bruk.',
   'To brukere kan ikke ha samme navn. Det gjelder når brukeren endrer navnet sitt under Min profil, og når Administrator endrer navnet. Navn som er like fra før, får stå.'] },
 { v: 'LuBaS 1.113.0 (testfase)', date: '14.12.2026', items: [
@@ -1049,7 +1053,7 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', item
   'Safety Manager har bare SMS-oppgavene, med mindre personen også er Administrator. Frister, eskalering og indikatorer ligger under Styring → SMS-oppsett.',
   'Menyen følger rollen. Landingsplassjef, ansvarlig leder, leder for samsvarsovervåking og avdelingsleder ser sidene for sine oppgaver. Ledelse uten rolle ser hele SMS.',
   'En avdelingsleder endrer bare medlemmer og roller i sin egen avdeling. Serveren stopper endringer i andre avdelinger.',
-  'Bare Master Admin og Administrator oppretter brukere.'] },
+  'Bare Driftsadministrator og Administrator oppretter brukere.'] },
 { v: 'LuBaS 1.110.0 (testfase)', date: '14.12.2026', items: [
   'Nytt register: Utstyr under Kontroller. Utstyr, anlegg og installasjoner får hyppighet, neste kontroll, ansvarlig og status. Kontrollene av utstyret kan ikke endres eller slettes.',
   'Utstyr som er forfalt for kontroll eller ute av drift, gir en oppgave til den ansvarlige på Min oversikt.',
@@ -1127,13 +1131,13 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', item
 { v: 'LuBaS 1.95.0 (testfase)', date: '13.12.2026', items: [
   'EASA-plass: ny prosedyrekontroll for språkferdighet. Den kontrollerer metoden for vurdering, bedømmerne, klageordningen og språkopplæringen mot ADR.OPS.B.029(e) og (f). Sertifikatene for språkferdighet følges som før under Kompetanse.'] },
 { v: 'LuBaS 1.94.0 (testfase)', date: '13.12.2026', items: [
-  'EASA-plass: Master Admin registrerer når sertifikatet ble utstedt, vilkårene og rettighetene, og om det er gyldig, overgitt eller tilbakekalt. Samsvarsovervåkingen varsler hvis noe av dette mangler. Et sertifikat som er overgitt eller tilbakekalt, gir et rødt varsel til det er returnert til myndigheten.'] },
+  'EASA-plass: Driftsadministrator registrerer når sertifikatet ble utstedt, vilkårene og rettighetene, og om det er gyldig, overgitt eller tilbakekalt. Samsvarsovervåkingen varsler hvis noe av dette mangler. Et sertifikat som er overgitt eller tilbakekalt, gir et rødt varsel til det er returnert til myndigheten.'] },
 { v: 'LuBaS 1.93.0 (testfase)', date: '13.12.2026', items: [
   'Fugl og vilt: ny vurdering av viltfaren per art med plassens risikomatrise. Tallene hentes fra viltloggen og sakene. Arter med høy eller intolerabel risiko krever tiltak. Neste vurdering gir en oppgave når den nærmer seg. En vurdering kan ikke endres eller slettes.',
   'EASA: registrer rapporter om kollisjoner og varsel om viltproblem til myndigheten. Viser vurderingen et viltproblem, får Safety Manager en oppgave om å varsle.'] },
 { v: 'LuBaS 1.92.0 (testfase)', date: '13.12.2026', items: [
   'Brann og redning på plass med nasjonal godkjenning (BSL): fem nye kontroller med sjekkpunkter. De gjelder slokkemidler og reservebeholdning, utrykningsveier, samband og alarmsystem, verneutstyr, og flyte- og førstehjelpsutstyr. Plassen får bare kontrollene og punktene som gjelder den etter plassprofilen. Under Brann og redning vises minste antall utrykningskjøretøyer etter tabell 3, sammenlignet med kjøretøyregisteret.',
-  'Rettet: inspeksjonen to ganger i døgnet fra 1.89.0 gjaldt ikke på plasser der Master Admin har lagret egne lister. Nå gjelder den alltid.'] },
+  'Rettet: inspeksjonen to ganger i døgnet fra 1.89.0 gjaldt ikke på plasser der Driftsadministrator har lagret egne lister. Nå gjelder den alltid.'] },
 { v: 'LuBaS 1.91.0 (testfase)', date: '13.12.2026', items: [
   'Plass med nasjonal godkjenning (BSL): ny kontroll av fortøyningsmateriell, bremseklosser og forankringsblokker med to sjekkpunkter. Kjøretøytillatelsen krever batteridrevet lykt eller annen lysanordning for kjøretøy på manøvreringsområdet, til bruk hvis kjøretøyets lys svikter. Med lufttrafikktjeneste kreves radio med toveis forbindelse, eller at annet er avtalt med lufttrafikktjenesten.'] },
 { v: 'LuBaS 1.90.0 (testfase)', date: '13.12.2026', items: [
@@ -1280,7 +1284,7 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', item
   'BSL: inspeksjoner etter E 4-2 § 6, praktiske øvelser etter E 4-4 § 16 og forebyggende vedlikehold etter E 4-4 § 9 er nye kontroller. Fanen Rollekombinasjoner vises også for BSL-plasser.',
   'Militær plass: nye dokumenttyper for avtale med sivil flyplass (forskriften § 8) og prosedyre for særbestemmelse (§ 18).'
 ] }, { v: 'LuBaS 1.29.0 (testfase)', date: '12.12.2026', items: [
-  'Ny: «Drift av kunder» for Master Admin i testmiljøet. Viser versjon, siste sikkerhetskopi og feil per kunde, uten kundedata.',
+  'Ny: «Drift av kunder» for Driftsadministrator i testmiljøet. Viser versjon, siste sikkerhetskopi og feil per kunde, uten kundedata.',
   '«Oppdater alle kunder» og «Ta kopi av alle kunder» går gjennom kundene etter tur. Feiler én, fortsetter de andre.'
 ] }, { v: 'LuBaS 1.28.0 (testfase)', date: '12.12.2026', items: [
   'Daglige varsler på e-post: frister i morgen, frister som er passert, kompetanse som utløper, ting som venter på din godkjenning og dokumenter du skal lese.',
@@ -1291,7 +1295,7 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', item
 ] }, { v: 'LuBaS 1.26.0 (testfase)', date: '12.12.2026', items: [
   'Hver kunde kan få egen adresse, egen database og egne filer. Innlogging hos én kunde gjelder ikke hos en annen.',
   'Ukjente adresser får «Siden finnes ikke».',
-  'Administrator er en funksjon som kan gis videre av en administrator, for eksempel til Landingsplassjef. Det er alltid minst én. Master Admin kan alltid hjelpe.',
+  'Administrator er en funksjon som kan gis videre av en administrator, for eksempel til Landingsplassjef. Det er alltid minst én. Driftsadministrator kan alltid hjelpe.',
   'heli.eitlandgruppen.no er fjernet. Heli-utgaven åpnes på /heli/ på kundens adresse.'
 ] }, { v: 'LuBaS 1.25.0 (testfase)', date: '12.12.2026', items: [
   'Nytt første steg «Mottak» i saksgangen. Safety Manager eller stedfortreder setter alvorlighet og avdeling, avgjør rapportplikt og granskning, og kan koble saken til en fare. Så går saken til tiltak.',
@@ -1311,7 +1315,7 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', item
   'Den daglige sikkerhetskopien er nå full og kan legges tilbake. Kopier eldre enn 90 dager ryddes bort, men de tre nyeste beholdes.',
   'Ny driftsveiledning med sjekkliste og øvelse i å legge tilbake en kopi, også uten skall på webhotellet.'
 ] }, { v: 'LuBaS 1.22.0 (testfase)', date: '12.12.2026', items: [
-  'Hent personopplysninger: Safety Manager henter alt om én person på egne plasser, for å svare på en forespørsel om innsyn. Master Admin får konto, tilgang og logg.',
+  'Hent personopplysninger: Safety Manager henter alt om én person på egne plasser, for å svare på en forespørsel om innsyn. Driftsadministrator får konto, tilgang og logg.',
   '«Last ned mine data» tar nå med postene på dine plasser der du er nevnt.',
   'Anonymiser: når en person har sluttet og er deaktivert, byttes navn og e-post ut med «Tidligere ansatt». Sakene blir liggende.',
   'Rettet: en bruker kunne gjøre seg selv til rapportør på en annen sak og få innsyn i den. Serveren stopper det nå.'
@@ -1328,9 +1332,9 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', item
   'Godkjenning sjekkes på serveren. Den som lastet opp en versjon, godkjenner den ikke selv når noen andre kan.',
   'Utkast som venter på godkjenning, og filene i dem, vises bare for dem som kan endre eller godkjenne.'
 ] }, { v: 'LuBaS 1.18.0 (testfase)', date: '11.12.2026', items: [
-  'Kopi utenfor webhotellet: én gang i døgnet sendes en kryptert kopi av hele portalen på e-post til en adresse Master Admin velger.',
-  'Master Admin lager kopinøkkelen med én knapp og lagrer filen selv. Serveren kan lage kopien, men ikke åpne den.',
-  'Hver e-post har en kontrollsum for loggen. Den kan kontrolleres hos Master Admin.'
+  'Kopi utenfor webhotellet: én gang i døgnet sendes en kryptert kopi av hele portalen på e-post til en adresse Driftsadministrator velger.',
+  'Driftsadministrator lager kopinøkkelen med én knapp og lagrer filen selv. Serveren kan lage kopien, men ikke åpne den.',
+  'Hver e-post har en kontrollsum for loggen. Den kan kontrolleres hos Driftsadministrator.'
 ] }, { v: 'LuBaS 1.17.0 (testfase)', date: '11.12.2026', items: [
   'Tilgang på serveren, lesing: en vanlig bruker får bare sine egne saker, saker der hen har et tiltak, og saker i avdelingen hen leder.',
   'Tilgang på serveren, skriving: en vanlig bruker kan legge til nye poster, men bare endre sine egne. Forsøk på noe annet stoppes og logges.',
@@ -1338,7 +1342,7 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', item
   'Avdelingsledere ser ikke lenger knapper for å endre andres poster. Andres poster åpnes for lesing.'
 ] }, { v: 'LuBaS 1.16.0 (testfase)', date: '11.12.2026', items: [
   'Min profil: endre navn og telefon selv, i portalen og i appen. E-post endres med passord og en kode til den nye adressen.',
-  'Master Admin og Safety Manager kan endre navn og e-post på brukerne sine. Alt står i loggen med gammel og ny verdi.',
+  'Driftsadministrator og Safety Manager kan endre navn og e-post på brukerne sine. Alt står i loggen med gammel og ny verdi.',
   'SMS i egne tabeller (K18): hver sak, risiko, kontroll og oppgave har sin egen rad. Bare det som er endret, skrives.',
   'Dobbel lagring er avsluttet. Registeret fra før blir liggende urørt som kopi.',
   'Tilgangssjekkene leser bare stedfortredere og avdelinger, ikke hele SMS-et.'
@@ -1359,7 +1363,7 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', item
   '«Område» heter «Fagområde». «Apron, flymottak og bakkeutstyr» heter «Oppstillingsplass og bakketjenester». Fagområdet «Bremsesystem (RAG)» er tatt ut. Gamle saker beholder navnet.',
   'Ny: Hendelseskategori (ICAO) på saken. Fagområdet gir et forslag. Kategorien er med i eksporten.',
   'Norske navn først: ansvarlig leder (accountable manager), leder for samsvarsovervåking (CMM) og kurs for flyoperative flater.',
-  'Tilgangsnivåene heter Ledelse og Bruker. Master Admin ser rollene merket med regelverk. Leder plasstjeneste og Leder elektrotjeneste har fått plikter fra BSL E 4-2 og E 4-3.',
+  'Tilgangsnivåene heter Ledelse og Bruker. Driftsadministrator ser rollene merket med regelverk. Leder plasstjeneste og Leder elektrotjeneste har fått plikter fra BSL E 4-2 og E 4-3.',
   'Knappene begynner med et verb («Legg til krav», «Slett»). Oppstartslisten viser også medlemmer og fagområder.',
   'Landingsplassoperativ sjef (LPOS) er tatt ut. Saker uten avdeling går til Safety Manager. Eskalering går fra avdelingsleder til Safety Manager og så til landingsplassjefen.',
   'Landingsplassjefen lukker saker og kan gi avdelingsledere lov til å lukke. «Landingsplassjef» skrives fullt ut.',
@@ -1389,8 +1393,8 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', item
   'Rettet: nedlasting av maler feilet.'
 ] }, { v: 'LuBaS 1.9.0 (testfase)', date: '11.12.2026', items: [
   'Nye brukere får en invitasjon på e-post i stedet for midlertidig passord. Lenken virker i 48 timer og bare én gang. Brukeren lager eget passord og setter opp tofaktor.',
-  'E-post sendes fra portalens egen konto via SMTP med kryptert forbindelse. Master Admin kan sende en testmelding.',
-  'Loggen er lenket sammen. Master Admin kan sjekke at ingen linjer er endret eller slettet i ettertid.',
+  'E-post sendes fra portalens egen konto via SMTP med kryptert forbindelse. Driftsadministrator kan sende en testmelding.',
+  'Loggen er lenket sammen. Driftsadministrator kan sjekke at ingen linjer er endret eller slettet i ettertid.',
   'Etter fem feil passord må brukeren vente. Ventetiden dobles ved hver ny feil, høyst 15 minutter.',
   'Nattlig sikkerhetskopi kan krypteres og lastes opp til lagring utenfor webhotellet. Bare eieren av nøkkelen kan lese den.',
   'En militær kunde må ha skriftlig bekreftelse på at den selv vurderer skjerming.',
@@ -1407,11 +1411,11 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', item
   'Safety Manager på flere plasser kan kopiere oppsettet til en plass som er under oppsett.',
   'Sletting av plass krever at plassen er eksportert, og at kundens bekreftelse er ført.'
 ] }, { v: 'LuBaS 1.7.0 (testfase)', date: '11.12.2026', items: [
-  'Administrator for operatøren: Master Admin oppretter kundens administrator, som lager brukerne og registrerer rollene, også Safety Manager. Administratoren ser ikke fortrolige felt.',
+  'Administrator for operatøren: Driftsadministrator oppretter kundens administrator, som lager brukerne og registrerer rollene, også Safety Manager. Administratoren ser ikke fortrolige felt.',
   'Systemstatus: «Under oppsett» med klarsjekk til ledelsen tar systemet i bruk. Kontroller og møteforum som ikke er tatt i bruk, står som «Ikke lagt inn i LuBaS», med planlagt dato.',
   'Safety Manager: tittelen etter regelverket står i utskrifter og dokumenter. Luftfartstilsynets aksept føres på BSL-plasser, og overlevering av rollen registreres i journalen.',
   'Ledelsens oversikt på forsiden: status per plass, risikovurderinger som venter på din beslutning, risiko over akseptnivå, tiltak over frist og trenden i sikkerhetsindikatorene.',
-  'Kortene for landingsplassene viser status og antall for alle, ikke bare for Master Admin.',
+  'Kortene for landingsplassene viser status og antall for alle, ikke bare for Driftsadministrator.',
   'Min oversikt: varsler og «Gjør nå» er én liste, «Venter på deg». Mangler i oppsettet vises som ett tall, med listen under Sikkerhetsbilde.'
 ] }, { v: 'LuBaS 1.6.0 (testfase)', date: '11.12.2026', items: [
   'Akseptkriterier: ledelsen legger inn hvem som aksepterer hvert risikonivå, med henvisning til manualen og begrunnelse. Til det er gjort, kan ingen risikovurdering sendes til akseptanse.',
@@ -1423,7 +1427,7 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', item
 ] }, { v: 'LuBaS 1.5.0 (testfase)', date: '11.12.2026', items: [
   'Roller gjelder per landingsplass. En person kan være Safety Manager på én plass og landingsplassjef på en annen. Serveren sjekker rollen på plassen.',
   'En ny ledelsesrolle registreres med henvisning til dokumentet personen er utpekt i, for eksempel flyplassmanualen. Henvisningen står i loggen, og en rolle som tas bort, beholdes i historikken.',
-  'Kunder: hver landingsplass hører til en kunde. Master Admin fører avtale, databehandleravtale og kontaktperson under Landingsplassregister → Kunder.',
+  'Kunder: hver landingsplass hører til en kunde. Driftsadministrator fører avtale, databehandleravtale og kontaktperson under Landingsplassregister → Kunder.',
   'Ny plass, endret regelverk, endret kunde og «mindre kompleks organisasjon» krever at det står hvem hos kunden som ba om det, og en henvisning til bestillingen.',
   'Plasstype (flyplass eller helikopterplass) gjelder alle plasser. EASA-plasser er alltid flyplass.'
 ] }, { v: 'LuBaS 1.4.0 (testfase)', date: '11.12.2026', items: [
@@ -1442,7 +1446,7 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', item
   'Regelverket på en plass er nå et sett: militær, EASA og nasjonal godkjenning (BSL). Militære og EASA-plasser får nøyaktig samme innhold som før.',
   'Samsvarsovervåking på alle plasser, med eget kravregister for hvert regelverk. Det militære registeret har de klarerte punktene fra Luftforsvarets bestemmelser.',
   'Nytt register: Avvik fra krav. Dispensasjon og særbestemmelse (militær), AltMoC, ELOS, spesielle vilkår, DAAD og fly større enn sertifisert utforming (EASA), dispensasjon, kompenserende tiltak og særlige konsesjonsvilkår (BSL).',
-  'Nasjonal godkjenning (BSL), bak en bryter for Master Admin: plasstype, godkjenning, flygeregler, FATO og TLOF, D-verdi, kodetall og kodebokstav, lysanlegg, allmenn bruk og fly- og helikoptertyper. Brann- og redningskategori, størrelse og utformingsforskrift regnes ut.',
+  'Nasjonal godkjenning (BSL), bak en bryter for Driftsadministrator: plasstype, godkjenning, flygeregler, FATO og TLOF, D-verdi, kodetall og kodebokstav, lysanlegg, allmenn bruk og fly- og helikoptertyper. Brann- og redningskategori, størrelse og utformingsforskrift regnes ut.',
   'BSL-innhold fra BSL E 4-4: leder brann og redning, utrykningsleder, havariplanøvelse hvert halvår og katastrofeøvelse hvert annet år. Flyplassjef og ansvarlig leder på kortet.',
 ]}, { v: 'LuBaS 1.2.1 (testfase)', date: '11.12.2026', items: [
   'Sidemenyen i SMS er delt i Daglig og Styring, som menyen inne i SMS.',
@@ -1450,10 +1454,10 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', item
   'Oppstartsveiviser for nye landingsplasser: alt starter som «Ikke aktivert», med startdato per punkt, begrunnelse ved bortvalg og påminnelse etter 30 dager.',
   'Ny veiledning: «Sett opp systemet klart til bruk».',
   'Plass med bare EASA: «risikovurdering» i stedet for ORM overalt. Endringer følger ADR.OR.B.040, og arbeid på bevegelsesområdet følger ADR.OPS.B.070.',
-  'Master Admin kan bytte logoen. Logoen står også i veiledningene.',
+  'Driftsadministrator kan bytte logoen. Logoen står også i veiledningene.',
   'Min oversikt: «Gjør nå» samler saker og oppgaver, og hovedknappen heter «Meld fra». Vær (METAR og TAF) fra Meteorologisk institutt.',
   'Menyen er delt i Daglig og Styring. Safety Manager kan slå av Arbeid, Sikkerhetsmeldinger, Kalender og Vær.',
-  'Master Admin ser tall fra 1 til 4 som «under 5». Navnet i konfidensielle meldinger er kryptert i databasen.',
+  'Driftsadministrator ser tall fra 1 til 4 som «under 5». Navnet i konfidensielle meldinger er kryptert i databasen.',
   'Safety Manager får e-post når det kommer en ny sak, uten innhold. Alle kan laste ned sine egne data.',
   'Saker, kontroller, arbeid, endringer og journal har egne tabeller. Testdataene fra testfasen kan slettes én gang.'] },
   { v: 'LuBaS 1.1.4 (testfase)', date: '11.12.2026', items: [
@@ -1464,17 +1468,17 @@ const WEB_CHANGELOG = [{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', item
   'Endringsflyten i SMS sier «myndigheten» i stedet for «MLFM»: «Sendt til myndigheten» og lukkedato fra myndigheten. Eldre statuser leses som før.',
   'Feltet Gradering er fjernet fra dokumentene.',
   'Menyen på smal skjerm: sidemenyen vises ned til 768 px. Under det ligger en kort rad øverst, og sidene i modulen vises som knapper under.',
-  'Veiledningene sier nå riktig at Master Admin bare ser status og antall, ikke SMS.'] },
+  'Veiledningene sier nå riktig at Driftsadministrator bare ser status og antall, ikke SMS.'] },
   { v: 'LuBaS 1.1.2 (testfase)', date: '10.12.2026', items: [
   'Påminnelsene om gradering er fjernet: på innloggingen, utskrifter, rapporter, CSV, eksport, opplasting, Om-siden og i veiledningene.',
   'Myndighetene bruker ikke portalen. Endringsmelding og årsrapport til MLFM lastes ned og sendes utenfor portalen. Rapporter til Luftfartstilsynet registreres som før.'] },
   { v: 'LuBaS 1.1.1 (testfase)', date: '10.12.2026', items: [
   'Teksten om kvalitetssikring på utskrifter og eksport er fjernet.',
-  'Menyen for Master Admin: underpunktet under SMS heter Innstillinger.'] },
+  'Menyen for Driftsadministrator: underpunktet under SMS heter Innstillinger.'] },
   { v: 'LuBaS 1.1.0 (testfase)', date: '10.12.2026', items: [
   'Nytt navn og nye logoer: LuBaS-portalen.',
   'Oppdateringer kjøres uten tap av data: sikkerhetskopi først, nummererte databaseendringer og en vei tilbake.',
-  'Master Admin ser status og antall for landingsplassene, uten navn og uten innsyn i SMS.',
+  'Driftsadministrator ser status og antall for landingsplassene, uten navn og uten innsyn i SMS.',
   'Rollene på kortene følger plasstypen: militær viser SM, LPOS og LPS, EASA viser SM, AM og CMM.',
   'MLFM har ikke lenger tilgang i portalen. Rapporter til MLFM lastes ned og sendes utenfor portalen.',
   'Død kode fjernet: den gamle lagringen fra utgaven på Begrenset system, øvingsdata og rester av ACM og AAM.'] },

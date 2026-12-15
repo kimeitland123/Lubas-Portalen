@@ -1,6 +1,6 @@
 <?php
 /* Brukeradministrasjon på serveren. Samme regler som i utgaven på Begrenset system (FolderAuth.admin*, UserScope):
-   Master Admin administrerer alle. Safety Manager administrerer brukere på egne landingsplasser. Ledelsen, Full SMS-meny og avdelingsledere
+   Driftsadministrator administrerer alle. Safety Manager administrerer brukere på egne landingsplasser. Ledelsen, Full SMS-meny og avdelingsledere
    kan opprette brukere, men ikke endre tilgang, deaktivere eller slette. Ingen egenregistrering.
    Nye brukere får et midlertidig passord som vises én gang for den som oppretter dem, og setter opp tofaktor ved første innlogging. */
 declare(strict_types=1);
@@ -21,15 +21,21 @@ final class Brukeradmin {
     if (!Tilgang::administrerbar($me, $t)) nekt('Du kan bare administrere brukere på dine egne landingsplasser.');
     return $t;
   }
+  /* 1.115.0: kunden til en Top-administrator. Bare Driftsadministrator gir tilgangsnivået (Tilgang::roller), og kunden må finnes. */
+  private static function kunde(string $rolle, $b): ?string {
+    if ($rolle !== 'topadm') return null;
+    $k = (string)felt($b, 'kunde', ''); if ($k === '' || !Kunder::finnes($k)) feil('invalid', 'Velg kunden Top-administratoren hører til.');
+    return $k;
+  }
   private static function aktiveAdmin(): int { return (int)Db::verdi("SELECT COUNT(*) FROM brukere WHERE rolle='admin' AND disabled=0"); }
 
   /* Ledelsesroller per plass (K2): [plass => [funksjoner]] etter endringen.
      funcsAt = {plass: [...]} setter rollene per plass. funcsAirport = plass setter funcs på den ene plassen.
      Uten noen av dem gjelder funcs alle plassene der den som endrer, kan sette roller (som før 1.5.0).
-     Bare Master Admin og Administrator på plassen kan endre rollene der. */
+     Bare Driftsadministrator og Administrator på plassen kan endre rollene der. */
   private static function rolleplan(array $me, string $rolle, $b, array $aids, ?array $t): array {
     $for = $t ? ($t['funcsAt'] ?? []) : [];
-    $kan = fn($a) => $me['rolle'] === 'admin' || Tilgang::adminAt($me, $a);
+    $kan = fn($a) => $me['rolle'] === 'admin' || Tilgang::topAt($me, (string)$a) || Tilgang::adminAt($me, $a);
     $plan = [];
     foreach ($aids as $a) $plan[$a] = $rolle === 'mgmt' ? array_values($for[$a] ?? []) : [];
     if ($rolle !== 'mgmt') return $plan;
@@ -40,10 +46,10 @@ final class Brukeradmin {
     $ny = false;
     foreach ($plan as $a => $f) {
       $g = array_values($for[$a] ?? []); sort($g); $n = $f; sort($n);
-      if ($g !== $n && !$kan($a)) nekt('Bare Master Admin og Administrator på plassen kan endre ledelsesrollene.');
+      if ($g !== $n && !$kan($a)) nekt('Bare Driftsadministrator og Administrator på plassen kan endre ledelsesrollene.');
       /* 1.26.0 (Liam 12.12.2026): Administrator er en funksjon som gis til den som er ansvarlig for systemet, eller flere.
-         Master Admin og en administrator på plassen kan gi den videre, for eksempel til Landingsplassjef. */
-      if (in_array('opadm', $g, true) !== in_array('opadm', $n, true) && $me['rolle'] !== 'admin' && !in_array('opadm', Roller::paa($me, $a), true)) nekt('Bare Master Admin og en administrator på plassen kan gi eller ta bort funksjonen Administrator.');
+         Driftsadministrator og en administrator på plassen kan gi den videre, for eksempel til Landingsplassjef. */
+      if (in_array('opadm', $g, true) !== in_array('opadm', $n, true) && $me['rolle'] !== 'admin' && !Tilgang::topAt($me, (string)$a) && !in_array('opadm', Roller::paa($me, $a), true)) nekt('Bare Driftsadministrator og en administrator på plassen kan gi eller ta bort funksjonen Administrator.');
       if (array_diff($n, $g)) $ny = true;
     }
     /* Pilottest 14.12.2026: profilen styrer rollene (prosjektgrunnlaget). Ansvarlig leder finnes bare på EASA- og BSL-plasser,
@@ -68,7 +74,7 @@ final class Brukeradmin {
     Roller::rydd($id);
   }
   /* 1.26.0: plassene der brukeren er den eneste aktive administratoren. Der må det alltid være minst én.
-     Bare Master Admin kan ta bort den siste, for eksempel når administratoren har sluttet og ingen annen er utpekt ennå. */
+     Bare Driftsadministrator kan ta bort den siste, for eksempel når administratoren har sluttet og ingen annen er utpekt ennå. */
   private static function sisteAdmin(array $t): array {
     $o = [];
     if ($t['disabled'] || $t['rolle'] !== 'mgmt') return $o;
@@ -84,15 +90,18 @@ final class Brukeradmin {
   private static function sjekkSisteAdmin(array $me, array $t, ?array $plan, bool $borte): void {
     if ($me['rolle'] === 'admin') return;
     foreach (self::sisteAdmin($t) as $a) {
-      if ($borte || $plan === null || !in_array('opadm', $plan[$a] ?? [], true)) feil('last_opadm', 'Det må alltid være minst én administrator på landingsplassen ' . ((string)(felt(Landingsplasser::hent($a), 'name') ?: $a)) . '. Gi funksjonen Administrator til en annen først, eller kontakt Master Admin.', 409);
+      if ($borte || $plan === null || !in_array('opadm', $plan[$a] ?? [], true)) feil('last_opadm', 'Det må alltid være minst én administrator på landingsplassen ' . ((string)(felt(Landingsplasser::hent($a), 'name') ?: $a)) . '. Gi funksjonen Administrator til en annen først, eller kontakt Driftsadministrator.', 409);
     }
   }
   private static function samlet(array $plan): array { $o = []; foreach ($plan as $f) foreach ($f as $x) $o[$x] = true; $o = array_keys($o); sort($o); return $o; }
 
   public static function liste(array $me): array {
     if (!Tilgang::kanOpprette($me) && $me['rolle'] !== 'admin') nekt('Du har ikke tilgang til brukeradministrasjon.');
-    $seAlle = $me['rolle'] === 'admin' || Tilgang::isUserAdmin($me);
-    $vis = array_values(array_filter(Brukere::alle(), fn($x) => $x['id'] === $me['id'] || Tilgang::administrerbar($me, $x) || ($seAlle && in_array($x['rolle'], ['mgmt', 'user', 'reader'], true) && array_intersect($x['airportIds'], $me['airportIds']))));
+    $seAlle = $me['rolle'] === 'admin' || $me['rolle'] === 'topadm' || Tilgang::isUserAdmin($me);
+    /* Top-administrator ser brukerne på kundens plasser og de andre Top-administratorene hos samme kunde, aldri brukere hos andre kunder. */
+    $mine = $me['rolle'] === 'topadm' ? Tilgang::kundePlasser($me) : $me['airportIds'];
+    $vis = array_values(array_filter(Brukere::alle(), fn($x) => $x['id'] === $me['id'] || Tilgang::administrerbar($me, $x) || ($seAlle && in_array($x['rolle'], ['mgmt', 'user', 'reader'], true) && array_intersect($x['airportIds'], $mine))
+      || ($me['rolle'] === 'topadm' && $x['rolle'] === 'topadm' && $x['kunde'] === $me['kunde'])));
     usort($vis, fn($a, $b) => strcoll($a['navn'], $b['navn']));
     $ids = array_column($vis, 'id');
     return ['users' => array_map([Brukere::class, 'pub'], $vis), 'authMode' => 'local', 'minLength' => Innlogging::MIN,
@@ -104,18 +113,19 @@ final class Brukeradmin {
     $rolle = (string)felt($b, 'role', ''); if (!in_array($rolle, Brukere::ROLLER, true)) feil('invalid', 'Ugyldig rolle.');
     $aids = self::aids($rolle, felt($b, 'airportIds', []));
     Tilgang::sjekkTildeling($me, $rolle, $aids);
+    $kunde = self::kunde($rolle, $b);
     $plan = self::rolleplan($me, $rolle, $b, $aids, null); $funcs = self::samlet($plan);
     if (Brukere::hentEpost($epost)) feil('exists', 'E-postadressen er allerede i bruk.', 409);
     $navn = trim((string)felt($b, 'name', '')) ?: $epost; if (mb_strlen($navn) > 190) feil('invalid', 'Navnet er for langt.');
     $id = ny_id('u');
     Rollekombinasjoner::sjekkFuncs($me, ['id' => $id], $plan);
     $pw = Innlogging::midlertidig();
-    Db::tx(function () use ($id, $epost, $navn, $rolle, $funcs, $pw, $me, $aids, $plan, $b) {
-      Db::q('INSERT INTO brukere (id, epost, navn, rolle, funcs, pw_hash, must_change, created_at, created_by) VALUES (?,?,?,?,?,?,1,?,?)', [$id, $epost, $navn, $rolle, J($funcs), Innlogging::hash($pw), naa(), $me['id']]);
+    Db::tx(function () use ($id, $epost, $navn, $rolle, $funcs, $pw, $me, $aids, $plan, $b, $kunde) {
+      Db::q('INSERT INTO brukere (id, epost, navn, rolle, funcs, pw_hash, must_change, created_at, created_by, kunde_id) VALUES (?,?,?,?,?,?,1,?,?,?)', [$id, $epost, $navn, $rolle, J($funcs), Innlogging::hash($pw), naa(), $me['id'], $kunde]);
       Brukere::settTilgang($id, $aids);
       self::lagreRoller($id, $plan, $me, $b);
     });
-    Logg::skriv('user.create', 'users', $id, ['epost' => $epost, 'role' => $rolle, 'airportIds' => $aids, 'funcsAt' => $plan, 'henvisning' => (string)felt($b, 'henvisning', '')], $me);
+    Logg::skriv('user.create', 'users', $id, ['epost' => $epost, 'role' => $rolle, 'kunde' => $kunde, 'airportIds' => $aids, 'funcsAt' => $plan, 'henvisning' => (string)felt($b, 'henvisning', '')], $me);
     /* K14 (1.9.0): med e-post satt opp får brukeren en engangslenke (48 timer) i stedet for et midlertidig passord som må gis videre. */
     $u = Brukere::hent($id); if (Invitasjon::lag($u, $me)) return ['user' => Brukere::pub($u), 'invited' => $u['epost']];
     return ['user' => Brukere::pub($u), 'tempPassword' => $pw];
@@ -141,19 +151,20 @@ final class Brukeradmin {
     $rolle = (string)felt($b, 'role', ''); if (!in_array($rolle, Brukere::ROLLER, true)) feil('invalid', 'Ugyldig rolle.');
     $aids = self::aids($rolle, felt($b, 'airportIds', []));
     $av = felt($b, 'disabled'); $deaktiver = $av === true && !$t['disabled'];
-    if ($me['rolle'] !== 'admin' && $id === $me['id']) { $s1 = $aids; sort($s1); $s2 = $t['airportIds']; sort($s2); if ($rolle !== $t['rolle'] || $s1 !== $s2 || $av === true) feil('self', 'Du kan ikke endre din egen tilgang eller dine landingsplasser. Kontakt Master Admin.', 403); }
+    if ($me['rolle'] !== 'admin' && $id === $me['id']) { $s1 = $aids; sort($s1); $s2 = $t['airportIds']; sort($s2); if ($rolle !== $t['rolle'] || $s1 !== $s2 || $av === true) feil('self', 'Du kan ikke endre din egen tilgang eller dine landingsplasser. Kontakt Driftsadministrator.', 403); }
     Tilgang::sjekkTildeling($me, $rolle, $aids);
-    if ($t['rolle'] === 'admin' && !$t['disabled'] && ($rolle !== 'admin' || $deaktiver) && self::aktiveAdmin() <= 1) feil('last_admin', 'Kan ikke fjerne eller deaktivere den siste Master Admin.', 409);
+    $kunde = self::kunde($rolle, $b);
+    if ($t['rolle'] === 'admin' && !$t['disabled'] && ($rolle !== 'admin' || $deaktiver) && self::aktiveAdmin() <= 1) feil('last_admin', 'Kan ikke fjerne eller deaktivere den siste Driftsadministrator.', 409);
     if ($deaktiver && $id === $me['id']) feil('self', 'Du kan ikke deaktivere deg selv.', 403);
     $plan = self::rolleplan($me, $rolle, $b, $aids, $t); $funcs = self::samlet($plan);
     self::sjekkSisteAdmin($me, $t, $rolle === 'mgmt' ? $plan : null, $deaktiver);
     Rollekombinasjoner::sjekkFuncs($me, $t, $plan);
-    Db::tx(function () use ($id, $rolle, $funcs, $av, $aids, $plan, $me, $b) {
-      Db::q('UPDATE brukere SET rolle=?, funcs=?' . (is_bool($av) ? ', disabled=' . ($av ? 1 : 0) : '') . ' WHERE id=?', [$rolle, J($funcs), $id]);
+    Db::tx(function () use ($id, $rolle, $funcs, $av, $aids, $plan, $me, $b, $kunde) {
+      Db::q('UPDATE brukere SET rolle=?, funcs=?, kunde_id=?' . (is_bool($av) ? ', disabled=' . ($av ? 1 : 0) : '') . ' WHERE id=?', [$rolle, J($funcs), $kunde, $id]);
       Brukere::settTilgang($id, $aids);
       self::lagreRoller($id, $plan, $me, $b);
     });
-    Logg::skriv('user.update', 'users', $id, ['epost' => $t['epost'], 'role' => $rolle, 'airportIds' => $aids, 'funcsAt' => $plan, 'disabled' => $av, 'henvisning' => (string)felt($b, 'henvisning', '')], $me);
+    Logg::skriv('user.update', 'users', $id, ['epost' => $t['epost'], 'role' => $rolle, 'kunde' => $kunde, 'airportIds' => $aids, 'funcsAt' => $plan, 'disabled' => $av, 'henvisning' => (string)felt($b, 'henvisning', '')], $me);
     return ['user' => Brukere::pub(Brukere::hent($id))];
   }
 
@@ -165,9 +176,9 @@ final class Brukeradmin {
     $u = Brukere::hent($id); if ($u && Invitasjon::lag($u, $me)) return ['invited' => $u['epost']];
     return ['tempPassword' => $pw];
   }
-  /* Tapt autentiseringsapp: Master Admin eller Safety Manager nullstiller. Brukeren setter opp tofaktor på nytt ved neste innlogging. */
+  /* Tapt autentiseringsapp: Driftsadministrator eller Safety Manager nullstiller. Brukeren setter opp tofaktor på nytt ved neste innlogging. */
   public static function nullstillTofaktor(array $me, string $id): array {
-    self::maal($me, $id); if ($id === $me['id']) feil('self', 'Be en annen Master Admin eller Safety Manager nullstille tofaktor for deg.', 403);
+    self::maal($me, $id); if ($id === $me['id']) feil('self', 'Be en annen Driftsadministrator eller Safety Manager nullstille tofaktor for deg.', 403);
     Db::q('UPDATE brukere SET totp_secret=NULL, totp_last=0 WHERE id=?', [$id]);
     Logg::skriv('totp.reset', 'users', $id, null, $me);
     return ['ok' => true];
@@ -175,7 +186,7 @@ final class Brukeradmin {
   public static function slett(array $me, string $id): array {
     $t = self::maal($me, $id);
     if ($id === $me['id']) feil('self', 'Du kan ikke slette deg selv.', 403);
-    if ($t['rolle'] === 'admin' && !$t['disabled'] && self::aktiveAdmin() <= 1) feil('last_admin', 'Kan ikke slette den siste Master Admin.', 409);
+    if ($t['rolle'] === 'admin' && !$t['disabled'] && self::aktiveAdmin() <= 1) feil('last_admin', 'Kan ikke slette den siste Driftsadministrator.', 409);
     self::sjekkSisteAdmin($me, $t, null, true);
     Db::tx(function () use ($id) { Db::q('DELETE FROM tilgang WHERE bruker_id=?', [$id]); Roller::rydd($id); Db::q('DELETE FROM brukere WHERE id=?', [$id]); });
     Logg::skriv('user.delete', 'users', $id, ['epost' => $t['epost']], $me);
@@ -189,7 +200,7 @@ final class Brukeradmin {
       if ($u['rolle'] === 'admin' && !$u['disabled']) $admins++;
       if ($u['disabled'] || !in_array($u['rolle'], ['mgmt', 'user', 'reader'], true)) continue;
       foreach ($u['airportIds'] as $a) {
-        if ($me['rolle'] !== 'admin' && !Tilgang::har($me, $a)) continue;
+        if ($me['rolle'] === 'topadm' ? !Tilgang::topAt($me, (string)$a) : ($me['rolle'] !== 'admin' && !Tilgang::har($me, $a))) continue;
         $funcs = Roller::paa($u, $a);
         $staff[$a][] = ['id' => $u['id'], 'name' => $u['navn'], 'username' => $u['epost'], 'role' => $u['rolle'], 'funcs' => $funcs, 'full' => Tilgang::hasFull($u)];
         if (in_array('smgr', $funcs, true)) $contacts[$a][] = $u['navn'];
@@ -200,7 +211,7 @@ final class Brukeradmin {
 }
 
 /* Min profil (1.15.0, Liam 11.12.2026). Brukeren endrer selv navn og telefon. E-post endres med passord og en kode som sendes
-   til den nye adressen. Uten e-post på serveren gjør Master Admin det. Master Admin og Safety Manager kan endre navn og e-post
+   til den nye adressen. Uten e-post på serveren gjør Driftsadministrator det. Driftsadministrator og Safety Manager kan endre navn og e-post
    på brukerne de administrerer. Alt står i loggen med gammel og ny verdi. Saker og journal beholder navnet slik det var. */
 final class Profil {
   const KODE_MIN = 15;
@@ -235,7 +246,7 @@ final class Profil {
   }
   /* Steg 1: passord og ny adresse. Koden sendes til den nye adressen og gjelder i 15 minutter. */
   public static function epostStart(array $me, string $pw, string $ny): array {
-    if (!Epost::smtp()) feil('nomail', 'E-post er ikke satt opp på serveren. Be Master Admin endre e-postadressen din.', 409);
+    if (!Epost::smtp()) feil('nomail', 'E-post er ikke satt opp på serveren. Be Driftsadministrator endre e-postadressen din.', 409);
     if ((int)$me['locked_until'] > ms()) feil('locked', 'For mange feil forsøk. Vent litt og prøv igjen.', 429);
     if (!Innlogging::riktig($pw, $me['pw_hash'])) { Innlogging::feilForsok($me); Logg::skriv('user.email.fail', 'users', $me['id'], ['grunn' => 'passord'], $me); feil('invalid', 'Passordet er feil.'); }
     $e = mb_strtolower(trim($ny));
@@ -249,7 +260,7 @@ final class Profil {
     Db::q('INSERT INTO epostbytte (id, bruker_id, ny_epost, kode_hash, utloper, laget_at) VALUES (?,?,?,?,?,?)', [ny_id('eb'), $me['id'], $e, hash('sha256', $kode), ms() + self::KODE_MIN * 60000, date('c')]);
     $ok = Epost::send($e, 'Kode for ny e-postadresse i LuBaS', "Hei {$me['navn']}\n\nKoden for å bruke denne adressen i LuBaS er: $kode\n\nKoden gjelder i " . self::KODE_MIN . " minutter. Har du ikke bedt om dette, kan du se bort fra e-posten.\n");
     Logg::skriv('user.email.start', 'users', $me['id'], ['til' => $e, 'sendt' => $ok], $me);
-    if (!$ok) feil('unavailable', 'E-posten med koden kunne ikke sendes. Prøv igjen senere, eller be Master Admin endre adressen.', 503);
+    if (!$ok) feil('unavailable', 'E-posten med koden kunne ikke sendes. Prøv igjen senere, eller be Driftsadministrator endre adressen.', 503);
     return ['sent' => $e, 'minutes' => self::KODE_MIN];
   }
   /* Steg 2: koden fra e-posten. Den gamle adressen får beskjed om byttet. */
@@ -264,10 +275,10 @@ final class Profil {
     $gammel = $me['epost'];
     Db::tx(function () use ($r, $me) { Db::q('UPDATE brukere SET epost=? WHERE id=?', [$r['ny_epost'], $me['id']]); Db::q('UPDATE epostbytte SET brukt=? WHERE id=?', [naa(), $r['id']]); });
     Logg::skriv('user.email', 'users', $me['id'], ['fra' => $gammel, 'til' => $r['ny_epost']], $me);
-    Epost::send($gammel, 'E-postadressen din i LuBaS er endret', "Hei {$me['navn']}\n\nE-postadressen du logger inn med i LuBaS, er endret til {$r['ny_epost']}.\n\nHar du ikke gjort dette selv, kontakt Master Admin med en gang.\n");
+    Epost::send($gammel, 'E-postadressen din i LuBaS er endret', "Hei {$me['navn']}\n\nE-postadressen du logger inn med i LuBaS, er endret til {$r['ny_epost']}.\n\nHar du ikke gjort dette selv, kontakt Driftsadministrator med en gang.\n");
     return ['user' => Brukere::pub(Brukere::hent($me['id']))];
   }
-  /* Master Admin og Safety Manager: navn og e-post på en bruker de administrerer. */
+  /* Driftsadministrator og Safety Manager: navn og e-post på en bruker de administrerer. */
   public static function adminEndre(array $me, string $id, $a): array {
     $t = Brukere::hent($id); if (!$t) feil('not_found', 'Brukeren finnes ikke.', 404);
     if (!Tilgang::administrerbar($me, $t)) nekt('Du kan bare endre brukere på dine egne landingsplasser.');
@@ -279,7 +290,7 @@ final class Profil {
     if ($navn === $t['navn'] && $e === $t['epost']) return ['user' => Brukere::pub($t)];
     Db::q('UPDATE brukere SET navn=?, epost=? WHERE id=?', [$navn, $e, $id]);
     Logg::skriv('user.identity', 'users', $id, ['fra' => ['navn' => $t['navn'], 'epost' => $t['epost']], 'til' => ['navn' => $navn, 'epost' => $e]], $me);
-    if ($e !== $t['epost'] && Epost::smtp()) Epost::send($t['epost'], 'E-postadressen din i LuBaS er endret', "Hei $navn\n\nE-postadressen du logger inn med i LuBaS, er endret til $e av {$me['navn']}.\n\nEr dette feil, kontakt Master Admin.\n");
+    if ($e !== $t['epost'] && Epost::smtp()) Epost::send($t['epost'], 'E-postadressen din i LuBaS er endret', "Hei $navn\n\nE-postadressen du logger inn med i LuBaS, er endret til $e av {$me['navn']}.\n\nEr dette feil, kontakt Driftsadministrator.\n");
     return ['user' => Brukere::pub(Brukere::hent($id))];
   }
 }

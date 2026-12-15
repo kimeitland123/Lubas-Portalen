@@ -109,7 +109,7 @@ final class Sms {
   const ORG = ['depts'];
   /* Rollemodellen (1.111.0): organisasjonen styres av Administrator: lokale fagområder, stedfortredere for ledelsesrollene, innsyn og standardavdelinger. */
   const ORG_ADMIN = ['atmLocal', 'deputies', 'deputiesP', 'seeAll', 'deptStd'];
-  /* Master Admin (brukeradministrasjon: flytte oppgaver når en bruker slettes) får bare endre disse, og bare med enkeltposter. */
+  /* Driftsadministrator (brukeradministrasjon: flytte oppgaver når en bruker slettes) får bare endre disse, og bare med enkeltposter. */
   const ADMIN_OP = ['reports', 'tasks', 'checks', 'risks', 'meetings', 'changes', 'depts'];
   const SAKER = ['reports', 'deletedReports'];
   const ANONYM = 'Konfidensiell rapportør';
@@ -221,7 +221,7 @@ final class Sms {
       $ignorert = [];
       foreach (get_object_vars($patch->keys) as $k => $op) {
         if ($admin) {
-          if (!in_array($k, self::ADMIN_OP, true) || $op->t !== 'arr' || felt($op, 'rm') || felt($op, 'nw')) nekt('Master Admin endrer ikke SMS-dataene på landingsplassene.');
+          if (!in_array($k, self::ADMIN_OP, true) || $op->t !== 'arr' || felt($op, 'rm') || felt($op, 'nw')) nekt('Driftsadministrator endrer ikke SMS-dataene på landingsplassene.');
           continue;
         }
         if ($ny) continue; /* SMS tas i bruk: hele registeret lagres første gang */
