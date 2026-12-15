@@ -5,13 +5,14 @@ Bruk: python3 bygg/forhandsvisning.py  →  ut/LuBaS-forhandsvisning.html (porta
 Bygger på server/app/portal.html og klient.json. Kjør bygg/bygg.py først."""
 import json, re, pathlib, sys
 DEMO = '--demo' in sys.argv[1:]
+TOM = '--tom' in sys.argv[1:]  # demo uten data: grunnlaget for lag-demodata.js
 R = pathlib.Path(__file__).resolve().parent.parent
 F = R / 'bygg' / 'forhandsvisning'
 html = (R / 'server/app/portal.html').read_text(encoding='utf-8')
 klient = (R / 'server/app/klient.json').read_text(encoding='utf-8')
 regler = (R / 'server/app/innhold/rollekombinasjoner.json').read_text(encoding='utf-8')
 veil = (R / 'server/app/innhold/veiledninger.json').read_text(encoding='utf-8')
-start = (F / 'startdata.json').read_text(encoding='utf-8')
+start = '{"mods":{},"ver":{}}' if TOM else (F / ('demodata.json' if DEMO else 'startdata.json')).read_text(encoding='utf-8')  # demoen: data laget med lag-demodata.js
 json.loads(klient); json.loads(start); json.loads(veil)
 regler_liste = json.loads(regler); regler_liste = regler_liste.get('regler', regler_liste) if isinstance(regler_liste, dict) else regler_liste
 def blokk(i, t): return f'<script type="application/json" id="{i}">{t.replace("</", "<\\/")}</script>\n'
@@ -34,5 +35,5 @@ html = html.replace('</head>', '<style>' + (F / 'verktoy.css').read_text(encodin
 j = html.rindex('</body>')
 html = html[:j] + ('<script>window.LUBAS_DEMO = true;</script>\n' if DEMO else '') + '<script>\n' + (F / 'forh-verktoy.js').read_text(encoding='utf-8') + '\n</script>\n' + ('<script>\n' + (F / 'demo.js').read_text(encoding='utf-8') + '\n</script>\n' if DEMO else '') + html[j:]
 if DEMO: assert 'claude:search' not in html and 'noindex' in html
-ut = R / 'ut' / ('demo/index.html' if DEMO else 'LuBaS-forhandsvisning.html'); ut.parent.mkdir(exist_ok=True); ut.write_text(html, encoding='utf-8')
+ut = R / 'ut' / ('demo-tom.html' if TOM else 'demo/index.html' if DEMO else 'LuBaS-forhandsvisning.html'); ut.parent.mkdir(exist_ok=True); ut.write_text(html, encoding='utf-8')
 print(ut, len(html.encode()), 'byte')

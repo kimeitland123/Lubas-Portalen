@@ -28,14 +28,14 @@
   const e = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const lab = u => u.navn + ' – ' + ((u.funcs || []).map(f => FUNK[f]).filter(Boolean).join(', ') || ROLLE[u.rolle] || u.rolle);
   let vis = true; try { vis = sessionStorage.getItem('lubas-forh-app') !== '0'; } catch { /* ok */ }
-  const knapp = document.createElement('button'); knapp.id = 'forhAppVis'; knapp.type = 'button'; knapp.textContent = 'Vis appen ved siden av';
+  const knapp = document.createElement('button'); knapp.id = 'forhAppVis'; knapp.type = 'button'; knapp.textContent = 'Vis mobilappen';
   const rute = document.createElement('aside'); rute.id = 'forhApp'; rute.setAttribute('aria-label', 'LuBaS APP');
   const tegn = () => {
     const cur = (D.appSession || {}).uid || '';
-    rute.innerHTML = `<div class="fa-h"><b>LuBaS APP</b><span>Samme data som portalen</span>
+    rute.innerHTML = `<div class="fa-h"><div class="fa-t"><b>LuBaS APP på mobil</b><span>Slik ser appen ut på telefonen. Samme data som portalen${window.LUBAS_DEMO ? ' til venstre' : ''}.</span></div>
       <label>Vis som <select id="forhAppWho"><option value="">Ikke innlogget</option>${D.users.filter(u => u.rolle !== 'admin' && !u.disabled).map(u => `<option value="${e(u.id)}"${cur === u.id ? ' selected' : ''}>${e(lab(u))}</option>`).join('')}</select></label>
       <button type="button" id="forhAppNy">Last appen på nytt</button><button type="button" id="forhAppSkjul">Skjul appen</button></div>
-      <div class="fa-tlf"><iframe id="forhAppF" title="LuBaS APP"></iframe></div>`;
+      <div class="fa-tlf"><div class="fa-mob" aria-label="Mobiltelefon"><iframe id="forhAppF" title="LuBaS APP på mobil"></iframe></div></div>`;
     rute.querySelector('#forhAppF').srcdoc = html;
     rute.querySelector('#forhAppWho').addEventListener('change', ev => { D.appSession = ev.target.value ? { uid: ev.target.value, stage: 'ok' } : { uid: null, stage: 'ute' }; DELT.save('velg'); tegn(); });
     rute.querySelector('#forhAppNy').addEventListener('click', () => tegn());

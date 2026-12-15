@@ -12,3 +12,4 @@
 #demoVelkommen .dv-b a{color:#1E7A55}
 #demoVelkommen .dv-b button{font:inherit;font-size:14px;min-height:38px;padding:6px 14px;border-radius:8px;border:1px solid #14181F;background:#14181F;color:#fff;cursor:pointer}
 @media (max-width:600px){#demoVelkommen .dv-l{grid-template-columns:1fr}}
+@media (max-width:1500px){#forhBar .fb-t{display:none}}
