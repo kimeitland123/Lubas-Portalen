@@ -183,14 +183,11 @@ final class Brukeradmin {
     Logg::skriv('totp.reset', 'users', $id, null, $me);
     return ['ok' => true];
   }
+  /* 1.116.0 (Liam 15.12.2026): brukere slettes ikke lenger. Brukere, roller og historikk skal aldri slettes (instruksen), og opplæring skal kunne
+     knyttes til personen i minst fire år (EASA ADR.OR.D.035(d)). En person som har sluttet, deaktiveres og anonymiseres når tiden er ute. */
   public static function slett(array $me, string $id): array {
-    $t = self::maal($me, $id);
-    if ($id === $me['id']) feil('self', 'Du kan ikke slette deg selv.', 403);
-    if ($t['rolle'] === 'admin' && !$t['disabled'] && self::aktiveAdmin() <= 1) feil('last_admin', 'Kan ikke slette den siste Driftsadministrator.', 409);
-    self::sjekkSisteAdmin($me, $t, null, true);
-    Db::tx(function () use ($id) { Db::q('DELETE FROM tilgang WHERE bruker_id=?', [$id]); Roller::rydd($id); Db::q('DELETE FROM brukere WHERE id=?', [$id]); });
-    Logg::skriv('user.delete', 'users', $id, ['epost' => $t['epost']], $me);
-    return ['ok' => true];
+    self::maal($me, $id);
+    nekt('Brukere slettes ikke. Deaktiver brukeren, og anonymiser når personen har sluttet og oppbevaringstiden er ute.');
   }
 
   /* Ansatte per landingsplass, slik portalen og SMS trenger dem (navn, funksjoner). Bare for landingsplassene brukeren ser. */
@@ -216,6 +213,8 @@ final class Brukeradmin {
 final class Profil {
   const KODE_MIN = 15;
   const MAX_FORSOK = 5;
+  /* 1.116.0: en kode som en administrator har bedt om for en annen bruker, gjelder i 48 timer, så brukeren rekker å logge inn. */
+  const KODE_ANNEN_MIN = 2880;
   private static function navn($v): string {
     $n = trim(preg_replace('/\s+/u', ' ', (string)$v));
     if ($n === '' || mb_strlen($n) > 190) feil('invalid', 'Skriv navnet ditt. Høyst 190 tegn.');
@@ -278,7 +277,16 @@ final class Profil {
     Epost::send($gammel, 'E-postadressen din i LuBaS er endret', "Hei {$me['navn']}\n\nE-postadressen du logger inn med i LuBaS, er endret til {$r['ny_epost']}.\n\nHar du ikke gjort dette selv, kontakt Driftsadministrator med en gang.\n");
     return ['user' => Brukere::pub(Brukere::hent($me['id']))];
   }
-  /* Driftsadministrator og Safety Manager: navn og e-post på en bruker de administrerer. */
+  /* E-postadressen som venter på kode for brukeren, eller null. Vises under Min profil. */
+  public static function venter(string $uid): ?string {
+    try { $r = Db::verdi('SELECT ny_epost FROM epostbytte WHERE bruker_id=? AND brukt IS NULL AND utloper>? ORDER BY laget_at DESC LIMIT 1', [$uid, ms()]); }
+    catch (Throwable $e) { return null; }
+    return $r === null ? null : (string)$r;
+  }
+  /* Administrator, Top-administrator og Driftsadministrator: navn og e-post på en bruker de administrerer.
+     1.116.0 (Liam 15.12.2026): ny e-post fra Administrator eller Top-administrator gjelder først når brukeren selv har skrevet inn koden
+     som er sendt til den nye adressen, under Min profil. Ingen kan ta over en konto ved å bytte e-posten og be om nytt passord.
+     Driftsadministrator (EitlandGruppen) kan fortsatt endre adressen direkte, for eksempel når e-post ikke er satt opp. */
   public static function adminEndre(array $me, string $id, $a): array {
     $t = Brukere::hent($id); if (!$t) feil('not_found', 'Brukeren finnes ikke.', 404);
     if (!Tilgang::administrerbar($me, $t)) nekt('Du kan bare endre brukere på dine egne landingsplasser.');
@@ -288,6 +296,20 @@ final class Profil {
     if (!filter_var($e, FILTER_VALIDATE_EMAIL) || mb_strlen($e) > 190) feil('invalid', 'Skriv en gyldig e-postadresse. Den brukes til innlogging.');
     self::ledig($e, $id);
     if ($navn === $t['navn'] && $e === $t['epost']) return ['user' => Brukere::pub($t)];
+    if ($e !== $t['epost'] && $me['rolle'] !== 'admin') {
+      if (!Epost::smtp()) feil('nomail', 'E-post er ikke satt opp på serveren. Be Driftsadministrator endre e-postadressen.', 409);
+      if ($navn !== $t['navn']) { Db::q('UPDATE brukere SET navn=? WHERE id=?', [$navn, $id]); Logg::skriv('user.identity', 'users', $id, ['fra' => ['navn' => $t['navn']], 'til' => ['navn' => $navn]], $me); }
+      $siste = (int)Db::verdi('SELECT COUNT(*) FROM epostbytte WHERE bruker_id=? AND laget_at>?', [$id, date('c', time() - 3600)]);
+      if ($siste >= 5) feil('locked', 'Det er bedt om mange koder for denne brukeren. Vent en time og prøv igjen.', 429);
+      $kode = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+      Db::q("UPDATE epostbytte SET brukt='erstattet' WHERE bruker_id=? AND brukt IS NULL", [$id]);
+      Db::q('INSERT INTO epostbytte (id, bruker_id, ny_epost, kode_hash, utloper, laget_at) VALUES (?,?,?,?,?,?)', [ny_id('eb'), $id, $e, hash('sha256', $kode), ms() + self::KODE_ANNEN_MIN * 60000, date('c')]);
+      $ok = Epost::send($e, 'Kode for ny e-postadresse i LuBaS', "Hei $navn\n\n{$me['navn']} har bedt om at du skal logge inn i LuBaS med denne adressen. Koden er: $kode\n\nLogg inn med adressen du bruker nå ({$t['epost']}), åpne Min profil og skriv inn koden. Koden gjelder i 48 timer.\nHar du ikke ventet dette, kan du se bort fra e-posten.\n");
+      Epost::send($t['epost'], 'Ny e-postadresse i LuBaS venter på deg', "Hei $navn\n\n{$me['navn']} har bedt om å endre e-postadressen du logger inn med i LuBaS, til $e. Adressen endres først når du har skrevet inn koden som er sendt dit, under Min profil.\n\nEr dette feil, kontakt administratoren for landingsplassen.\n");
+      Logg::skriv('user.email.start', 'users', $id, ['til' => $e, 'sendt' => $ok, 'av' => $me['id']], $me);
+      if (!$ok) feil('unavailable', 'E-posten med koden kunne ikke sendes. Prøv igjen senere.', 503);
+      return ['user' => Brukere::pub(Brukere::hent($id)), 'pendingEmail' => $e];
+    }
     Db::q('UPDATE brukere SET navn=?, epost=? WHERE id=?', [$navn, $e, $id]);
     Logg::skriv('user.identity', 'users', $id, ['fra' => ['navn' => $t['navn'], 'epost' => $t['epost']], 'til' => ['navn' => $navn, 'epost' => $e]], $me);
     if ($e !== $t['epost'] && Epost::smtp()) Epost::send($t['epost'], 'E-postadressen din i LuBaS er endret', "Hei $navn\n\nE-postadressen du logger inn med i LuBaS, er endret til $e av {$me['navn']}.\n\nEr dette feil, kontakt Driftsadministrator.\n");

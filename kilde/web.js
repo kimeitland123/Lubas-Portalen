@@ -103,12 +103,15 @@ function ServerBackend() {
     async modPatch(mod, aid, p, opts) { const r = await Api.call('modPatch', { mod, aid, patch: p, adminOp: !!(opts && opts.adminOp) }); ver[key(mod, aid)] = r.versjon; return r.data; },
     modWatch(mod, aid, cb) {
       const k = key(mod, aid);
-      const t = setInterval(async () => {
+      /* 1.116.0 (gjennomgang 14.12.2026): hvert 20. sekund i stedet for hvert 6., og med en gang fanen vises igjen. Færre kall mot serveren. */
+      const sjekk = async () => {
         if (document.visibilityState !== 'visible') return;
         try { const r = await Api.call('modVersion', { mod, aid }); if (ver[k] === undefined) { ver[k] = r.versjon; return; }
           if (r.versjon !== ver[k]) { const g = await Api.call('modGet', { mod, aid }); ver[k] = g.versjon; cb(g.data || {}); } } catch { /* prøver igjen */ }
-      }, 6000);
-      return () => clearInterval(t);
+      };
+      const t = setInterval(sjekk, 20000);
+      document.addEventListener('visibilitychange', sjekk);
+      return () => { clearInterval(t); document.removeEventListener('visibilitychange', sjekk); };
     },
     smsInbox: (aid, msg) => Api.call('smsInbox', { from: msg.fromAid || '', to: aid, msg }),
     clearUserData: () => Api.call('clearUserData'),
@@ -256,7 +259,7 @@ Actions.logout = async function () { WebGate.inside = false; try { await Api.cal
 Actions.webCancel = async () => { try { await Api.call('logout'); } catch { /* ok */ } WebGate.start(); };
 Actions.gateCancel = function () { Gate.enter(false); };
 /* Min profil (1.15.0) */
-Actions.profileOpen = (el, e) => { if (e && e.preventDefault) e.preventDefault(); S.ui.modal = { kind: 'profile' }; renderModal(); setTimeout(() => { const i = $('#pfName'); i && i.focus(); }, 0); };
+Actions.profileOpen = (el, e) => { if (e && e.preventDefault) e.preventDefault(); S.ui.modal = { kind: 'profile', ...(AUTHUSER && AUTHUSER.emailPending ? { sent: AUTHUSER.emailPending, avAdmin: true } : {}) }; renderModal(); setTimeout(() => { const i = $('#pfName'); i && i.focus(); }, 0); };
 Actions.profileSave = async () => {
   try { const r = await Api.call('profileSet', { name: $('#pfName').value, phone: $('#pfPhone').value }); AUTHUSER = { ...AUTHUSER, ...r.user, local: true }; Toast.ok('Profilen er lagret.'); renderRail(); renderModal(); }
   catch (e) { Toast.err(dbMsg(e)); }
@@ -265,9 +268,9 @@ Actions.emailStart = async () => {
   const m = S.ui.modal; try { const r = await Api.call('emailStart', { email: $('#pfEmail').value, password: $('#pfPw').value }); Object.assign(m, { sent: r.sent, minutes: r.minutes, err: '' }); renderModal(); setTimeout(() => { const i = $('#pfCode'); i && i.focus(); }, 0); }
   catch (e) { m.err = dbMsg(e); renderModal(); }
 };
-Actions.emailRestart = () => { const m = S.ui.modal; delete m.sent; m.err = ''; renderModal(); };
+Actions.emailRestart = () => { const m = S.ui.modal; delete m.sent; delete m.avAdmin; m.err = ''; renderModal(); };
 Actions.emailConfirm = async () => {
-  const m = S.ui.modal; try { const r = await Api.call('emailConfirm', { code: $('#pfCode').value }); AUTHUSER = { ...AUTHUSER, ...r.user, local: true }; delete m.sent; m.err = ''; Toast.ok('E-postadressen er endret. Bruk den neste gang du logger inn.'); renderRail(); renderModal(); }
+  const m = S.ui.modal; try { const r = await Api.call('emailConfirm', { code: $('#pfCode').value }); AUTHUSER = { ...AUTHUSER, ...r.user, emailPending: null, local: true }; delete m.sent; delete m.avAdmin; m.err = ''; Toast.ok('E-postadressen er endret. Bruk den neste gang du logger inn.'); renderRail(); renderModal(); }
   catch (e) { m.err = dbMsg(e); renderModal(); }
 };
 /* Varsler på e-post (1.28.0): én type om gangen. */
@@ -281,7 +284,7 @@ Actions.identitySave = async el => {
   const u = S.ui.users;
   try { const r = await Api.call('userIdentity', { id: el.dataset.id, name: $('#idName').value, email: $('#idEmail').value }); u.list = (u.list || []).map(y => y.id === r.user.id ? { ...y, ...r.user } : y);
     if (AUTHUSER && r.user.id === AUTHUSER.id) { AUTHUSER = { ...AUTHUSER, ...r.user, local: true }; renderRail(); }
-    S.ui.modal = null; renderModal(); await refreshStaff(); Toast.ok(`${r.user.name} er oppdatert.`); renderMain(); }
+    S.ui.modal = null; renderModal(); await refreshStaff(); Toast.ok(r.pendingEmail ? `Koden er sendt til ${r.pendingEmail}. Adressen endres når ${r.user.name} har skrevet inn koden under Min profil.` : `${r.user.name} er oppdatert.`); renderMain(); }
   catch (e) { Toast.err(dbMsg(e)); }
 };
 Actions.userResetTotp = async el => {
@@ -1030,7 +1033,12 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.115.0 (testfase)', date: '15.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.116.0 (testfase)', date: '15.12.2026', items: [
+  'Ledelse uten rolle på plassen leser alle saker, men endrer bare det som er tildelt. Skriving i SMS krever en rolle.',
+  'Endrer en administrator e-posten til en annen bruker, sendes en kode til den nye adressen. Adressen endres først når brukeren har skrevet inn koden under Min profil.',
+  'Brukere slettes ikke lenger. En person som har sluttet, deaktiveres og anonymiseres, og historikken blir stående.',
+  'Portalen ser etter nye data hvert 20. sekund, og med en gang fanen vises igjen.'] },
+{ v: 'LuBaS 1.115.0 (testfase)', date: '15.12.2026', items: [
   'Master Admin heter nå Driftsadministrator. Det er EitlandGruppen, som drifter LuBaS og ikke ser innholdet på landingsplassene.',
   'Nytt tilgangsnivå: Top-administrator. Kundens øverste administrator oppretter brukere og gir roller på alle kundens landingsplasser, uten å se innholdet i SMS.',
   'Versjonsnummeret nederst i menyen viser riktig versjon.'] },

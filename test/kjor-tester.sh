@@ -30,6 +30,8 @@ echo; echo "== 2a Første lagring av SMS og navn under Min profil (1.114.0)"; OU
 LPP_EPOST_AV=1 php "$D/forste-lagring.php" forste@test.no "$PW3" || RC=1
 echo; echo "== 2a2 Top-administrator (1.115.0)"; OUT4=$(php "$R/server/app/cli/opprett-master-admin.php" drift.top@test.no "Drift Top") || exit 1; PW4=$(echo "$OUT4" | sed -n 's/.*(vises bare nå): //p')
 LPP_EPOST_AV=1 php "$D/top-administrator.php" drift.top@test.no "$PW4" || RC=1
+echo; echo "== 2a3 Ledelse uten rolle, e-post med kode og ingen sletting (1.116.0)"; OUT5=$(php "$R/server/app/cli/opprett-master-admin.php" drift.g@test.no "Drift Gjennomgang") || exit 1; PW5=$(echo "$OUT5" | sed -n 's/.*(vises bare nå): //p')
+LPP_EPOST_AV=1 php "$D/gjennomgang-1116.php" drift.g@test.no "$PW5" || RC=1
 echo; echo "== 2b Oppstartsskjema (Excel)"
 OUT2=$(php "$R/server/app/cli/opprett-master-admin.php" oppstart@test.no "Oppstart Test") || exit 1; PW2=$(echo "$OUT2" | sed -n 's/.*(vises bare nå): //p')
 php "$D/oppstart.php" oppstart@test.no "$PW2" "${LPP_OPPSTART_FIL:-}" || RC=1

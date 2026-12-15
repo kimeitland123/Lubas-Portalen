@@ -106,6 +106,9 @@ final class Tilgang {
   public static function isMgmt(?array $u): bool { return $u && ($u['rolle'] === 'mgmt' || count(Brukere::rensFuncs($u['rolle'], $u['funcs'])) > 0); }
   /* Ledelsen på én plass: tilgangen «ledelse» og tilgang til plassen. Rollene (Safety Manager osv.) sjekkes med Roller::paa. */
   public static function isMgmtAt(?array $u, string $aid): bool { return $u && $u['rolle'] === 'mgmt' && self::har($u, $aid); }
+  /* 1.116.0 (Liam 15.12.2026): Ledelse skriver i SMS ut fra en rolle på plassen. Ledelse uten rolle leser alt, men endrer bare det som er tildelt.
+     Administrator er en fullmakt og gir ikke skriverett i SMS alene. */
+  public static function lederrolleAt(?array $u, string $aid): bool { return self::isMgmtAt($u, $aid) && (bool)array_diff(Roller::paa($u, $aid), ['opadm']); }
   /* Stedfortreder for en ledelsesfunksjon står i SMS-registeret (deputies, deputiesP). */
   public static function stedfortreder(string $uid, string $func, $reg): bool {
     if (!$reg) return false; $d = felt(felt($reg, 'deputies'), $func); return $d === $uid && i_periode(felt(felt($reg, 'deputiesP'), $func));

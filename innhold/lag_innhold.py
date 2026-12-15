@@ -169,6 +169,10 @@ krav = [{'punkt': r['Punkt'], 'tittel': r['Tittel'], 'portal': r['Hva portalen m
 FORSKRIFT = 'Forskrift om militære landingsplasser (FOR-2025-11-25-2328)'
 krav_mil = [{'id': r['ID'], 'regelverk': 'mil', 'punkt': 'Forskriften ' + r['Punkt'], 'tittel': r['Krav'], 'kilde': FORSKRIFT, 'modul': r['Modul i LuBaS'], 'dekning': r['Dekning'],
              'easaRef': '', 'kontrollert': r.get('Kvalitetssikret av systemeier', ''), 'merknad': r.get('Merknad', '')} for r in les('LPP-web-forskrift-militaer', 0) if r.get('ID', '').strip()]
+# 1.116.0 (gjennomgang 14.12.2026): ingen graderingspåminnelser i portalen (beslutning 10.12.2026). Merknaden fra regnearket på § 7 tredje ledd
+# («LuBaS er ugradert …») vises ikke. Regnearket endres ikke herfra.
+for k in krav_mil:
+    if re.match(r'(?i).*\b(u?gradert|skjermingsverdig)', k['merknad']): k['merknad'] = ''
 # K19 (1.8.0): hvert militært punkt får den ordrette teksten fra Lovdata (BSL-kilder/FOR-2025-11-25-2328-militaere-landingsplasser-ordrett.txt).
 def mil_ordrett(sti=os.path.join(CSV, 'BSL-kilder', 'FOR-2025-11-25-2328-militaere-landingsplasser-ordrett.txt')):
     if not os.path.exists(sti): return {}

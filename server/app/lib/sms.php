@@ -212,7 +212,7 @@ final class Sms {
       $gammel = Register::data('sms', $aid, true);
       $ny = !er_obj($gammel) || !count(get_object_vars($gammel));
       $sm = !$admin && Tilgang::smAt($u, $aid, $gammel);
-      $ledelse = !$admin && ($sm || Tilgang::isMgmtAt($u, $aid) || Tilgang::hasFull($u));
+      $ledelse = !$admin && ($sm || Tilgang::lederrolleAt($u, $aid) || Tilgang::hasFull($u));
       $leder = !$admin && Tilgang::lederAt($u, $aid, $gammel);
       $orgAdm = !$admin && Tilgang::adminAt($u, $aid);
       /* 1.114.0 (gjennomgang 14.12.2026, godkjent av Liam): første lagring tar SMS i bruk og hopper over sjekkene under, fordi det ikke finnes noe å sammenligne med.
@@ -290,7 +290,7 @@ final class Sms {
 
   /* Sikkerhetsmelding til en annen landingsplass: legges i innboksen der, uten at avsenderen får tilgang til landingsplassen. */
   public static function innboks(array $u, string $fra, string $til, $msg): void {
-    if (!Tilgang::kanSkrive($u, $fra) || !(Tilgang::isMgmtAt($u, $fra) || Tilgang::smAt($u, $fra) || Tilgang::hasFull($u))) nekt('Bare ledelsen kan sende sikkerhetsmeldinger til andre landingsplasser.');
+    if (!Tilgang::kanSkrive($u, $fra) || !(Tilgang::lederrolleAt($u, $fra) || Tilgang::smAt($u, $fra) || Tilgang::hasFull($u))) nekt('Bare ledelsen kan sende sikkerhetsmeldinger til andre landingsplasser.');
     /* Gjennomgang 13.12.2026: mottakeren må høre til samme kunde som avsenderplassen. Ellers svarer serveren som om plassen ikke finnes. */
     if (!Landingsplasser::finnes($til) || $til === $fra || !Landingsplasser::sammeKunde(['airportIds' => [$fra]], $til)) feil('not_found', 'Mottakeren finnes ikke.', 404);
     if (!er_obj($msg) || strlen(J($msg)) > 200000) feil('invalid', 'Ugyldig melding.');
@@ -315,6 +315,9 @@ final class Innsyn {
   const SER_ALT = ['smgr', 'lpsjef', 'am', 'cmm', 'ops', 'mnt'];
   public static function serAlt(array $u, string $aid, $reg): bool {
     if (in_array($u['rolle'], ['reader', 'admin'], true) || Tilgang::hasFull($u)) return true;
+    /* 1.116.0 (Liam 15.12.2026): Ledelse uten rolle på plassen leser alle saker. Med en rolle gjelder rollens innsyn (rollemodellen 14.12.2026),
+       så opplæringslederen og tjenestelederne ser fortsatt bare sine. Fortrolige felt følger fortsatt Safety Manager. */
+    if (Tilgang::isMgmtAt($u, $aid) && !array_diff(Roller::paa($u, $aid), ['opadm'])) return true;
     $f = Roller::paa($u, $aid);
     foreach (self::SER_ALT as $x) if (in_array($x, $f, true) || Tilgang::stedfortreder($u['id'], $x, $reg)) return true;
     return in_array($u['id'], (array)felt($reg, 'seeAll', []), true);

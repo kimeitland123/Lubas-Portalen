@@ -42,5 +42,12 @@ jobs:
       - name: Bygg portalen og veiledningene
         # innhold/veiledninger.json lages av byggeskriptet og ligger ikke i git.
         run: python3 bygg/bygg.py
+      - name: Installer Playwright for nettlesertesten
+        # 1.116.0: nettlesertesten kjøres på GitHub med PHP 8.3, som på webhotellet. Den bruker Chrome som finnes på maskinen.
+        if: matrix.php == '8.3'
+        run: npm install -g playwright axe-core >/dev/null
       - name: Kjør testene
+        env:
+          LPP_NETTLESER: ${{ matrix.php == '8.3' && '1' || '' }}
+          CHROME_PATH: /usr/bin/google-chrome
         run: bash test/kjor-tester.sh
