@@ -1,9 +1,9 @@
 <?php
-/* 1.113.0 (gjennomgang 14.12.2026): to hull i tilgangen på serveren.
+/* 1.114.0 (gjennomgang 14.12.2026): to hull i tilgangen på serveren.
    1) Første lagring av SMS på en ny plass hoppet over alle sjekkene. En vanlig bruker som åpnet SMS først, kunne gjøre seg til stedfortreder for Safety Manager.
    2) En bruker kunne gi seg selv samme navn som en annen bruker under Min profil, og få innsyn i saker som bare er merket med navnet.
    Kjøres av test/kjor-tester.sh. Argument: e-post og passord for en Master Admin. 
-   Testen er ikke med i test/kjor-tester.sh ennå. Den legges inn sammen med rettingen (venter på Liams svar og PR 78). */
+   1.114.0: rettet og med i test/kjor-tester.sh. */
 declare(strict_types=1);
 require __DIR__ . '/klient.php';
 [$_, $adminEpost, $adminPw] = $argv;
@@ -55,6 +55,7 @@ T::nektet($bruker, 'profileSet', ['name' => '  siv   SIKKER ', 'phone' => ''], '
 T::sjekk(!$ser($bruker), 'brukeren ser fortsatt ikke saken');
 T::tillatt($bruker, 'profileSet', ['name' => 'Frida B. Bruker', 'phone' => ''], 'brukeren endrer sitt eget navn til et ledig navn');
 T::tillatt($bruker, 'profileSet', ['name' => 'Frida B. Bruker', 'phone' => '+47 900 00 000'], 'brukeren lagrer profilen med samme navn som før');
-T::nektet($sm, 'userIdentity', ['id' => $les->user['id'], 'name' => 'Frida B. Bruker'], 'Safety Manager kan ikke gi en bruker navnet til en annen', 400);
+T::nektet($adminKl, 'userIdentity', ['id' => $brukerG->user['id'], 'name' => 'Geir Golf'], 'Administrator kan ikke gi en bruker navnet til en annen', 400);
+T::tillatt($adminKl, 'userIdentity', ['id' => $brukerG->user['id'], 'name' => 'Gunn B. Bruker'], 'Administrator gir en bruker et ledig navn');
 
 exit(T::slutt());

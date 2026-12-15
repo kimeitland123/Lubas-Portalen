@@ -215,6 +215,9 @@ final class Sms {
       $ledelse = !$admin && ($sm || Tilgang::isMgmtAt($u, $aid) || Tilgang::hasFull($u));
       $leder = !$admin && Tilgang::lederAt($u, $aid, $gammel);
       $orgAdm = !$admin && Tilgang::adminAt($u, $aid);
+      /* 1.114.0 (gjennomgang 14.12.2026, godkjent av Liam): første lagring tar SMS i bruk og hopper over sjekkene under, fordi det ikke finnes noe å sammenligne med.
+         Derfor bare for ledelsen på plassen og Administrator. Før kunne en vanlig bruker som lagret først, gjøre seg til stedfortreder for Safety Manager. */
+      if ($ny && !$admin && !$ledelse && !$orgAdm) nekt('SMS er ikke tatt i bruk på landingsplassen ennå. Safety Manager eller Administrator tar det i bruk først.');
       $ignorert = [];
       foreach (get_object_vars($patch->keys) as $k => $op) {
         if ($admin) {

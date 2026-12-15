@@ -1030,7 +1030,10 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.113.0 (testfase)', date: '14.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.114.0 (testfase)', date: '14.12.2026', items: [
+  'SMS tas i bruk på en ny landingsplass av Safety Manager, ledelsen eller Administrator. En vanlig bruker kan ikke lagre i SMS før det er tatt i bruk.',
+  'To brukere kan ikke ha samme navn. Det gjelder når brukeren endrer navnet sitt under Min profil, og når Administrator endrer navnet. Navn som er like fra før, får stå.'] },
+{ v: 'LuBaS 1.113.0 (testfase)', date: '14.12.2026', items: [
   'Tidligere militære punkter i samsvarsovervåkingen vises uten tekst fra Luftforsvarets bestemmelser. Vurderingene mot dem står som før.',
   'Rollen «Ferdsel på flyoperative flater» på EASA-plass viser til ADR.OPS.B.024 og ADR.OPS.B.027. Før stod ADR.OPS.B.025, som ikke finnes i regelverket.',
   'Testene kjøres riktig også på en fersk kopi av koden.'] },
