@@ -176,7 +176,7 @@ final class Tjenester {
     if ($mod === 'sms') feil('invalid', 'Bruk SMS-endring.');
     Tilgang::krevSkrive($me, $aid);
     if ($mod === 'samsvar') {
-      if (!(Tilgang::isMgmtAt($me, $aid) || Tilgang::hasFull($me))) nekt('Bare ledelsen endrer samsvarsovervåkingen.');
+      if (!(Tilgang::lederrolleAt($me, $aid) || Tilgang::hasFull($me))) nekt('Bare ledelsen endrer samsvarsovervåkingen.');
     }
     Dokumenttilgang::$nektet = null;
     try {

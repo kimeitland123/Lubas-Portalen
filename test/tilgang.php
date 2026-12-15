@@ -821,7 +821,9 @@ $nyK = new Klient('arne-ny'); $nyK->status(); $lg = $nyK->kall('login', ['email'
 T::sjekk(in_array($lg->stage ?? '', ['totp', 'ok'], true), 'brukeren logger inn med den nye adressen');
 T::nektet($rA, 'userIdentity', ['id' => $amB->user['id'], 'name' => 'X', 'email' => 'x@test.no'], 'bruker med lesetilgang kan ikke endre andres navn og e-post');
 T::nektet($smA, 'userIdentity', ['id' => $amB->user['id'], 'name' => 'X', 'email' => 'x@test.no'], 'Safety Manager på Alfa kan ikke endre bruker på Bravo');
-$r = T::tillatt($smB, 'userIdentity', ['id' => $amB->user['id'], 'name' => 'Arne Bravo', 'email' => 'am.b@test.no'], 'Safety Manager på Bravo endrer navn og e-post på egen bruker');
+/* 1.116.0: ny e-post fra en administrator på plassen krever kode til den nye adressen. Uten e-post på serveren endrer bare Driftsadministrator adressen. */
+T::nektet($smB, 'userIdentity', ['id' => $amB->user['id'], 'name' => 'Arne Bravo', 'email' => 'am.b@test.no'], 'uten e-post på serveren kan ikke Administrator på Bravo endre e-posten', 409);
+$r = T::tillatt($adm, 'userIdentity', ['id' => $amB->user['id'], 'name' => 'Arne Bravo', 'email' => 'am.b@test.no'], 'Driftsadministrator endrer navn og e-post direkte');
 T::sjekk(($r->user->email ?? '') === 'am.b@test.no' && ($r->user->name ?? '') === 'Arne Bravo', 'navn og e-post er endret');
 T::nektet($adm, 'userIdentity', ['id' => $amB->user['id'], 'name' => 'Arne', 'email' => 'sm.a@test.no'], 'Driftsadministrator kan ikke gi en adresse som er i bruk', 400);
 $li = $pdo->query("SELECT detalj FROM logg WHERE handling='user.identity' ORDER BY nr DESC LIMIT 1")->fetchColumn();

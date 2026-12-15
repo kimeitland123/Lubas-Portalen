@@ -73,6 +73,8 @@ final class Overstyring {
   private static function styrer(array $u, string $aid): bool { return Tilgang::kanSkrive($u, $aid) && (Tilgang::smAt($u, $aid) || Tilgang::hasFull($u)); }
   private static function ledelse(array $u, string $aid): bool { return Tilgang::kanLese($u, $aid) && (Tilgang::smAt($u, $aid) || Tilgang::isMgmtAt($u, $aid) || Tilgang::hasFull($u)); }
   /* Lesetilgang ser rapporten, men kan ikke overstyre (de kan ikke gjøre handlingene uansett). */
+  /* 1.116.0: å vurdere krever en rolle på plassen. Ledelse uten rolle ser overstyringene, men vurderer dem ikke. */
+  private static function vurderer(array $u, string $aid): bool { return Tilgang::kanLese($u, $aid) && (Tilgang::smAt($u, $aid) || Tilgang::lederrolleAt($u, $aid) || Tilgang::hasFull($u)); }
   private static function serAlle(array $u, string $aid): bool { return self::ledelse($u, $aid) || (Tilgang::kanLese($u, $aid) && !Tilgang::kanSkrive($u, $aid)); }
 
   /* ---------- Sjekk og registrering ---------- */
@@ -499,13 +501,13 @@ final class Overstyring {
     $regler = []; $pr = self::profiler($aid);
     foreach (self::REGLER as $id => $r) $regler[] = ['id' => $id, 'omrade' => $r['omrade'], 'tittel' => $r['tittel'], 'henvisning' => self::henvisning($id, $pr)];
     return ['rader' => array_map([self::class, 'rad'], $rader), 'regler' => $regler, 'sperrer' => self::sperrer($aid), 'alle' => $alle,
-      'styrer' => self::styrer($me, $aid), 'kanVurdere' => self::ledelse($me, $aid) && Tilgang::kanSkrive($me, $aid)];
+      'styrer' => self::styrer($me, $aid), 'kanVurdere' => self::vurderer($me, $aid) && Tilgang::kanSkrive($me, $aid)];
   }
 
   /** Vurderingen av en overstyring. Ledelsen vurderer, men ikke sine egne. Oppgaven i SMS settes som utført. */
   public static function vurder(array $me, string $aid, string $id, string $utfall, string $merknad): array {
     Tilgang::krevSkrive($me, $aid);
-    if (!self::ledelse($me, $aid)) nekt('Bare ledelsen vurderer overstyringer.');
+    if (!self::vurderer($me, $aid)) nekt('Bare ledelsen med en rolle på plassen vurderer overstyringer.');
     if (!isset(self::UTFALL[$utfall])) feil('invalid', 'Velg Godta eller Følg opp.');
     $merknad = trim($merknad); if (mb_strlen($merknad) > self::MAKS) feil('invalid', 'Merknaden er for lang.');
     if ($utfall === 'oppfolging' && mb_strlen($merknad) < 5) feil('invalid', 'Skriv hva som skal følges opp.');

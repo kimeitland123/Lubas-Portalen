@@ -678,7 +678,7 @@ function calcP() {
   /* Rollemodellen 14.12.2026: de utpekte lederne (EASA), opplæringslederen og lederne for plasstjenesten, elektrotjenesten og brann og redning. */
   const fn = f => UF.includes(f) || isDep(f), ops = fn('ops'), mnt = fn('mnt'), trm = fn('trm'), tjen = fn('lpt') || fn('el') || fn('lbr');
   const all = !!(curS() && U.id && (curS().seeAll || []).includes(U.id));
-  Object.assign(P, { uadm, admin, adm, sm, op, lps, am, cmm, ops, mnt, trm, tjen, dlead, full, lead: sm || op || lps || am || cmm || ops || mnt || trm || tjen || adm || dlead || full, seeAll: admin || sm || op || lps || am || cmm || ops || mnt || adm || full || all || U.role === 'reader', readAll: admin || all || U.role === 'reader' });
+  Object.assign(P, { uadm, admin, adm, sm, op, lps, am, cmm, ops, mnt, trm, tjen, dlead, full, lead: sm || op || lps || am || cmm || ops || mnt || trm || tjen || adm || dlead || full, seeAll: admin || sm || op || lps || am || cmm || ops || mnt || adm || full || all || U.role === 'reader' || (U.role === 'mgmt' && !UF.some(f => f !== 'opadm')) /* 1.116.0: ledelse uten rolle leser alt */, readAll: admin || all || U.role === 'reader' });
 }
 calcP();
 const FUNC_NAMES = { smgr: 'Safety Manager', lpsjef: 'Landingsplassjef' };

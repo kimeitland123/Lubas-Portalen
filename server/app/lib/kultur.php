@@ -31,7 +31,7 @@ final class Kultur {
     ['prak2', 'prak', 'Kollegene mine følger prosedyrene, også når det tar tid.'],
   ];
 
-  private static function ledelse(array $u, string $aid): bool { return Tilgang::kanSkrive($u, $aid) && (Tilgang::smAt($u, $aid) || Tilgang::isMgmtAt($u, $aid) || Tilgang::hasFull($u)); }
+  private static function ledelse(array $u, string $aid): bool { return Tilgang::kanSkrive($u, $aid) && (Tilgang::smAt($u, $aid) || Tilgang::lederrolleAt($u, $aid) || Tilgang::hasFull($u)); }
   private static function dato($v): string { $v = (string)$v; if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) || !checkdate((int)substr($v, 5, 2), (int)substr($v, 8, 2), (int)substr($v, 0, 4))) feil('invalid', 'Ugyldig dato.'); return $v; }
   private static function apen(array $r): bool { return !$r['lukket_at'] && $r['fra'] <= idag() && $r['til'] >= idag(); }
   private static function lukket(array $r): bool { return (bool)$r['lukket_at'] || $r['til'] < idag(); }
