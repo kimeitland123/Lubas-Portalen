@@ -2,6 +2,8 @@
 # Tester driftspakken (bygg/driftspakke.sh): kundenes portaler i lpp-app-drift, adskilt fra testmiljøet.
 # Bygger pakken, legger den i en tom hjemmemappe og setter opp én kunde med oppsett.php, slik NY-KUNDE.md beskriver.
 D="$(cd "$(dirname "$0")" && pwd)"; R="$D/.."; F=0; DB=lpp_drift_k1; PORT=8095; H=/tmp/lpp-drift-hjem; UT=/tmp/lpp-drift-ut
+# kjor-tester.sh setter LPP_CONFIG for testmiljøet. Driftspakken skal bruke sin egen config.php, slik den gjør på webhotellet.
+unset LPP_CONFIG LPP_APP_DIR LPP_FELLES
 ok() { if [ "$1" = 0 ]; then echo "  OK  $2"; else echo "  FEIL $2"; F=$((F+1)); fi; }
 bash "$R/bygg/driftspakke.sh" "$UT" >/dev/null; ok $? "driftspakken bygges"
 ! grep -rq "/lpp-app'" "$UT/drift" "$UT/verktoy"; ok $? "ingen side i drift peker til testmiljøets lpp-app"
