@@ -2596,7 +2596,10 @@ function markSeen(keys) {
   keys.forEach(k => { const id = seenKey(k); if (!have.has(id)) S.seen.push({id, at:today()}); });
   S.seen = S.seen.filter(x => x.at >= old); save();
 }
-function pushBadge() { try { BR && BR.badge && BR.badge(S && !CTX.masterMode ? notesUnread().length : 0); } catch (e) { /* portalen uten merke */ } }
+/* 1.117.0: tallet ved Min oversikt er rødt bare når noe er over frist eller har forfalt. Ellers er det nøytralt (Liam 16.12.2026). */
+function badgeOver(ns) { if (!S || CTX.masterMode) return false;
+  return ns.some(n => n.tone === 'crit' || isOverdue(n.due)) || myTasks().some(a => isOverdue(a.due)) || waitingForMe().some(r => !!(stepInfo(r) || {}).over); }
+function pushBadge() { try { const ns = S && !CTX.masterMode ? notesUnread() : []; BR && BR.badge && BR.badge(ns.length, badgeOver(ns)); } catch (e) { /* portalen uten merke */ } }
 function notesPanel() {
   const ns = notesUnread(); pushBadge();
   if (!ns.length) return '';
@@ -7773,6 +7776,17 @@ function normMaster(M) {
   M.deptStd = normDeptStd(Array.isArray(M.deptStd) && M.deptStd.length ? M.deptStd : JSON.parse(JSON.stringify(DEPT_STD)), M.roles);
   return M;
 }
+/* 1.117.0: tekst fra innholdet til rolle på plassen: rolle-id, rollens tittel (også uten engelsk navn i parentes) eller en rolle i en avdeling med samme navn. */
+const OWNER_ALIAS = {'c-el':['elektroansvarlig', 'leder elektrotjeneste']};
+function ownerRefOf(v, st) {
+  const t = String(v || '').trim(), lc = t.toLowerCase(); if (!t) return '';
+  const base = x => String(x || '').replace(/\s*\([^)]*\)\s*$/, '').trim().toLowerCase(), inner = x => ((String(x || '').match(/\(([^)]*)\)\s*$/) || [])[1] || '').trim().toLowerCase();
+  const roles = st.roles || [], r = roles.find(x => x.id === t) || roles.find(x => String(x.title || '').toLowerCase() === lc) || roles.find(x => base(x.title) === lc) || roles.find(x => inner(x.title) === lc);
+  if (r) return 'r:' + r.id;
+  const navn = [lc, ...(OWNER_ALIAS[t] || OWNER_ALIAS[lc] || [])];
+  for (const d of st.depts || []) for (const u of d.duties || []) if (navn.includes(String(u.title || '').trim().toLowerCase())) return 'r:' + u.id;
+  return '';
+}
 function applyMaster(st, M) {
   if (!M || !st) return false;
   M = normMaster(M);
@@ -7803,6 +7817,10 @@ function applyMaster(st, M) {
     st[k] = [...central, ...kept];
   }
   ensureDepts(st);
+  /* 1.117.0: ansvarlig for sentrale kontroller kom som tekst fra innholdet (for eksempel «Utpekt leder for vedlikehold» eller «c-el»).
+     Da viste Sikkerhetsbilde «ansvarsfelt er fritekst» dag 1. Teksten kobles til rollen på plassen. Bare når plassen ikke har endret ansvarlig selv. */
+  if (!CTX.masterMode) (st.checks || []).forEach(c => { if (c.source !== 'sentral' || !c.owner || isRef(c.owner)) return;
+    const m = (M.checks || []).find(x => x.id === c.id); if (!m || m.owner !== c.owner) return; const r = ownerRefOf(c.owner, st); if (r) c.owner = r; });
   return before !== J(MASTER_KEYS.map(([k]) => st[k]).concat([st.matrix, st.authority, st.meetings]));
 }
 function masterPick() {

@@ -253,7 +253,7 @@ const SmsHost = {
       status: t => { host.status = t; },
       initialView: () => extraCtx ? extraCtx.orgMode === 'innst' ? 'org_innst' : 'org_avd' : host.view,
       /* Varsler: antall uleste vises ved navnet nederst i menyen. */
-      badge: n => { if (host.aid !== key || extraCtx) return; n = +n || 0; if (host.badge !== n) { host.badge = n; renderRail(); } },
+      badge: (n, over) => { if (host.aid !== key || extraCtx) return; n = +n || 0; over = !!over && n > 0; if (host.badge !== n || host.badgeOver !== over) { host.badge = n; host.badgeOver = over; renderRail(); } },
       /* Dokumenter i dokumentasjonen som den innloggede må lese («lest og forstått»), eller har ansvaret for å revidere innen 30 dager. */
       docs: async () => {
         if (!modOn('adm')) return [];
@@ -317,7 +317,7 @@ const SmsHost = {
     if (!ap) { this.unmount(); main.innerHTML = `<div class="main-inner">${viewHub()}</div>`; return; }
     if (!this.src()) { this.unmount(); main.innerHTML = `<div class="main-inner"><section class="card empty"><h3>SMS er ikke med i denne versjonen</h3></section></div>`; return; }
     if (this.frame && this.aid === ap.id && main.contains(this.frame)) return;
-    this.unmount(); if (this.aid !== ap.id) this.badge = 0; this.aid = ap.id;
+    this.unmount(); if (this.aid !== ap.id) { this.badge = 0; this.badgeOver = false; } this.aid = ap.id;
     window.LPP_SMS = this.bridge(ap.id, ap.id, null);
     main.innerHTML = '<div class="sms-wrap"><iframe class="sms-frame" title="SMS – sikkerhetsstyring for landingsplassen"></iframe></div>';
     this.frame = main.querySelector('iframe'); this.frame.srcdoc = this.src();
@@ -472,7 +472,7 @@ window.LPP_MERKE = null; /* settes etter at MERKE er definert */
    Versjonsnummeret vises nederst i menyen og under Sikkerhetskopi og lagring, så det aldri er tvil om hvilken fil som testes. */
 
 /* Versjonen følger oppdateringspakkene (taggen i repoet, for eksempel v1.1.0). */
-const VER = 'LuBaS 1.116.0 (testfase)';
+const VER = 'LuBaS 1.117.0 (testfase)';
 /* Merket fra designprofilen (eget design, ikke Luftforsvarets offisielle våpenmerke). Brukes i menyen, på innloggingen og som fanikon.
    Brukes også på utskrifter fra modulene. */
 /* Logoene (SVG i kilde/logo) settes inn av bygg/bygg.py. App-ikonet er fanikon og merke på utskrifter. */
@@ -583,7 +583,7 @@ function renderRail() {
   const body = isTop(me) ? '' : ap && curMod ? moduleMenu() : topMenu();
   /* «Min oversikt» øverst på alle nivåer for alle med en landingsplass: SMS-oversikten med oppgaver fra alle modulene. Tallet er uleste varsler. */
   const mineAp = ap || (me && me.role !== 'admin' && !isTop(me) && airportList().length === 1 ? airportList()[0] : null);
-  const mine = mineAp && modAvail('sms') && me && me.role !== 'admin' && !isTop(me) ? `<button type="button" class="nav-item nav-mine ${S.view === 'sms' && SmsHost.view === 'oversikt' ? 'is-active' : ''}" data-act="mineOpen" data-id="${esc(mineAp.id)}">${lppIco('home', 'nav-ico')}<span class="flex-1">Min oversikt</span>${SmsHost.badge > 0 ? `<span class="nav-badge" aria-label="${SmsHost.badge} uleste varsler">${SmsHost.badge}</span>` : ''}</button>` : '';
+  const mine = mineAp && modAvail('sms') && me && me.role !== 'admin' && !isTop(me) ? `<button type="button" class="nav-item nav-mine ${S.view === 'sms' && SmsHost.view === 'oversikt' ? 'is-active' : ''}" data-act="mineOpen" data-id="${esc(mineAp.id)}">${lppIco('home', 'nav-ico')}<span class="flex-1">Min oversikt</span>${SmsHost.badge > 0 ? `<span class="nav-badge${SmsHost.badgeOver ? '' : ' is-calm'}" aria-label="${SmsHost.badge} uleste varsler${SmsHost.badgeOver ? ', noe er over frist' : ''}">${SmsHost.badge}</span>` : ''}</button>` : '';
   const mobAp = ap ? curAirport() : null;
   $('#rail').innerHTML = `<div class="rail-inner${S.ui.mobMenu ? ' mob-open' : ''}">
     ${BRAND(false)}
@@ -2281,7 +2281,7 @@ const Actions = {
   async clearUserGo() {
     const u = S.ui.settings; if ((u.clearUserTxt || '').trim() !== 'TØM BRUKERDATA') return Toast.warn('Skriv TØM BRUKERDATA for å bekrefte.');
     u.busy = 'Tømmer brukerdata …'; renderMain();
-    try { const r = await Store.clearUserData(); UserOrg.depts = {}; UserOrg.loaded = false; Ads.data = null; Ads.aid = null; SmsHost.unmount(); SmsHost.badge = 0;
+    try { const r = await Store.clearUserData(); UserOrg.depts = {}; UserOrg.loaded = false; Ads.data = null; Ads.aid = null; SmsHost.unmount(); SmsHost.badge = 0; SmsHost.badgeOver = false;
       u.clearUserDone = `Brukerdata er tømt (${r.moduler} moduldatasett${r.vurderinger != null ? `, ${r.vurderinger} vurderinger` : ''}${r.filer != null ? `, filer for ${r.filer} landingsplasser flyttet` : ''}).${r.backup ? ' Sikkerhetskopi: ' + r.backup : ''}`;
       Toast.ok('Brukerdata er tømt.'); }
     catch (e) { Toast.err('Tømming feilet: ' + dbMsg(e)); }
