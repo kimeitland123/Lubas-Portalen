@@ -15,7 +15,8 @@ async function sms(p, plass) {
 }
 const badge = p => p.evaluate(() => [...document.querySelectorAll('.nav-badge')].map(x => ({ rolig: x.classList.contains('is-calm'), tekst: x.getAttribute('aria-label') })));
 (async () => {
-  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1500, height: 900 } });
+  /* Som nettlesertesten: Chrome på maskinen (GitHub), ellers Chromium fra Playwright. */
+  const b = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: process.env.CHROME_CHANNEL || 'chrome' }).catch(() => chromium.launch()); const p = await b.newPage({ viewport: { width: 1500, height: 900 } });
   try {
     for (const plass of ['Kystnes lufthavn', 'Fjellheim', 'Nordvik helikopterplass']) {
       const f = await sms(p, plass);
