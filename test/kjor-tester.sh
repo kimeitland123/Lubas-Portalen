@@ -48,6 +48,7 @@ if [ -n "${LPP_NETTLESER:-}" ]; then
 fi
 echo; echo "== 4 Første oppsett i nettleseren"; bash "$D/oppsett.sh" || RC=1
 echo; echo "== 5 Oppdatering uten tap av data (migrasjoner)"; bash "$D/migrasjoner.sh" || RC=1
+echo; echo "== 5b Driftspakken: kundenes portaler adskilt fra testmiljøet"; bash "$D/driftspakke.sh" || RC=1
 echo; echo "== 6 Egen nettside og database per kunde"; bash "$D/kunder.sh" || RC=1
 # Varsler fra PHP i portalens kode (for eksempel funksjoner som tas bort i neste PHP-versjon) skal ikke forekomme.
 # Varsler fra oppstarten av PHP selv («in Unknown on line 0», som JIT på testmaskinen i GitHub) gjelder ikke koden.
