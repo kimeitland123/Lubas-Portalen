@@ -23,3 +23,11 @@ Mål: en ny plass skal ikke vise mangler eller rødt varsel på dag 1. To rettel
 ## Kundedemoen
 
 - Demodataene (`bygg/forhandsvisning/demodata.json`) er laget på nytt med 1.117.0.
+
+## Ingen bekreftelse om skjerming for militær kunde
+
+- **Før:** skjemaet for en militær kunde krevde en skriftlig bekreftelse på at kunden selv vurderer skjerming, og at portalen bare brukes til ugradert informasjon.
+- **Nå:** feltet og teksten er fjernet, og serveren krever det ikke lenger (Liam 17.12.2026). Teksten brøt forbudet mot graderingspåminnelser.
+- En bekreftelse som allerede er lagret, blir stående når kunden lagres på nytt. Ingen data slettes.
+- Hvor: kundeskjemaet i portalen, `Kunder::lagre` og `dokumentasjon/NY-KUNDE.md`.
+- Test: `test/gjennomgang-1116.php` lagrer en militær kunde uten bekreftelse (tillatt), nekter Administrator å opprette kunder og sjekker at en lagret bekreftelse blir stående.

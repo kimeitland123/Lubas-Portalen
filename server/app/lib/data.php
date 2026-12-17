@@ -323,8 +323,9 @@ final class Kunder {
     $navn = trim((string)felt($k, 'navn', '')); if ($navn === '' || mb_strlen($navn) > 190) feil('invalid', 'Kunden må ha et navn (høyst 190 tegn).');
     $d = new stdClass(); foreach (self::FELT as $f => $max) $d->$f = mb_substr(trim((string)felt($k, $f, '')), 0, $max);
     $d->militaer = (bool)felt($k, 'militaer', false);
-    /* K17: en militær kunde bekrefter skriftlig at den selv vurderer skjerming etter § 7 i sikkerhetsloven. */
-    if ($d->militaer && $d->skjerming === '') feil('invalid', 'En militær kunde må ha skriftlig bekreftelse på at den selv vurderer skjerming. Skriv dato og henvisning til bekreftelsen.');
+    /* 1.117.0 (Liam 17.12.2026): bekreftelsen om skjerming kreves ikke og vises ikke lenger. Den brøt forbudet mot graderingspåminnelser.
+       En bekreftelse som allerede er lagret, blir stående når kunden lagres på nytt. Ingen data slettes. */
+    if (!$ny) { $gml = JD((string)Db::verdi('SELECT doc FROM kunder WHERE id=?', [$id])); if (is_object($gml) && isset($gml->skjerming) && $d->skjerming === '') $d->skjerming = mb_substr((string)$gml->skjerming, 0, 300); }
     if ($d->kontaktEpost !== '' && !filter_var($d->kontaktEpost, FILTER_VALIDATE_EMAIL)) feil('invalid', 'Skriv en gyldig e-postadresse for kontaktpersonen.');
     if ($ny) Db::q('INSERT INTO kunder (id, navn, doc, created_at, updated_at) VALUES (?,?,?,?,?)', [$id, $navn, J($d), naa(), naa()]);
     else Db::q('UPDATE kunder SET navn=?, doc=?, updated_at=? WHERE id=?', [$navn, J($d), naa(), $id]);
