@@ -112,7 +112,7 @@ Databasen har allerede kunden «Kunde 1» (fra migrasjon 5).
 
 1. Gå til **Landingsplassregisteret**. Under **Kunder**, åpne «Kunde 1».
 2. Skriv kundens navn, organisasjonsnummer, kontaktperson og henvisning til avtalen og databehandleravtalen.
-3. Er kunden militær: kryss av, og skriv dato og henvisning til kundens skriftlige bekreftelse på at den selv vurderer skjerming.
+3. Er kunden militær: kryss av.
 4. Trykk **Lagre kunde**.
 
 ## Trinn 9: Opprett landingsplassen

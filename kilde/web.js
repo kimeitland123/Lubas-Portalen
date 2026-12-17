@@ -1033,7 +1033,11 @@ Object.assign(Actions, { minKalMnd(el) { MinKal.mnd = el.dataset.v; renderMain()
 ROUTES.kalender = { group: 'client', label: 'Min kalender' };
 
 /* ---- Om portalen og endringslogg for nettversjonen ---- */
-const WEB_CHANGELOG = [{ v: 'LuBaS 1.116.0 (testfase)', date: '15.12.2026', items: [
+const WEB_CHANGELOG = [{ v: 'LuBaS 1.117.0 (testfase)', date: '16.12.2026', items: [
+  'Ansvarlig i kontrollene fra regelverket er koblet til rollen på plassen fra første dag. Oppstarten varsler ikke lenger om ansvarsfelt i fritekst.',
+  'Tallet ved Min oversikt er rødt bare når noe er over frist. Ellers er det nøytralt.',
+  'Skjemaet for en militær kunde ber ikke lenger om bekreftelse om skjerming. En bekreftelse som allerede er lagret, blir stående.'] },
+{ v: 'LuBaS 1.116.0 (testfase)', date: '15.12.2026', items: [
   'Ledelse uten rolle på plassen leser alle saker, men endrer bare det som er tildelt. Skriving i SMS krever en rolle.',
   'Endrer en administrator e-posten til en annen bruker, sendes en kode til den nye adressen. Adressen endres først når brukeren har skrevet inn koden under Min profil.',
   'Brukere slettes ikke lenger. En person som har sluttet, deaktiveres og anonymiseres, og historikken blir stående.',

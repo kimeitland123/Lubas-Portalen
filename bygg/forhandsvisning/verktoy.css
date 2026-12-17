@@ -11,6 +11,11 @@ html.forh-med-app #forhBar{left:calc((100vw - var(--forh-appw,420px)) / 2)}
 #forhApp .fa-h b{color:#4ED39A}#forhApp .fa-h span{color:#C9CED4}
 #forhApp select,#forhApp button{font:inherit;font-size:13px;min-height:32px;border-radius:6px;border:1px solid #3A4048;background:#2B3037;color:#fff;padding:3px 8px;cursor:pointer}
 #forhApp .fa-tlf{flex:1;display:flex;justify-content:center;align-items:flex-start;padding:12px;overflow:auto}
-#forhApp iframe{width:390px;max-width:100%;height:100%;min-height:600px;border:0;border-radius:22px;background:#F3F5F7;box-shadow:0 0 0 8px #000}
+#forhApp .fa-t{display:flex;flex-direction:column;gap:2px;flex:1 1 100%}#forhApp .fa-t b{font-size:16px}
+#forhApp .fa-mob{position:relative;width:360px;max-width:100%;height:min(760px,calc(100vh - 165px));min-height:440px;padding:44px 12px 30px;border-radius:44px;background:#05070A;
+  box-shadow:0 0 0 2px #3A4048,0 18px 50px rgba(0,0,0,.6)}
+#forhApp .fa-mob::before{content:"";position:absolute;top:16px;left:50%;transform:translateX(-50%);width:84px;height:14px;border-radius:8px;background:#1C2128}
+#forhApp .fa-mob::after{content:"";position:absolute;bottom:11px;left:50%;transform:translateX(-50%);width:110px;height:5px;border-radius:3px;background:#59616B}
+#forhApp iframe{display:block;width:100%;height:100%;border:0;border-radius:6px;background:#F3F5F7}
 #forhAppVis{position:fixed;right:10px;top:10px;z-index:9998;font:13px system-ui,sans-serif;min-height:34px;border-radius:6px;border:1px solid #3A4048;background:#1F2328;color:#fff;padding:4px 10px;cursor:pointer}
 @media (max-width:1100px){html.forh-med-app body{margin-right:0}html.forh-med-app #forhBar{left:50%}#forhApp{width:100vw}}

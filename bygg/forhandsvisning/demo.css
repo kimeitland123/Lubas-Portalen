@@ -1,0 +1,15 @@
+/* Kundedemo: velkomstvinduet */
+#demoVelkommen{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,14,20,.72);font:15px/1.45 system-ui,sans-serif}
+#demoVelkommen .dv-k{width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fff;color:#14181F;border-radius:14px;padding:24px 26px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+#demoVelkommen h2{margin:0 0 8px;font-size:26px}#demoVelkommen h3{margin:18px 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:#5B6470}
+#demoVelkommen p{margin:0 0 8px}#demoVelkommen .dv-p{color:#3A424D}
+#demoVelkommen .dv-l{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#demoVelkommen .dv-l button{display:flex;flex-direction:column;gap:3px;text-align:left;font:inherit;font-size:14px;padding:10px 12px;border:1px solid #D5DAE0;border-radius:10px;background:#F6F8FA;color:inherit;cursor:pointer}
+#demoVelkommen .dv-l button:hover,#demoVelkommen .dv-l button:focus-visible{border-color:#1E9E6A;background:#EAF7F1;outline:none}
+#demoVelkommen .dv-l b{font-size:15px}#demoVelkommen .dv-l span{color:#4A525D;font-size:13px}
+#demoVelkommen .dv-f{margin-top:14px;font-size:13px;color:#5B6470}
+#demoVelkommen .dv-b{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
+#demoVelkommen .dv-b a{color:#1E7A55}
+#demoVelkommen .dv-b button{font:inherit;font-size:14px;min-height:38px;padding:6px 14px;border-radius:8px;border:1px solid #14181F;background:#14181F;color:#fff;cursor:pointer}
+@media (max-width:600px){#demoVelkommen .dv-l{grid-template-columns:1fr}}
+@media (max-width:1500px){#forhBar .fb-t{display:none}}

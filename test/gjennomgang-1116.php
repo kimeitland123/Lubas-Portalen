@@ -86,5 +86,13 @@ T::tillatt($opadm, 'userUpdate', ['id' => $bid, 'b' => ['role' => 'user', 'airpo
 $r = T::tillatt($opadm, 'personAnonymize', ['id' => $bid, 'confirm' => 'ANONYMISER'], 'Administrator anonymiserer brukeren');
 T::sjekk((string)$pdo->query('SELECT navn FROM brukere WHERE id=' . $pdo->quote($bid))->fetchColumn() === 'Tidligere ansatt', 'kontoen står igjen uten navn, så historikken henger sammen');
 
+echo "== Militær kunde uten bekreftelse om skjerming (1.117.0)\n";
+$km = T::tillatt($adm, 'kundePut', ['k' => ['navn' => 'Militær kunde (test)', 'militaer' => true]], 'Driftsadministrator lagrer en militær kunde uten bekreftelse om skjerming');
+T::nektet($opadm, 'kundePut', ['k' => ['navn' => 'Militær kunde fra Administrator', 'militaer' => true]], 'Administrator oppretter ikke kunder');
+$pdo->prepare('UPDATE kunder SET doc=JSON_SET(doc, \'$.skjerming\', ?) WHERE id=?')->execute(['Brev 01.12.2026', $km->id]);
+T::tillatt($adm, 'kundePut', ['k' => ['id' => $km->id, 'navn' => 'Militær kunde (test)', 'militaer' => true, 'notat' => 'Endret']], 'Driftsadministrator lagrer kunden på nytt uten feltet');
+$doc = json_decode((string)$pdo->query('SELECT doc FROM kunder WHERE id=' . $pdo->quote($km->id))->fetchColumn());
+T::sjekk(($doc->skjerming ?? '') === 'Brev 01.12.2026' && ($doc->notat ?? '') === 'Endret', 'en bekreftelse som allerede var lagret, blir stående');
+
 function Brukere_epost(PDO $pdo, string $id): string { return (string)$pdo->query('SELECT epost FROM brukere WHERE id=' . $pdo->quote($id))->fetchColumn(); }
 exit(T::slutt());

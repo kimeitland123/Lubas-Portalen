@@ -45,6 +45,8 @@ if [ -n "${LPP_NETTLESER:-}" ]; then
   mariadb -uroot -e "DROP DATABASE $DB; CREATE DATABASE $DB CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;" && rm -rf /tmp/lpp-data && php "$R/server/app/cli/installer.php" >/dev/null
   OUT=$(php "$R/server/app/cli/opprett-master-admin.php" systemeier@test.no "Systemeier Test"); PW=$(echo "$OUT" | sed -n 's/.*(vises bare nå): //p')
   NODE_PATH="$(npm root -g)" node "$D/nett.js" systemeier@test.no "$PW" || RC=1
+  echo; echo "== 3b Ansvarlig koblet til rolle og rødt tall bare ved over frist (1.117.0)"
+  python3 "$R/bygg/forhandsvisning.py" --demo --tom >/dev/null && NODE_PATH="$(npm root -g)" node "$D/ansvar-og-varsel.js" || RC=1
 fi
 echo; echo "== 4 Første oppsett i nettleseren"; bash "$D/oppsett.sh" || RC=1
 echo; echo "== 5 Oppdatering uten tap av data (migrasjoner)"; bash "$D/migrasjoner.sh" || RC=1

@@ -22,7 +22,11 @@
     return { guider: g, standard: amc && !sm && !f.includes('lpsjef') ? 'ledelse' : sm || u.full_meny ? 'sm' : 'bruker' };
   };
   const REGLER = JSON.parse(blokkTekst('forh-regler') || '[]');
-  const START = (() => { try { return JSON.parse(blokkTekst('forh-start') || '{}'); } catch { return {}; } })();
+  /* Demodataene er laget på en bestemt dato («dato»). Alle datoer flyttes like mye, så dataene alltid ser ferske ut: kontroller i rute, frister foran. */
+  const START = (() => { try { let t = blokkTekst('forh-start') || '{}'; const g = (t.match(/"dato":"(\d{4}-\d\d-\d\d)"/) || [])[1];
+    if (g) { const off = Math.round((Date.parse(day(0) + 'T12:00:00Z') - Date.parse(g + 'T12:00:00Z')) / 864e5);
+      if (off) t = t.replace(/(?<![\w-])(20\d\d-\d\d-\d\d)(?![\d-])/g, s => { const x = new Date(s + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + off); return x.toISOString().slice(0, 10); }); }
+    return JSON.parse(t); } catch { return {}; } })();
   const OVING = !(START.mods && Object.keys(START.mods).length);
   const U = (id, epost, navn, rolle, funcs, aids, extra) => Object.assign({ id, epost, navn, rolle, funcs, airportIds: aids, full_meny: null, created_at: day(-40) + ' 09:00:00',
     last_login: day(-1) + ' 08:12:00', prev_login: day(-3) + ' 07:55:00', must_change: false, disabled: false, locked_until: 0, totp: true, owner: false }, extra || {});
@@ -33,11 +37,16 @@
       users: [
         U('u-ma', 'mari.admin@eksempel.no', 'Mari Aas', 'admin', [], [], { owner: true }),
         U('u-sm', 'kari.fjell@eksempel.no', 'Kari Fjell', 'mgmt', ['smgr'], [A, B, C]),
-        U('u-lps', 'per.heim@eksempel.no', 'Per Heim', 'mgmt', ['lpsjef'], [A]),
+        U('u-lps', 'per.heim@eksempel.no', 'Per Heim', 'mgmt', ['lpsjef'], [A, C]),
         U('u-am', 'jon.nes@eksempel.no', 'Jon Nes', 'mgmt', ['am'], [B, C]),
         U('u-cmm', 'anne.dal@eksempel.no', 'Anne Dal', 'mgmt', ['cmm'], [B]),
         U('u-br', 'eva.lund@eksempel.no', 'Eva Lund', 'user', [], [A, B, C]),
-        U('u-les', 'tor.vik@eksempel.no', 'Tor Vik', 'reader', [], [A])],
+        U('u-les', 'tor.vik@eksempel.no', 'Tor Vik', 'reader', [], [A]),
+        /* Personell på plassene: avdelingsledere og rolleinnehavere, så organisasjonen er komplett i demoen. */
+        U('u-pt', 'ola.bakke@eksempel.no', 'Ola Bakke', 'user', [], [A, B, C], { funcsAt: { [A]: [], [B]: ['ops'], [C]: ['lpt'] } }),
+        U('u-el', 'siri.moen@eksempel.no', 'Siri Moen', 'user', [], [A, B, C], { funcsAt: { [A]: [], [B]: ['mnt'], [C]: ['el'] } }),
+        U('u-brl', 'lars.berg@eksempel.no', 'Lars Berg', 'user', [], [A, B, C], { funcsAt: { [A]: [], [B]: [], [C]: ['lbr'] } }),
+        U('u-ins', 'nina.holm@eksempel.no', 'Nina Holm', 'user', [], [A, B, C], { funcsAt: { [A]: [], [B]: ['trm'], [C]: [] } })],
       airports: {
         [A]: { id: A, name: 'Fjellheim', icao: 'ZZFH', mil: true, easa: false, training: OVING, createdAt: day(-40), updatedAt: day(-40) },
         [B]: { id: B, name: 'Kystnes lufthavn', icao: 'ZZKN', mil: false, easa: true, codeNumber: 3, cert: 'NO.ADR.999', training: OVING, createdAt: day(-30), updatedAt: day(-30) },
@@ -130,7 +139,7 @@
     comboStatus() { me(); return { rules: REGLER, breaches: [] }; },
     kunder() { me(); D.kunder = D.kunder || []; return D.kunder; },
     kundePut(a) { const u = me(); const k = a.k || {}; D.kunder = D.kunder || [];
-      if (k.militaer && !String(k.skjerming || '').trim()) err('invalid', 'En militær kunde må ha skriftlig bekreftelse på at den selv vurderer skjerming. Skriv dato og henvisning til bekreftelsen.');
+      
       let x = k.id && D.kunder.find(y => y.id === k.id); if (!x) { x = { id: 'k' + (++D.seq) }; D.kunder.push(x); } Object.assign(x, k, { id: x.id }); logg(u, 'kunde.update', 'kunder', x.id); save(); return x; },
     airportExport(a) { me(); return { landingsplass: D.airports[a.aid] || null, sms: D.mods[k('sms', a.aid)] || null, oppdiktet: true }; },
     bslSet(a) { me(); D.meta.bsl = { id: 'bsl', paa: !!a.on }; save(); return D.meta.bsl; },
