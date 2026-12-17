@@ -139,7 +139,7 @@
     comboStatus() { me(); return { rules: REGLER, breaches: [] }; },
     kunder() { me(); D.kunder = D.kunder || []; return D.kunder; },
     kundePut(a) { const u = me(); const k = a.k || {}; D.kunder = D.kunder || [];
-      if (k.militaer && !String(k.skjerming || '').trim()) err('invalid', 'En militær kunde må ha skriftlig bekreftelse på at den selv vurderer skjerming. Skriv dato og henvisning til bekreftelsen.');
+      
       let x = k.id && D.kunder.find(y => y.id === k.id); if (!x) { x = { id: 'k' + (++D.seq) }; D.kunder.push(x); } Object.assign(x, k, { id: x.id }); logg(u, 'kunde.update', 'kunder', x.id); save(); return x; },
     airportExport(a) { me(); return { landingsplass: D.airports[a.aid] || null, sms: D.mods[k('sms', a.aid)] || null, oppdiktet: true }; },
     bslSet(a) { me(); D.meta.bsl = { id: 'bsl', paa: !!a.on }; save(); return D.meta.bsl; },
